@@ -1,0 +1,44 @@
+\recpage{Recovering a word after one deletion}
+One bit disappears from a binary message. The receiver knows neither
+its value nor its position. Before transmission, the sender adds the
+positions of the ones, starting at position 1, and sends the remainder
+modulo $k$ through a reliable channel. How small can $k$ be?
+
+\begin{method}{Decode a message of original length $m$}
+\inputline{Received word $s$ of length $m-1$ and the sender's remainder $r$}
+\outputline{The original word, given a valid transmission and $k>m$}
+\For{each insertion position in $s$ and each bit $b$}
+  \State Form $t$ by inserting $b$ at this position
+  \If{$\sum_{i=1}^m i\,t_i\equiv r\pmod k$} \State \Return $t$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{The exact modulus}
+Suppose $s$ has $w$ ones. Inserting zero adds the number of ones to
+its right, between 0 and $w$. Inserting one adds $w+1$ plus the number
+of zeros to its left, between $w+1$ and $m$. Two insertions with the
+same increment can differ only by moving the inserted bit past copies
+of itself. They create the same word. This gives the single-deletion
+property of the Varshamov--Tenengolts checksum~\cite{vt}.
+
+For $1\le k\le m$, delete the sole one at position $k$, or delete a zero
+from an all-zero message. The received words and remainders agree.
+Hence $m+1$ is necessary and sufficient. Use the least common modulus
+that works for all lengths named at depth at most $2n$.
+
+\subsection*{A diagonal step at every fork}
+At a leaf, extend the source of Section~88 by its diagonal bits.
+At a fork, pack all child sources and then extend the result by
+its diagonal bits. A parent can read each child. If a child could
+compute its parent, a program using the packed children could do so
+too, contradicting the diagonal argument. Lean verifies this substitution
+even inside nested loops.
+
+\bclaim{Record 89.} Combine all trees described using Section~88's
+source in the same way. At $n=A_{88}$ the checksum budget with this
+source determines how often to apply Section~88's upgrade, counting
+from zero. For each fixed tree and program the new rule eventually
+exceeds every answer that program returns using the tree.
+\cert{$A_{89}$ is \lean{eightyNinthEntry}. See \lean{Deletion.sharp},
+\lean{Relative.allPresented}, \lean{Deletion.marginForEveryPlan}
+and \lean{eightyNinthWins}.}

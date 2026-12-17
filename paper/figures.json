@@ -702,5 +702,13 @@
       "ColorSelfTest:bit seen guess stable settle",
       "ColorBeyondRows:newRow stages all;ColorDissent:source88 run"
     ]
+  ],
+  [
+    "Deletion",
+    "R89(n)",
+    [
+      "ColorDeletion:ones sum Put correct",
+      "ColorRelative:cap alongTree listAll full;ColorBranching:run"
+    ]
   ]
 ]

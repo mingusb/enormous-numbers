@@ -1,4 +1,4 @@
-# 88 finite records
+# 89 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -92,6 +92,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 86 | A fraction inside every gap | `eightySixthEntry` | `eightySixthWins` |
 | 87 | How high can we test with fragile instruments? | `eightySeventhEntry` | `eightySeventhWins` |
 | 88 | When does the last diagonal bit settle? | `eightyEighthEntry` | `eightyEighthWins` |
+| 89 | Recovering a word after one deletion | `eightyNinthEntry` | `eightyNinthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -774,3 +775,11 @@ Apply each program to its own code. Its bit starts at zero and rises to one only
 Every finite family settles. A delayed countdown through a named answer v forces a change after time v. A program disagrees with its own diagonal bit at its own index. Even a program allowed any fixed finite number of levels fails to compute the combined source. Lean constructs a particular failing input for each such program. The record also exceeds all outputs at the permitted depth using the combined source.
 
 Lean verifies `eightySeventhEntry < eightyEighthEntry` by `eightyEighthWins`. The proof bundle includes `ColorSelfTest.lean`, `ColorBeyondRows.lean`, `ColorDissent.lean`.
+
+## 89. Recovering a word after one deletion
+
+Record the sum of the positions of the ones in a binary word, reduced modulo a common number. Find the smallest modulus that always disambiguates the original after a single unknown deletion. The new source diagonalizes after combining the child sources of a well-founded plan, then again over all plans described using the source of Section 88.
+
+Inserting zero or one gives disjoint intervals of checksum increments. Equal increments within one interval give equal words. An all-zero word and a single one at the modulus prove sharpness. A verified compiler replaces oracle calls inside arbitrary programs. The branch construction strictly dominates each child, and for every presented tree and fixed client the gap and whole ratio eventually exceed two raised to every output of that client.
+
+Lean verifies `eightyEighthEntry < eightyNinthEntry` by `eightyNinthWins`. The proof bundle includes `ColorRelative.lean`, `ColorDeletion.lean`, `ColorBranching.lean`.

@@ -2269,5 +2269,46 @@
     ],
     "primitive": "OwnCode.settle",
     "lift": "OwnCode.strict"
+  },
+  {
+    "title": "Recovering a word after one deletion",
+    "entry": "eightyNinthEntry",
+    "win": "eightyNinthWins",
+    "rule": "Deletion.run",
+    "escape": "Summit.escape89",
+    "clears": "Altitude.stage89",
+    "modules": [
+      "ColorRelative",
+      "ColorDeletion",
+      "ColorBranching"
+    ],
+    "idea": "Record the sum of the positions of the ones in a binary word, reduced modulo a common number. Find the smallest modulus that always disambiguates the original after a single unknown deletion. The new source diagonalizes after combining the child sources of a well-founded plan, then again over all plans described using the source of Section 88.",
+    "proof": "Inserting zero or one gives disjoint intervals of checksum increments. Equal increments within one interval give equal words. An all-zero word and a single one at the modulus prove sharpness. A verified compiler replaces oracle calls inside arbitrary programs. The branch construction strictly dominates each child, and for every presented tree and fixed client the gap and whole ratio eventually exceed two raised to every output of that client.",
+    "audit": [
+      "Deletion.bounds",
+      "Deletion.first",
+      "Deletion.unique",
+      "Deletion.noWrap",
+      "Deletion.spike",
+      "Deletion.sharp",
+      "Deletion.optimal",
+      "Relative.simulated",
+      "Relative.overhead",
+      "Relative.Below.trans",
+      "Relative.diagonalRise",
+      "Relative.branch",
+      "Relative.allPresented",
+      "Relative.eventuallyBeats",
+      "Relative.eventuallyExceeds",
+      "Deletion.resists",
+      "Deletion.marginForEveryPlan",
+      "Deletion.strict",
+      "Levels.sound89",
+      "Summit.escape89",
+      "PlotScale.eightyNinthJump",
+      "eightyNinthWider"
+    ],
+    "primitive": "Deletion.price",
+    "lift": "Deletion.strict"
   }
 ]
