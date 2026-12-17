@@ -32766,6 +32766,381 @@ theorem eightySeventhLarge : 256 ≤ eightySeventhEntry :=
 end
 end TreeColors
 
+/- ColorSelfTest.lean -/
+/-! The exact resource is the time at which the last bit in a finite
+part of the diagonal has settled. Times count nodes of a run derivation. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace OwnCode
+open Desk Exchange
+
+def decode (i : Nat) :=
+  if w : ∃ p, code p = i then choose w else Cmd.reset
+
+theorem back (p : Cmd) : decode (code p) = p := by
+  have w : ∃ q, code q = code p := ⟨_,rfl⟩
+  rw [decode,dite_eq_left w]
+  exact uniqueCode (choose_spec w)
+
+def bit (f : Rate) (i : Nat) :=
+  if Solves f (decode i) i 0 then 1 else 0
+
+theorem diagonal (f p) : ¬ Solves f p (code p) (bit f (code p)) := by
+  unfold bit
+  rw [back]
+  split
+  · rename_i h
+    intro a
+    exact Nat.zero_ne_one (List.cons.inj (unique h a)).1
+  assumption
+
+inductive Time (f : Rate) : Cmd → Stack → Stack → Nat → Prop where
+  | reset {s} : Time f .reset s [0] 1
+  | ask {x s} : Time f .ask (x::s) (f x::s) 1
+  | inc {x s} : Time f .inc (x::s) ((x+1)::s) 1
+  | dec {x s} : Time f .dec (x::s) ((x-1)::s) 1
+  | dup {x s} : Time f .dup (x::s) (x::x::s) 1
+  | del {x s} : Time f .del (x::s) s 1
+  | swap {x y s} : Time f .swap (x::y::s) (y::x::s) 1
+  | sub {x y s} : Time f .sub (x::y::s) ((y-x)::s) 1
+  | seq {p q a b c i j} :
+      Time f p a b i → Time f q b c j → Time f (.seq p q) a c (i+j+1)
+  | call {p a b s i} : Time f p [a] [b] i → Time f (.call p) (a::s) (b::s) (i+1)
+  | done {p s} : Time f (.loop p) (0::s) (0::s) 1
+  | more {p a s b c i j} : Time f p ((a+1)::s) b i → Time f (.loop p) b c j →
+      Time f (.loop p) ((a+1)::s) c (i+j+1)
+
+theorem sound {f p s t k} (a : Time f p s t k) : Run f p s t := by
+  induction a with
+  | reset => exact .reset
+  | ask => exact .ask
+  | inc => exact .inc
+  | dec => exact .dec
+  | dup => exact .dup
+  | del => exact .del
+  | swap => exact .swap
+  | sub => exact .sub
+  | seq _ _ x y => exact .seq x y
+  | call _ x => exact .call x
+  | done => exact .done
+  | more _ _ x y => exact .more x y
+
+theorem total {f p s t} (a : Run f p s t) : ∃ k, Time f p s t k := by
+  induction a with
+  | reset => exact ⟨_,.reset⟩
+  | ask => exact ⟨_,.ask⟩
+  | inc => exact ⟨_,.inc⟩
+  | dec => exact ⟨_,.dec⟩
+  | dup => exact ⟨_,.dup⟩
+  | del => exact ⟨_,.del⟩
+  | swap => exact ⟨_,.swap⟩
+  | sub => exact ⟨_,.sub⟩
+  | done => exact ⟨_,.done⟩
+  | seq _ _ x y =>
+    obtain ⟨i,l⟩ := x
+    obtain ⟨j,r⟩ := y
+    exact ⟨_,.seq l r⟩
+  | call _ x =>
+    obtain ⟨i,l⟩ := x
+    exact ⟨_,.call l⟩
+  | more _ _ x y =>
+    obtain ⟨i,l⟩ := x
+    obtain ⟨j,r⟩ := y
+    exact ⟨_,.more l r⟩
+
+def seen (f : Rate) (t i : Nat) :=
+  ∃ j, j ≤ t ∧ Time f (decode i) [i] [0] j
+def guess (f t i) := if seen f t i then 1 else 0
+def stable (f n k) :=
+  ∀ p, depth p ≤ 2*n → ∀ t, k ≤ t → guess f t (code p) = bit f (code p)
+def settle (f n) := minimum (stable f n)
+
+theorem criterion {f n k} : stable f n k ↔
+    ∀ p, depth p ≤ 2*n → Solves f p (code p) 0 → seen f k (code p) := by
+  constructor
+  · intro h p l a
+    have v := h p l k (Nat.le_refl _)
+    rw [guess,bit,back,ite_eq_left a] at v
+    split at v
+    · assumption
+    · exact False.elim (Nat.zero_ne_one v)
+  intro u p l t j
+  rw [guess,bit,back]
+  by_cases z : Solves f p (code p) 0
+  · obtain ⟨i,b,g⟩ := u p l z
+    have e : seen f t (code p) := ⟨i,Nat.le_trans b j,g⟩
+    rw [ite_eq_left e,ite_eq_left z]
+  have s : ¬ seen f t (code p) := by
+    rintro ⟨i,_,b⟩
+    rw [back] at b
+    exact z (sound b)
+  rw [ite_eq_right s,ite_eq_right z]
+
+theorem minimumTime (f n) :
+    stable f n (settle f n) ∧ ∀ k, stable f n k → settle f n ≤ k := by
+  let T (p : Cmd) := Time f p [code p] [0]
+  obtain ⟨b,h⟩ := Machine.boundOn (pool (2*n))
+    (fun p k => minimum (T p) = k) (fun _ _ _ w l => w.symm.trans l)
+  apply minimumSpec
+  refine ⟨b,criterion.mpr ?_⟩
+  intro p l s
+  refine ⟨_,h p (covers l) _ rfl,?_⟩
+  rw [back]
+  exact (minimumSpec (total s)).1
+
+open Cmd
+
+def literal : Nat → Cmd
+  | 0 => reset
+  | n+1 => seq (literal n) inc
+
+theorem literalDepth (n) : depth (literal n) = n+1 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [literal,depth,ih]
+    omega
+
+theorem writes (f : Rate) (n) (s : Stack) : Run f (literal n) s [n] := by
+  induction n with
+  | zero => exact .reset
+  | succ n ih => exact .seq ih .inc
+
+theorem finishes (f v) : Run f (loop dec) [v] [0] := by
+  induction v with
+  | zero => exact .done
+  | succ v ih => exact .more .dec ih
+
+theorem slow {f t v} (e : Time f (loop dec) [v] [0] t) : v < t := by
+  induction v generalizing t with
+  | zero =>
+    cases e with | done => exact Nat.zero_lt_one
+  | succ v ih =>
+    cases e with
+    | more g r =>
+      cases g
+      have s := ih r
+      omega
+
+def delay (n p) := seq (seq (literal n) p) (loop dec)
+
+theorem strict : Summit.Lift settle := by
+  intro f n h p v l s
+  let q := delay n p
+  have d : depth q ≤ 2*n := by
+    unfold q delay
+    simp only [depth,literalDepth]
+    omega
+  have a : Run f (seq (literal n) p) [code q] [v] := .seq (writes _ _ _) s
+  have g : Solves f q (code q) 0 := .seq a (finishes _ _)
+  obtain ⟨i,j,u⟩ := criterion.mp (minimumTime f n).1 q d g
+  rw [back] at u
+  unfold q delay at u
+  cases u with
+  | seq b r =>
+    have x := unique (sound b) a
+    rw [x] at r
+    have e := slow r
+    omega
+
+end OwnCode
+
+end
+end TreeColors
+
+/- ColorBeyondRows.lean -/
+/-! A single numerical oracle contains the old oracle and every finite
+level of its diagonal extension. Each finite level provably misses it. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace OwnCode
+open Desk Exchange Cmd
+
+def newRow (f : Rate) (i : Nat) :=
+  if i%2=0 then f (i/2) else bit f (i/2)
+
+theorem evenRow (f x) : newRow f (x*2) = f x := by simp [newRow]
+theorem oddRow (f x) : newRow f (x*2+1) = bit f x := by
+  rw [newRow,ite_eq_right (by omega),show (x*2+1)/2 = x by omega]
+
+def odd := seq (raise inc) inc
+theorem oddCall (f x) : Solves f odd x (x*2+1) := .seq (timesTwo _ _) .inc
+
+def uniform (f : Rate) (p : Cmd) (g : Rate) := ∀ i, Solves f p i (g i)
+
+theorem newRowStrict (f p) : ¬ uniform f p (newRow f) := by
+  intro h
+  let q := seq odd p
+  have t := h (code q * 2 + 1)
+  rw [oddRow] at t
+  exact diagonal f q (.seq (oddCall _ _) t)
+
+def slot : Nat → Rate
+  | 0, x => x*2
+  | k+1, x => slot k x*2+1
+
+theorem uniqueSlot {k j x y} (h : slot k x = slot j y) : k=j ∧ x=y := by
+  induction k generalizing j with
+  | zero => cases j <;> simp only [slot] at h <;> omega
+  | succ k ih =>
+    cases j with
+    | zero => simp only [slot] at h;omega
+    | succ j =>
+      rw [slot,slot] at h
+      have a := ih (j:=j) (by omega)
+      omega
+
+def weave (F : Nat → Rate) (i : Nat) :=
+  if w : ∃ t : Nat × Nat, slot t.1 t.2 = i then F (choose w).1 (choose w).2
+  else 0
+
+theorem readWeave (F k x) : weave F (slot k x) = F k x := by
+  have w : ∃ t : Nat × Nat, slot t.1 t.2 = slot k x := ⟨(k,x),rfl⟩
+  rw [weave,dite_eq_left w]
+  obtain ⟨a,b⟩ := uniqueSlot (choose_spec w)
+  rw [a,b]
+
+def pin : Nat → Cmd
+  | 0 => raise inc
+  | k+1 => seq (pin k) odd
+
+theorem locate (f k x) : Solves f (pin k) x (slot k x) := by
+  induction k with
+  | zero => exact timesTwo _ _
+  | succ k ih => exact .seq ih (oddCall _ _)
+
+theorem projects {f p F} (h : uniform f p (weave F)) (k) :
+    uniform f (seq (pin k) p) (F k) := by
+  intro x
+  have e := h (slot k x)
+  rw [readWeave] at e
+  exact .seq (locate _ _ _) e
+
+def stages (g : Rate) (k : Nat) := repeatOp newRow k g
+def all (g : Rate) := weave (stages g)
+
+theorem fixedLevel (g k p) : ¬ uniform (stages g k) p (all g) := by
+  intro e
+  exact newRowStrict _ _ (projects (F:=stages g) e (k+1))
+
+theorem explicitFailure (g k p) :
+    ∃ i, ¬ Solves (stages g k) p i (all g i) := by
+  let q := seq odd (seq (pin (k+1)) p)
+  let x := code q
+  refine ⟨slot (k+1) (x*2+1),?_⟩
+  rw [all,readWeave]
+  change ¬Solves _ _ _ (newRow (stages g k) _)
+  rw [oddRow]
+  intro h
+  exact diagonal _ q (.seq (oddCall _ _) (.seq (locate _ _ _) h))
+
+end OwnCode
+
+end
+end TreeColors
+
+/- ColorDissent.lean -/
+namespace TreeColors
+noncomputable section
+namespace Levels
+open Desk Exchange Summit OwnCode
+
+def source88 : Source := fun U f => OwnCode.all (source87 U f)
+
+theorem cannot88 (U f k p) :
+    ∃ i, ¬ Solves (stages (source87 U f) k) p i (source88 U f i) :=
+  explicitFailure _ k p
+
+theorem expands88 : expands source88 := by
+  intro U w f n h
+  let q := Cmd.seq (raise .inc) (.seq (raise .inc) fetch)
+  let g := source88 U f
+  have b (x) : g (x*2) = source87 U f x := readWeave (stages _) 0 x
+  have s : Solves g q n (g (n*2*2*2)) :=
+    .seq (timesTwo _ _) (.seq (timesTwo _ _) (.seq (timesTwo _ _) .ask))
+  have l : directory U f (n*2) = f n := base _ _ _
+  rw [b,older87,l] at s
+  exact w _ h (Nat.le_trans (by decide : depth q ≤ 256) h) s
+
+def growth87 := boost source87 mobilize
+def rate87 := liftGauge fuel
+theorem build87 : Builds growth87 rate87 := boostOK mobile expands87
+
+def growth88 := boost source88 growth87
+def rate88 := liftGauge rate87
+def engine88 := growth88 engine87
+def gauge88 := rate88 gauge87
+def control88 := engine88 control87
+def meter88 := gauge88 meter87
+
+theorem build88 : Builds growth88 rate88 := boostOK build87 expands88
+theorem imp88 : Improves engine88 gauge88 := build88.gives imp87
+
+theorem sound88 : Sound control88 meter88 := imp88.preserves sound87
+theorem faster88 : Outruns control88 control87 := imp88.outruns sound87
+theorem taller88 : Taller meter88 meter87 := imp88.taller sound87
+
+theorem stronger88 {U} (u : Lift U) {f : Rate}
+    (hf : ∀ n, 256 ≤ n → 0 < f n) :
+    Escapes (control88 U f) (source88 U f) := by
+  intro n h p v l s
+  exact (train build87 imp87 sound87).overSource source88 u f h (hf n h) l s
+end Levels
+
+namespace OwnCode
+def run := Levels.control88 settle Drops.run
+end OwnCode
+
+namespace Summit
+open Levels
+
+def rank88 : Rate := fun x => meter88 one x (rank87 x)
+
+theorem floor88 : Track rank88 OwnCode.run :=
+  track (sound88.valid (basic OwnCode.strict)) floor87
+
+theorem higher88 : Higher rank87 rank88 :=
+  fun x h => Nat.lt_of_lt_of_le (sweepGain (basic OwnCode.strict).grows h (rank87 x))
+    (sound88.cover (basic OwnCode.strict).grows h _)
+
+theorem beyond88 {x} (h : 256 ≤ x) :
+    ArrowRows.step (count rank87) x < rank88 x :=
+  Nat.lt_of_lt_of_le (beyondValue (basic OwnCode.strict).grows h (rank87 x))
+    (sound88.cover (basic OwnCode.strict).grows h _)
+
+theorem escape88 : Desk.Escapes OwnCode.run Drops.run := sound88.acts OwnCode.strict _
+end Summit
+
+theorem OwnCode.resists :
+    Desk.Escapes OwnCode.run (Levels.source88 OwnCode.settle Drops.run) :=
+  Levels.stronger88 OwnCode.strict fun n h =>
+    Nat.zero_lt_of_lt (Summit.above h (Summit.floor87 n h) (Nat.le_refl n))
+
+def eightyEighthEntry := OwnCode.run eightySeventhEntry
+
+theorem Altitude.stage88 : Altitude.Clears 11 OwnCode.run :=
+  Altitude.advance Altitude.stage87 (Summit.escape88)
+
+namespace PlotScale
+theorem eightyEighthJump :
+    repeatOp unit (Summit.count Summit.rank88 eightySeventhEntry) eightySeventhEntry < eightyEighthEntry :=
+  Summit.floor88 _ eightySeventhLarge _ (Nat.le_refl _)
+end PlotScale
+
+theorem eightyEighthWins : eightySeventhEntry < eightyEighthEntry :=
+  Altitude.wins Altitude.stage88 eightySeventhLarge
+
+theorem eightyEighthWider : Altitude.Wider eightySixthEntry eightySeventhEntry eightyEighthEntry :=
+  Altitude.wider Altitude.stage88 eightySixthLarge eightySeventhWins
+
+theorem eightyEighthLarge : 256 ≤ eightyEighthEntry :=
+  Nat.le_trans eightySeventhLarge (Nat.le_of_lt eightyEighthWins)
+
+end
+end TreeColors
+
 namespace TreeColors.ArrowRows
 open PlotScale
 noncomputable section
@@ -33115,6 +33490,10 @@ def curve087 (r : Nat) := step (Summit.count Summit.rank87) (curve086 r)
 theorem bound087 {r} (h : 2^r ≤ entry) :
     fits (curve087 r) eightySeventhEntry ∧ curve087 r < eightySeventhEntry :=
   Summit.transfer Summit.floor87 (bound086 h).1
+def curve088 (r : Nat) := step (Summit.count Summit.rank88) (curve087 r)
+theorem bound088 {r} (h : 2^r ≤ entry) :
+    fits (curve088 r) eightyEighthEntry ∧ curve088 r < eightyEighthEntry :=
+  Summit.transfer Summit.floor88 (bound087 h).1
 end
 end TreeColors.ArrowRows
 
@@ -33528,10 +33907,40 @@ theorem equalStart087 : Desk.Escapes Drops.run (Levels.control86 Drops.price Inf
   intro n h p v l a
   have k := Summit.above h (Summit.floor86 n h) (Nat.le_refl n)
   exact method087 Drops.strict Infill.run h (by omega) l a
-noncomputable def previousValue := eightySixthEntry
-noncomputable def latestValue := eightySeventhEntry
+theorem link088 : eightySeventhEntry < eightyEighthEntry := eightyEighthWins
+theorem chain088 : entry < eightyEighthEntry := Nat.lt_trans chain087 link088
+theorem oracle088 : Desk.Escapes OwnCode.run Drops.run := Summit.escape88
+theorem value088 : eightyEighthEntry = OwnCode.run eightySeventhEntry := rfl
+theorem faster088 : Altitude.Wider eightySixthEntry eightySeventhEntry eightyEighthEntry := eightyEighthWider
+theorem growth088 : Altitude.Clears 11 OwnCode.run := Altitude.stage88
+theorem comparison088 {x} (h : 256 ≤ x) :
+    repeatOp Drops.run (Drops.run x) x < OwnCode.run x :=
+  Desk.iteratePrevious oracle088 h
+theorem beyond088 : seventySixthEntry < eightyEighthEntry := Nat.lt_trans beyond087 link088
+theorem gain088 : Desk.Gain Drops.run eightySeventhEntry eightySeventhEntry eightyEighthEntry :=
+  Desk.Escapes.record oracle088 eightySeventhLarge
+theorem huge088 : Desk.Huge Drops.run eightySeventhEntry eightyEighthEntry :=
+  Desk.Gain.huge gain088 eightySeventhLarge
+theorem direct088 : 2^eightySeventhEntry < eightyEighthEntry-eightySeventhEntry ∧ 2^eightySeventhEntry < eightyEighthEntry/eightySeventhEntry :=
+  Desk.Gain.direct gain088 eightySeventhLarge
+theorem track088 : Summit.Track Summit.rank88 OwnCode.run := Summit.floor88
+theorem increase088 : Summit.Higher Summit.rank87 Summit.rank88 := Summit.higher88
+theorem more088 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank87 x < Summit.count Summit.rank88 x :=
+  Summit.strictCount increase088 h
+theorem leap088 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank87) x < Summit.rank88 x :=
+  Summit.beyond88 h
+theorem method088 : Levels.Outruns Levels.control88 Levels.control87 := Levels.faster88
+theorem common088 : Levels.Taller Levels.meter88 Levels.meter87 := Levels.taller88
+theorem equalStart088 : Desk.Escapes OwnCode.run (Levels.control87 OwnCode.settle Drops.run) := by
+  intro n h p v l a
+  have k := Summit.above h (Summit.floor87 n h) (Nat.le_refl n)
+  exact method088 OwnCode.strict Drops.run h (by omega) l a
+noncomputable def previousValue := eightySeventhEntry
+noncomputable def latestValue := eightyEighthEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond086,link087⟩
+  ⟨beyond087,link088⟩
 end TreeColors.Certificate
 
 namespace TreeColors.StrictOrder
@@ -33642,9 +34051,10 @@ noncomputable def values : List Nat :=
    eightyFourthEntry,
    eightyFifthEntry,
    eightySixthEntry,
-   eightySeventhEntry]
+   eightySeventhEntry,
+   eightyEighthEntry]
 
-theorem count : values.length = 87 := rfl
+theorem count : values.length = 88 := rfl
 
 set_option maxRecDepth 8192 in
 theorem increasing : List.Pairwise Nat.lt values :=
@@ -33734,6 +34144,7 @@ theorem increasing : List.Pairwise Nat.lt values :=
   prepend Certificate.link085 <|
   prepend Certificate.link086 <|
   prepend Certificate.link087 <|
+  prepend Certificate.link088 <|
   List.pairwise_singleton _ _
 
 theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
@@ -34924,6 +35335,29 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Summit.escape87
 #print axioms TreeColors.PlotScale.eightySeventhJump
 #print axioms TreeColors.eightySeventhWider
+#print axioms TreeColors.eightyEighthEntry
+#print axioms TreeColors.eightyEighthWins
+#print axioms TreeColors.OwnCode.back
+#print axioms TreeColors.OwnCode.diagonal
+#print axioms TreeColors.OwnCode.sound
+#print axioms TreeColors.OwnCode.total
+#print axioms TreeColors.OwnCode.criterion
+#print axioms TreeColors.OwnCode.minimumTime
+#print axioms TreeColors.OwnCode.slow
+#print axioms TreeColors.OwnCode.newRowStrict
+#print axioms TreeColors.OwnCode.uniqueSlot
+#print axioms TreeColors.OwnCode.readWeave
+#print axioms TreeColors.OwnCode.fixedLevel
+#print axioms TreeColors.OwnCode.explicitFailure
+#print axioms TreeColors.Levels.cannot88
+#print axioms TreeColors.Levels.build88
+#print axioms TreeColors.Levels.stronger88
+#print axioms TreeColors.OwnCode.resists
+#print axioms TreeColors.OwnCode.strict
+#print axioms TreeColors.Levels.sound88
+#print axioms TreeColors.Summit.escape88
+#print axioms TreeColors.PlotScale.eightyEighthJump
+#print axioms TreeColors.eightyEighthWider
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -35011,6 +35445,7 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.ArrowRows.bound085
 #print axioms TreeColors.ArrowRows.bound086
 #print axioms TreeColors.ArrowRows.bound087
+#print axioms TreeColors.ArrowRows.bound088
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -35071,6 +35506,12 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.growth087
 #print axioms TreeColors.Certificate.comparison087
 #print axioms TreeColors.Certificate.beyond087
+#print axioms TreeColors.Certificate.oracle088
+#print axioms TreeColors.Certificate.value088
+#print axioms TreeColors.Certificate.faster088
+#print axioms TreeColors.Certificate.growth088
+#print axioms TreeColors.Certificate.comparison088
+#print axioms TreeColors.Certificate.beyond088
 #print axioms TreeColors.Certificate.direct078
 #print axioms TreeColors.Certificate.huge078
 #print axioms TreeColors.Certificate.direct079
@@ -35091,6 +35532,8 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.huge086
 #print axioms TreeColors.Certificate.direct087
 #print axioms TreeColors.Certificate.huge087
+#print axioms TreeColors.Certificate.direct088
+#print axioms TreeColors.Certificate.huge088
 #print axioms TreeColors.Certificate.gain078
 #print axioms TreeColors.Certificate.gain079
 #print axioms TreeColors.Certificate.gain080
@@ -35101,6 +35544,7 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.gain085
 #print axioms TreeColors.Certificate.gain086
 #print axioms TreeColors.Certificate.gain087
+#print axioms TreeColors.Certificate.gain088
 #print axioms TreeColors.Certificate.track080
 #print axioms TreeColors.Certificate.increase080
 #print axioms TreeColors.Certificate.more080
@@ -35125,6 +35569,9 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.track087
 #print axioms TreeColors.Certificate.increase087
 #print axioms TreeColors.Certificate.more087
+#print axioms TreeColors.Certificate.track088
+#print axioms TreeColors.Certificate.increase088
+#print axioms TreeColors.Certificate.more088
 #print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.leap082
 #print axioms TreeColors.Certificate.leap083
@@ -35132,6 +35579,7 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.leap085
 #print axioms TreeColors.Certificate.leap086
 #print axioms TreeColors.Certificate.leap087
+#print axioms TreeColors.Certificate.leap088
 #print axioms TreeColors.Certificate.method082
 #print axioms TreeColors.Certificate.common082
 #print axioms TreeColors.Certificate.equalStart082
@@ -35150,5 +35598,8 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.method087
 #print axioms TreeColors.Certificate.common087
 #print axioms TreeColors.Certificate.equalStart087
+#print axioms TreeColors.Certificate.method088
+#print axioms TreeColors.Certificate.common088
+#print axioms TreeColors.Certificate.equalStart088
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain087
+#print axioms TreeColors.Certificate.chain088

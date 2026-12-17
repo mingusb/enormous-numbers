@@ -694,5 +694,13 @@
       "ColorDrops:Can reach coversAll price",
       "ColorArchives:answer table archive;ColorThresholds:source87 run"
     ]
+  ],
+  [
+    "Diagonal bits",
+    "R88(n)",
+    [
+      "ColorSelfTest:bit seen guess stable settle",
+      "ColorBeyondRows:newRow stages all;ColorDissent:source88 run"
+    ]
   ]
 ]

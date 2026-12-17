@@ -2229,5 +2229,45 @@
     ],
     "primitive": "Drops.price",
     "lift": "Drops.strict"
+  },
+  {
+    "title": "When does the last diagonal bit settle?",
+    "entry": "eightyEighthEntry",
+    "win": "eightyEighthWins",
+    "rule": "OwnCode.run",
+    "escape": "Summit.escape88",
+    "clears": "Altitude.stage88",
+    "modules": [
+      "ColorSelfTest",
+      "ColorBeyondRows",
+      "ColorDissent"
+    ],
+    "idea": "Apply each program to its own code. Its bit starts at zero and rises to one only if that run returns a single zero. Find the first time after which all bits at bounded program depth agree with their final values. A second use of the same diagonal step places every finite iteration in one source.",
+    "proof": "Every finite family settles. A delayed countdown through a named answer v forces a change after time v. A program disagrees with its own diagonal bit at its own index. Even a program allowed any fixed finite number of levels fails to compute the combined source. Lean constructs a particular failing input for each such program. The record also exceeds all outputs at the permitted depth using the combined source.",
+    "audit": [
+      "OwnCode.back",
+      "OwnCode.diagonal",
+      "OwnCode.sound",
+      "OwnCode.total",
+      "OwnCode.criterion",
+      "OwnCode.minimumTime",
+      "OwnCode.slow",
+      "OwnCode.newRowStrict",
+      "OwnCode.uniqueSlot",
+      "OwnCode.readWeave",
+      "OwnCode.fixedLevel",
+      "OwnCode.explicitFailure",
+      "Levels.cannot88",
+      "Levels.build88",
+      "Levels.stronger88",
+      "OwnCode.resists",
+      "OwnCode.strict",
+      "Levels.sound88",
+      "Summit.escape88",
+      "PlotScale.eightyEighthJump",
+      "eightyEighthWider"
+    ],
+    "primitive": "OwnCode.settle",
+    "lift": "OwnCode.strict"
   }
 ]

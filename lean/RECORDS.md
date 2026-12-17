@@ -1,4 +1,4 @@
-# 87 finite records
+# 88 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -91,6 +91,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 85 | How many temporary results must stay live? | `eightyFifthEntry` | `eightyFifthWins` |
 | 86 | A fraction inside every gap | `eightySixthEntry` | `eightySixthWins` |
 | 87 | How high can we test with fragile instruments? | `eightySeventhEntry` | `eightySeventhWins` |
+| 88 | When does the last diagonal bit settle? | `eightyEighthEntry` | `eightyEighthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -765,3 +766,11 @@ A breakable probe reveals whether a floor is above an unknown safety threshold. 
 Induction characterizes all solvable heights at a given trial budget. A program returning v can be extended to specify a tower of height 2^v, which forces more than v trials. The table at a branching plan records outputs with simultaneous access to its children's tables. The construction exceeds all answers at the allowed program depth even with this stronger source.
 
 Lean verifies `eightySixthEntry < eightySeventhEntry` by `eightySeventhWins`. The proof bundle includes `ColorDrops.lean`, `ColorArchives.lean`, `ColorTelescope.lean`, `ColorThresholds.lean`.
+
+## 88. When does the last diagonal bit settle?
+
+Apply each program to its own code. Its bit starts at zero and rises to one only if that run returns a single zero. Find the first time after which all bits at bounded program depth agree with their final values. A second use of the same diagonal step places every finite iteration in one source.
+
+Every finite family settles. A delayed countdown through a named answer v forces a change after time v. A program disagrees with its own diagonal bit at its own index. Even a program allowed any fixed finite number of levels fails to compute the combined source. Lean constructs a particular failing input for each such program. The record also exceeds all outputs at the permitted depth using the combined source.
+
+Lean verifies `eightySeventhEntry < eightyEighthEntry` by `eightyEighthWins`. The proof bundle includes `ColorSelfTest.lean`, `ColorBeyondRows.lean`, `ColorDissent.lean`.
