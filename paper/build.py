@@ -34,7 +34,7 @@ def prepare():
         proof = archive.read('Standalone.lean')
         if sha256(proof).hexdigest() != info['standalone_sha256'] or proof != (HERE/'lean'/'Standalone.lean').read_bytes():
             raise ValueError('Standalone mismatch')
-    for theorem in ('allMargins','allGaps','allRatios','increasingGaps','increasingRatios','gapCount'):
+    for theorem in ('allMargins','allGaps','allRatios','increasingGaps','increasingRatios','gapCount','gapHeights','ratioHeights'):
         if 'TreeColors.Acceleration.' + theorem not in info['module_axioms']:
             raise ValueError('Missing growth theorem ' + theorem)
     dt = datetime.fromisoformat(info['checked_utc']).astimezone(ZoneInfo('America/Denver'))

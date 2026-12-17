@@ -74,8 +74,8 @@ checks in \lean{TreeColors.Certificate} include \lean{gain\recordid},
 \clearpage
 \section*{What the green dots mean}\label{strength}
 \pdfbookmark[1]{What the green dots mean}{green}
-A dot on the $D_d(x)$ row represents an entire hierarchy of iteration
-counts. The index $d$ changes at every green dot. Different questions
+A dark green dot labelled $D_d(x)$ represents an entire hierarchy of iteration
+counts. The index $d$ changes at every such dot. Different questions
 about growth have different tests. Here is how to read the strongest ones.
 
 \subsection*{Could the increase come only from a bigger input?}
@@ -132,12 +132,12 @@ Section & What becomes available to the competitor\\\midrule
 \bottomrule
 \end{tabular*}}
 \subsection*{Why every gap grows, starting with the first two}
-Take two successive values $a,b$. The weakest arrow bound already gives
-$b>J(a)\ge a^a\ge 4^a$. Since $2^a>a$, we have
-$4^a\ge (2^a+1)a$ and $4^a\ge 2^a+a$.
-Both $b-a$ and $\lfloor b/a\rfloor$ therefore exceed $2^a$.
-Every earlier gap and integer ratio is at most $a$.
-The proofs are \lean{Acceleration.allMargins}, \lean{allGaps} and \lean{allRatios}.
+For successive values $a,b$, write $t=T(a)=2\uparrow\uparrow a$.
+The weakest arrow estimate gives $b>J(a)\ge4\uparrow\uparrow a\ge t^2$.
+The last comparison follows by expanding the outer power of four.
+As $t>a$, both $b-a$ and $\lfloor b/a\rfloor$ exceed $t$.
+Every earlier gap and integer ratio is at most $a$. Since $T$ increases,
+the tower estimate repeats at every step. See \lean{Acceleration.layered}.
 \cert{In \lean{TreeColors.Certificate}, check \lean{huge\recordid} for the numerical jump and
 \lean{equalStart\recordid} for the comparison on identical data. See also
 \lean{Relative.simulated} and \lean{Relative.eventuallyExceeds}.}

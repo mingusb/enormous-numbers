@@ -28,90 +28,60 @@ def extract(archive, part):
     return '\n'.join(found)+'\n'
 
 
-def folded(data):
-    """The connected points are records. The aligned dots classify their proofs."""
+def graph(data):
+    """The ordinate is a certified iteration count above the first gap.
+    Colour alone distinguishes the arrow bounds. Use one point per gap."""
     levels = {'':0,'1':0,'n':1,'T(n)':1,'J(n)':2,'G(n)':2,'H(n)':2,'B(n)':2,
               'K(n)':2,'U(n)':2,'M(n)':3,'V(n)':4,'Z(n)':5,'Y(n)':6}
     levels.update({f'D{j-77}(n)':7 for j in range(78,len(data)+1)})
     levels.update({f'R{j}(n)':7 for j in range(80,len(data)+1)})
-    labels = ['1','x','J(x)','Q(x)',r'\widehat V(x)',r'\widehat Z(x)',r'\widehat Y(x)',r'D_d(x)']
-    colours = ['456078','007C76','156591','694699','AC5200','B23149','7B194C','006A4E']
-    n = len(data)
-    step = 415/(n-1)
-    tex = [r'\begin{tikzpicture}[x=1pt,y=1pt,baseline]',
-           r'\definecolor{spine}{HTML}{176579}',r'\definecolor{light}{HTML}{D7E2E8}']
+    keys = ['1','x','J(x)','Q(x)',r'\widehat V(x)',r'\widehat Z(x)',r'\widehat Y(x)',r'D_d(x)']
+    colours = ['455D6D','0097A9','1065B0','7447A4','BE6000','C12642','811353','00613D']
+    count = len(data)-1
+    last = count-1
+    w, h = 413, 130
+    step = w/last
+    tex = [rf'\gdef\jumpcount{{{count}}}\gdef\towercount{{{last}}}',
+           r'\begin{tikzpicture}[x=1pt,y=1pt,baseline]',
+           r'\definecolor{spine}{HTML}{24546D}',r'\definecolor{light}{HTML}{D1DFE6}']
     for k,c in enumerate(colours):
         tex.append(rf'\definecolor{{lev{k}}}{{HTML}}{{{c}}}')
+    def node(x,y,body,anchor='center',sty='text=mute',font=r'\sffamily\bfseries\small'):
+        tex.append(rf'\node[anchor={anchor},font={font},inner sep=0pt,{sty}] at ({x:.2f},{y:.2f})'+'{'+body+'};')
     def link(j,body):
         return r'\hyperref[entry:'+str(j)+']{'+body+'}'
-    for i,lab in enumerate(labels):
-        y = i*12
-        tex.append(rf'\draw[light,line width=.43pt] (-3,{y})--(418,{y});')
-        tex.append(rf'\node[anchor=east,text=lev{i},inner sep=0,font=\small] at (-7,{y})' +
-                   r'{\(\boldsymbol{'+lab+r'}\)};')
-    labels_at = {1:'Trees', 15:'Base changes', 28:'Block colours', 41:'Stacks',
-                 55:'Learning', 70:'Calls'}
-    labels_at = {j:t for j,t in labels_at.items() if j==1 or (n-j)*step >= 82}
-    labels_at[n] = data[-1][0]
-    top_radius, low_radius = min(2.32,.465*step), min(2.45,.47*step)
-    for j,(_,b,_) in enumerate(data,1):
-        x = (j-1)*step
-        y = 118+71*(j-1)/(n-1)
+    stride = 10 if count<116 else 20
+    ticks = [v for v in range(stride,count,stride) if count-v>=.56*stride]
+    for i in [1,*ticks,count]:
+        x = (i-1)*step
+        tex.append(rf'\draw[light,line width=.42pt,densely dashed] ({x:.2f},0)--({x:.2f},{(i-1)*h/last:.2f});')
+        node(x,-13,link(i+1,str(i)))
+    node(-10,-13,'Gap','east')
+    for j in [0,*range(2*stride,last-6,2*stride),last]:
+        y = j*h/last
+        tex.append(rf'\draw[light,line width=.46pt] (-3,{y:.2f})--({w},{y:.2f});')
+        node(-9,y,str(j),'east')
+    node(0,h+13,'Guaranteed tower steps above the first gap','west','text=ink')
+    node(w,h+13,rf'$g_{{{count}}}>T^{{[{last}]}}(g_1)$','east','text=link',r'\normalsize')
+    tex.append(rf'\draw[spine,line width=1pt] (0,0) -- ({w},{h});')
+    node(15,105,r'One step from 4','west','text=link',r'\sffamily\bfseries\footnotesize')
+    node(15,84,r'$T(4)=2^{2^{2^2}}=65{,}536$','west','text=ink,fill=white,outer sep=0pt,inner sep=2pt',r'\normalsize')
+    node(15,64,r'$T(65{,}536)$ has $65{,}536$ twos.','west','text=ink,fill=white,outer sep=0pt,inner sep=2pt',r'\small')
+    node(w-12,37,r'Each dot opens the corresponding record.','east','text=mute,fill=white,inner sep=2pt',r'\sffamily\footnotesize')
+    node(w-12,19,r'$g_j=A_{j+1}-A_j$','east','text=link,fill=white,inner sep=2pt',r'\normalsize')
+    marks = {1:r'$g_1$',count//2:rf'$g_{{{count//2}}}$'}
+    for i,(_,b,_) in enumerate(data[1:],1):
+        x, y = (i-1)*step, (i-1)*h/last
+        rad=min(2.43,step*.48)
         c = levels[b]
-        if j==1 or (j%5==0 and n-j>=3) or j==n:
-            tex.append(rf'\draw[light,densely dashed] ({x:.2f},-4)--({x:.2f},{y:.2f});')
-            tex.append(rf'\node[font=\sffamily\bfseries\small,inner sep=0pt] at ({x:.2f},100)' +
-                       '{'+link(j,str(j))+'};')
-        if j>1:
-            tex.append(rf'\draw[spine,line width=1.15pt] ({x-step:.2f},{y-71/(n-1):.2f})--({x:.2f},{y:.2f});')
-            tex.append(rf'\filldraw[fill=lev{c},draw=white,line width=.48pt] ({x:.2f},{12*c}) circle ({low_radius:.2f}pt);')
-        if j in labels_at:
-            anchor = 'west' if j==1 else 'east' if j==n else 'center'
-            tex.append(rf'\draw[spine] ({x:.2f},{y+2:.2f})--({x:.2f},{y+11:.2f});')
-            tex.append(rf'\node[anchor={anchor},font=\sffamily\bfseries\footnotesize,inner sep=0pt] at ({x:.2f},{y+18:.2f})' +
-                       '{'+link(j,rf'\(A_{{{j}}}\) '+labels_at[j])+'};')
-    for j,(_,b,_) in enumerate(data,1):
-        x = (j-1)*step
-        y = 118+71*(j-1)/(n-1)
-        tex.append(rf'\filldraw[fill=spine,draw=white,line width=.5pt] ({x:.2f},{y:.2f}) circle ({top_radius:.2f}pt);')
-        # The clickable square is invisible and independent of the ink.
-        for h in [y]+([12*levels[b]] if b else []):
-            tex.append(rf'\node[inner sep=0pt] at ({x:.2f},{h:.2f})'+'{'+
-                       link(j,r'\phantom{\rule{5pt}{7pt}}')+'};')
-    tex.extend([r'\node[anchor=east,font=\sffamily\footnotesize\bfseries,text=mute] at (-5,100) {Record};',
-                r'\end{tikzpicture}'])
-    big = sum(levels[b]>=3 for _,b,_ in data)
-    hard = sum(levels[b]>=5 for _,b,_ in data)
-    return (rf'\gdef\bigjumps{{{big}}}\gdef\hardjumps{{{hard}}}\gdef\jumpcount{{{len(data)-1}}}' + '\n' +
-            '\n'.join(tex)+'\n')
-
-
-def graph(data):
-    if len(data) >= 18:
-        return folded(data)
-    n = len(data)
-    # A single scale for the entire sequence. The gaps are ordinal only.
-    w = 427/(n-1)
-    h = 64/(n-1)
-    def p(i):
-        return f'({i*w:.2f},{i*h:.2f})'
-    tex = [r'\begin{tikzpicture}[x=1pt,y=1pt,baseline]',
-           r'\definecolor{lineink}{HTML}{12677C}',
-           r'\definecolor{tint}{HTML}{E6F1F2}',
-           r'\draw[mute!65,line width=.32pt] (-13,-17)--(440,-17);']
-    for i in range(n):
-        tex.append(rf'\draw[thin,black!16] ({w*i:.2f},-17) -- {p(i)};')
-    for i,(label,bound,_) in enumerate(data):
-        if i:
-            a,b = p(i-1),p(i)
-            seg = (a + f' .. controls +({w*.47:.2f},0) and +(-{w*.47:.2f},0) .. ' + b)
-            tex.append(rf'\draw[lineink,line width=1.35pt] {seg};')
-            tex.append(rf'\node[text=lineink,fill=white,inner sep=.8pt,font=\small\bfseries]'
-                       rf' at ({(i-.5)*w:.2f},{(i-.5)*h-10:.2f}) ' + r'{\(\boldsymbol{'+bound+r'}\)};')
-        tex.append(rf'\filldraw[fill=lineink,draw=white,line width=.85pt] {p(i)} circle (3pt);')
-        tex.append(rf'\node[above=2pt,font=\small] at {p(i)} '+r'{\hyperref[entry:'+str(i+1)+r']{$A_{'+str(i+1)+r'}$}};')
-        if n<=11:
-            tex.append(rf'\node[below,font=\sffamily\footnotesize] at ({w*i:.2f},-18) '+r'{\hyperref[entry:'+str(i+1)+r']{'+label+r'}};')
+        if i in marks:
+            node(x+6,y+12,marks[i],sty='text=link',font=r'\small')
+        tex.append(rf'\filldraw[fill=lev{c},draw=white,line width=.42pt] ({x:.2f},{y:.2f}) circle ({rad:.2f}pt);')
+        node(x,y,link(i+1,r'\phantom{\rule{4pt}{7pt}}'))
+    node(-10,-36,r'$k$','east','text=ink',r'\normalsize')
+    for i,(xx,t) in enumerate(zip([0,39,78,132,186,244,301,357],keys)):
+        tex.append(rf'\fill[lev{i}] ({xx},-36) circle (2.6pt);')
+        node(xx+7,-36,r'\(\boldsymbol{'+t+r'}\)','west',f'text=lev{i}',r'\small')
     return '\n'.join([*tex,r'\end{tikzpicture}'])+'\n'
 
 

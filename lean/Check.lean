@@ -1414,8 +1414,11 @@ end TreeColors.StrictOrder
 namespace TreeColors.Acceleration
 open PlotScale ArrowRows
 
+/-- Build a tower of twos exactly x storeys high. Height zero means 1. -/
+def tower2 (x : Nat) := arrows 2 2 x
+
 /-- The two numerical margins used to admit a new record. -/
-def Clears (x y : Nat) := 256 ≤ x ∧ 2^x < y-x ∧ 2^x < y/x
+def Clears (x y : Nat) := 256 ≤ x ∧ tower2 x < y-x ∧ tower2 x < y/x
 
 set_option exponentiation.threshold 600 in
 theorem initial : 256 ≤ entry :=
@@ -1428,16 +1431,28 @@ theorem single (a n : Nat) : arrows a 1 n = a^n := by
     change a * arrows a 1 n = _
     rw [ih,Nat.pow_succ,Nat.mul_comm]
 
+theorem powerBound (x : Nat) : 2^x ≤ tower2 x := by
+  rw [← single]
+  exact levels (by decide) (by decide) x
+
+theorem squared (x : Nat) : tower2 x * tower2 x ≤ arrows 4 2 x := by
+  cases x with
+  | zero => exact Nat.le_refl 1
+  | succ x =>
+    change arrows 2 1 (arrows 2 2 x) * arrows 2 1 (arrows 2 2 x) ≤ arrows 4 1 (arrows 4 2 x)
+    rw [single,← Nat.mul_pow,single]
+    exact Nat.pow_le_pow_right (by decide) (bases (by decide) (by decide) _ _ _ (Nat.le_refl _))
+
 theorem ofUnit {x y} (h : 256 ≤ x) (a : unit x < y) : Clears x y := by
-  have e : (2*2)^x ≤ x^x := Nat.pow_le_pow_left (by omega) _
-  have v : x^x ≤ unit x := by
-    rw [← single]
-    exact levels (by omega) (by omega) _
-  rw [Nat.mul_pow] at e
-  have b : x < 2^x := Nat.lt_two_pow_self
-  have r := Nat.mul_le_mul (Nat.le_refl (2^x)) (show x+1 ≤ 2^x from b)
-  have s := Nat.lt_of_le_of_lt (Nat.le_trans r (Nat.le_trans e v)) a
-  have d : 2*2^x ≤ 2^x*x := by rw [Nat.mul_comm 2];exact Nat.mul_le_mul_left _ (by omega)
+  have v : arrows 4 2 x ≤ unit x :=
+    Nat.le_trans (bases (by decide) (by omega : 4 ≤ x) 2 _ _ (Nat.le_refl _))
+      (levels (by omega) (by omega) _)
+  have b : x < tower2 x := Nat.lt_of_lt_of_le Nat.lt_two_pow_self (powerBound x)
+  have r := Nat.mul_le_mul_left (tower2 x) (show x+1 ≤ tower2 x from b)
+  have s := Nat.lt_of_le_of_lt (Nat.le_trans r (Nat.le_trans (squared x) v)) a
+  have d : 2*tower2 x ≤ tower2 x*x := by
+    rw [Nat.mul_comm 2]
+    exact Nat.mul_le_mul_left _ (by omega)
   rw [Nat.mul_succ] at s
   refine ⟨h,by omega,(Nat.le_div_iff_mul_le (by omega : 0 < x)).mpr ?_⟩
   rw [Nat.succ_mul]
@@ -1502,8 +1517,8 @@ theorem sizes (l : List Nat) : (gaps l).length = l.length-1 ∧
 
 theorem stride {l : List Nat} (h : List.Pairwise Clears l) {i j : Nat}
     (w : i < j) (p : j+1 < l.length) :
-    2^(l[i+1]'(by omega)-l[i]'(by omega)) < l[j+1] - l[j]'(by omega) ∧
-    2^(l[i+1]'(by omega)/l[i]'(by omega)) < l[j+1]/l[j]'(by omega) := by
+    tower2 (l[i+1]'(by omega)-l[i]'(by omega)) < l[j+1] - l[j]'(by omega) ∧
+    tower2 (l[i+1]'(by omega)/l[i]'(by omega)) < l[j+1]/l[j]'(by omega) := by
   have y := List.pairwise_iff_getElem.mp h
   have a := y j (j+1) (by omega) p (Nat.lt_succ_self _)
   have b : l[i+1]'(by omega) ≤ l[j]'(by omega) := by
@@ -1511,14 +1526,14 @@ theorem stride {l : List Nat} (h : List.Pairwise Clears l) {i j : Nat}
     · subst j;exact Nat.le_refl _
     exact Nat.le_of_lt (y _ _ (by omega) (by omega) s).more
   constructor
-  · exact Nat.lt_of_le_of_lt (Nat.pow_le_pow_right (by decide)
+  · exact Nat.lt_of_le_of_lt (Ramsey.weak (vertical (by decide : 2 ≤ 2) 2).1
       (Nat.le_trans (Nat.sub_le _ _) b)) a.2.1
-  exact Nat.lt_of_le_of_lt (Nat.pow_le_pow_right (by decide)
+  exact Nat.lt_of_le_of_lt (Ramsey.weak (vertical (by decide : 2 ≤ 2) 2).1
     (Nat.le_trans (Nat.div_le_self _ _) b)) a.2.2
 
-theorem faster {l : List Nat} (h : List.Pairwise Clears l) :
-    List.Pairwise (fun a b => 2^a < b) (gaps l) ∧
-    List.Pairwise (fun a b => 2^a < b) (ratios l) := by
+theorem taller {l : List Nat} (h : List.Pairwise Clears l) :
+    List.Pairwise (fun a b => tower2 a < b) (gaps l) ∧
+    List.Pairwise (fun a b => tower2 a < b) (ratios l) := by
   constructor
   · apply List.pairwise_iff_getElem.mpr
     intro i j _ q w
@@ -1530,6 +1545,33 @@ theorem faster {l : List Nat} (h : List.Pairwise Clears l) :
   have p : j+1 < l.length := by rw [(sizes l).2] at q;omega
   simp only [ratios,List.getElem_zipWith,List.getElem_tail]
   exact (stride h w p).2
+
+
+theorem faster {l : List Nat} (h : List.Pairwise Clears l) :
+    List.Pairwise (fun a b => 2^a < b) (gaps l) ∧
+    List.Pairwise (fun a b => 2^a < b) (ratios l) :=
+  ⟨(taller h).1.imp (fun w => Nat.lt_of_le_of_lt (powerBound _) w),
+   (taller h).2.imp (fun w => Nat.lt_of_le_of_lt (powerBound _) w)⟩
+
+/-- A point j on the plot is at least j-i whole tower constructions above i. -/
+def Separated (l : List Nat) := ∀ i j (h : i < j) (q : j < l.length),
+  repeatOp tower2 (j-i) (l[i]'(by omega)) < l[j]
+
+theorem layered {l : List Nat} (a : List.Pairwise (fun x y => tower2 x < y) l) :
+    Separated l := by
+  intro i j h q
+  have u := List.pairwise_iff_getElem.mp a
+  induction j with
+  | zero => omega
+  | succ j ih =>
+    have b := u j (j+1) (by omega) q (Nat.lt_succ_self _)
+    by_cases e : i = j
+    · subst j
+      rw [show i+1-i=1 by omega]
+      exact b
+    rw [show j+1-i=j-i+1 by omega,repeatOp]
+    exact Nat.lt_of_le_of_lt (Ramsey.weak (vertical (by decide : 2 ≤ 2) 2).1
+      (Nat.le_of_lt (ih (by omega) (by omega)))) b
 
 theorem increase {l : List Nat} (a : List.Pairwise (fun x y => 2^x < y) l) :
     List.Pairwise Nat.lt l :=
@@ -1812,6 +1854,9 @@ theorem allMargins : List.Pairwise Clears values :=
   prepend margin091 <|
   List.pairwise_singleton _ _
 
+theorem gapHeights : Separated (gaps values) := layered (taller allMargins).1
+theorem ratioHeights : Separated (ratios values) := layered (taller allMargins).2
+
 theorem allGaps : List.Pairwise (fun a b => 2^a < b) (gaps values) :=
   (faster allMargins).1
 
@@ -1836,6 +1881,12 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Acceleration.ofUnit
 #print axioms TreeColors.Acceleration.stride
 #print axioms TreeColors.Acceleration.faster
+#print axioms TreeColors.Acceleration.powerBound
+#print axioms TreeColors.Acceleration.squared
+#print axioms TreeColors.Acceleration.taller
+#print axioms TreeColors.Acceleration.layered
+#print axioms TreeColors.Acceleration.gapHeights
+#print axioms TreeColors.Acceleration.ratioHeights
 #print axioms TreeColors.Acceleration.allMargins
 #print axioms TreeColors.Acceleration.allGaps
 #print axioms TreeColors.Acceleration.allRatios

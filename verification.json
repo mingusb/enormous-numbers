@@ -1,15 +1,15 @@
 {
-  "edition_key": "091-4f54c63e3a39",
+  "edition_key": "091-a0974dd13e95",
   "record": 91,
   "entry": "ninetyFirstEntry",
-  "checked_utc": "2026-12-17T17:28:29+00:00",
+  "checked_utc": "2026-12-17T17:39:19+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "4f54c63e3a39a97366296bab6b09b6c07dc101e757d0998420fc390da7b3a5a3",
-  "standalone_sha256": "db4794cb223f763f52d49682da63dc4946b647167bb857c94448e01e6919fdf6",
+  "bundle_sha256": "a0974dd13e952915ce1106fae5d613a517b971ffec95ef62c65c4ee18f70724e",
+  "standalone_sha256": "86c4bfbe2ae2771fa0aff62030ad447742efed3f4fb03270d9596ebddc4fa27b",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 1676,
+  "standalone_reports": 1682,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -64,6 +64,32 @@
       "propext"
     ],
     "TreeColors.Acceleration.faster": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Acceleration.powerBound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Acceleration.squared": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Acceleration.taller": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Acceleration.layered": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Acceleration.gapHeights": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Acceleration.ratioHeights": [
+      "Classical.choice",
       "Quot.sound",
       "propext"
     ],
