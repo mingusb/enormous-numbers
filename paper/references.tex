@@ -1,0 +1,64 @@
+\clearpage
+\section*{Verification and scope}
+\pdfbookmark[1]{Verification and references}{verification}
+\subsection*{What has been checked}
+For each $j>1$ the bundle contains a named theorem of the exact form
+$A_{j-1}<A_j$. The final certificate composes those theorems. A record's
+definition does not call its comparison proof. The pseudocode is a
+mathematical exposition. The Lean declarations define the integers
+precisely and are the source of the checked inequalities.
+
+The definitions use classical mathematics. A nonconstructive choice can
+pick a bound even when no effective way to find the bound is supplied.
+For an extremum the proofs establish both attainment and an upper bound
+on every competitor. A finite exhaustive search given $n$ need not provide
+a way to compute the initial value of $n$. The paper makes no claim about
+the largest integer describable in an unrestricted language.
+
+\subsection*{Reproducing the result}
+Unpack \lean{TreeColors.zip} and check its \lean{SHA256SUMS}. The Lean
+toolchain is pinned to version \lean{\leanversion}. In this directory run
+\[
+ \texttt{lean -DwarningAsError=true Standalone.lean}
+\]
+for the full chain. This file imports \lean{Init} alone. The verification
+run also checks the component modules independently of the concatenated
+file. It inspects the reported axiom dependencies and permits only
+\lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. All record names
+belong to the \lean{TreeColors} namespace.
+
+\subsection*{The optional benchmark}
+The comparison in Section~1 uses a separately pinned Mathlib model of sets
+(\lean{ZFSet} at universe level zero). Formulas use membership, equality,
+negation, conjunction and existential quantification. A variable occurrence
+counts as one symbol. The specified syntax counts parentheses and requires
+one free variable at the outer level. The limit is strictly fewer than
+$10^{100}$ symbols~\cite{rayo}. This fixes a particular interpretation of
+the benchmark. The proof does not quantify over interpretations.
+
+To check that additional result, run \lean{lake update}, \lean{lake exe cache get}
+and \lean{lake build} in the unpacked directory. The external benchmark is
+absent from the definitions of all $A_j$.
+
+\begingroup\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{3pt}
+\bibitem{knuth} D. E. Knuth. \href{https://doi.org/10.1126/science.194.4271.1235}{Mathematics and computer science: Coping with finiteness}.
+\emph{Science} \textbf{194} (1976), 1235--1242.
+\bibitem{rayo} A. Rayo. \href{https://web.mit.edu/arayo/www/bignums.html}{Big Number Duel}.
+MIT, 26 January 2007. Winning entry and formalization.
+\bibitem{dickson} D. Figueira, S. Figueira, S. Schmitz and P. Schnoebelen.
+\href{https://arxiv.org/abs/1007.2989}{Ackermannian and primitive-recursive bounds with Dickson's lemma}.
+\emph{Proc. LICS}, 2011.
+\bibitem{higman} G. Higman. \href{https://doi.org/10.1112/plms/s3-2.1.326}{Ordering by divisibility in abstract algebras}.
+\emph{Proc. London Math. Soc.} (3) \textbf{2} (1952), 326--336.
+\bibitem{kruskal} J. B. Kruskal.
+\href{https://doi.org/10.1090/S0002-9947-1960-0111704-1}{Well-quasi-ordering, the tree theorem, and Vazsonyi's conjecture}.
+\emph{Trans. Amer. Math. Soc.} \textbf{95} (1960), 210--225.
+\bibitem{nash} C. St. J. A. Nash-Williams.
+\href{https://www.cs.umd.edu/~gasarch/COURSES/752/S26/slides/nashwilliams.pdf}{On well-quasi-ordering finite trees}.
+\emph{Proc. Cambridge Philos. Soc.} \textbf{59} (1963), 833--835.
+\end{thebibliography}
+\endgroup
+\par\vfill
+\noindent{\small\color{mute}Verified archive\quad\lean{SHA-256}\quad\lean{\digestfirst}\lean{\digestlast}}

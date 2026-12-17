@@ -1,0 +1,61 @@
+[
+  {
+    "entry": "fourthEntry",
+    "win": "fourthWins",
+    "modules": [
+      "ColorCompact",
+      "ColorVectors",
+      "ColorVectorScale"
+    ],
+    "title": "A growing box of vectors",
+    "idea": "Let n be the third entry. On turn i, starting at zero, write a vector of n natural numbers. Each coordinate is at most n + i. No earlier vector may be at most a later one in every coordinate. The record is the maximum possible number of turns.",
+    "proof": "An infinite play would have an increasing pair by Dickson’s lemma. Each turn has finitely many choices, so the compactness proof gives a uniform finite maximum. The lower bound uses a descending coordinate to separate blocks. Each block starts with the larger budget earned by all earlier blocks. In particular the length exceeds n ↑^(n−2) n, with n−2 Knuth arrows.",
+    "audit": [
+      "compactPlay",
+      "recordExact",
+      "Vectors.dickson",
+      "Vectors.exactRun",
+      "Vectors.strategy",
+      "fourthScale"
+    ]
+  },
+  {
+    "entry": "fifthEntry",
+    "win": "fifthWins",
+    "modules": [
+      "ColorMinimal",
+      "ColorHigman",
+      "ColorWords"
+    ],
+    "title": "Words with gaps",
+    "idea": "Start with the fourth record n. At turn i choose any word of length at most n + i in the letters 0 through n + i. A word fits another if you can delete letters from the second, then lower its remaining letters, to obtain the first. No earlier word may fit a later word. Maximize the number of turns.",
+    "proof": "A minimal bad sequence would have well-behaved tails. Extracting a nondecreasing sequence of first letters then forces a matching pair of whole words. This proves Higman’s lemma directly. Even at a common starting budget the word game outlasts the vector game. Play an optimal vector sequence, then start another at one smaller dimension using the entire accumulated budget. Continue down to the empty word. The Lean proof bounds the score from below by the sum of all these block lengths.",
+    "audit": [
+      "shortestBad",
+      "childrenGood",
+      "Embeds.higman",
+      "Words.exactRun",
+      "Words.cascadeBound",
+      "Words.extendsVector"
+    ]
+  },
+  {
+    "title": "Playing words inside branching trees",
+    "entry": "sixthEntry",
+    "win": "sixthWins",
+    "modules": [
+      "ColorBlocks",
+      "ColorGarden"
+    ],
+    "idea": "On turn i, use n + i as the maximum number of levels, children per vertex and natural-number label. A previous tree cannot occur in a later one, even after skipping levels, deleting branches and lowering labels. The number is the longest play from budget n equal to the fifth record.",
+    "proof": "A minimal infinite bad sequence would force a good pair among its ordered child lists. This is the ordered labelled tree theorem. A positive root label can separate successive word games. All other labels are zero, and the number of leaves under each child encodes a letter. The game admits n entire optimal word games at successively larger budgets. If W is the word-game score and B(t) = t + W(t), the length is at least B iterated n times from n, minus n.",
+    "audit": [
+      "pack",
+      "Garden.kruskal",
+      "Garden.exactRun",
+      "Garden.tags",
+      "Garden.packedBound",
+      "Garden.aboveWords"
+    ]
+  }
+]

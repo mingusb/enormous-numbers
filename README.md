@@ -2,9 +2,11 @@
 
 How can you tell which of two numbers is larger when you cannot expand the digits of either?
 
-This project defines 5 finite natural numbers and proves that each exceeds its predecessor. The first counts new observations in a tree game by setting binary digits. Later constructions use diagonal operators, higher function types and extremal combinatorics. A record means a new high for this sequence.
+This project defines 6 finite natural numbers and proves that each exceeds its predecessor. The first counts new observations in a tree game by setting binary digits. Later constructions use diagonal operators, higher function types and extremal combinatorics. A record means a new high for this sequence.
 
-The current entry is `TreeColors.fifthEntry`. The [standalone proof](lean/Standalone.lean) imports only Lean's built-in library. For a machine check with the pinned Lean toolchain, run
+[Read the illustrated paper](FiniteRecords.pdf) · [Browse the record ledger](lean/RECORDS.md) · [Download the proof bundle](TreeColors.zip)
+
+The current entry is `TreeColors.sixthEntry`. The [standalone proof](lean/Standalone.lean) imports only Lean's built-in library. For a machine check with the pinned Lean toolchain, run
 
 ```sh
 cd lean
@@ -13,6 +15,12 @@ lean -DwarningAsError=true Standalone.lean
 ```
 
 The separate [set-theoretic benchmark](lean/TreeColorsVictory.lean) uses a specified interpretation of [Agustín Rayo's entry](https://web.mit.edu/arayo/www/bignums.html). No record definition refers to that interpretation. For this additional comparison, run `lake update`, `lake exe cache get` and `lake build` inside `lean/`.
+
+## Reproduce this edition
+
+The exact checked archive is [TreeColors.zip](TreeColors.zip). The [verification report](verification.json) records its SHA-256 and the inspected axiom dependencies. The [build log](verification.log) includes both the standalone check and the modular check. The electronic paper records the matching hash. The numbered tags preserve earlier editions.
+
+The [paper sources](paper/) use pdfLaTeX. From the repository root run `python3 paper/build.py` with Python 3.10 or later, PyMuPDF and a TeX installation with mathpazo, algorithm, algpseudocode, TikZ and minted with its Lean 4 lexer. Mathematical pseudocode explains the constructions. The Lean declarations are authoritative.
 
 ## Credits
 

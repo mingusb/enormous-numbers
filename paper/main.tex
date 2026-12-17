@@ -1,0 +1,70 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[sc]{mathpazo}
+\usepackage[scaled=.91]{helvet}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage[letterpaper,left=1.02in,right=1.02in,top=.99in,bottom=.96in,
+  headheight=15pt,headsep=16pt,footskip=29pt]{geometry}
+\usepackage{algorithm,algpseudocode}
+\usepackage{xcolor,titlesec,fancyhdr}
+\usepackage[bookmarksopen=false,pdfencoding=auto,psdextra]{hyperref}
+\input{edition}
+\definecolor{ink}{RGB}{18,34,44}
+\definecolor{mute}{RGB}{56,78,89}
+\definecolor{link}{RGB}{14,71,97}
+\hypersetup{pdftitle={Enormous finite numbers in Lean},
+  pdfauthor={Brian Mingus},colorlinks=true,linkcolor=link,citecolor=link,urlcolor=link}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{1.3pt}
+\setlength{\intextsep}{10pt plus 1pt minus 1pt}
+\setlength{\abovedisplayskip}{7pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{7pt plus 2pt minus 2pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{6pt}
+\setlength{\emergencystretch}{12pt}
+\linespread{1.045}
+\newcommand{\run}[1]{{\sffamily\fontsize{8.6}{11}\selectfont\color{mute}\MakeUppercase{#1}}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\run{Enormous finite numbers in Lean}}
+\fancyhead[R]{\run{B. Mingus}}
+\fancyfoot[L]{\run{Cognatory\quad/\quad Research note\quad\textperiodcentered\quad \editiondate}}
+\fancyfoot[R]{\sffamily\small\thepage}
+\renewcommand{\headrulewidth}{.36pt}
+\fancypagestyle{opening}{\fancyhead[L]{\run{Cognatory\quad/\quad Formal mathematics}}
+  \fancyhead[R]{\run{\totalrecords\ verified records}}}
+\titleformat{\section}{\color{ink}\Large\bfseries}{\thesection.}{.55em}{}
+\titlespacing*{\section}{0pt}{2pt}{7pt}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt minus 1pt}{2pt}
+\algrenewcommand\algorithmicrequire{\textbf{Input}}
+\algrenewcommand\algorithmicensure{\textbf{Output}}
+\algrenewcommand\alglinenumber[1]{\scriptsize\sffamily\color{mute}#1}
+\algrenewcommand\algorithmiccomment[1]{\hfill{\footnotesize\color{mute}\(\triangleright\) #1}}
+\algrenewcommand\algorithmicindent{1.35em}
+\newenvironment{method}[1]{\begin{algorithm}[H]\caption{#1}\small
+  \begin{algorithmic}[1]}{\end{algorithmic}\end{algorithm}}
+\newcommand{\inputline}[1]{\Require\quad #1}
+\newcommand{\outputline}[1]{\Ensure\quad #1}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\iter}[2]{#1^{[#2]}}
+\newcommand{\named}[1]{\textup{\textsc{#1}}}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\cert}[1]{\par\vfill\begingroup\noindent\color{mute}\rule{\linewidth}{.38pt}\par
+  \noindent\raggedright\small\textbf{Lean}\quad #1\par\endgroup}
+\newcommand{\recpage}[1]{\clearpage\section{#1}\label{entry:\thesection}}
+\newcommand{\bclaim}[1]{\par\smallskip\noindent\textbf{#1}\enspace}
+\newcommand{\prev}{A_{j-1}}
+\newcommand{\terms}[1]{\langle #1\rangle}
+\newcommand{\ar}[3]{#1\mathbin{\uparrow^{#2}}#3}
+\newcommand{\Inc}{\mathrel{\preccurlyeq}}
+\newcommand{\emptyword}{\varepsilon}
+\numberwithin{equation}{section}
+\begin{document}
+\input{overview}
+\input{entries}
+\input{references}
+\end{document}

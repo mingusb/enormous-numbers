@@ -1,0 +1,52 @@
+\recpage{A ladder of function types}
+A number can act as an instruction. The numeral three, given a function
+$u$, returns the function $u\circ u\circ u$. If the input is itself an
+instruction to repeat, combining two numerals this way produces
+exponentiation. The third construction uses the second record for both
+the number of rungs on a ladder and the numeral at each rung.
+
+\subsection*{The objects on each rung}
+Let $L_0=\N\to\N$ and $L_{k+1}=L_k\to L_k$. A Church numeral at level $k$
+takes a map $u:L_k\to L_k$ and repeats it $a$ times. Thus
+\[
+  C_k(a)\in L_{k+2},\qquad C_k(a)(u)=\iter{u}{a}.
+\]
+The levels specify what each numeral can accept. In particular $C_{k+1}(b)$
+can act on $C_k(a)$.
+
+\begin{method}{Apply a ladder of Church numerals}
+\inputline{A growth rule $f$, an argument $n$ and the operator $\Delta$ of Algorithm~2}
+\outputline{The amplified value $H(f,n)$}
+\State $a\gets f(n)$
+\State $q\gets C_a(a)$ \Comment{Initially $q\in L_{a+2}$}
+\For{$k=a-1,a-2,\ldots,0$}
+  \State $q\gets q(C_k(a))$ \Comment{The result belongs to $L_{k+2}$}
+\EndFor
+\State $g\gets q(\Delta)(f)$ \Comment{At the bottom $q\in L_2$}
+\State \Return $g(n)$
+\end{method}
+\noindent
+The loop is empty if $a=0$. Lean implements it by recursion on the level,
+so the type may change after each application.
+
+\subsection*{Counting the iterations exactly}
+Repeating an $a$-fold iterate $b$ times gives an $ab$-fold iterate. Applying
+that identity one level higher gives
+$C_{k+1}(b)(C_k(a))=C_k(a^b)$. For example, applying the numeral three
+to the numeral two one level below produces the numeral eight. Set
+$s_0=a$ and $s_{i+1}=a^{s_i}$. Successive applications give
+\begin{equation}
+ H(f,n)=\iter{\Delta}{s_a}(f)(n).
+\end{equation}
+The tower $s_a$ contains $a+1$ copies of $a$. This identity counts applications
+of the entire diagonal operator, each of which builds its own hierarchy.
+
+\bclaim{Third record.} Put $G=\Delta(F)$, so $G(D)=A_2$. Since every
+application improves the rule, $H(G,D)$ exceeds the value after any
+smaller number of iterations. In particular $s_{A_2}>1$ and
+\[
+ A_3=H(G,D)>\Delta(G)(D)>\ar{A_2}{A_2}{A_2}.
+\]
+\cert{$A_3$ is \lean{thirdEntry}. See \lean{applyChurch},
+\lean{controllerCount}, \lean{thirdCount}, \lean{beyondRepeats},
+\lean{thirdWins} and \lean{thirdScale}.}

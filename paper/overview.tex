@@ -1,0 +1,47 @@
+\thispagestyle{opening}
+\pdfbookmark[1]{Overview}{overview}
+{\noindent\color{ink}\fontsize{26}{30}\selectfont\bfseries
+Enormous finite numbers in Lean\par}
+\vspace{6pt}
+\noindent{\large Brian Mingus}\hspace{.8em}{\small Cognatory, LLC}\hfill
+{\small\href{mailto:brian@cognatory.com}{brian@cognatory.com}}
+\par\vspace{12pt}
+\noindent\begin{minipage}{\linewidth}
+\small\noindent\textbf{Abstract.}
+How can we prove one integer exceeds another when we cannot write out the digits of either?
+We construct a sequence of \totalrecords\ finite natural numbers. The first records when
+new observations appear in a game on trees. The next two turn growth rates into
+inputs to higher-order operations. Subsequent constructions include the maximum
+lengths of games in which earlier moves constrain later ones. For every step, a Lean
+proof compares the two integers directly. In several cases the comparison holds even
+when the two games start with the same budget. All definitions and the
+strict chain use only Lean's built-in library.
+\end{minipage}
+\par\medskip
+\subsection*{The result}
+Write $A_j$ for the integer defined in Section~$j$. The accompanying formalization proves
+\[
+  A_1 < A_2 < \dots < A_{\totalrecords}\,.
+\]
+A record means a step in this sequence. The ordering concerns the values, independent
+of how succinctly we describe them.
+\par\smallskip
+\noindent\input{landmarks}\unskip\par
+\subsection*{How to read the algorithms}
+A pseudocode instruction to choose the least value can quantify over an infinite set.
+Each page distinguishes the finite operations from steps that specify a value
+symbolically. Lean checks the proofs without expanding the integers. Indices and
+natural numbers start at zero.
+\par
+We write $\iter{f}{k}(x)$ for $k$ successive applications of $f$ to $x$,
+including $\iter{f}{0}(x)=x$. In Knuth's notation~\cite{knuth}, one arrow
+means exponentiation and two make a power tower. Our precise convention is
+\[
+  \ar{a}{0}{b}=ab,\qquad
+  \ar{a}{r+1}{b}=\iter{(\ar{a}{r}{\cdot})}{b}(1).
+\]
+For example, $\ar{2}{2}{4}=2^{2^{2^2}}=65\,536$. An expression below a record
+is a certified lower bound unless an equality is stated.
+\cert{Each \lean{link} theorem proves a single comparison. The final
+\lean{TreeColors.Certificate.chain\recordid} composes them to show
+$A_1<A_{\totalrecords}$. The last page gives the verification procedure.}

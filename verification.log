@@ -23,7 +23,15 @@ STANDALONE
 'TreeColors.Words.exactRun' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Words.cascadeBound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Words.extendsVector' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain005' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.sixthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.sixthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Garden.kruskal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Garden.exactRun' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Garden.tags' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Garden.packedBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Garden.aboveWords' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain006' depends on axioms: [propext, Classical.choice, Quot.sound]
 MODULES
 BENCHMARK
 Completion.Protection.Direct.Compact.Certification.GameComparison.comparison (b d : ℕ) (big : 10 < b) (room : b ≤ d) :
@@ -69,5 +77,13 @@ TreeColors.thirdScale :
 'TreeColors.Words.exactRun' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Words.cascadeBound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Words.extendsVector' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain005' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.sixthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.sixthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Garden.kruskal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Garden.exactRun' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Garden.tags' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Garden.packedBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Garden.aboveWords' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain006' depends on axioms: [propext, Classical.choice, Quot.sound]
 VERIFIED

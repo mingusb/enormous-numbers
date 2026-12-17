@@ -1,0 +1,7 @@
+.build/
+.lake/
+__pycache__/
+*.olean*
+*.ilean
+lean/lake-manifest.json
+*.uploading.pdf

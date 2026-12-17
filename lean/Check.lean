@@ -6,6 +6,8 @@ import ColorVectorScale
 import ColorMinimal
 import ColorHigman
 import ColorWords
+import ColorBlocks
+import ColorGarden
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -28,6 +30,8 @@ theorem link004 : thirdEntry < fourthEntry := fourthWins
 theorem chain004 : entry < fourthEntry := Nat.lt_trans chain003 link004
 theorem link005 : fourthEntry < fifthEntry := fifthWins
 theorem chain005 : entry < fifthEntry := Nat.lt_trans chain004 link005
+theorem link006 : fifthEntry < sixthEntry := sixthWins
+theorem chain006 : entry < sixthEntry := Nat.lt_trans chain005 link006
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -52,4 +56,12 @@ end TreeColors.Certificate
 #print axioms TreeColors.Words.exactRun
 #print axioms TreeColors.Words.cascadeBound
 #print axioms TreeColors.Words.extendsVector
-#print axioms TreeColors.Certificate.chain005
+#print axioms TreeColors.sixthEntry
+#print axioms TreeColors.sixthWins
+#print axioms TreeColors.pack
+#print axioms TreeColors.Garden.kruskal
+#print axioms TreeColors.Garden.exactRun
+#print axioms TreeColors.Garden.tags
+#print axioms TreeColors.Garden.packedBound
+#print axioms TreeColors.Garden.aboveWords
+#print axioms TreeColors.Certificate.chain006

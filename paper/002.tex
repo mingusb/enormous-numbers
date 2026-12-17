@@ -1,0 +1,57 @@
+\recpage{Diagonalizing a hierarchy of growth rules}
+A growth rule $f$ maps natural numbers to natural numbers. An operator $T$
+turns one growth rule into another. If an operator makes every eligible
+rule grow faster, we can use its output to decide how many times to use
+the operator itself. Eligibility here means $f(x)\ge 2^x$ for all $x$.
+
+\begin{method}{A diagonal operator $\Delta$}
+\inputline{A growth rule $f$ and an argument $n$}
+\outputline{A number $\Delta(f)(n)$}
+\Function{Promote}{$g,x$}
+  \State \Return $\iter{g}{x+2}(x)$
+\EndFunction
+\Function{Jump}{$T$}
+  \State Define $U(g)$ by the following rule for each argument $x$
+  \State \hspace{\algorithmicindent}$h_x\gets\iter{T}{g(x)}(g)$
+    \Comment{Iterate on functions}
+  \State \hspace{\algorithmicindent}$U(g)(x)\gets h_x(h_x(x))$
+    \Comment{Now evaluate twice}
+  \State \Return $U$
+\EndFunction
+\State $T_0\gets (g\mapsto (x\mapsto\named{Promote}(g,x)))$
+\For{$r=0,\ldots,f(n)-1$}
+  \State $T_{r+1}\gets\named{Jump}(T_r)$
+\EndFor
+\State \Return $T_{f(n)}(f)(n)$
+\end{method}
+\noindent
+For example, if $g(x)=2^x$, then $\named{Promote}(g,1)=2^{2^2}=16$.
+The jump changes the objects being iterated. Its input is an operator on
+growth rules. All iteration counts are finite given access to values of $f$.
+
+\subsection*{What the diagonal step buys}
+Since $x<2^x$, an eligible $g$ strictly increases its input.
+Promotion therefore improves $g$ pointwise and preserves eligibility.
+Suppose $T$ has the same property. Write $h=\iter{T}{f(n)}(f)$. For every
+$k\le f(n)$,
+\[
+  \iter{T}{k}(f)(n)\ \le\ h(n)\ <\ h(h(n)).
+\]
+This proves that jumping also improves every eligible rule. The stages
+increase pointwise. Since $n<f(n)$, the diagonal beats every stage $r$
+used $k$ times whenever $r,k\le n$.
+\begin{equation}
+  \iter{T_r}{k}(f)(n)<\Delta(f)(n) \qquad (r,k\le n).
+\end{equation}
+
+\bclaim{Second record.} Take $f=F$ and $n=D$. We obtain
+\[
+  A_2=\Delta(F)(D)>\ar{A_1}{A_1}{A_1}>A_1.
+\]
+For the first inequality, $y^2\le 2^y$ for $y\ge4$ supplies the multiplication
+case of the arrow comparison. Each promotion covers another arrow level
+by iterating at least as many times from at least as large a starting value.
+The second jump makes the comparison strict.
+\cert{$A_2$ is \lean{secondEntry}. See \lean{promotion}, \lean{overtake},
+\lean{dominatesLevels}, \lean{secondWins}, \lean{scaleBound} and
+\lean{arrowComparison}.}

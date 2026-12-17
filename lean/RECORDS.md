@@ -1,4 +1,4 @@
-# 5 finite records
+# 6 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -9,6 +9,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 3 | Church numerals at increasing types | `thirdEntry` | `thirdWins` |
 | 4 | A growing box of vectors | `fourthEntry` | `fourthWins` |
 | 5 | Words with gaps | `fifthEntry` | `fifthWins` |
+| 6 | Playing words inside branching trees | `sixthEntry` | `sixthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -27,3 +28,11 @@ Start with the fourth record n. At turn i choose any word of length at most n + 
 A minimal bad sequence would have well-behaved tails. Extracting a nondecreasing sequence of first letters then forces a matching pair of whole words. This proves Higman’s lemma directly. Even at a common starting budget the word game outlasts the vector game. Play an optimal vector sequence, then start another at one smaller dimension using the entire accumulated budget. Continue down to the empty word. The Lean proof bounds the score from below by the sum of all these block lengths.
 
 Lean verifies `fourthEntry < fifthEntry` by `fifthWins`. The proof bundle includes `ColorMinimal.lean`, `ColorHigman.lean`, `ColorWords.lean`.
+
+## 6. Playing words inside branching trees
+
+On turn i, use n + i as the maximum number of levels, children per vertex and natural-number label. A previous tree cannot occur in a later one, even after skipping levels, deleting branches and lowering labels. The number is the longest play from budget n equal to the fifth record.
+
+A minimal infinite bad sequence would force a good pair among its ordered child lists. This is the ordered labelled tree theorem. A positive root label can separate successive word games. All other labels are zero, and the number of leaves under each child encodes a letter. The game admits n entire optimal word games at successively larger budgets. If W is the word-game score and B(t) = t + W(t), the length is at least B iterated n times from n, minus n.
+
+Lean verifies `fifthEntry < sixthEntry` by `sixthWins`. The proof bundle includes `ColorBlocks.lean`, `ColorGarden.lean`.

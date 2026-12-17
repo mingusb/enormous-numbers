@@ -1,0 +1,110 @@
+"""Render one paper edition from a verified proof bundle. No proof work runs here."""
+from pathlib import Path
+from hashlib import sha256
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from zipfile import ZipFile
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+PAPER = Path(__file__).resolve().parent
+HERE = PAPER.parent
+OUT = HERE / '.build' / 'white'
+OUT.mkdir(exist_ok=True,parents=True)
+PDF = 'Enormous finite numbers in Lean.pdf'
+BASE = [('First appearances of tree colors', 'entry'),
+        ('Diagonal growth operators', 'secondEntry'),
+        ('A ladder of function types', 'thirdEntry')]
+
+
+def prepare():
+    records = json.loads((HERE / 'records.json').read_text())
+    names = BASE + [(r['title'], r['entry']) for r in records]
+    info = json.loads((HERE / 'verification.json').read_text())
+    n = len(names)
+    digest = sha256((HERE / 'TreeColors.zip').read_bytes()).hexdigest()
+    if info['record'] != n or info['entry'] != names[-1][1] or info['bundle_sha256'] != digest:
+        raise ValueError("Proof ledger and verified archive differ")
+    with ZipFile(HERE / 'TreeColors.zip') as archive:
+        proof = archive.read('Standalone.lean')
+        if sha256(proof).hexdigest() != info['standalone_sha256'] or proof != (HERE/'lean'/'Standalone.lean').read_bytes():
+            raise ValueError('Standalone mismatch')
+    dt = datetime.fromisoformat(info['checked_utc']).astimezone(ZoneInfo('America/Denver'))
+    variables = {'editiondate':dt.strftime('%d %B %Y'), 'totalrecords':n, 'recordid':f'{n:03}',
+                 'leanversion':info['lean'], 'digestfirst':digest[:32], 'digestlast':digest[32:]}
+    (OUT / 'edition.tex').write_text(''.join('\\newcommand{\\'+a+'}{'+str(b)+'}\n'
+                                              for a,b in variables.items()))
+    content = []
+    for i,(title,entry) in enumerate(names,1):
+        fn = f'{i:03}.tex'
+        page = (PAPER/fn).read_text()
+        if page.count('\\recpage{')!=1 or page.count('\\begin{method}')!=1 or ('\\lean{'+entry+'}') not in page:
+            raise ValueError(f'{fn} must have one entry, an algorithm, and its Lean name')
+        if entry.encode() not in proof:
+            raise ValueError(f'Missing {entry}')
+        content.append('\\input{'+fn+'}\n')
+    (OUT/'entries.tex').write_text(''.join(content))
+    table = [r'{\small\renewcommand{\arraystretch}{1.16}%',
+             r'\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}lll@{}}\toprule',
+             r'Value & Construction & Lean definition & Page\\\midrule']
+    subset = list(range(1,n+1)) if n <= 7 else [1,2,3,0,n-2,n-1,n]
+    for i in subset:
+        if i == 0:
+            table.append(r'\multicolumn{4}{c}{\textit{Intermediate entries appear in order in the text.}}\\')
+            continue
+        title,entry = names[i-1]
+        label = 'entry:'+str(i)
+        table.append(rf'$A_{{{i}}}$ & \hyperref[{label}]{{{title}}} & \lean{{{entry}}} & \pageref{{{label}}}\\')
+    table.append(r'\bottomrule\end{tabular*}}')
+    (OUT/'landmarks.tex').write_text('\n'.join(table)+'\n')
+    return n
+
+
+def render():
+    n = prepare()
+    env = dict(os.environ, TEXINPUTS=f'.:{PAPER}:{OUT}/styles:')
+    for rep in range(3):
+        with (OUT/'build.log').open('wb') as log:
+            r = subprocess.run(['pdflatex','-file-line-error','-halt-on-error','-interaction=nonstopmode',
+                                str(PAPER/'main.tex')],env=env,cwd=OUT,stdout=log,stderr=subprocess.STDOUT)
+        if r.returncode:
+            raise SystemExit((OUT/'build.log').read_text(errors='replace')[-1000:])
+        log = (OUT/'main.log').read_text(errors='replace')
+        if rep and not re.search('Rerun to get|has changed|undefined references',log):
+            break
+    notes = re.findall(r'^.*(?:Overfull|Warning:|Missing character|Error:|Undefined control).*$',
+                       log,re.MULTILINE)
+    pdf = OUT/'main.pdf'
+    pages = int(re.search(r'Pages:\s+(\d+)',subprocess.check_output(['pdfinfo',pdf],text=True))[1])
+    for note in notes[:16]:
+        print(note)
+    print(f'{pages} pages for {n} verified records')
+    if '--draft' in sys.argv:
+        return
+    if notes or pages != n + 2:
+        raise SystemExit('Check typesetting before publishing.')
+    from pymupdf import open as open_pdf
+    with open_pdf(pdf) as doc:
+        for i in range(1,n+1):
+            text = doc[i].get_text()
+            if not re.search(rf'Algorithm\s+{i}\b',text) or 'Lean' not in text:
+                raise ValueError(f'Missing algorithm or certificate on page {i+1}')
+        if '?'*2 in ''.join(p.get_text() for p in doc):
+            raise ValueError('Unresolved cross-reference')
+    for path in [HERE/'FiniteRecords.pdf']:
+        if not path.parent.is_dir():
+            continue
+        tmp = path.with_suffix('.uploading.pdf')
+        shutil.copyfile(pdf,tmp)
+        os.replace(tmp,path)
+        if path.read_bytes()!=pdf.read_bytes():
+            raise ValueError(f'Copy mismatch for {path}')
+    print(f'{PDF}  {sha256(pdf.read_bytes()).hexdigest()[:16]}')
+
+
+if __name__ == '__main__':
+    render()
