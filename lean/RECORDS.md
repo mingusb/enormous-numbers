@@ -1,4 +1,4 @@
-# 8 finite records
+# 9 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -12,6 +12,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 6 | Playing words inside branching trees | `sixthEntry` | `sixthWins` |
 | 7 | Delaying a single-color set | `seventhEntry` | `seventhWins` |
 | 8 | The largest halting output | `eighthEntry` | `eighthWins` |
+| 9 | Optimal bit queries on infinite streams | `ninthEntry` | `ninthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -54,3 +55,11 @@ A program is a recursive three-argument procedure and a main expression. The ini
 Each halting program has a unique output. Bounded syntax gives a finite set of programs. A fixed 41-node program realizes J(n) successive applications of J, starting at n, where J(t) joins t to itself by t−2 arrows. There is room to wrap its result in a successor. The same reasoning proves no fixed program in this language computes the maximum at every sufficiently large input. This is an output extremum specific to the stated machine model.
 
 Lean verifies `seventhEntry < eighthEntry` by `eighthWins`. The proof bundle includes `ColorMachine.lean`, `ColorMachineScale.lean`.
+
+## 9. Optimal bit queries on infinite streams
+
+A starter and a transition program each have budget n equal to the eighth record. The starter creates a state. On each input bit the transition either halts with a Boolean or continues from a new state. Consider only controllers that halt on every infinite bit stream. For each, minimize worst-case query count over all adaptive decision trees with arbitrary random access. Then maximize this minimum across the controllers.
+
+Finite dependence at each stream has a uniform finite bound by compactness. Let m = M(n) be the previous program extremum evaluated at n. Iterate the growth step J exactly m times from m and add two. An explicit controller computes OR on that many input bits. Every query tree must inspect all those positions on the zero input. Lean proves the exact minimum for that witness, and a lower bound on the maximum over all controllers.
+
+Lean verifies `eighthEntry < ninthEntry` by `ninthWins`. The proof bundle includes `ColorQuery.lean`, `ColorStream.lean`.

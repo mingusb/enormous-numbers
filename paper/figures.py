@@ -72,7 +72,8 @@ def make(paper,out,here,n):
                 x, y = labels[i-2:i]
                 rhs = {'1':f'unit {x}', 'n':f'repeatOp unit {x} {x}',
                        'T(n)':f'repeatOp unit (stack {x} {x}) {x}',
-                       'J(n)':f'repeatOp unit (unit {x}) {x}'}
+                       'J(n)':f'repeatOp unit (unit {x}) {x}',
+                       'M(n)':f'repeatOp unit (Machine.best {x}) {x}'}
                 expected = f'theorem {gap} : {rhs[bound]} < {y} :='
                 if ' '.join(expected.split()) not in ' '.join(text.split()):
                     raise ValueError(f'Check bound for {gap}')

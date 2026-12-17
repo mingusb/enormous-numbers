@@ -102,5 +102,27 @@
       "Machine.demonstration",
       "PlotScale.eighthJump"
     ]
+  },
+  {
+    "title": "Optimal bit queries on infinite streams",
+    "entry": "ninthEntry",
+    "win": "ninthWins",
+    "modules": [
+      "ColorQuery",
+      "ColorStream"
+    ],
+    "idea": "A starter and a transition program each have budget n equal to the eighth record. The starter creates a state. On each input bit the transition either halts with a Boolean or continues from a new state. Consider only controllers that halt on every infinite bit stream. For each, minimize worst-case query count over all adaptive decision trees with arbitrary random access. Then maximize this minimum across the controllers.",
+    "proof": "Finite dependence at each stream has a uniform finite bound by compactness. Let m = M(n) be the previous program extremum evaluated at n. Iterate the growth step J exactly m times from m and add two. An explicit controller computes OR on that many input bits. Every query tree must inspect all those positions on the zero input. Lean proves the exact minimum for that witness, and a lower bound on the maximum over all controllers.",
+    "audit": [
+      "Query.sensitive",
+      "Query.uniform",
+      "Query.attainable",
+      "Scan.exactBest",
+      "Scan.finiteDepth",
+      "Scan.window",
+      "Scan.optimalOR",
+      "Scan.lower",
+      "PlotScale.ninthJump"
+    ]
   }
 ]

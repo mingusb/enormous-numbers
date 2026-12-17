@@ -62,5 +62,13 @@
       "ColorMachine:Output best eighthEntry",
       "ColorMachineScale:routine main"
     ]
+  ],
+  [
+    "Queries",
+    "M(n)",
+    [
+      "ColorStream:Walk",
+      "ColorStream:Computes Score best ninthEntry"
+    ]
   ]
 ]

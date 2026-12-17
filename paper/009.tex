@@ -1,0 +1,46 @@
+\recpage{Optimal bit queries on infinite streams}
+Consider a device that reads an infinite bit stream and always stops with
+a yes or no answer. A second device must produce the same answer on
+every stream. It may query positions in any order, choosing the next
+position from the answers so far. How many queries must it make?
+
+\begin{method}{Maximize the minimum worst-case query count}
+\inputline{A separate syntax budget $n\ge2$ for each of two programs from Section~8}
+\outputline{The largest optimal decision-tree depth $Q(n)$}
+\State $q\gets 0$
+\ForAll{pairs of starter and transition programs within their budgets}
+  \If{the pair halts on every stream with Boolean function $f$}
+    \State $\mathcal D\gets\{T\mid T\text{ is a finite adaptive query tree computing }f\}$
+    \State $q\gets\max\{q,\min_{T\in\mathcal D}\operatorname{height}(T)\}$
+  \EndIf
+\EndFor
+\State \Return $q$ \Comment{Totality and equivalence are symbolic conditions}
+\end{method}
+
+\subsection*{Why both optima exist}
+The starter runs on $(n,0,0)$ to produce a state $s$. At time $i$ the
+transition takes $(s,\text{bit}_i,i)$. Outputs zero and one terminate.
+An output $r+2$ makes $r$ the next state. Each terminating run depends
+on a finite prefix. If no common prefix length sufficed, there would be
+arbitrarily long prefixes with two extensions giving different answers.
+Finite branching would yield a single stream with that ambiguity at
+every length, contradicting termination. Reading the uniform prefix
+gives one finite query tree. The minimum exists by well-ordering and
+there are finitely many program pairs.
+
+\subsection*{An exact query lower bound}
+Choose a starter attaining $m=M(n)$. Put $L=\iter{J}{m}(m)+2$.
+Return true at the first one. On a zero at time zero, start a countdown
+at $\iter{J}{m}(m)$ using the procedure from Section~8. Decrement for
+each further zero, returning false when a zero is read with the counter
+already at zero. Thus the device computes OR of exactly the first $L$ bits.
+
+On the all-zero stream, skipping any one of those positions leaves the
+same answers along the entire query path if we flip that bit alone. The
+correct answer changes. Consequently every tree needs at least $L$
+queries in the worst case. Querying the prefix attains $L$.
+
+\bclaim{Ninth record.} At $n=A_8$, $A_9=Q(n)\ge L>\iter{J}{M(n)}(n)$.
+The equality of upper and lower query bounds concerns the witness function.
+\cert{$A_9$ is \lean{ninthEntry}. See \lean{Query.uniform}, \lean{Query.sensitive},
+\lean{Scan.window}, \lean{Scan.optimalOR}, \lean{Scan.lower} and \lean{ninthWins}.}
