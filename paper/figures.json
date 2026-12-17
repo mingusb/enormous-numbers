@@ -262,5 +262,13 @@
       "ColorRigid:Partition comp pre",
       "ColorCoarsen:bound Found run thirtyThirdEntry"
     ]
+  ],
+  [
+    "Binary spaces",
+    "1",
+    [
+      "ColorBinary:Basis applyBits",
+      "ColorBinary:image Found run thirtyFourthEntry"
+    ]
   ]
 ]

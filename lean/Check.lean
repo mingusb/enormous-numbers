@@ -105,6 +105,10 @@ import ColorLoom
 import ColorTag
 import ColorFusion
 import ColorCoarsen
+import ColorBinary
+import ColorVisit
+import ColorSubspace
+import ColorAxes
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -183,6 +187,8 @@ theorem link032 : thirtyFirstEntry < thirtySecondEntry := thirtySecondWins
 theorem chain032 : entry < thirtySecondEntry := Nat.lt_trans chain031 link032
 theorem link033 : thirtySecondEntry < thirtyThirdEntry := thirtyThirdWins
 theorem chain033 : entry < thirtyThirdEntry := Nat.lt_trans chain032 link033
+theorem link034 : thirtyThirdEntry < thirtyFourthEntry := thirtyFourthWins
+theorem chain034 : entry < thirtyFourthEntry := Nat.lt_trans chain033 link034
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -517,4 +523,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Dual.fromRamsey
 #print axioms TreeColors.Dual.lower
 #print axioms TreeColors.PlotScale.thirtyThirdJump
-#print axioms TreeColors.Certificate.chain033
+#print axioms TreeColors.thirtyFourthEntry
+#print axioms TreeColors.thirtyFourthWins
+#print axioms TreeColors.Binary.single
+#print axioms TreeColors.Binary.opens
+#print axioms TreeColors.Binary.complete
+#print axioms TreeColors.Binary.rigid
+#print axioms TreeColors.Binary.geometric
+#print axioms TreeColors.Binary.exactRun
+#print axioms TreeColors.Binary.selectRows
+#print axioms TreeColors.Binary.same
+#print axioms TreeColors.Binary.fromRamsey
+#print axioms TreeColors.Binary.lower
+#print axioms TreeColors.PlotScale.thirtyFourthJump
+#print axioms TreeColors.Certificate.chain034

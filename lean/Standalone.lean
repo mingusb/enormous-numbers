@@ -13992,6 +13992,470 @@ theorem thirtyThirdWins : thirtySecondEntry < thirtyThirdEntry :=
 end
 end TreeColors
 
+/- ColorBinary.lean -/
+/-! Colour reduced binary matrices by their column words. A column
+is a natural number with the first row in the least significant bit. -/
+namespace TreeColors
+noncomputable section
+namespace Binary
+open Ramsey
+
+structure Basis (m L : Nat) where
+  col : Rate
+  pos : Rate
+  bound : ∀ i, i < L → col i < 2^m
+  fits : ∀ i, i < m → pos i < L
+  pivot : ∀ i, i < m → col (pos i) = 2^i
+  early : ∀ i, i < m → ∀ j, j < pos i → col j < 2^i
+
+def applyBits (c : Rate) : Nat → Nat → Nat
+  | 0,_ => 0
+  | m+1,x => if x < 2^m then applyBits c m x
+    else c m ^^^ applyBits c m (x-2^m)
+
+def image {k m L} (B : Basis k m) (A : Basis m L) :=
+  chunk L (applyBits B.col m ∘ A.col)
+def Found (n k N : Nat) (C : Paint) :=
+  ∃ m L, ∃ A : Basis m L, L < N ∧ m = n + A.pos 0 + k ∧
+    ∃ c, ∀ B : Basis k m, C (image B A) = c
+def Counter (n k d N : Nat) :=
+  ∃ C, (∀ w, C w < d) ∧ ¬Found n k N C
+def run (n k d : Nat) := peak (Counter n k d)
+
+end Binary
+
+def thirtyFourthEntry := Binary.run thirtyThirdEntry thirtyThirdEntry thirtyThirdEntry
+
+namespace Binary
+
+theorem up : Increases (fun i => 2^i) :=
+  fun _ _ h => Nat.pow_lt_pow_right (by decide) h
+
+theorem xorRise {r x : Nat} (b : x < 2^r) : 2^r ^^^ x = 2^r+x := by
+  have g := Nat.two_pow_add_eq_or_of_lt b 1
+  rw [Nat.mul_one] at g
+  rw [g]
+  apply Nat.eq_of_testBit_eq
+  intro i
+  rw [Nat.testBit_or,Nat.testBit_xor,Nat.testBit_two_pow]
+  by_cases e : r = i
+  · subst i
+    have h : x.testBit r = false := by rw [Nat.testBit_eq_decide_div_mod_eq,Nat.div_eq_of_lt b];rfl
+    simp [h]
+  simp [e]
+
+theorem zero (c m) : applyBits c m 0 = 0 := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [applyBits,ite_eq_left (Nat.pow_pos (by decide : 0 < 2) : 0 < 2^m),ih]
+
+theorem low {m r x} (c : Rate) (b : x < 2^r) (h : r ≤ m) :
+    applyBits c m x = applyBits c r x := by
+  induction h with
+  | refl => rfl
+  | @step j l ih =>
+    rw [applyBits,ite_eq_left (Nat.lt_of_lt_of_le b (Nat.pow_le_pow_right (by decide) l)),ih]
+
+theorem single {m i} (c : Rate) (h : i < m) : applyBits c m (2^i) = c i := by
+  rw [low (r:=i+1) c (up (Nat.lt_succ_self i)) h,applyBits,
+    ite_eq_right (Nat.lt_irrefl _),Nat.sub_self,zero,Nat.xor_zero]
+
+theorem small {m r} (c : Rate) (h : ∀ i, i < m → c i < 2^r) (x) (b : x < 2^m) :
+    applyBits c m x < 2^r := by
+  induction m generalizing x with
+  | zero => exact Nat.pow_pos (by decide)
+  | succ m ih =>
+    rw [applyBits]
+    specialize ih (fun i t => h i (by omega))
+    rw [Nat.pow_succ] at b
+    split
+    · exact ih x ‹_›
+    exact Nat.xor_lt_two_pow (h _ (Nat.lt_succ_self _)) (ih _ (by omega))
+
+end Binary
+
+end
+end TreeColors
+
+/- ColorVisit.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Binary
+open Dual Ramsey
+
+structure Visits (f : Rate) (m r : Nat) : Prop where
+  bound : ∀ i, i < 2^m → f i < 2^r
+  first : ∀ y, y < 2^r → ∃ i, i < 2^m ∧ f i = y ∧ ∀ t, t < i → f t < y
+
+variable {k m L r t : Nat} {c : Rate}
+
+theorem firstHalf (h : Visits (applyBits c m) m r) {y} (a : y < 2^r) :
+    ∃ i, i < 2^(m+1) ∧ applyBits c (m+1) i = y ∧
+        ∀ t, t < i → applyBits c (m+1) t < y := by
+  obtain ⟨i,p,e,u⟩ := h.first y a
+  exact ⟨i,Nat.lt_trans p (up (Nat.lt_succ_self _)),
+    (low c p (Nat.le_succ _)).trans e,fun t b => by
+      rw [low c (Nat.lt_trans b p) (Nat.le_succ _)];exact u t b⟩
+
+theorem stays (h : Visits (applyBits c m) m r) (b : c m < 2^r) :
+    Visits (applyBits c (m+1)) (m+1) r := by
+  refine ⟨?_,fun _ => firstHalf h⟩
+  intro i l
+  rw [applyBits]
+  rw [Nat.pow_succ] at l
+  split
+  · exact h.bound i ‹_›
+  exact Nat.xor_lt_two_pow b (h.bound _ (by omega))
+
+theorem opens (h : Visits (applyBits c m) m r) (b : c m = 2^r) :
+    Visits (applyBits c (m+1)) (m+1) (r+1) := by
+  have a (i) (p : i < 2^m) : applyBits c (m+1) (2^m+i) =
+      2^r + applyBits c m i := by
+    rw [applyBits,ite_eq_right (by omega),Nat.add_sub_cancel_left,b,xorRise (h.bound i p)]
+  constructor
+  · intro i l
+    rw [Nat.pow_succ] at l ⊢
+    by_cases u : i < 2^m
+    · rw [low c u (Nat.le_succ _)]
+      have := h.bound i u;omega
+    have g : i-2^m < 2^m := by omega
+    have := h.bound _ g
+    have eq := a _ g
+    rw [Nat.add_sub_cancel' (by omega)] at eq
+    omega
+  intro y l
+  by_cases u : y < 2^r
+  · exact firstHalf h u
+  rw [Nat.pow_succ] at l
+  obtain ⟨i,g,e,p⟩ := h.first (y-2^r) (by omega)
+  refine ⟨2^m+i,by rw [Nat.pow_succ];omega,by rw [a i g,e];omega,?_⟩
+  intro t f
+  by_cases z : t < 2^m
+  · rw [low c z (Nat.le_succ _)]
+    have := h.bound t z;omega
+  have v := p (t-2^m) (by omega)
+  have eq := a (t-2^m) (by omega)
+  rw [Nat.add_sub_cancel' (by omega)] at eq
+  omega
+
+theorem Basis.ordered (B : Basis k m) {i j} (a : i < j) (b : j < k) :
+    B.pos i < B.pos j := by
+  apply Nat.lt_of_not_ge
+  intro e
+  have u := B.pivot j b
+  have v : 2^i < 2^j := up a
+  rcases Nat.eq_or_lt_of_le e with d|d
+  · rw [d,B.pivot _ (by omega)] at u;omega
+  have := B.early i (by omega) _ d
+  omega
+
+def Crossed (B : Basis k m) (t r : Nat) :=
+  r ≤ k ∧ (∀ i, i < r → B.pos i < t) ∧ (∀ i, r ≤ i → i < k → t ≤ B.pos i)
+
+theorem visit (B : Basis k m) (t : Nat) (a : t ≤ m) :
+    ∃ r, Crossed B t r ∧ Visits (applyBits B.col t) t r := by
+  induction t with
+  | zero =>
+    refine ⟨0,⟨Nat.zero_le _,by simp,fun _ _ _ => Nat.zero_le _⟩,fun _ _ => by simp [applyBits],?_⟩
+    intro y b
+    exact ⟨0,by decide,by simp [applyBits];omega,by simp⟩
+  | succ t ih =>
+    obtain ⟨r,⟨l,c,d⟩,h⟩ := ih (by omega)
+    by_cases u : r < k
+    · have z := d r (Nat.le_refl _) u
+      rcases Nat.eq_or_lt_of_le z with e|e
+      · refine ⟨r+1,⟨u,?_,?_⟩,opens h (e.symm ▸ B.pivot r u)⟩
+        · intro i o
+          by_cases q : i=r
+          · subst i;omega
+          exact Nat.lt_succ_of_lt (c i (by omega))
+        intro i o v
+        have := B.ordered (by omega : r < i) v
+        omega
+      refine ⟨r,⟨l,fun i q => Nat.lt_succ_of_lt (c i q),?_⟩,stays h (B.early r u t e)⟩
+      intro i o v
+      rcases Nat.eq_or_lt_of_le o with rfl|q
+      · exact e
+      exact Nat.le_trans e (Nat.le_of_lt (B.ordered q v))
+    have b : r = k := by omega
+    subst r
+    exact ⟨k,⟨l,fun i q => Nat.lt_succ_of_lt (c i q),by intros;omega⟩,stays h (B.bound t a)⟩
+
+theorem complete (B : Basis k m) : Visits (applyBits B.col m) m k := by
+  obtain ⟨r,⟨l,_,t⟩,p⟩ := visit B m (Nat.le_refl m)
+  rcases Nat.eq_or_lt_of_le l with rfl|a
+  · exact p
+  exact False.elim (Nat.not_lt_of_ge (t _ (Nat.le_refl r) a) (B.fits r a))
+
+theorem rigid {f : Rate} (h : Visits f m k) :
+    ∃ q : Partition, q.cut (2^k) = 2^m ∧ Agree (2^m) q.name f := by
+  let u := fun i => if i < 2^m then f i else 2^k+(i-2^m)
+  let v := fun j => if p : j < 2^k then choose (h.first j p) else 2^m+(j-2^k)
+  have hit (i) : u (v i) = i := by
+    by_cases p : i < 2^k
+    · obtain ⟨z,y,_⟩ := choose_spec (h.first i p)
+      unfold u v
+      rw [dite_eq_left p,ite_eq_left z,y]
+    unfold u v
+    rw [dite_eq_right p,ite_eq_right (by omega)];omega
+  have before (i j) (b : i < v j) : u i < j := by
+    by_cases p : j < 2^k
+    · obtain ⟨z,_,d⟩ := choose_spec (h.first j p)
+      unfold v at b
+      rw [dite_eq_left p] at b
+      unfold u
+      rw [ite_eq_left (by omega)]
+      exact d i b
+    unfold v at b
+    rw [dite_eq_right p] at b
+    unfold u
+    split
+    · exact Nat.lt_of_lt_of_le (h.bound _ ‹_›) (by omega)
+    omega
+  refine ⟨⟨u,v,hit,before⟩,?_,fun i l => ite_eq_left l⟩
+  change v (2^k) = _
+  simp [v]
+
+end Binary
+
+end
+end TreeColors
+
+/- ColorSubspace.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Binary
+open Ramsey
+
+variable {n k m L d : Nat}
+
+def compose (B : Basis k m) (A : Basis m L) : Basis k L where
+  col := applyBits B.col m ∘ A.col
+  pos := A.pos ∘ B.pos
+  bound := fun i b => small _ B.bound _ (A.bound i b)
+  fits := fun i b => A.fits _ (B.fits i b)
+  pivot := fun i b => by
+    simp only [Function.comp_apply,A.pivot _ (B.fits i b),
+      single B.col (B.fits i b),B.pivot i b]
+  early := fun i b j t => by
+    have a := A.early (B.pos i) (B.fits i b) j t
+    change applyBits B.col m (A.col j) < _
+    rw [low _ a (Nat.le_of_lt (B.fits i b))]
+    exact small _ (B.early i b) _ a
+
+def columns (p : Dual.Partition) (m) : Basis m (p.cut (2^m)) where
+  col := p.name
+  pos := fun i => p.cut (2^i)
+  bound := fun i => p.before i _
+  fits := fun _ h => p.inc (up h)
+  pivot := fun _ _ => p.hit _
+  early := fun _ _ j => p.before j _
+
+theorem geometric {C : Paint} (b : ∀ w, C w < d) (n k : Nat) :
+    ∃ N, Found n k N C := by
+  obtain ⟨p,c,g⟩ := Dual.infinite (2^k) C b
+  let m := n + p.cut 1 + k
+  refine ⟨p.cut (2^m)+1,m,p.cut (2^m),columns p m,Nat.lt_succ_self _,rfl,c,?_⟩
+  intro B
+  obtain ⟨q,u,e⟩ := rigid (complete B)
+  have r : image B (columns p m) = (q.comp p).pre (2^k) := by
+    change chunk _ (applyBits B.col m ∘ p.name) =
+      chunk (p.cut (q.cut (2^k))) (q.name ∘ p.name)
+    rw [u]
+    apply KeySet.sameChunk
+    exact fun i h => (e _ (p.before i _ h)).symm
+  rw [r,g]
+
+def display (X : Nat → Paint) : Paint := fun w => X w.length w
+def Prefix (n k d N : Nat) (X : Nat → Paint) :=
+  (∀ i, i < N → ∃ C, (∀ w, C w < d) ∧ X i = clip (Alphabet.menu (2^k) i) C) ∧
+    ¬Found n k N (display X)
+
+theorem menus (n k d) : Menus (Prefix n k d) := by
+  constructor
+  · intro i m x y le e z
+    constructor
+    · intro j h
+      rw [← e _ h]
+      exact z.1 j (by omega)
+    rintro ⟨r,l,A,g,h,c,s⟩
+    apply z.2
+    refine ⟨r,l,A,Nat.lt_of_lt_of_le g le,h,c,?_⟩
+    intro B
+    have a : (image B A).length < i := by rw [image,lengthChunk];exact g
+    unfold display
+    rw [e _ a]
+    exact s B
+  intro i
+  obtain ⟨L,t⟩ := tables (Alphabet.menu (2^k) i) d
+  refine ⟨L,?_⟩
+  intro m x l p
+  obtain ⟨C,b,e⟩ := p.1 i l
+  rw [e];exact t C b
+
+theorem exactRun (n k) (h : 0 < d) : Peak (Counter n k d) (run n k d) := by
+  have stop : ¬∀ j, ∃ N ≥ j, Counter n k d N := by
+    intro u
+    have many (j : Nat) : ∃ m ≥ j, ∃ X, Prefix n k d m X := by
+      obtain ⟨m,a,C,b,t⟩ := u j
+      refine ⟨m,a,fun i => clip (Alphabet.menu (2^k) i) C,fun _ _ => ⟨C,b,rfl⟩,?_⟩
+      rintro ⟨r,l,A,e,f,c,y⟩
+      apply t
+      refine ⟨r,l,A,e,f,c,?_⟩
+      intro B
+      have a := y B
+      have good : Alphabet.Good (2^k) (image B A) := by
+        intro i s
+        obtain ⟨j,q,rfl⟩ := Alphabet.indexChunk s
+        exact (compose B A).bound j q
+      simp only [display,clip] at a
+      rwa [ite_eq_left (Alphabet.has good (Nat.le_refl _))] at a
+    obtain ⟨X,H⟩ := compactPlay (menus n k d) many
+    have b (w) : display X w < d := by
+      obtain ⟨C,t,e⟩ := (H (w.length+1)).1 w.length (Nat.lt_succ_self _)
+      unfold display
+      rw [e]
+      unfold clip;split
+      · exact t _
+      exact h
+    obtain ⟨N,s⟩ := geometric b n k
+    exact (H N).2 s
+  obtain ⟨m,b⟩ := Classical.not_forall.mp stop
+  apply hasPeak (b:=m)
+  · exact fun j v => Nat.le_of_not_ge (fun e => b ⟨j,e,v⟩)
+  exact ⟨0,fun _ => 0,fun _ => h,fun ⟨_,_,_,w,_⟩ => Nat.not_lt_zero _ w⟩
+
+end Binary
+
+end
+end TreeColors
+
+/- ColorAxes.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Binary
+open Ramsey
+
+variable {n k m L d : Nat}
+
+theorem selectRows {g : Rate} (u : Increases g) (h : 0 < k) (b : g (k-1) < m) :
+    ∃ B : Basis k m, B.pos = g := by
+  let c := fun i => if t : ∃ j, j < k ∧ g j = i then 2^(choose t) else 0
+  have hit (j) (z : j < k) : c (g j) = 2^j := by
+    have e : ∃ t, t < k ∧ g t = g j := ⟨j,z,rfl⟩
+    have l := (choose_spec e).2
+    have r : choose e = j := Nat.le_antisymm
+      (Nat.le_of_not_gt (fun a => Nat.ne_of_lt (u a) l.symm))
+      (Nat.le_of_not_gt (fun a => Nat.ne_of_lt (u a) l))
+    unfold c
+    rw [dite_eq_left e,r]
+  have small (i) (_ : i < m) : c i < 2^k := by
+    unfold c
+    split
+    · rename_i t
+      exact up (choose_spec t).1
+    exact Nat.pow_pos (by decide)
+  have early (j) (_ : j < k) (i) (t : i < g j) : c i < 2^j := by
+    unfold c
+    split
+    · rename_i a
+      exact up (reflect u (by rw [(choose_spec a).2];exact t))
+    exact Nat.pow_pos (by decide)
+  exact ⟨⟨c,g,small,fun _ l => Nat.lt_of_le_of_lt (weak u (by omega)) b,hit,early⟩,rfl⟩
+
+def Basis.axis (A : Basis m L) : Rate := fun i => if i < m then A.pos i else L+i
+
+theorem Basis.grows (A : Basis m L) : Increases A.axis := by
+  intro i j h
+  unfold axis
+  by_cases y : j < m
+  · rw [ite_eq_left (by omega),ite_eq_left y]
+    exact A.ordered h y
+  rw [ite_eq_right y]
+  split
+  · have t := A.fits i ‹_›;omega
+  omega
+
+def Match (k : Nat) (w : Alphabet.Word) (v : Alphabet.Word) :=
+  ∃ A : Basis k w.length, chunk w.length A.col = w ∧ chunk k A.pos = v
+
+theorem locate (A : Basis k L) : Match k (chunk L A.col) (chunk k A.pos) := by
+  unfold Match
+  generalize e : chunk L A.col = w
+  have h : w.length = L := by rw [← e,lengthChunk]
+  rw [h]
+  exact ⟨A,e,rfl⟩
+
+theorem same {w u v} (s : Match k w u) (t : Match k w v) : u = v := by
+  obtain ⟨A,e,rfl⟩ := s
+  obtain ⟨B,f,rfl⟩ := t
+  have a (X Y : Basis k w.length) (p : chunk w.length X.col = chunk w.length Y.col)
+      (i) (l : i < k) : Y.pos i ≤ X.pos i := by
+    apply Nat.le_of_not_gt
+    intro z
+    have r := Y.early i l _ z
+    have b := X.fits i l
+    rw [← KeySet.atIndex Y.col b,← p,KeySet.atIndex _ b,X.pivot i l] at r
+    exact Nat.lt_irrefl _ r
+  exact KeySet.sameChunk (fun i l =>
+    Nat.le_antisymm (a B A (f.trans e.symm) i l) (a A B (e.trans f.symm) i l))
+
+def paint (C : Paint) (k : Nat) : Paint := fun w =>
+  if h : ∃ v, Match k w v then C (choose h) else 0
+
+theorem fromRamsey (a : 0 < k) (b : 0 < d) : Ramsey.run n k d ≤ run n k d := by
+  obtain ⟨C,z,h⟩ := (Ramsey.exactRun (n:=n) a b).1
+  apply (exactRun n k b).2
+  refine ⟨paint C k,fun w => ?_,?_⟩
+  · unfold paint;split
+    · exact z _
+    exact b
+  rintro ⟨m,L,A,e,u,c,v⟩
+  apply h
+  have w : demand n k A.axis = m := by
+    rw [demand,Basis.axis,ite_eq_left (by omega)];omega
+  refine ⟨A.axis,A.grows,?_,c,?_⟩
+  · rw [w,Basis.axis,ite_eq_left (by omega)]
+    exact Nat.lt_trans (A.fits _ (by omega)) e
+  intro g l r
+  rw [w] at r
+  obtain ⟨B,y⟩ := selectRows l a r
+  have t : Match k (image B A) (chunk k (A.axis ∘ g)) := by
+    have eq : chunk k (A.axis ∘ g) = chunk k (compose B A).pos := by
+      apply KeySet.sameChunk
+      intro i b
+      change A.axis (g i) = A.pos (B.pos i)
+      rw [← y,Basis.axis,ite_eq_left (B.fits i b)]
+    rw [eq]
+    exact locate (compose B A)
+  have l := v B
+  have m : ∃ u, Match k (image B A) u := ⟨_,t⟩
+  rwa [paint,dite_eq_left m,same (choose_spec m) t] at l
+
+theorem lower {n} (p : 4 ≤ n) : PlotScale.unit n < run n n n :=
+  Nat.lt_of_lt_of_le (Vectors.above n p) (Nat.le_trans
+    (Ramsey.fromVector (by omega : 0 < n) (by omega : 2 ≤ n)) (fromRamsey (by omega) (by omega)))
+
+end Binary
+
+theorem thirtyThirdLarge : 256 ≤ thirtyThirdEntry :=
+  Nat.le_trans thirtySecondLarge (Nat.le_of_lt thirtyThirdWins)
+
+namespace PlotScale
+theorem thirtyFourthJump : unit thirtyThirdEntry < thirtyFourthEntry :=
+  Binary.lower (Nat.le_trans (by decide : 4 ≤ 256) thirtyThirdLarge)
+end PlotScale
+
+theorem thirtyFourthWins : thirtyThirdEntry < thirtyFourthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) thirtyThirdLarge)) PlotScale.thirtyFourthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -14057,6 +14521,8 @@ theorem link032 : thirtyFirstEntry < thirtySecondEntry := thirtySecondWins
 theorem chain032 : entry < thirtySecondEntry := Nat.lt_trans chain031 link032
 theorem link033 : thirtySecondEntry < thirtyThirdEntry := thirtyThirdWins
 theorem chain033 : entry < thirtyThirdEntry := Nat.lt_trans chain032 link033
+theorem link034 : thirtyThirdEntry < thirtyFourthEntry := thirtyFourthWins
+theorem chain034 : entry < thirtyFourthEntry := Nat.lt_trans chain033 link034
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -14391,4 +14857,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Dual.fromRamsey
 #print axioms TreeColors.Dual.lower
 #print axioms TreeColors.PlotScale.thirtyThirdJump
-#print axioms TreeColors.Certificate.chain033
+#print axioms TreeColors.thirtyFourthEntry
+#print axioms TreeColors.thirtyFourthWins
+#print axioms TreeColors.Binary.single
+#print axioms TreeColors.Binary.opens
+#print axioms TreeColors.Binary.complete
+#print axioms TreeColors.Binary.rigid
+#print axioms TreeColors.Binary.geometric
+#print axioms TreeColors.Binary.exactRun
+#print axioms TreeColors.Binary.selectRows
+#print axioms TreeColors.Binary.same
+#print axioms TreeColors.Binary.fromRamsey
+#print axioms TreeColors.Binary.lower
+#print axioms TreeColors.PlotScale.thirtyFourthJump
+#print axioms TreeColors.Certificate.chain034

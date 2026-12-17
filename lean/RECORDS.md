@@ -1,4 +1,4 @@
-# 33 finite records
+# 34 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -37,6 +37,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 31 | How narrow can a tiled rectangle be? | `thirtyFirstEntry` | `thirtyFirstWins` |
 | 32 | A tree that keeps its color at every fork | `thirtySecondEntry` | `thirtySecondWins` |
 | 33 | One color for every merger of blocks | `thirtyThirdEntry` | `thirtyThirdWins` |
+| 34 | One color for every binary subspace | `thirtyFourthEntry` | `thirtyFourthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -279,3 +280,11 @@ Name blocks in order of first appearance, starting at zero. Color all partitions
 A branching word tree stabilizes the color of every completion after a given last block first appears. A sequence of compatible refinements handles all positions. Induction on the number of blocks then proves the infinite prefix theorem. Taking the first positions of blocks one through n−1 and the final endpoint realizes every n-subset of a sequence of cuts, transferring the bound from Section 7.
 
 Lean verifies `thirtySecondEntry < thirtyThirdEntry` by `thirtyThirdWins`. The proof bundle includes `ColorRigid.lean`, `ColorLoom.lean`, `ColorTag.lean`, `ColorFusion.lean`, `ColorCoarsen.lean`.
+
+## 34. One color for every binary subspace
+
+Color the reduced binary matrices with n independent rows and fewer than N columns. Seek a reduced matrix A with fewer than N columns and m = 2n+j rows, where j is its first pivot column. Every product BA by a reduced n by m matrix B must have one common color. Take the last cutoff that still admits a counterexample.
+
+Represent each column by a binary integer. In a reduced matrix the linear images of 0 through 2^m−1 first occur in numerical order. A pivot adds a translated copy of the previous range and a nonpivot stays in that range. This converts matrix multiplication into a merger of ordered blocks in Section 33. Conversely ordinary row selections realize all subsets of pivot positions, transferring the subset bound.
+
+Lean verifies `thirtyThirdEntry < thirtyFourthEntry` by `thirtyFourthWins`. The proof bundle includes `ColorBinary.lean`, `ColorVisit.lean`, `ColorSubspace.lean`, `ColorAxes.lean`.

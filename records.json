@@ -699,5 +699,31 @@
       "Dual.lower",
       "PlotScale.thirtyThirdJump"
     ]
+  },
+  {
+    "title": "One color for every binary subspace",
+    "entry": "thirtyFourthEntry",
+    "win": "thirtyFourthWins",
+    "modules": [
+      "ColorBinary",
+      "ColorVisit",
+      "ColorSubspace",
+      "ColorAxes"
+    ],
+    "idea": "Color the reduced binary matrices with n independent rows and fewer than N columns. Seek a reduced matrix A with fewer than N columns and m = 2n+j rows, where j is its first pivot column. Every product BA by a reduced n by m matrix B must have one common color. Take the last cutoff that still admits a counterexample.",
+    "proof": "Represent each column by a binary integer. In a reduced matrix the linear images of 0 through 2^m−1 first occur in numerical order. A pivot adds a translated copy of the previous range and a nonpivot stays in that range. This converts matrix multiplication into a merger of ordered blocks in Section 33. Conversely ordinary row selections realize all subsets of pivot positions, transferring the subset bound.",
+    "audit": [
+      "Binary.single",
+      "Binary.opens",
+      "Binary.complete",
+      "Binary.rigid",
+      "Binary.geometric",
+      "Binary.exactRun",
+      "Binary.selectRows",
+      "Binary.same",
+      "Binary.fromRamsey",
+      "Binary.lower",
+      "PlotScale.thirtyFourthJump"
+    ]
   }
 ]

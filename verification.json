@@ -1,14 +1,14 @@
 {
-  "record": 33,
-  "entry": "thirtyThirdEntry",
-  "checked_utc": "2026-12-17T10:49:19+00:00",
+  "record": 34,
+  "entry": "thirtyFourthEntry",
+  "checked_utc": "2026-12-17T10:54:34+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "35b95027838a7e9139a4bf6e4e8fa26494122ad2f13adae10b6b03f5425c1e97",
-  "standalone_sha256": "c27acd4054d13b39b3837a4d3d8ac5ffcf1da50931e045553622732ef8eaf4cd",
+  "bundle_sha256": "dc4f10ca0fb4b7f87693abfc48ca8751d90f8e724e44158e6f9b6d2e0771089d",
+  "standalone_sha256": "1877e0226599df9fbb8d36b9cc116d9e48e563d55655bed8cc4e9fb4b32ec0b8",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 334,
+  "standalone_reports": 347,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -1592,7 +1592,71 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain033": [
+    "TreeColors.thirtyFourthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.thirtyFourthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Binary.single": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Binary.opens": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Binary.complete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Binary.rigid": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Binary.geometric": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Binary.exactRun": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Binary.selectRows": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Binary.same": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Binary.fromRamsey": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Binary.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.thirtyFourthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain034": [
       "Classical.choice",
       "Quot.sound",
       "propext"
