@@ -115,6 +115,10 @@ import ColorQuantile
 import ColorThreshold
 import ColorParity
 import ColorOdd
+import ColorAbelian
+import ColorTorsion
+import ColorRoots
+import ColorTorsionPlay
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -199,6 +203,8 @@ theorem link035 : thirtyFourthEntry < thirtyFifthEntry := thirtyFifthWins
 theorem chain035 : entry < thirtyFifthEntry := Nat.lt_trans chain034 link035
 theorem link036 : thirtyFifthEntry < thirtySixthEntry := thirtySixthWins
 theorem chain036 : entry < thirtySixthEntry := Nat.lt_trans chain035 link036
+theorem link037 : thirtySixthEntry < thirtySeventhEntry := thirtySeventhWins
+theorem chain037 : entry < thirtySeventhEntry := Nat.lt_trans chain036 link037
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -574,4 +580,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Threshold.depth
 #print axioms TreeColors.Threshold.lower
 #print axioms TreeColors.PlotScale.thirtySixthJump
-#print axioms TreeColors.Certificate.chain036
+#print axioms TreeColors.thirtySeventhEntry
+#print axioms TreeColors.thirtySeventhWins
+#print axioms TreeColors.Abelian.lift
+#print axioms TreeColors.Abelian.exactRun
+#print axioms TreeColors.Abelian.casesSpecial
+#print axioms TreeColors.Abelian.preserve
+#print axioms TreeColors.Abelian.number
+#print axioms TreeColors.Abelian.enumerates
+#print axioms TreeColors.Abelian.obstruct
+#print axioms TreeColors.Abelian.play
+#print axioms TreeColors.Abelian.length
+#print axioms TreeColors.Abelian.lower
+#print axioms TreeColors.PlotScale.thirtySeventhJump
+#print axioms TreeColors.Certificate.chain037

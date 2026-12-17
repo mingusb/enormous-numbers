@@ -15153,6 +15153,444 @@ theorem thirtySixthWins : thirtyFifthEntry < thirtySixthEntry := by
 end
 end TreeColors
 
+/- ColorAbelian.lean -/
+/-! Direct products of cyclic groups of two-power order. The comparison
+allows every injective homomorphism between the actual finite products. -/
+namespace TreeColors
+noncomputable section
+namespace Abelian
+
+abbrev Shape := List Nat
+abbrev Cyc (a : Nat) := Fin (2^a)
+
+def space : Shape → Type
+  | [] => Unit
+  | a::s => Cyc a × space s
+def nilAt (a : Nat) : Cyc a := ⟨0,Nat.pow_pos (by decide)⟩
+def plus {a : Nat} (x y : Cyc a) : Cyc a :=
+  ⟨(x.val+y.val) % 2^a,Nat.mod_lt _ (Nat.pow_pos (by decide))⟩
+def origin : (s : Shape) → space s
+  | [] => ()
+  | a::s => (nilAt a,origin s)
+def add : (s : Shape) → space s → space s → space s
+  | [],_,_ => ()
+  | _::s,(x,u),(y,v) => (plus x y,add s u v)
+
+def Fits (s t : Shape) := ∃ f : space s → space t,
+  f (origin s) = origin t ∧ (∀ x y, f (add s x y) = add t (f x) (f y)) ∧
+  ∀ x y, f x = f y → x = y
+def Small (b : Nat) (s : Shape) := (∀ a ∈ s, 0 < a) ∧ s.sum ≤ b^3
+def run (n : Nat) := record Fits (fun i => Small (n+i))
+
+end Abelian
+
+def thirtySeventhEntry := Abelian.run thirtySixthEntry
+
+namespace Abelian
+
+variable {a b : Nat} {s t : Shape}
+
+theorem zeroSum (a) : plus (nilAt a) (nilAt a) = nilAt a :=
+  Fin.ext (Nat.zero_mod _)
+
+theorem weights (h : a ≤ b) : 2^(b-a) * 2^a = 2^b := by
+  rw [← Nat.pow_add,Nat.sub_add_cancel h]
+
+def up (h : a ≤ b) (x : Cyc a) : Cyc b :=
+  ⟨2^(b-a)*x.val,Nat.lt_of_lt_of_eq
+    (Nat.mul_lt_mul_of_pos_left x.isLt (Nat.pow_pos (by decide))) (weights h)⟩
+
+theorem upSum (h : a ≤ b) (x y : Cyc a) : up h (plus x y) = plus (up h x) (up h y) := by
+  apply Fin.ext
+  change 2^(b-a) * ((x.val+y.val) % 2^a) =
+    (2^(b-a)*x.val+2^(b-a)*y.val) % 2^b
+  rw [← Nat.mul_mod_mul_left,weights h,Nat.mul_add]
+
+theorem upInj (h : a ≤ b) {x y : Cyc a} (e : up h x = up h y) : x = y :=
+  Fin.ext (Nat.eq_of_mul_eq_mul_left (Nat.pow_pos (by decide : 0 < 2))
+    (show 2^(b-a)*x.val = 2^(b-a)*y.val from congrArg Fin.val e))
+
+theorem lift (h : Words.Fits s t) : Fits s t := by
+  induction h with
+  | nil => exact ⟨id,rfl,fun _ _ => rfl,fun _ _ e => e⟩
+  | @drop b s t _ ih =>
+    obtain ⟨f,z,g,i⟩ := ih
+    refine ⟨fun x => (nilAt b,f x),?_,?_,fun _ _ e => i _ _ (congrArg Prod.snd e)⟩
+    · exact Prod.ext rfl z
+    intro x y
+    exact Prod.ext (zeroSum b).symm (g x y)
+  | @keep a b s t e _ ih =>
+    obtain ⟨f,z,g,i⟩ := ih
+    refine ⟨fun (x,u) => (up e x,f u),?_,?_,?_⟩
+    · exact Prod.ext (Fin.ext (Nat.mul_zero _)) z
+    · rintro ⟨x,u⟩ ⟨y,v⟩
+      exact Prod.ext (upSum e x y) (g u v)
+    rintro ⟨x,u⟩ ⟨y,v⟩ w
+    exact Prod.ext (upInj e (congrArg Prod.fst w)) (i _ _ (congrArg Prod.snd w))
+
+theorem limited {k} (h : Small k s) : Words.Small (k^3) s := by
+  have e (l : List Nat) (p : ∀ a ∈ l, 0 < a) : Words.Small l.sum l := by
+    induction l with
+    | nil => exact ⟨Nat.le_refl _,by simp⟩
+    | cons a l ih =>
+      obtain ⟨m,b⟩ := List.forall_mem_cons.mp p
+      obtain ⟨w,t⟩ := ih b
+      simp only [Words.Small,List.length_cons,List.sum_cons,List.forall_mem_cons]
+      exact ⟨by omega,by omega,fun i c => Nat.le_trans (t i c) (Nat.le_add_left ..)⟩
+  obtain ⟨b,w⟩ := e s h.1
+  exact ⟨Nat.le_trans b h.2,fun i m => Nat.le_trans (w i m) h.2⟩
+
+theorem exactRun (n) : Peak (fun k => ∃ x, Avoid Fits (fun i => Small (n+i)) k x) (run n) := by
+  apply recordExact
+  · intro x
+    obtain ⟨i,j,h,v⟩ := Embeds.higman naturalOrder x
+    exact ⟨i,j,h,lift v⟩
+  intro i
+  obtain ⟨l,h⟩ := Words.options ((n+i)^3)
+  exact ⟨l,fun _ b => h _ (limited b)⟩
+
+end Abelian
+
+end
+end TreeColors
+
+/- ColorTorsion.lean -/
+namespace TreeColors
+noncomputable section
+namespace Abelian
+variable {a r : Nat}
+def times (a r : Nat) (x : Cyc a) : Cyc a :=
+  ⟨2^r*x.val % 2^a,Nat.mod_lt _ (Nat.pow_pos (by decide))⟩
+def high (h : r < a) : Cyc a :=
+  ⟨2^(a-1),Nat.pow_lt_pow_right (by decide) (by omega)⟩
+
+def Special (a r : Nat) (x : Cyc a) :=
+  plus x x = nilAt a ∧ ∃ z, times a r z = x
+
+theorem doubleSize (a : Nat) (p : 0 < a) : 2^(a-1) + 2^(a-1) = 2^a := by
+  rw [← Nat.mul_two,← Nat.pow_succ,show (a-1).succ=a by omega]
+
+theorem specialZero (a r) : Special a r (nilAt a) :=
+  ⟨zeroSum _,nilAt _,Fin.ext (by simp [times,nilAt])⟩
+
+theorem specialHigh (h : r < a) : Special a r (high h) := by
+  constructor
+  · apply Fin.ext
+    change (2^(a-1) + 2^(a-1)) % 2^a = 0
+    rw [doubleSize a (by omega),Nat.mod_self]
+  let z : Cyc a := ⟨2^(a-1-r),Nat.pow_lt_pow_right (by decide) (by omega)⟩
+  refine ⟨z,?_⟩
+  apply Fin.ext
+  change 2^r * 2^(a-1-r) % 2^a = 2^(a-1)
+  rw [← Nat.pow_add,show r+(a-1-r)=a-1 by omega,Nat.mod_eq_of_lt (show 2^(a-1) < 2^a from (high h).isLt)]
+
+theorem casesSpecial {x : Cyc a} (q : Special a r x) :
+    x = nilAt a ∨ ∃ h : r < a, x = high h := by
+  have m : (x.val+x.val) % 2^a = 0 := congrArg Fin.val q.1
+  by_cases b : x.val+x.val < 2^a
+  · rw [Nat.mod_eq_of_lt b] at m
+    exact .inl (Fin.ext (show x.val = 0 by omega))
+  by_cases y : r < a
+  · have t := x.isLt
+    have u := doubleSize a (by omega)
+    rw [Nat.mod_eq_sub_mod (by omega),Nat.mod_eq_of_lt (by omega)] at m
+    exact .inr ⟨y,Fin.ext (show x.val = 2^(a-1) by omega)⟩
+  obtain ⟨z,e⟩ := q.2
+  exact .inl (e.symm.trans (Fin.ext (Nat.mod_eq_zero_of_dvd
+    (Nat.dvd_mul_right_of_dvd (Nat.pow_dvd_pow _ (Nat.le_of_not_gt y)) _))))
+
+theorem next (a r : Nat) (x : Cyc a) :
+    times a (r+1) x = plus (times a r x) (times a r x) := by
+  apply Fin.ext
+  change 2^(r+1) * x.val % 2^a = (2^r*x.val%2^a+2^r*x.val%2^a)%2^a
+  rw [← Nat.add_mod,Nat.pow_succ,Nat.mul_two,Nat.add_mul]
+
+def scale : (s : Shape) → Nat → space s → space s
+  | [],_,_ => ()
+  | a::s,r,(x,u) => (times a r x, scale s r u)
+def Torsion (s : Shape) (r : Nat) (x : space s) :=
+  add s x x = origin s ∧ ∃ y, scale s r y = x
+
+theorem split (a s r x y) :
+    Torsion (a::s) r (x,y) ↔ Special a r x ∧ Torsion s r y := by
+  constructor
+  · rintro ⟨e,⟨b,z⟩,t⟩
+    exact ⟨⟨congrArg Prod.fst e,b,congrArg Prod.fst t⟩,
+      congrArg Prod.snd e,z,congrArg Prod.snd t⟩
+  rintro ⟨⟨u,b,e⟩,v,z,t⟩
+  exact ⟨Prod.ext u v,(b,z),Prod.ext e t⟩
+
+theorem base (s) (x : space s) : scale s 0 x = x := by
+  induction s with
+  | nil => rfl
+  | cons a s ih =>
+    obtain ⟨x,y⟩ := x
+    exact Prod.ext (Fin.ext (show 2^0*x.val % 2^a = x.val by
+      rw [Nat.pow_zero,Nat.one_mul,Nat.mod_eq_of_lt x.isLt])) (ih y)
+
+theorem step (s r) (x : space s) :
+    scale s (r+1) x = add s (scale s r x) (scale s r x) := by
+  induction s with
+  | nil => rfl
+  | cons a s ih =>
+    obtain ⟨x,y⟩ := x
+    exact Prod.ext (next a r x) (ih y)
+
+theorem preserve {s t} {f : space s → space t} (z : f (origin s) = origin t)
+    (h : ∀ x y, f (add s x y) = add t (f x) (f y)) {x} (u : Torsion s r x) :
+    Torsion t r (f x) := by
+  obtain ⟨a,y,e⟩ := u
+  refine ⟨by rw [← h,a,z],f y,?_⟩
+  rw [← e]
+  clear e
+  induction r with
+  | zero => rw [base,base]
+  | succ r ih => rw [step,step,ih,← h]
+
+end Abelian
+
+end
+end TreeColors
+
+/- ColorRoots.lean -/
+namespace TreeColors
+noncomputable section
+namespace Abelian
+
+def rank (r : Nat) : Shape → Nat
+  | [] => 0
+  | a::s => if r < a then rank r s + 1 else rank r s
+
+def roots : (s : Shape) → Nat → List (space s)
+  | [],_ => [()]
+  | a::s,r =>
+    let l := roots s r
+    let z := l.map (Prod.mk (nilAt a))
+    if h : r < a then z ++ l.map (Prod.mk (high h)) else z
+
+theorem number (s r) : (roots s r).length = 2^rank r s := by
+  induction s with
+  | nil => rfl
+  | cons a s ih =>
+    change (if h : r < a then (roots s r).map (Prod.mk (nilAt a)) ++ (roots s r).map (Prod.mk (high h))
+      else (roots s r).map (Prod.mk (nilAt a))).length = _
+    by_cases h : r < a
+    · simp [rank,h,ih,Nat.pow_succ,Nat.mul_two]
+    simp [rank,h,ih]
+
+theorem uniqueMap {A B : Type} (l : List A) (f : A → B) (u : ∀ a b, f a = f b → a = b)
+    (d : l.Nodup) : (l.map f).Nodup :=
+  List.pairwise_map.mpr (d.imp (fun a e => a (u _ _ e)))
+
+theorem distinct (s r) : (roots s r).Nodup := by
+  induction s with
+  | nil => exact (show [()].Nodup by simp)
+  | cons a s ih =>
+    have t (x : Cyc a) : ((roots s r).map (Prod.mk x)).Nodup :=
+      uniqueMap _ _ (fun _ _ e => congrArg Prod.snd e) ih
+    change (if h : r < a then (roots s r).map (Prod.mk (nilAt a)) ++ (roots s r).map (Prod.mk (high h))
+      else (roots s r).map (Prod.mk (nilAt a))).Nodup
+    split
+    · rename_i h
+      refine List.nodup_append.mpr ⟨t _,t _,?_⟩
+      intro x m y b e
+      obtain ⟨i,_,rfl⟩ := List.mem_map.mp m
+      obtain ⟨j,_,rfl⟩ := List.mem_map.mp b
+      have u : 0 = 2^(a-1) := congrArg Fin.val (congrArg Prod.fst e)
+      exact Nat.ne_of_lt (Nat.pow_pos (by decide)) u
+    exact t _
+
+theorem enumerates (s r) (x : space s) : x ∈ roots s r ↔ Torsion s r x := by
+  induction s with
+  | nil => exact ⟨fun _ => ⟨rfl,(),rfl⟩,fun _ => List.mem_cons_self⟩
+  | cons a s ih =>
+    obtain ⟨x,y⟩ := x
+    rw [split]
+    change (x,y) ∈ (if h : r < a then (roots s r).map (Prod.mk (nilAt a)) ++ (roots s r).map (Prod.mk (high h))
+      else (roots s r).map (Prod.mk (nilAt a))) ↔ _
+    constructor
+    · intro b
+      split at b
+      · rename_i h
+        rcases List.mem_append.mp b with m|m
+        · obtain ⟨u,q,e⟩ := List.mem_map.mp m
+          cases e
+          exact ⟨specialZero ..,(ih _).mp q⟩
+        obtain ⟨u,q,e⟩ := List.mem_map.mp m
+        cases e
+        exact ⟨specialHigh h,(ih _).mp q⟩
+      obtain ⟨u,q,e⟩ := List.mem_map.mp b
+      cases e
+      exact ⟨specialZero ..,(ih _).mp q⟩
+    rintro ⟨b,t⟩
+    have q := (ih _).mpr t
+    rcases casesSpecial b with rfl|⟨h,rfl⟩
+    · have m : (nilAt a,y) ∈ (roots s r).map (Prod.mk (nilAt a)) := List.mem_map.mpr ⟨y,q,rfl⟩
+      split
+      · exact List.mem_append_left _ m
+      exact m
+    rw [dite_eq_left h]
+    exact List.mem_append_right _ (List.mem_map.mpr ⟨y,q,rfl⟩)
+
+theorem obstruct {s t} (m : Fits s t) (r : Nat) : rank r s ≤ rank r t := by
+  obtain ⟨f,z,g,k⟩ := m
+  have l : (roots s r).map f ⊆ roots t r := by
+    intro i b
+    obtain ⟨x,h,rfl⟩ := List.mem_map.mp b
+    exact (enumerates ..).mpr (preserve z g ((enumerates ..).mp h))
+  have u := (uniqueMap _ _ k (distinct s r)).length_le_of_subset l
+  rw [List.length_map,number,number] at u
+  exact (Nat.pow_le_pow_iff_right (by decide)).mp u
+
+end Abelian
+
+end
+end TreeColors
+
+/- ColorTorsionPlay.lean -/
+namespace TreeColors
+noncomputable section
+namespace Abelian
+open Vectors
+
+def Budget (d t : Nat) (s : Shape) :=
+  (∀ a ∈ s, 0 < a ∧ a ≤ d) ∧ s.sum ≤ d*d*t
+
+def Better (d : Nat) (s t : Shape) := ∃ r, r < d ∧ rank r t < rank r s
+def Game (d n m : Nat) :=
+  ∃ x : Nat → Shape, (∀ t, n ≤ t → t < m → Budget d t (x t)) ∧
+    ∀ a b, n ≤ a → a < b → b < m → Better d (x a) (x b)
+
+def batch (d k : Nat) (s : Shape) := List.replicate k (d+1) ++ s
+
+theorem cap {d t s k} (u : Budget d t s) (a : k ≤ t) :
+    Budget (d+1) t (batch d k s) := by
+  constructor
+  · intro i h
+    rcases List.mem_append.mp h with e|e
+    · rw [(List.mem_replicate.mp e).2];omega
+    exact ⟨(u.1 _ e).1,Nat.le_succ_of_le (u.1 _ e).2⟩
+  have val (j) : (batch d j s).sum = (d+1)*j + s.sum := by
+    induction j with
+    | zero => simp [batch]
+    | succ j ih =>
+      rw [show batch d (j+1) s = (d+1) :: batch d j s by simp [batch,List.replicate_succ],
+        List.sum_cons,ih,Nat.mul_succ]
+      omega
+  rw [val]
+  have c := Nat.add_le_add (Nat.mul_le_mul_left (d+1) a) u.2
+  have b : (d+1)*t+d*d*t ≤ (d+1)*(d+1)*t := by
+    rw [← Nat.add_mul]
+    apply Nat.mul_le_mul_right
+    rw [Nat.succ_mul,Nat.mul_succ]
+    omega
+  exact Nat.le_trans c b
+
+theorem emptyRank {d t s} (h : Budget d t s) : rank d s = 0 := by
+  induction s with
+  | nil => rfl
+  | cons a s ih =>
+    obtain ⟨y,b⟩ := List.forall_mem_cons.mp h.1
+    have e := Nat.le_trans (Nat.le_add_left s.sum a)
+      (show a+s.sum ≤ d*d*t by rw [← List.sum_cons]; exact h.2)
+    rw [rank,ite_eq_right (by omega),ih ⟨b,e⟩]
+
+theorem moreRank (d k s r) (l : r ≤ d) : rank r (batch d k s) = rank r s + k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [show batch d (k+1) s = (d+1) :: batch d k s by simp [batch,List.replicate_succ],
+      rank,ite_eq_left (by omega),ih,Nat.add_assoc]
+
+theorem play {d} (p : ∀ n, Game d n (finish d n)) (k n) (h : k ≤ n+1) :
+    let m := repeatOp (finish d) k n
+    ∃ x : Nat → Shape, (∀ t, n ≤ t → t < m → Budget (d+1) t (x t) ∧ rank d (x t) < k) ∧
+      ∀ a b, n ≤ a → a < b → b < m → Better (d+1) (x a) (x b) := by
+  induction k generalizing n with
+  | zero =>
+    exact ⟨fun _ => [],fun _ l g => False.elim ((Nat.not_lt_of_ge l) g),
+      fun _ _ l t v => False.elim (Nat.not_lt_of_ge (Nat.le_trans l (Nat.le_of_lt t)) v)⟩
+  | succ k ih =>
+    rw [turn]
+    let m := finish d n
+    have z : n < m := further d n
+    obtain ⟨x,c,u⟩ := p n
+    obtain ⟨y,e,v⟩ := ih m (by omega)
+    let f := fun i => if i < m then batch d k (x i) else y i
+    have score (i) (a : n ≤ i) (b : i < m) : rank d (f i) = k := by
+      unfold f
+      rw [ite_eq_left b,moreRank _ _ _ d (Nat.le_refl _),emptyRank (c _ a b),Nat.zero_add]
+    refine ⟨f,?_,?_⟩
+    · intro t a b
+      by_cases g : t < m
+      · refine ⟨?_,by rw [score t a g];omega⟩
+        unfold f;rw [ite_eq_left g]
+        exact cap (c t a g) (by omega)
+      unfold f;rw [ite_eq_right g]
+      obtain ⟨x,y⟩ := e t (by omega) b
+      exact ⟨x,Nat.lt_succ_of_lt y⟩
+    intro a b l r m'
+    by_cases q : b < m
+    · obtain ⟨j,w,h⟩ := u a b l r q
+      refine ⟨j,by omega,?_⟩
+      unfold f
+      rw [ite_eq_left q,ite_eq_left (by omega),moreRank _ _ _ _ (by omega),
+        moreRank _ _ _ _ (by omega)]
+      omega
+    by_cases j : a < m
+    · refine ⟨d,Nat.lt_succ_self _,?_⟩
+      rw [score a l j]
+      unfold f;rw [ite_eq_right q]
+      exact (e b (by omega) m').2
+    unfold f
+    rw [ite_eq_right q,ite_eq_right j]
+    exact v a b (by omega) r m'
+
+theorem strategy (d n : Nat) : Game d n (finish d n) := by
+  induction d generalizing n with
+  | zero =>
+    change Game 0 n (n+1)
+    exact ⟨fun _ => [],fun _ _ _ => by simp [Budget],fun _ _ _ _ _ => by omega⟩
+  | succ d ih =>
+    obtain ⟨x,b,u⟩ := play ih (n+1) n (Nat.le_refl _)
+    rw [finish]
+    exact ⟨x,fun _ l r => (b _ l r).1,u⟩
+
+theorem length (n : Nat) : finish n n - n ≤ run n := by
+  obtain ⟨x,b,u⟩ := strategy n n
+  apply (exactRun n).2
+  refine ⟨fun i => x (n+i),?_,?_⟩
+  · intro i h
+    obtain ⟨y,v⟩ := b (n+i) (by omega) (by omega)
+    have e : n ≤ n+i := by omega
+    refine ⟨fun _ l => (y _ l).1,Nat.le_trans v ?_⟩
+    rw [show (n+i)^3 = (n+i)*(n+i)*(n+i) by rw [Nat.pow_succ,Nat.pow_two]]
+    exact Nat.mul_le_mul_right _ (Nat.mul_le_mul e e)
+  intro i j a t g
+  obtain ⟨r,_,e⟩ := u (n+i) (n+j) (by omega) (by omega) (by omega)
+  exact Nat.not_lt_of_ge (obstruct g r) e
+
+theorem lower {n} (l : 4 ≤ n) : PlotScale.unit n < run n := by
+  have e := Reactor.payoff l
+  have v := length n
+  omega
+
+end Abelian
+
+theorem thirtySixthLarge : 256 ≤ thirtySixthEntry :=
+  Nat.le_trans thirtyFifthLarge (Nat.le_of_lt thirtySixthWins)
+
+namespace PlotScale
+theorem thirtySeventhJump : unit thirtySixthEntry < thirtySeventhEntry :=
+  Abelian.lower (Nat.le_trans (by decide : 4 ≤ 256) thirtySixthLarge)
+end PlotScale
+
+theorem thirtySeventhWins : thirtySixthEntry < thirtySeventhEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) thirtySixthLarge)) PlotScale.thirtySeventhJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -15224,6 +15662,8 @@ theorem link035 : thirtyFourthEntry < thirtyFifthEntry := thirtyFifthWins
 theorem chain035 : entry < thirtyFifthEntry := Nat.lt_trans chain034 link035
 theorem link036 : thirtyFifthEntry < thirtySixthEntry := thirtySixthWins
 theorem chain036 : entry < thirtySixthEntry := Nat.lt_trans chain035 link036
+theorem link037 : thirtySixthEntry < thirtySeventhEntry := thirtySeventhWins
+theorem chain037 : entry < thirtySeventhEntry := Nat.lt_trans chain036 link037
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -15599,4 +16039,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Threshold.depth
 #print axioms TreeColors.Threshold.lower
 #print axioms TreeColors.PlotScale.thirtySixthJump
-#print axioms TreeColors.Certificate.chain036
+#print axioms TreeColors.thirtySeventhEntry
+#print axioms TreeColors.thirtySeventhWins
+#print axioms TreeColors.Abelian.lift
+#print axioms TreeColors.Abelian.exactRun
+#print axioms TreeColors.Abelian.casesSpecial
+#print axioms TreeColors.Abelian.preserve
+#print axioms TreeColors.Abelian.number
+#print axioms TreeColors.Abelian.enumerates
+#print axioms TreeColors.Abelian.obstruct
+#print axioms TreeColors.Abelian.play
+#print axioms TreeColors.Abelian.length
+#print axioms TreeColors.Abelian.lower
+#print axioms TreeColors.PlotScale.thirtySeventhJump
+#print axioms TreeColors.Certificate.chain037

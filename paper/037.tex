@@ -1,0 +1,46 @@
+\recpage{How long can groups avoid an embedding?}
+A list $(a_1,\ldots,a_s)$ of positive integers describes a group
+of counters. Counter $j$ wraps around at $2^{a_j}$. Add two states
+coordinate by coordinate, with wraparound. Allow the empty list,
+which gives a one-element group. Can we keep choosing groups so
+that no earlier one fits inside any later one?
+
+\begin{method}{Longest avoidance sequence for products of cyclic groups}
+\inputline{Starting budget $n$}
+\outputline{Maximum number $U(n)$ of turns}
+\State $\mathcal P\gets\{()\}$,\quad $i\gets0$
+\Loop
+  \State Enumerate the lists with $\sum_j a_j\le(n+i)^3$
+  \State Extend each play in $\mathcal P$ by each listed group $H$ subject to the following test
+  \State Reject if some earlier $G$ admits an injection $f:G\to H$ preserving zero and addition
+  \If{no extension survives} \State \Return $i$ \EndIf
+  \State $\mathcal P\gets$ all surviving extensions,\quad $i\gets i+1$
+\EndLoop
+\end{method}
+
+\subsection*{An obstruction that works even when coordinates mix}
+If the exponents fit in order as in Section~5, an exponent $a$ can
+move into a larger exponent $b$ by multiplying that coordinate by
+$2^{b-a}$. This gives an injection. Higman's lemma and finite branching
+therefore ensure a maximum.
+
+To rule out \emph{every} injection preserving the group operations, count
+the elements obtainable by $r$ doublings that vanish after one more.
+Writing $h_r(G)$ for the number of factors with $a_j>r$, we have
+\[
+          \bigl|\{x\in G:2x=0,\ x=2^ry\text{ for some }y\in G\}\bigr|
+                   =2^{h_r(G)}.
+\]
+Each such factor contributes zero and its halfway point. All other
+factors contribute only zero. An embedding forces $h_r(G)\le h_r(H)$.
+
+At budget $t$ and height $d+1$, play $t+1$ rounds of height $d$,
+adding $t,t-1,\ldots,0$ factors of exponent $d+1$ respectively.
+The count at $r=d$ separates rounds. Within each round the lower
+counts retain their differences. Height zero lasts one turn. At
+height $d\le t$ the exponent sum is at most $d^2t$,
+so Section~4's entire recursion fits.
+
+\bclaim{Thirty-seventh record.} For $n=A_{36}$, $A_{37}=U(n)\ge E_n(n)-n>J(n)$.
+\cert{$A_{37}$ is \lean{thirtySeventhEntry}. See \lean{Abelian.obstruct},
+\lean{Abelian.play}, \lean{Abelian.lower} and \lean{thirtySeventhWins}.}

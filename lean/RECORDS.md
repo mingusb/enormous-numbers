@@ -1,4 +1,4 @@
-# 36 finite records
+# 37 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -40,6 +40,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 34 | One color for every binary subspace | `thirtyFourthEntry` | `thirtyFourthWins` |
 | 35 | The upper tail of random program outputs | `thirtyFifthEntry` | `thirtyFifthWins` |
 | 36 | The degree of a sign test | `thirtySixthEntry` | `thirtySixthWins` |
+| 37 | How long can groups avoid an embedding? | `thirtySeventhEntry` | `thirtySeventhWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -306,3 +307,11 @@ Take the total bit-stream programs of Section 9. Represent each Boolean answer b
 Each query tree yields a sign polynomial. A transition with an even or odd countdown state computes the parity of exactly J iterated M(n) times at M(n), plus two bits. Subtracting the polynomial with one bit set to one from its restriction at zero lowers the degree by at least one and retains the required sign for parity on the remaining bits. This makes the degree bound sharp for the witness.
 
 Lean verifies `thirtyFifthEntry < thirtySixthEntry` by `thirtySixthWins`. The proof bundle includes `ColorThreshold.lean`, `ColorParity.lean`, `ColorOdd.lean`.
+
+## 37. How long can groups avoid an embedding?
+
+At turn i choose a direct product of cyclic groups of positive two-power order. The sum of their exponents may be at most (n+i) cubed. No injective addition-preserving map may send any earlier group into the new one. Maximize the number of turns.
+
+A word embedding of factor exponents supplies a group embedding, so Higman's lemma ensures termination. To obstruct arbitrary maps, count elements which can be reached by r doublings and vanish after one further doubling. This count equals two raised to the number of factors whose exponents exceed r. Descending multiplicities of the tallest factors separate entire lower rounds.
+
+Lean verifies `thirtySixthEntry < thirtySeventhEntry` by `thirtySeventhWins`. The proof bundle includes `ColorAbelian.lean`, `ColorTorsion.lean`, `ColorRoots.lean`, `ColorTorsionPlay.lean`.

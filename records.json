@@ -777,5 +777,31 @@
       "Threshold.lower",
       "PlotScale.thirtySixthJump"
     ]
+  },
+  {
+    "title": "How long can groups avoid an embedding?",
+    "entry": "thirtySeventhEntry",
+    "win": "thirtySeventhWins",
+    "modules": [
+      "ColorAbelian",
+      "ColorTorsion",
+      "ColorRoots",
+      "ColorTorsionPlay"
+    ],
+    "idea": "At turn i choose a direct product of cyclic groups of positive two-power order. The sum of their exponents may be at most (n+i) cubed. No injective addition-preserving map may send any earlier group into the new one. Maximize the number of turns.",
+    "proof": "A word embedding of factor exponents supplies a group embedding, so Higman's lemma ensures termination. To obstruct arbitrary maps, count elements which can be reached by r doublings and vanish after one further doubling. This count equals two raised to the number of factors whose exponents exceed r. Descending multiplicities of the tallest factors separate entire lower rounds.",
+    "audit": [
+      "Abelian.lift",
+      "Abelian.exactRun",
+      "Abelian.casesSpecial",
+      "Abelian.preserve",
+      "Abelian.number",
+      "Abelian.enumerates",
+      "Abelian.obstruct",
+      "Abelian.play",
+      "Abelian.length",
+      "Abelian.lower",
+      "PlotScale.thirtySeventhJump"
+    ]
   }
 ]
