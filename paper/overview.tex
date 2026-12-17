@@ -13,26 +13,23 @@ jump with its built-in library. Section~1 fixes the formal model of Rayo's numbe
 \end{minipage}
 \par\medskip
 \subsection*{How much larger than Rayo's number?}
-\begingroup\large
-\newcommand{\baseR}{2^R}
-\newcommand{\jumpR}{(t\mapsto t\mathbin{\uparrow^{t-2}}t)}
+\begingroup
+\newcommand{\jumpR}{(t\mapsto t{\uparrow^{t-2}}t)}
 \newcommand{\iterR}[2]{\jumpR^{[#1]}(#2)}
 \newcommand{\countR}{%
-  \Bigl[\bigl(x\mapsto\iterR{x}{x}\bigr)^{[\baseR]}
-  \circ\bigl(y\mapsto\iterR{y\mathbin{\uparrow^{y-2}}y}{y}\bigr)^{[\baseR+1]}\Bigr]\!(\baseR)}
+  \bigl(x\mapsto\iterR{x}{x}\bigr)^{[2^R]}
+  \Bigl(\bigl(y\mapsto\iterR{y{\uparrow^{y-2}}y}{y}\bigr)^{[2^R+1]}(2^R)\Bigr)}
 \[
+ \thickmuskip=3.7mu\relax
  \frac{A_{77}}{R}>\frac{A_{76}}{R}>
  \frac{1}{R}\,
- \underbrace{\left[\;\jumpR\quad\circ\quad\cdots\quad\circ\quad\jumpR\;\right]}_{
- \makebox[0pt][c]{\color{link}\fontsize{11.5}{14}\selectfont
- $\displaystyle\countR\ \text{copies}$}}
- \bigl(\baseR\bigr)
+ \jumpR^{\raisebox{1.8pt}{\color{link}\fontsize{10}{12}\selectfont
+  $\thickmuskip=1.6mu\relax\Bigl[\countR\Bigr]$}}(2^R)
 \]
 \endgroup
 \noindent
-Read the blue expression from right to left. It gives the number of times to
-apply the rule above the brace. Each input $t$ supplies $t-2$ Knuth
-arrows~\cite{knuth}. Bracketed powers count iterations.
+Start at $2^R$ and apply the rule $t\mapsto t{\uparrow^{t-2}}t$ as many times as the blue expression specifies.
+Each step uses $t-2$ Knuth arrows~\cite{knuth}. Square brackets mark iteration counts.
 \par\smallskip
 \begin{center}
 \input{growth}
