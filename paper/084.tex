@@ -1,0 +1,42 @@
+\recpage{The least work to move freight around a ring}
+Each road on a ring carries a signed number of loads. Positive means
+clockwise. Work is the sum of absolute loads. If the flows are $(3,4,8)$,
+subtracting 4 from each leaves $(-1,0,4)$. The cities receive exactly
+the same net deliveries. Work drops from 15 to 5. Can we do better?
+
+\begin{method}{Remove unnecessary circulation}
+\inputline{A list of signed integer flows $x_1,\ldots,x_s$ in road order}
+\outputline{Flows of minimum work preserving each city's net delivery}
+\If{$s=0$} \State \Return the empty list \EndIf
+\State Copy the flows into a second list and sort the copy
+\State Take $t$ at position $\lceil s/2\rceil$ in the sorted copy, starting at 1
+\State \Return $(x_1-t,\ldots,x_s-t)$ in the original order
+\end{method}
+
+\subsection*{Why the median is exact}
+Consecutive differences specify the net deliveries. The last delivery
+follows from conservation. Thus every feasible change subtracts the
+same integer $t$ on every road. Raising $t$ by one changes the total work by
+\[
+  2\,\#\{i:x_i\le t\}-s.
+\]
+This change increases or stays fixed as $t$ increases. The minimum
+occurs exactly at the integer medians. This also explains the median
+in transport on a circle~\cite{freight}. Take the least budget that
+suffices for every list of at most $n$ roads whose absolute loads come
+from programs of depth at most $2n$. An answer $v$ at depth $n$ allows
+the list $(0,v+1)$, which costs $v+1$ even after rerouting.
+
+\subsection*{A tree of repetition rules}
+Section~83 repeatedly upgraded one method. Now each child of a tree
+supplies its own upgrade. A leaf uses Section~83's upgrade. A fork
+combines the upgrades of its first $f(n)+1$ children in order, starting
+with the incoming method. Here $f$ is the incoming numerical rule.
+Every descent ends because the tree is well founded.
+
+\bclaim{Record 84.} Root child $i$ is a uniform tree of depth $i$,
+starting with a leaf at zero. At $n=A_{83}$, the result beats any
+program of depth at most $n$ using the method after just the first $i$
+children, for every $i\le n$.
+\cert{$A_{84}$ is \lean{eightyFourthEntry}. See \lean{Freight.exactCost},
+\lean{Levels.Plan.builds}, \lean{Levels.everyPrefix84} and \lean{eightyFourthWins}.}

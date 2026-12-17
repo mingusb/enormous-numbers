@@ -51,22 +51,21 @@ first $x$ raise the level from 2 to $x+2$.
 
 \subsection*{When the answer becomes a level index}
 Let $B_j(x)=\iter{J}{D_{d_j(x)}(x)}(x)$ denote the numerical lower bound.
-From Section~81 on, the count of replacements can depend on the answer
-of the preceding rule. For example, at level $d$ the incoming answer
-at any $y\ge x$ exceeds $\iter{J}{D_d(x)}(x)$. Section~81 can therefore
-spend that many replacements. For all $j\ge81$ in this paper, Lean checks
+At $y\ge x$ the old rule exceeds $B_{j-1}(x)$. Starting at Section~81
+its answer sets the number of replacements. For all $j\ge81$,
 \[
   d_j(x)>B_{j-1}(x),\qquad d_j(x)>2d_{j-1}(x).
 \]
-These comparisons concern lower bounds. They do not estimate the digits
-of the records.
-
-\subsection*{What changes at the actual record values?}
-For consecutive records $a,b,c$ with $c$ at index 78 or later,
-Lean checks $c>b^2$. Consequently
+\subsection*{How big is the jump itself?}
+At $n=A_{j-1}$ with $j\ge78$, let two programs of depth at most $n-5$
+with oracle $f$ return $v$ and $b>0$. Run them on separate copies of
+$n$ and double $b$ exactly $v+1$ times. The extra five levels suffice.
+Since the new rule beats this combined program,
 \[
-  c-b>b-a,\qquad \frac{c}{b}>\frac{b}{a}.
+ A_j>b\,2^{v+1},\qquad A_j-b>2^v,\qquad
+ \left\lfloor A_j/b\right\rfloor>2^v.
 \]
-\cert{See \lean{Desk.excludes}, \lean{Desk.iteratePrevious}, \lean{Altitude.advance}
-and \lean{Altitude.wider}. In \lean{TreeColors.Certificate} the latest checks are
-\lean{oracle\recordid}, \lean{growth\recordid} and \lean{faster\recordid}.}
+Choose $b=n$ for the actual jump. Both the gap and the ratio grow strictly.
+\cert{See \lean{Desk.Escapes.gain} and \lean{Altitude.wider}. The latest
+checks in \lean{TreeColors.Certificate} include \lean{gain\recordid},
+\lean{faster\recordid} and \lean{equalStart\recordid}.}

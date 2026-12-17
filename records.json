@@ -2064,5 +2064,48 @@
     ],
     "primitive": "Pasture.price",
     "lift": "Pasture.strict"
+  },
+  {
+    "title": "The least work to move freight around a ring",
+    "entry": "eightyFourthEntry",
+    "win": "eightyFourthWins",
+    "rule": "Freight.run",
+    "escape": "Summit.escape84",
+    "clears": "Altitude.stage84",
+    "modules": [
+      "ColorEngines",
+      "ColorFreight",
+      "ColorMargins",
+      "ColorRingFlow"
+    ],
+    "idea": "A list gives signed shipments on a ring. Redistribute the traffic while preserving net delivery at every city. Find the least transport budget sufficient for each permitted shipment list. A countably branching tree now arranges successively more powerful ways of nesting this optimization.",
+    "proof": "Every feasible rerouting subtracts one constant from the flows. The optimal constants are precisely the integer medians. A two-link instance forces more work than any short program can name. Lean checks the tree construction for arbitrary well-founded branching plans. It also proves a new lower bound on both the difference and the ratio of successive entries from 78 onward.",
+    "audit": [
+      "Freight.valid",
+      "Freight.circulate",
+      "Freight.costUp",
+      "Freight.costDown",
+      "Freight.centerMin",
+      "Freight.exactCost",
+      "Freight.existsMedian",
+      "Freight.ready",
+      "Freight.two",
+      "Levels.baseMaker",
+      "Levels.combineOK",
+      "Levels.Plan.builds",
+      "Levels.everyPrefix84",
+      "Desk.fitsStretch",
+      "Desk.stretches",
+      "Desk.Escapes.gain",
+      "Desk.Escapes.record",
+      "Desk.Escapes.common",
+      "Freight.strict",
+      "Levels.sound84",
+      "Summit.escape84",
+      "PlotScale.eightyFourthJump",
+      "eightyFourthWider"
+    ],
+    "primitive": "Freight.price",
+    "lift": "Freight.strict"
   }
 ]

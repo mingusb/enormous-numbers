@@ -1,4 +1,4 @@
-# 83 finite records
+# 84 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -87,6 +87,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 81 | The busiest port sets the entire schedule | `eightyFirstEntry` | `eightyFirstWins` |
 | 82 | Paying every large bill in many ways | `eightySecondEntry` | `eightySecondWins` |
 | 83 | The most land a fence can enclose | `eightyThirdEntry` | `eightyThirdWins` |
+| 84 | The least work to move freight around a ring | `eightyFourthEntry` | `eightyFourthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -729,3 +730,11 @@ A field can have holes and disconnected pieces. Ask for the shortest fence budge
 Every occupied column exposes two horizontal edges and every occupied row exposes two vertical edges. The most balanced rectangle attains the resulting area bound. Lean also constructs a short program that takes any answer to an area larger than its square. The new rule beats programs allowed to consult any fixed depth of the preceding nesting method once the argument reaches that depth.
 
 Lean verifies `eightySecondEntry < eightyThirdEntry` by `eightyThirdWins`. The proof bundle includes `ColorPasture.lean`, `ColorLadders.lean`, `ColorEnclosure.lean`.
+
+## 84. The least work to move freight around a ring
+
+A list gives signed shipments on a ring. Redistribute the traffic while preserving net delivery at every city. Find the least transport budget sufficient for each permitted shipment list. A countably branching tree now arranges successively more powerful ways of nesting this optimization.
+
+Every feasible rerouting subtracts one constant from the flows. The optimal constants are precisely the integer medians. A two-link instance forces more work than any short program can name. Lean checks the tree construction for arbitrary well-founded branching plans. It also proves a new lower bound on both the difference and the ratio of successive entries from 78 onward.
+
+Lean verifies `eightyThirdEntry < eightyFourthEntry` by `eightyFourthWins`. The proof bundle includes `ColorEngines.lean`, `ColorFreight.lean`, `ColorMargins.lean`, `ColorRingFlow.lean`.

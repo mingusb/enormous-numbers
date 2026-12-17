@@ -662,5 +662,13 @@
       "ColorPasture:room edges",
       "ColorPasture:fenced cap price;ColorEnclosure:run"
     ]
+  ],
+  [
+    "Freight",
+    "R84(n)",
+    [
+      "ColorFreight:demands cost center budget",
+      "ColorFreight:manifest service price;ColorEngines:Plan canopy;ColorRingFlow:run"
+    ]
   ]
 ]

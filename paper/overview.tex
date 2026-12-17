@@ -54,5 +54,9 @@ The upper rows use
 The green row starts at $d=1,2,x+2$ for records 78 through 80.
 From 81 on, at the same input, the new \emph{level index} exceeds the
 preceding \emph{numerical lower bound}. See page~\pageref{acceleration}.
+\par\smallskip
+\noindent\textbf{The size of the latest jump.}\enspace
+Even the number of times $A_{\prevnum}$ fits into $A_{\totalrecords}$
+exceeds $2^{A_{\prevnum}}$. More generally, $A_j/A_{j-1}>2^{A_{j-1}}$ for every $j\ge78$.
 \cert{In \lean{TreeColors.ArrowRows}, \lean{measured001} proves $L_1\le A_1$ and
 \lean{measured\recordid} proves $L_{\totalrecords}<A_{\totalrecords}$. The definitions are independent of $R$.}
