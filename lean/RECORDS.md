@@ -1,4 +1,4 @@
-# 65 finite records
+# 66 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -69,6 +69,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 63 | When every binary stream returns | `sixtyThirdEntry` | `sixtyThirdWins` |
 | 64 | Surviving a random bit flip | `sixtyFourthEntry` | `sixtyFourthWins` |
 | 65 | The last change on a hierarchy of signals | `sixtyFifthEntry` | `sixtyFifthWins` |
+| 66 | Reversible operations that change sign | `sixtySixthEntry` | `sixtySixthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -567,3 +568,11 @@ Every tick, two short programs can make one query to a previous table and light 
 The time of a final change is unique. Replacing the time variable in both main expressions by its predecessor delays that change one tick at no more than twice the cost. To force a much larger jump, one program issues the largest halting query in budget and the other runs a long countdown based on its answer. Each level adds a full application of the maximum halting output function to the lower bound.
 
 Lean verifies `sixtyFourthEntry < sixtyFifthEntry` by `sixtyFifthWins`. The proof bundle includes `ColorSignals.lean`, `ColorDeadlines.lean`.
+
+## 66. Reversible operations that change sign
+
+Ask for the smallest nontrivial finite abelian group with unique halves on which several pairs of additive involutions can act. Within each pair reversing the operations negates the answer. Operations in distinct pairs commute.
+
+With one pair X,Z set aside, each state has a unique decomposition as u+Xv with both u and v fixed by Z. The fixed subgroup again supports every other pair, forcing the cardinality to be a power with exponent two to the number of pairs. A three-element group, repeatedly doubled by direct products with the new swap and sign operations, attains the minimum.
+
+Lean verifies `sixtyFifthEntry < sixtySixthEntry` by `sixtySixthWins`. The proof bundle includes `ColorFlip.lean`, `ColorPairSizes.lean`.

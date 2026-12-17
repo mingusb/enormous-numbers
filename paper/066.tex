@@ -1,0 +1,43 @@
+\recpage{Reversible operations that change sign}
+Consider a nontrivial finite abelian group in which every state has
+a unique half. Each operation is additive and applying it twice
+restores every state. Within a pair $X_i,Z_i$, reversing the order
+negates the result, so $Z_iX_i=-X_iZ_i$. Operations in different
+pairs commute. These rules borrow the sign pattern of the Pauli
+operators~\cite{pauli}. How few states can support $d$ pairs?
+
+\begin{method}{Build a smallest system}
+\inputline{Number $d$ of pairs}
+\outputline{A finite group with all $2d$ operations}
+\State $G\gets\mathbb Z/3\mathbb Z$ with no operations yet
+\For{$i=1,\ldots,d$}
+  \State $G\gets G\times G$ with coordinatewise addition
+  \State Replace every prior operation $T$ by $(u,v)\mapsto(Tu,Tv)$
+  \State Add $X_i(u,v)=(v,u)$ and $Z_i(u,v)=(u,-v)$
+\EndFor
+\State \Return $G$ and its operations
+\end{method}
+
+\subsection*{Every such system splits}
+Choose one pair $X,Z$. The subgroup $H$ of states fixed by $Z$
+inherits unique halves. If $2u$ is fixed, then $2Zu=2u$, so $Zu=u$.
+All remaining operations preserve $H$ by commutation.
+
+Every state $a$ corresponds to a unique pair of elements of $H$.
+Indeed, for $2b=a$ set
+\[
+        u=b+Zb,\qquad v=X(b-Zb),\qquad a=u+Xv.
+\]
+Both elements are fixed, since $ZX=-XZ$ and $Z^2=1$.
+Conversely, adding $Za$ to $a$ recovers $2u$.
+Unique halving gives $u$, and applying $X$ to $a-u$ gives $v$.
+
+Thus $|G|=|H|^2$ and $H$ remains nontrivial. Repeating leaves a
+group of size $q\ge3$, since any nonzero element and its negative
+are distinct. Every original size therefore has the form
+$q^{2^d}$. The construction realizes the least one.
+
+\bclaim{Sixty-sixth record.} With $n=A_{65}$ and $d=O_{n+1}(n)$
+from Section~65, $A_{66}=3^{2^d}>\iter{J}{Z(n)}(n)$.
+\cert{$A_{66}$ is \lean{sixtySixthEntry}. See \lean{Pairs.Link.onto},
+\lean{Pairs.forced}, \lean{Pairs.sharp} and \lean{sixtySixthWins}.}

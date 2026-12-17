@@ -25686,6 +25686,363 @@ theorem sixtyFifthWins : sixtyFourthEntry < sixtyFifthEntry := by
 end
 end TreeColors
 
+/- ColorFlip.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Pairs
+
+structure Group (A : Type) where
+  zero : A
+  plus : A → A → A
+  neg : A → A
+  unit : ∀ a, plus a zero = a
+  cancel : ∀ a, plus a (neg a) = zero
+  comm : ∀ a b, plus a b = plus b a
+  assoc : ∀ a b c, plus (plus a b) c = plus a (plus b c)
+  twice : ∀ a b, plus a a = plus b b → a = b
+  halves : ∀ a, ∃ b, plus b b = a
+  live : ∃ a, a ≠ zero
+
+structure Flip {A} (G : Group A) where
+  act : A → A
+  invol : ∀ a, act (act a) = a
+  linear : ∀ a b, act (G.plus a b) = G.plus (act a) (act b)
+
+def commute {A} {G : Group A} (X Z : Flip G) :=
+  ∀ a, X.act (Z.act a) = Z.act (X.act a)
+
+structure System {A} (G : Group A) (d : Nat) where
+  x : Fin d → Flip G
+  z : Fin d → Flip G
+  cross : ∀ i a, (z i).act ((x i).act a) = G.neg ((x i).act ((z i).act a))
+  xx : ∀ i j, commute (x i) (x j)
+  zz : ∀ i j, commute (z i) (z j)
+  zx : ∀ i j, i ≠ j → commute (z i) (x j)
+
+def lists {A : Type} (l : List A) := l.Nodup ∧ ∀ x, x ∈ l
+def possible (d m : Nat) := ∃ (A : Type) (G : Group A) (_ : System G d)
+    (l : List A), lists l ∧ l.length = m
+def least (d) := minimum (possible d)
+def amount (n) := least (Signals.time n)
+end Pairs
+
+def sixtySixthEntry := Pairs.amount sixtyFifthEntry
+
+namespace Pairs
+variable {A : Type} (G : Group A)
+
+theorem left (a b c : A) (h : G.plus a b = G.plus a c) : b = c := by
+  have w (x) : G.plus (G.plus a x) (G.neg a) = x := by
+    rw [G.comm a x,G.assoc,G.cancel,G.unit]
+  exact (w b).symm.trans ((congrArg (fun y => G.plus y (G.neg a)) h).trans (w c))
+
+theorem unique (a b : A) (h : G.plus a b = G.zero) : G.neg a = b :=
+  left G a _ _ ((G.cancel a).trans h.symm)
+
+theorem inverse (a) : G.neg (G.neg a) = a := unique G _ _ ((G.comm ..).trans (G.cancel a))
+
+theorem mix (a b c d : A) : G.plus (G.plus a b) (G.plus c d) =
+    G.plus (G.plus a c) (G.plus b d) := by
+  rw [G.assoc,← G.assoc b,G.comm b c,G.assoc c,G.assoc]
+
+theorem distributes (a b) : G.neg (G.plus a b) = G.plus (G.neg a) (G.neg b) := by
+  apply unique
+  rw [mix,G.cancel,G.cancel,G.unit]
+
+variable {G} (F : Flip G)
+theorem neutral : F.act G.zero = G.zero := by
+  apply left G (F.act G.zero)
+  rw [← F.linear,G.unit,G.unit]
+
+theorem negates (a) : F.act (G.neg a) = G.neg (F.act a) := by
+  symm
+  apply unique
+  rw [← F.linear,G.cancel,neutral]
+
+theorem noFixed {a} (h : G.neg a = a) : a = G.zero :=
+  G.twice _ _ (by have t := G.cancel a;rw [h] at t;rw [G.unit,t])
+
+structure Link {A} (G : Group A) where
+  x : Flip G
+  z : Flip G
+  sign : ∀ a, z.act (x.act a) = G.neg (x.act (z.act a))
+
+namespace Link
+variable (p : Link G)
+
+abbrev Fix := {a // p.z.act a = a}
+
+def combine (v : p.Fix × p.Fix) := G.plus v.1.val (p.x.act v.2.val)
+
+theorem cancelFirst (v : p.Fix × p.Fix) :
+    G.plus (p.combine v) (p.z.act (p.combine v)) = G.plus v.1.val v.1.val := by
+  rw [combine,p.z.linear,p.sign,v.1.property,v.2.property,mix,G.cancel,G.unit]
+
+theorem inject (v w : p.Fix × p.Fix) (h : p.combine v = p.combine w) : v = w := by
+  have a : v.1.val = w.1.val :=
+    G.twice _ _ (by rw [← p.cancelFirst,← p.cancelFirst,h])
+  unfold combine at h
+  rw [a] at h
+  have b := congrArg p.x.act (left G _ _ _ h)
+  rw [p.x.invol,p.x.invol] at b
+  exact Prod.ext (Subtype.ext a) (Subtype.ext b)
+
+theorem onto (a : A) : ∃ v, p.combine v = a := by
+  obtain ⟨b,rfl⟩ := G.halves a
+  have h : p.z.act (G.plus b (p.z.act b)) = G.plus b (p.z.act b) := by
+    rw [p.z.linear,p.z.invol,G.comm]
+  let c := G.plus b (G.neg (p.z.act b))
+  have q : p.z.act c = G.neg c := by
+    unfold c
+    rw [p.z.linear,negates,p.z.invol,distributes,inverse,G.comm]
+  have w : p.z.act (p.x.act c) = p.x.act c := by
+    rw [p.sign,q,negates,inverse]
+  refine ⟨(⟨_,h⟩,⟨_,w⟩),?_⟩
+  change G.plus (G.plus b (p.z.act b)) (p.x.act (p.x.act c)) = _
+  rw [p.x.invol]
+  unfold c
+  rw [mix,G.cancel,G.unit]
+
+def fixed : Group p.Fix where
+  zero := ⟨_,neutral p.z⟩
+  plus a b := ⟨G.plus a.val b.val,by rw [p.z.linear,a.property,b.property]⟩
+  neg a := ⟨G.neg a.val,by rw [negates,a.property]⟩
+  unit a := Subtype.ext (G.unit a.val)
+  cancel a := Subtype.ext (G.cancel a.val)
+  comm a b := Subtype.ext (G.comm a.val b.val)
+  assoc a b c := Subtype.ext (G.assoc a.val b.val c.val)
+  twice a b e := Subtype.ext (G.twice _ _ (congrArg Subtype.val e))
+  halves a := by
+    obtain ⟨b,e⟩ := G.halves a.val
+    have t := G.twice (p.z.act b) b (by rw [← p.z.linear,e,a.property])
+    exact ⟨⟨b,t⟩,Subtype.ext e⟩
+  live := by
+    obtain ⟨a,h⟩ := G.live
+    obtain ⟨v,rfl⟩ := p.onto a
+    by_cases d : v.1.val = G.zero
+    · refine ⟨v.2,fun e => h ?_⟩
+      have f : v.2.val = G.zero := congrArg Subtype.val e
+      rw [combine,d,f,neutral,G.unit]
+    exact ⟨v.1,fun e => d (congrArg Subtype.val e)⟩
+
+def restrict (T : Flip G) (h : commute p.z T) : Flip p.fixed where
+  act a := ⟨T.act a.val,by rw [h,a.property]⟩
+  invol a := Subtype.ext (T.invol a.val)
+  linear a b := Subtype.ext (T.linear a.val b.val)
+end Link
+
+variable {d : Nat} (S : System G (d+1))
+def pair := Link.mk (S.x 0) (S.z 0) (S.cross 0)
+
+def remaining : System (pair S).fixed d where
+  x i := (pair S).restrict (S.x i.succ) (S.zx 0 i.succ (Ne.symm (Fin.succ_ne_zero i)))
+  z i := (pair S).restrict (S.z i.succ) (S.zz 0 i.succ)
+  cross i a := Subtype.ext (S.cross i.succ a.val)
+  xx i j a := Subtype.ext (S.xx i.succ j.succ a.val)
+  zz i j a := Subtype.ext (S.zz i.succ j.succ a.val)
+  zx i j h a := Subtype.ext (S.zx i.succ j.succ (by simpa using h) a.val)
+
+end Pairs
+
+end
+end TreeColors
+
+/- ColorPairSizes.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Pairs
+variable {A : Type} {G : Group A} {d : Nat}
+
+def square (l : List A) := l.flatMap fun a => l.map (Prod.mk a)
+
+theorem volume (l : List A) : (square l).length = l.length*l.length := by
+  have u (r : List A) :
+      (r.flatMap fun a => l.map (Prod.mk a)).length = r.length*l.length := by
+    induction r with
+    | nil => simp
+    | cons a r ih => simp only [List.flatMap_cons,List.length_append,List.length_map,
+        List.length_cons,ih,Nat.succ_mul,Nat.add_comm]
+  exact u _
+
+theorem complete {l : List A} (h : lists l) : lists (square l) := by
+  have u (r : List A) (a : r.Nodup) : (r.flatMap fun i => l.map (Prod.mk i)).Nodup := by
+    induction r with
+    | nil => exact .nil
+    | cons x r ih =>
+      obtain ⟨p,g⟩ := List.nodup_cons.mp a
+      refine List.nodup_append.mpr ⟨Abelian.uniqueMap _ _ (fun _ _ e => congrArg Prod.snd e)
+        h.1,ih g,?_⟩
+      intro v b w c e
+      obtain ⟨j,_,rfl⟩ := List.mem_map.mp b
+      obtain ⟨i,z,y⟩ := List.mem_flatMap.mp c
+      obtain ⟨k,_,rfl⟩ := List.mem_map.mp y
+      exact p ((Prod.mk.inj e).1.symm ▸ z)
+  exact ⟨u _ h.1,fun v => List.mem_flatMap.mpr
+    ⟨_,h.2 v.1,List.mem_map.mpr ⟨_,h.2 v.2,rfl⟩⟩⟩
+
+theorem restrictList {l : List A} (h : lists l) (p : A → Prop) :
+    ∃ r : List {x // p x}, lists r := by
+  let q := l.filter (fun a => decide (p a))
+  have w (a) : a ∈ q ↔ p a := by simp [q,h.2]
+  let u := fun a => (w a).mp
+  let r := q.attachWith p u
+  have v : (r.map Subtype.val).Nodup := by
+    have e : r.map Subtype.val = q := by simp [r]
+    rw [e]
+    exact h.1.sublist (List.filter_sublist)
+  refine ⟨r,?_,fun x => (List.mem_attachWith u x).mpr ((w _).mpr x.property)⟩
+  exact (List.pairwise_map.mp v).imp (fun a e => a (congrArg Subtype.val e))
+
+theorem factor {l : List A} (h : lists l) (p : Link G) :
+    ∃ r : List p.Fix, lists r ∧ l.length = r.length*r.length := by
+  obtain ⟨r,u⟩ := restrictList h (fun x => p.z.act x = x)
+  have w := complete u
+  have d := Abelian.uniqueMap _ _ p.inject w.1
+  have a := d.length_le_of_subset (l₂:=l) (fun _ _ => h.2 _)
+  have b : l ⊆ (square r).map p.combine := by
+    intro x _
+    obtain ⟨v,rfl⟩ := p.onto x
+    exact List.mem_map.mpr ⟨v,w.2 _,rfl⟩
+  have c := Nat.le_antisymm (h.1.length_le_of_subset b) a
+  exact ⟨_,u,by simpa [volume] using c⟩
+
+theorem floor {l : List A} (h : lists l) (g : Group A) : 3 ≤ l.length := by
+  obtain ⟨a,e⟩ := g.live
+  have u : g.neg a ≠ g.zero := by
+    intro v
+    have w := g.cancel a
+    rw [v,g.unit] at w
+    exact e w
+  have w : g.neg a ≠ a := fun q => e (noFixed q)
+  have v : [g.neg a,a,g.zero].Nodup := by simp [e,u,w]
+  exact v.length_le_of_subset (fun _ _ => h.2 _)
+
+theorem forced {m} (h : possible d m) : ∃ q : Nat, 3 ≤ q ∧ m = q^(2^d) := by
+  induction d generalizing m with
+  | zero =>
+    obtain ⟨A,G,_,l,t,rfl⟩ := h
+    exact ⟨_,floor t G,by simp⟩
+  | succ d ih =>
+    obtain ⟨A,G,S,l,t,rfl⟩ := h
+    obtain ⟨r,u,w⟩ := factor t (pair S)
+    obtain ⟨q,a,b⟩ := ih (m:=r.length) ⟨_,_,remaining S,r,u,rfl⟩
+    exact ⟨q,a,by rw [w,b,Nat.pow_succ,Nat.pow_mul,Nat.pow_two]⟩
+
+def double (G : Group A) : Group (A × A) where
+  zero := (G.zero,G.zero)
+  plus a b := (G.plus a.1 b.1,G.plus a.2 b.2)
+  neg a := (G.neg a.1,G.neg a.2)
+  unit a := Prod.ext (G.unit _) (G.unit _)
+  cancel a := Prod.ext (G.cancel _) (G.cancel _)
+  comm a b := Prod.ext (G.comm ..) (G.comm ..)
+  assoc a b c := Prod.ext (G.assoc ..) (G.assoc ..)
+  twice a b e := Prod.ext (G.twice _ _ (Prod.mk.inj e).1) (G.twice _ _ (Prod.mk.inj e).2)
+  halves a := by
+    obtain ⟨x,u⟩ := G.halves a.1
+    obtain ⟨y,v⟩ := G.halves a.2
+    exact ⟨(x,y),Prod.ext u v⟩
+  live := by
+    obtain ⟨x,h⟩ := G.live
+    exact ⟨(x,x),fun e => h (Prod.mk.inj e).1⟩
+
+def swap (G : Group A) : Flip (double G) :=
+  ⟨fun a => (a.2,a.1),fun _ => rfl,fun _ _ => rfl⟩
+
+def sign (G : Group A) : Flip (double G) :=
+  ⟨fun a => (a.1,G.neg a.2),fun _ => Prod.ext rfl (inverse G _),
+    fun _ _ => Prod.ext rfl (distributes G ..)⟩
+
+def lift (F : Flip G) : Flip (double G) :=
+  ⟨fun a => (F.act a.1,F.act a.2),fun _ => Prod.ext (F.invol _) (F.invol _),
+    fun _ _ => Prod.ext (F.linear ..) (F.linear ..)⟩
+
+theorem together {f g : Flip G} (h : commute f g) : commute (lift f) (lift g) :=
+  fun a => Prod.ext (h a.1) (h a.2)
+
+def grow (S : System G d) : System (double G) (d+1) where
+  x := Fin.cases (swap G) (fun i => lift (S.x i))
+  z := Fin.cases (sign G) (fun i => lift (S.z i))
+  cross i a := by
+    induction i using Fin.cases with
+    | zero => exact Prod.ext (inverse G a.2).symm rfl
+    | succ i => exact Prod.ext (S.cross i a.1) (S.cross i a.2)
+  xx i j := by
+    induction i using Fin.cases <;> induction j using Fin.cases
+    · exact fun _ => rfl
+    · exact fun _ => rfl
+    · exact fun _ => rfl
+    exact together (S.xx _ _)
+  zz i j := by
+    induction i using Fin.cases <;> induction j using Fin.cases
+    · exact fun _ => rfl
+    · exact fun _ => Prod.ext rfl (negates _ _).symm
+    · exact fun _ => Prod.ext rfl (negates _ _)
+    exact together (S.zz _ _)
+  zx i j h := by
+    induction i using Fin.cases <;> induction j using Fin.cases
+    · exact False.elim (h rfl)
+    · exact fun _ => Prod.ext rfl (negates _ _).symm
+    · exact fun _ => rfl
+    exact together (S.zx _ _ (by simpa using h))
+
+def trit : Group (Fin 3) where
+  zero := 0
+  plus a b := a+b
+  neg a := -a
+  unit := by decide
+  cancel := by decide
+  comm := by decide
+  assoc := by decide
+  twice := by decide
+  halves := by decide
+  live := by decide
+
+def base : System trit 0 where
+  x := Fin.elim0
+  z := Fin.elim0
+  cross i := Fin.elim0 i
+  xx i := Fin.elim0 i
+  zz i := Fin.elim0 i
+  zx i := Fin.elim0 i
+
+theorem construct (d) : possible d (3^(2^d)) := by
+  induction d with
+  | zero => exact ⟨_,_,base,[0,1,2],⟨by decide,by decide⟩,rfl⟩
+  | succ d ih =>
+    obtain ⟨A,G,S,l,t,b⟩ := ih
+    exact ⟨_,_,grow S,square l,complete t,by rw [volume,b,Nat.pow_succ,Nat.pow_mul,Nat.pow_two]⟩
+
+theorem sharp (d) : least d = 3^(2^d) := by
+  obtain ⟨a,b⟩ := minimumSpec (P:=possible d) ⟨_,construct d⟩
+  obtain ⟨q,h,e⟩ := forced a
+  exact Nat.le_antisymm (b _ (construct d)) (Nat.le_trans (Nat.pow_le_pow_left h _) (Nat.le_of_eq e.symm))
+
+theorem far (d) : d < least d := by
+  rw [sharp]
+  exact Nat.lt_trans Nat.lt_two_pow_self (Nat.lt_of_lt_of_le Nat.lt_two_pow_self
+    (Nat.pow_le_pow_left (by decide) _))
+end Pairs
+
+theorem sixtyFifthLarge : 256 ≤ sixtyFifthEntry :=
+  Nat.le_trans sixtyFourthLarge (Nat.le_of_lt sixtyFifthWins)
+
+namespace PlotScale
+theorem sixtySixthJump :
+    repeatOp unit (Signals.depth sixtyFifthEntry) sixtyFifthEntry < sixtySixthEntry :=
+  Nat.lt_trans (Signals.lower sixtyFifthLarge) (Pairs.far _)
+end PlotScale
+
+theorem sixtySixthWins : sixtyFifthEntry < sixtySixthEntry := by
+  have h := sixtyFifthLarge
+  have b : sixtyFifthEntry ≤ Signals.depth sixtyFifthEntry := Signals.enough h _
+  exact Nat.lt_trans (PlotScale.steps (by omega) (by omega : 0 < Signals.depth sixtyFifthEntry))
+    PlotScale.sixtySixthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -25815,6 +26172,8 @@ theorem link064 : sixtyThirdEntry < sixtyFourthEntry := sixtyFourthWins
 theorem chain064 : entry < sixtyFourthEntry := Nat.lt_trans chain063 link064
 theorem link065 : sixtyFourthEntry < sixtyFifthEntry := sixtyFifthWins
 theorem chain065 : entry < sixtyFifthEntry := Nat.lt_trans chain064 link065
+theorem link066 : sixtyFifthEntry < sixtySixthEntry := sixtySixthWins
+theorem chain066 : entry < sixtySixthEntry := Nat.lt_trans chain065 link066
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -26627,4 +26986,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Signals.above
 #print axioms TreeColors.Signals.lower
 #print axioms TreeColors.PlotScale.sixtyFifthJump
-#print axioms TreeColors.Certificate.chain065
+#print axioms TreeColors.sixtySixthEntry
+#print axioms TreeColors.sixtySixthWins
+#print axioms TreeColors.Pairs.Link.inject
+#print axioms TreeColors.Pairs.Link.onto
+#print axioms TreeColors.Pairs.Link.fixed
+#print axioms TreeColors.Pairs.remaining
+#print axioms TreeColors.Pairs.complete
+#print axioms TreeColors.Pairs.factor
+#print axioms TreeColors.Pairs.forced
+#print axioms TreeColors.Pairs.grow
+#print axioms TreeColors.Pairs.construct
+#print axioms TreeColors.Pairs.sharp
+#print axioms TreeColors.Pairs.far
+#print axioms TreeColors.PlotScale.sixtySixthJump
+#print axioms TreeColors.Certificate.chain066

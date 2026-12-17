@@ -811,7 +811,21 @@ STANDALONE
 'TreeColors.Signals.above' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Signals.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.sixtyFifthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain065' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.sixtySixthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.sixtySixthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.Link.inject' does not depend on any axioms
+'TreeColors.Pairs.Link.onto' does not depend on any axioms
+'TreeColors.Pairs.Link.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.remaining' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.complete' depends on axioms: [propext, Quot.sound]
+'TreeColors.Pairs.factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.grow' depends on axioms: [propext]
+'TreeColors.Pairs.construct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.far' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.sixtySixthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain066' depends on axioms: [propext, Classical.choice, Quot.sound]
 MODULES
 BENCHMARK
 Completion.Protection.Direct.Compact.Certification.GameComparison.comparison (b d : ℕ) (big : 10 < b) (room : b ≤ d) :
@@ -1645,5 +1659,19 @@ TreeColors.thirdScale :
 'TreeColors.Signals.above' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Signals.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.sixtyFifthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain065' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.sixtySixthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.sixtySixthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.Link.inject' does not depend on any axioms
+'TreeColors.Pairs.Link.onto' does not depend on any axioms
+'TreeColors.Pairs.Link.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.remaining' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.complete' depends on axioms: [propext, Quot.sound]
+'TreeColors.Pairs.factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.grow' depends on axioms: [propext]
+'TreeColors.Pairs.construct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Pairs.far' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.sixtySixthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain066' depends on axioms: [propext, Classical.choice, Quot.sound]
 VERIFIED

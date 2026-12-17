@@ -518,5 +518,13 @@
       "ColorSignals:lamp changes final",
       "ColorSignals:outputs latest tier time sixtyFifthEntry;ColorDeadlines:depth"
     ]
+  ],
+  [
+    "Signs",
+    "Z(n)",
+    [
+      "ColorFlip:Flip commute System",
+      "ColorPairSizes:swap sign lift;ColorFlip:possible least amount sixtySixthEntry"
+    ]
   ]
 ]
