@@ -108,11 +108,15 @@ def render():
         physical = sum(1 for _ in source)
     with open_pdf(pdf) as doc:
         first = ' '.join(doc[0].get_text().split())
+        peak = volumes.index(max(volumes))+1
         for line in (f'{physical:,} physical lines in Standalone.lean',
                      f'{sum(volumes):,} code lines across all {n} records',
-                     f'{volumes[-1]:,} code lines for record {n} alone'):
+                     f'{volumes[peak-1]:,} code lines in record {peak} (largest)'):
             if line not in first:
                 raise ValueError('Check Figure 1 total: '+line)
+        if not any(l.get('page')==peak and l['from'].width > 45
+                   for l in doc[0].get_links()):
+            raise ValueError('Check the Figure 1 link to the largest contribution')
         marks = [l for l in doc[0].get_links() if l.get('nameddest','').startswith('section.')
                  and l['from'].width < 6.5 and l['from'].height < 9.8]
         for initial in (1,2):
@@ -167,6 +171,8 @@ def render():
     key = json.loads((HERE/'verification.json').read_text()).get('edition_key',f'{n:03}')
     if not re.fullmatch(f'{n:03}'+r'(?:-[a-f0-9]{12})?',key):
         raise ValueError('Invalid archive key')
+    existing = HERE/'FiniteRecords.pdf'
+    previous = existing.read_bytes() if existing.is_file() else None
     for path in [HERE/'FiniteRecords.pdf']:
         if not path.parent.is_dir():
             continue
@@ -187,7 +193,7 @@ def render():
                         tmp.unlink()
                         path = target
                         break
-                    if suffix != 'current' or not any(prior == p.read_bytes()
+                    if prior != previous and not any(prior == p.read_bytes()
                                                      for p in (HERE/'history').glob('*.pdf')):
                         continue
                 try:

@@ -145,7 +145,14 @@ def year_axis(refs):
     return lo, hi
 
 
-def graph(data, counts, refs, file_lines):
+def peak_name(paper, counts):
+    """Return the actual section title of the first largest contribution."""
+    i = counts.index(max(counts))+1
+    page = (paper/f'{i:03}.tex').read_text()
+    return re.search(r'\\recpage\{([^\n]+)\}',page)[1]
+
+
+def graph(data, counts, refs, file_lines, peak_title):
     """Use record numbers for all three scales. Record i ends gap i-1 for i >= 2."""
     import math
     if len(counts) != len(data) or len(refs) != len(data):
@@ -232,6 +239,7 @@ def graph(data, counts, refs, file_lines):
             tex.append(rf'\draw[trace,line width=.55pt] ({w+2},{y:.2f})--({w+5},{y:.2f});')
             node(w+8,y,format(v,','),'west','text=sizeink',r'\sffamily\bfseries\footnotesize')
     tex.append(rf'\draw[spine,line width=1pt] ({xx(2):.2f},0) -- ({w},{h});')
+    peak = counts.index(max(counts))+1
     # Separately labelled totals keep a reader from treating the file
     # length as one challenge's ordinate on the logarithmic axis.
     tex.append(rf'\fill[white] (4,{h-44}) rectangle (214,{h-2});')
@@ -239,7 +247,7 @@ def graph(data, counts, refs, file_lines):
     for row,(value,label,ink) in enumerate([
             (file_lines, 'physical lines in '+r'\texttt{Standalone.lean}', 'ink'),
             (sum(counts), f'code lines across all {n} records', 'sizeink'),
-            (counts[-1], f'code lines for record {n} alone', 'sizeink')]):
+            (counts[peak-1], f'code lines in record {peak} (largest)', 'sizeink')]):
         y = h-10-row*13.5
         node(51,y,f'{value:,}','east','text='+ink,r'\sffamily\bfseries\normalsize')
         node(57,y,label,'west','text=ink',r'\sffamily\small')
@@ -267,12 +275,17 @@ def graph(data, counts, refs, file_lines):
         node(x,y,link(i,r'\phantom{\rule{3.35pt}{6.8pt}}'))
         if abs(y-pts[i-1][1])<2.76:
             square(i,*pts[i-1])
-    peak = counts.index(max(counts))+1
     x,y = pts[peak-1]
     side = 1 if x<w*.56 else -1
-    label_y = max(20, min(y-14, 54))
+    label_y = max(43, min(y-14, 54, (x-117)*h/w-9))
     tex.append(rf'\draw[trace,line width=.5pt] ({x+side*2:.2f},{y-1:.2f}) -- ({x+side*10:.2f},{label_y:.2f}) -- ({x+side*18:.2f},{label_y:.2f});')
-    node(x+side*21,label_y,f'Record {peak} · {counts[peak-1]:,} lines',
+    title = f'{peak} · {peak_title}'
+    if len(title)>56:
+        title = f'Record {peak} · {data[peak-1][0]}'
+    if len(title)>25:
+        split = min((i for i,s in enumerate(title) if s==' '), key=lambda i: abs(i-len(title)/2))
+        title = r'\shortstack['+('l' if side>0 else 'r')+']{'+title[:split]+r'\\'+title[split+1:]+'}'
+    node(x+side*21,label_y,link(peak,r'\color{sizeink}'+title),
          'west' if side>0 else 'east','text=sizeink,fill=white,inner sep=1pt',r'\sffamily\bfseries\footnotesize')
     node(-10,-33,r'$k$','east','text=ink',r'\normalsize')
     for i,(pos,t) in enumerate(zip([0,39,78,132,186,244,301,357],keys)):
@@ -346,4 +359,4 @@ def make(paper,out,here,n):
                 if ' '.join(expected.split()) not in text:
                     raise ValueError(f'Check bound for {gap}')
             (out/f'code-{i}.tex').write_text(r'\noindent'+r'\hfill'.join(body)+'%\n')
-    (out/'growth.tex').write_text(graph(data, [r[1] for r in rows], refs, file_lines))
+    (out/'growth.tex').write_text(graph(data, [r[1] for r in rows], refs, file_lines, peak_name(paper, [r[1] for r in rows])))
