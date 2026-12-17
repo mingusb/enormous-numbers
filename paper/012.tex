@@ -1,0 +1,48 @@
+\recpage{The smallest finite tables satisfying equations}
+How small can a table be if its entries must satisfy recursive equations?
+Use the expressions of Section~8, but now a call is a lookup in a relation
+$R(x,y,z,v)$. An input triple can have several outputs or none. The table
+can even contain cyclic justifications.
+
+\begin{method}{Largest minimum size of a finite model}
+\inputline{An expression budget $n\ge2$}
+\outputline{The largest required carrier size $B(n)$ among finitely satisfiable systems}
+\State $b\gets0$
+\ForAll{expression pairs $(p,e)$ of combined cost at most $n$}
+  \If{their constraints have some finite model}
+    \State $m\gets$ the least size of such a model
+    \State $b\gets\max(b,m)$
+  \EndIf
+\EndFor
+\State \Return $b$ \Comment{Existence of a finite model is a symbolic test}
+\end{method}
+
+\subsection*{The local constraints}
+A carrier of $m$ points has a distinguished zero and a successor relation
+$S$. Zero has no predecessor and any other point has at most one.
+An addition entry for $(x,0)$ must return $x$. If $S(c,e)$, a claimed sum
+of $x$ and $e$ must be the successor of a sum of $x$ and $c$. Similarly,
+a product with zero gives zero and increasing the second argument by
+one adds the first. The table may omit entries.
+
+Interpret expressions using these relations. The call table $R$ must equal
+the result of evaluating the body $p$ with calls interpreted by $R$.
+The main expression $e$ must have an output at $(n,0,0)$, where $n$ is
+represented by a chain of $n$ successor edges from zero.
+
+\subsection*{Why the symbols cannot be merged}
+Suppose the ordinary program halts with value $v$. Induction on its
+evaluation proves every permitted output represents $v$. A point cannot
+represent two different numbers. Following unique predecessors would
+give zero a predecessor. Thus every model needs at least $v+1$ points.
+
+Conversely, take arithmetic restricted to a finite segment containing all
+intermediate values. The recursion acts monotonically on relations.
+The union of all relations contained in their own update is a fixed point.
+Induction on the computation shows it supplies the required output.
+Choosing the largest halting output of Section~8 proves the strict bound.
+
+\bclaim{Twelfth record.} At $n=A_{11}$, $A_{12}=B(n)>M(n)>\iter{J}{J(n)}(n)$.
+\cert{$A_{12}$ is \lean{twelfthEntry}. See \lean{Table.forcedSize},
+\lean{Table.fixed}, \lean{Table.existsModel}, \lean{Table.bound}
+and \lean{twelfthWins}.}

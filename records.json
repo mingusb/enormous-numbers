@@ -162,5 +162,26 @@
       "Rewrite.long",
       "PlotScale.eleventhJump"
     ]
+  },
+  {
+    "title": "The smallest finite tables satisfying equations",
+    "entry": "twelfthEntry",
+    "win": "twelfthWins",
+    "modules": [
+      "ColorTable",
+      "ColorFiniteModel"
+    ],
+    "idea": "Use n equal to the eleventh record. Interpret each pair of expressions of combined size at most n as constraints on finite relations for zero, successor, arithmetic and a recursive call. Among systems with a finite model, maximize the least possible number of elements in a model. No deterministic interpretation or halting condition is imposed on the recursive relation.",
+    "proof": "Every concrete computation that terminates with value v imposes a chain of v+1 distinct points in every model of its constraints. Conversely, a sufficiently long initial segment of the naturals supports a model by taking the greatest fixed point of the recursive relation. Thus the finite-model extremum is strictly greater than the maximum halting output at the same budget.",
+    "audit": [
+      "Table.rigid",
+      "Table.sound",
+      "Table.cardinal",
+      "Table.forcedSize",
+      "Table.fixed",
+      "Table.existsModel",
+      "Table.bound",
+      "PlotScale.twelfthJump"
+    ]
   }
 ]

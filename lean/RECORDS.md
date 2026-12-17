@@ -1,4 +1,4 @@
-# 11 finite records
+# 12 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -15,6 +15,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 9 | Optimal bit queries on infinite streams | `ninthEntry` | `ninthWins` |
 | 10 | A hydra with infinitely many branches | `tenthEntry` | `tenthWins` |
 | 11 | Shortest proofs using reversible equations | `eleventhEntry` | `eleventhWins` |
+| 12 | The smallest finite tables satisfying equations | `twelfthEntry` | `twelfthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -81,3 +82,11 @@ In a system of eleven equations on states, count the minimum number of replaceme
 For any deterministic directed relation with a terminal destination, a forward derivation has exactly the shortest undirected path length. Each forward step consumes one remaining step and each backward step adds one. Here the forward derivation computes J iterated n times starting at n by nested stack reductions, then must erase that many successor symbols. The number counts the shortest proof, even with reverse replacements allowed.
 
 Lean verifies `tenthEntry < eleventhEntry` by `eleventhWins`. The proof bundle includes `ColorRewrite.lean`, `ColorRewriteScale.lean`.
+
+## 12. The smallest finite tables satisfying equations
+
+Use n equal to the eleventh record. Interpret each pair of expressions of combined size at most n as constraints on finite relations for zero, successor, arithmetic and a recursive call. Among systems with a finite model, maximize the least possible number of elements in a model. No deterministic interpretation or halting condition is imposed on the recursive relation.
+
+Every concrete computation that terminates with value v imposes a chain of v+1 distinct points in every model of its constraints. Conversely, a sufficiently long initial segment of the naturals supports a model by taking the greatest fixed point of the recursive relation. Thus the finite-model extremum is strictly greater than the maximum halting output at the same budget.
+
+Lean verifies `eleventhEntry < twelfthEntry` by `twelfthWins`. The proof bundle includes `ColorTable.lean`, `ColorFiniteModel.lean`.

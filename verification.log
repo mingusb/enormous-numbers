@@ -80,7 +80,17 @@ STANDALONE
 'TreeColors.Rewrite.execute' depends on axioms: [propext, Quot.sound]
 'TreeColors.Rewrite.long' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.eleventhJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain011' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.twelfthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.twelfthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Table.rigid' does not depend on any axioms
+'TreeColors.Table.sound' does not depend on any axioms
+'TreeColors.Table.cardinal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Table.forcedSize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Table.fixed' does not depend on any axioms
+'TreeColors.Table.existsModel' depends on axioms: [propext, Quot.sound]
+'TreeColors.Table.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.twelfthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain012' depends on axioms: [propext, Classical.choice, Quot.sound]
 MODULES
 BENCHMARK
 Completion.Protection.Direct.Compact.Certification.GameComparison.comparison (b d : ℕ) (big : 10 < b) (room : b ≤ d) :
@@ -183,5 +193,15 @@ TreeColors.thirdScale :
 'TreeColors.Rewrite.execute' depends on axioms: [propext, Quot.sound]
 'TreeColors.Rewrite.long' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.eleventhJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain011' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.twelfthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.twelfthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Table.rigid' does not depend on any axioms
+'TreeColors.Table.sound' does not depend on any axioms
+'TreeColors.Table.cardinal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Table.forcedSize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Table.fixed' does not depend on any axioms
+'TreeColors.Table.existsModel' depends on axioms: [propext, Quot.sound]
+'TreeColors.Table.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.twelfthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain012' depends on axioms: [propext, Classical.choice, Quot.sound]
 VERIFIED

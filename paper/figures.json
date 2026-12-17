@@ -86,5 +86,13 @@
       "ColorRewrite:Rule#1-8",
       "ColorRewrite:Rule#9-13 proofLength eleventhEntry"
     ]
+  ],
+  [
+    "Models",
+    "J(n)",
+    [
+      "ColorTable:Base Fixed",
+      "ColorTable:Model Score best twelfthEntry"
+    ]
   ]
 ]
