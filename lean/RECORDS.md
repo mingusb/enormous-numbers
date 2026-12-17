@@ -1,4 +1,4 @@
-# 85 finite records
+# 86 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -89,6 +89,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 83 | The most land a fence can enclose | `eightyThirdEntry` | `eightyThirdWins` |
 | 84 | The least work to move freight around a ring | `eightyFourthEntry` | `eightyFourthWins` |
 | 85 | How many temporary results must stay live? | `eightyFifthEntry` | `eightyFifthWins` |
+| 86 | A fraction inside every gap | `eightySixthEntry` | `eightySixthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -747,3 +748,11 @@ Short programs describe finite binary expressions and, separately, countably bra
 Equal subtree costs require one additional slot. Otherwise evaluating the more expensive subtree first is optimal. A program returning v specifies a perfect tree needing v+1 slots. The outer proof admits every well-founded plan in the given stack language, proves each presentation unambiguous and includes the precise plan of Section 84. The result beats even programs that can consult an individual admitted method.
 
 Lean verifies `eightyFourthEntry < eightyFifthEntry` by `eightyFifthWins`. The proof bundle includes `ColorSlots.lean`, `ColorBlueprints.lean`, `ColorCouncil.lean`, `ColorArboretum.lean`.
+
+## 86. A fraction inside every gap
+
+Choose an open interval with both endpoint denominators bounded, and insert a rational with the least possible universal denominator budget. The outer growth rule provides an address for every plan program paired with any argument. One program can consult this entire directory adaptively.
+
+Different denominators admit the mediant. Equal denominators admit a point on the next grid. Consecutive unit fractions force the sharp bound of twice the denominator limit minus one for limits at least two. The new rule escapes every program in the specified size class with simultaneous access to all the addressed plans. Separate gap and whole-ratio certificates now include repeated use of the prior numerical rule in the exponent.
+
+Lean verifies `eightyFifthEntry < eightySixthEntry` by `eightySixthWins`. The proof bundle includes `ColorExchange.lean`, `ColorJoint.lean`, `ColorNetworked.lean`, `ColorInfill.lean`, `ColorResolution.lean`.

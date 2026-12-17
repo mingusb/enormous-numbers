@@ -2146,5 +2146,48 @@
     ],
     "primitive": "Slots.price",
     "lift": "Slots.strict"
+  },
+  {
+    "title": "A fraction inside every gap",
+    "entry": "eightySixthEntry",
+    "win": "eightySixthWins",
+    "rule": "Infill.run",
+    "escape": "Summit.escape86",
+    "clears": "Altitude.stage86",
+    "modules": [
+      "ColorExchange",
+      "ColorJoint",
+      "ColorNetworked",
+      "ColorInfill",
+      "ColorResolution"
+    ],
+    "idea": "Choose an open interval with both endpoint denominators bounded, and insert a rational with the least possible universal denominator budget. The outer growth rule provides an address for every plan program paired with any argument. One program can consult this entire directory adaptively.",
+    "proof": "Different denominators admit the mediant. Equal denominators admit a point on the next grid. Consecutive unit fractions force the sharp bound of twice the denominator limit minus one for limits at least two. The new rule escapes every program in the specified size class with simultaneous access to all the addressed plans. Separate gap and whole-ratio certificates now include repeated use of the prior numerical rule in the exponent.",
+    "audit": [
+      "Exchange.uniqueCode",
+      "Exchange.uniqueAddress",
+      "Exchange.base",
+      "Exchange.lookup",
+      "Levels.seasonsLong",
+      "Levels.joint",
+      "Levels.mobile",
+      "Levels.address86",
+      "Levels.switches86",
+      "Infill.mediant",
+      "Infill.equalDenom",
+      "Infill.smallest",
+      "Infill.sharp",
+      "Infill.available",
+      "Infill.connected",
+      "Desk.Gain.huge",
+      "Desk.Gain.direct",
+      "Infill.strict",
+      "Levels.sound86",
+      "Summit.escape86",
+      "PlotScale.eightySixthJump",
+      "eightySixthWider"
+    ],
+    "primitive": "Infill.price",
+    "lift": "Infill.strict"
   }
 ]

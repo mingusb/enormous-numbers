@@ -1,0 +1,43 @@
+\recpage{A fraction inside every gap}
+Between $1/5$ and $1/4$ lies $2/9$. No fraction with denominator
+below 9 fits strictly between them. More generally, if two nonnegative
+fractions have denominators at most $m\ge2$, what denominator always
+suffices to insert a third fraction?
+
+\begin{method}{Insert a fraction with denominator at most $2m-1$}
+\inputline{Fractions $a/b<c/d$ with $1\le b,d\le m$}
+\outputline{A fraction strictly between them}
+\If{$b\ne d$} \State \Return $(a+c)/(b+d)$ \EndIf
+\State \Return $\bigl(a+\lfloor a/b\rfloor+1\bigr)/(b+1)$
+\end{method}
+
+\subsection*{Why the worst gap needs $2m-1$}
+The first fraction is the mediant~\cite{farey}. When $b=d$, the interval
+has width at least $1/b$, so the next finer grid of step $1/(b+1)$
+has an interior point. For sharpness, suppose $a/b<u/v<c/d$ and
+$bc-ad=1$. Then
+\[
+  v=b(cv-du)+d(bu-av)\ge b+d.
+\]
+Take $1/m$ and $1/(m-1)$. Thus the worst case really needs $2m-1$.
+The operator $U$ asks for the smallest budget covering every $m$
+named at depth at most $2n$. A program returning $v$ at depth at most
+$n$ can name $v+2$ with two increments.
+
+\subsection*{Letting the competitor switch plans}
+Section~85 gave each competitor access to one plan. Now a single
+directory contains every plan described in the stack language.
+There is no size cap on the plan descriptions in this directory.
+Even addresses return values of the incoming rule $f$. An odd address
+can specify both a plan program and its argument. Each answer can
+determine the next request.
+
+\bclaim{Record 86.} At $n=A_{85}$, use the directory itself as oracle
+for the fraction problem. Call its answer $k$. Starting with $f$ from
+Section~85, apply the new sequence of upgrades $k+1$ times.
+Each application increases the value at $n$, so the result exceeds
+$k$. In turn $k$ beats every single-number output at depth at most $n$
+with access to the entire directory.
+\cert{$A_{86}$ is \lean{eightySixthEntry}. See \lean{Infill.sharp},
+\lean{Exchange.uniqueAddress}, \lean{Levels.address86},
+\lean{Infill.connected} and \lean{eightySixthWins}.}

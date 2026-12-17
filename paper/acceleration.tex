@@ -65,7 +65,8 @@ Since the new rule beats this combined program,
  A_j>b\,2^{v+1},\qquad A_j-b>2^v,\qquad
  \left\lfloor A_j/b\right\rfloor>2^v.
 \]
-Choose $b=n$ for the actual jump. Both the gap and the ratio grow strictly.
+For the actual jump choose $b=n$. Taking $v=\iter{f}{f(n)}(n)$, both
+the gap and the whole-number ratio exceed 2 raised to this entire iterate.
 \cert{See \lean{Desk.Escapes.gain} and \lean{Altitude.wider}. The latest
 checks in \lean{TreeColors.Certificate} include \lean{gain\recordid},
-\lean{faster\recordid} and \lean{equalStart\recordid}.}
+\lean{huge\recordid} and \lean{direct\recordid}.}
