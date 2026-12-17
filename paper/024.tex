@@ -1,0 +1,50 @@
+\recpage{When a matrix product vanishes}
+Multiplying a vector by a matrix can erase some information. How many
+multiplications are needed to send \emph{every} vector to zero?
+This is a quantitative version of the matrix mortality problem~\cite{mortality}.
+We fix the dimension at three.
+
+\begin{method}{Hardest mortal palette}
+\inputline{Integer $n$, with $q=n+6$ and $C=(q+1)^{q^2}$}
+\outputline{Maximum shortest length $Z(n)$}
+\State $m\gets0$
+\ForAll{lists $S$ of at most $2q^2$ integer $3\times3$ matrices with entries in $[-C,C]$}
+  \If{some product over $S$ is the zero matrix}
+    \State $j\gets\min\{k\ge1\mid M_1\cdots M_k=0,\ M_i\in S\}$
+    \State $m\gets\max(m,j)$
+  \EndIf
+\EndFor
+\State \Return $m$ \Comment{Existence of a zero product is a symbolic test}
+\end{method}
+
+\subsection*{A conversion with exact cost}
+Take a domino $(u,v)$ from Section~23. Number the letters from $1$ to $q$.
+Let $U,V$ be the words as base-$b$ numerals, $b=q+1$, with the first
+letter least significant. Positive digits make this coding injective.
+Include two matrices per domino,
+\[
+ N=\begin{pmatrix}
+ b^{|u|}&0&U\\0&b^{|v|}&V\\0&0&1
+ \end{pmatrix},
+ \qquad
+ T=\begin{pmatrix}
+ U&-U&0\\V&-V&0\\1&-1&0
+ \end{pmatrix}.
+\]
+Act on columns from right to left. A test $T$ sends $(x,y,z)$ to
+$(x-y)(U,V,1)$. Each $N$ then prepends its words, preserving the common
+multiplier. A match of length $k$ gives a zero product of length $k+1$.
+Use a test for the last domino, prepend the others and apply one more test.
+
+To exclude shortcuts, follow $(1,0,0)$. Until the first test its first
+coordinate stays positive and the other two stay zero. After any test
+with unequal inputs, the column encodes a nonempty domino sequence
+times a nonzero multiplier. The first test to erase that column must
+therefore follow a match. This proves the exact cost $k+1$ when $k$
+is minimal, even if the product uses many tests.
+
+\bclaim{Twenty-fourth record.} Taking the hardest match at $n=A_{23}$
+gives $A_{24}=Z(n)>P(n)>J(n)$.
+\cert{$A_{24}$ is \lean{twentyFourthEntry}. See \lean{Vanish.unique},
+\lean{Vanish.kill}, \lean{Vanish.survive}, \lean{Vanish.exactCost}
+and \lean{twentyFourthWins}.}

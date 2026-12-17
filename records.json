@@ -444,5 +444,29 @@
       "MatchBox.reduction",
       "PlotScale.twentyThirdJump"
     ]
+  },
+  {
+    "title": "When a matrix product vanishes",
+    "entry": "twentyFourthEntry",
+    "win": "twentyFourthWins",
+    "modules": [
+      "ColorMortality",
+      "ColorDigits",
+      "ColorMatrix",
+      "ColorProduct"
+    ],
+    "idea": "Put q equal to the previous entry plus six. For lists of at most 2q squared integer matrices of dimension three with absolute entries at most (q+1) to the power q squared, maximize the minimum length of a product sending every column to zero. Include only lists admitting such a product.",
+    "proof": "Each domino supplies one matrix for prepending its two words and one for comparing the two numbers before starting again. Coding the words in base q+1 gives an exact length theorem. A shortest match of length k translates to a shortest zero product of length k+1. The lower bound tracks a single column through arbitrary products.",
+    "audit": [
+      "Vanish.attained",
+      "Vanish.unique",
+      "Vanish.budget",
+      "Vanish.kill",
+      "Vanish.survive",
+      "Vanish.decode",
+      "Vanish.exactCost",
+      "Vanish.reduction",
+      "PlotScale.twentyFourthJump"
+    ]
   }
 ]

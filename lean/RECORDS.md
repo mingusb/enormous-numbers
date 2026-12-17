@@ -1,4 +1,4 @@
-# 23 finite records
+# 24 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -27,6 +27,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 21 | One message for an unknown mask | `twentyFirstEntry` | `twentyFirstWins` |
 | 22 | Incomparable and growing monomial ideals | `twentySecondEntry` | `twentySecondWins` |
 | 23 | The shortest word match | `twentyThirdEntry` | `twentyThirdWins` |
+| 24 | When a matrix product vanishes | `twentyFourthEntry` | `twentyFourthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -189,3 +190,11 @@ Let q be the preceding entry plus six. A domino has two nonempty words on q lett
 Lean translates every paired bracket instance of Section 14 to ordinary Post correspondence. Reversing one stack places the two tops at a pivot. Alternating ticks and line separators force complete moves. Any clearing supplies a match. Every match extracts a clearing with strictly fewer moves than dominoes, so the new maximum exceeds the old bracket function at the same input.
 
 Lean verifies `twentySecondEntry < twentyThirdEntry` by `twentyThirdWins`. The proof bundle includes `ColorMatch.lean`, `ColorMatchBudget.lean`, `ColorPivot.lean`, `ColorAlignment.lean`, `ColorAssemble.lean`.
+
+## 24. When a matrix product vanishes
+
+Put q equal to the previous entry plus six. For lists of at most 2q squared integer matrices of dimension three with absolute entries at most (q+1) to the power q squared, maximize the minimum length of a product sending every column to zero. Include only lists admitting such a product.
+
+Each domino supplies one matrix for prepending its two words and one for comparing the two numbers before starting again. Coding the words in base q+1 gives an exact length theorem. A shortest match of length k translates to a shortest zero product of length k+1. The lower bound tracks a single column through arbitrary products.
+
+Lean verifies `twentyThirdEntry < twentyFourthEntry` by `twentyFourthWins`. The proof bundle includes `ColorMortality.lean`, `ColorDigits.lean`, `ColorMatrix.lean`, `ColorProduct.lean`.

@@ -9097,6 +9097,354 @@ theorem twentyThirdWins : twentySecondEntry < twentyThirdEntry :=
 end
 end TreeColors
 
+/- ColorMortality.lean -/
+/-! The mortality threshold for bounded palettes of 3 by 3 integer
+matrices. We represent their product by its action on integer columns. -/
+namespace TreeColors
+noncomputable section
+namespace Vanish
+
+abbrev Column := Int × Int × Int
+abbrev Matrix := Column × Column × Column
+
+def dot (u v : Column) := u.1*v.1 + u.2.1*v.2.1 + u.2.2*v.2.2
+def act (m : Matrix) (v : Column) := (dot m.1 v, dot m.2.1 v, dot m.2.2 v)
+def applyAll (ms : List Matrix) (v : Column) := ms.foldr act v
+
+def triples {A : Type} (l : List A) :=
+  l.flatMap (fun a => (Duet.pairs l).map (Prod.mk a))
+
+def integers (b : Nat) :=
+  (List.range (b+1)).flatMap (fun i : Nat => [(i : Int),-(i : Int)])
+def cap (n : Nat) := (n+7)^((n+6)^2)
+def menu (n : Nat) := triples (triples (integers (cap n)))
+def Budget (n : Nat) (S : List Matrix) :=
+  S.length ≤ 2*(n+6)^2 ∧ ∀ m ∈ S, m ∈ menu n
+
+def Mortal (S : List Matrix) (k : Nat) :=
+  ∃ ms : List Matrix, ms.length = k ∧ (∀ m ∈ ms, m ∈ S) ∧
+    ∀ v, applyAll ms v = (0,0,0)
+def First (n : Nat) (S : List Matrix) (k : Nat) :=
+  Budget n S ∧ Mortal S k ∧ ∀ m, Mortal S m → k ≤ m
+def size (n : Nat) := peak (fun k => ∃ S, First n S k)
+
+end Vanish
+
+def twentyFourthEntry := Vanish.size twentyThirdEntry
+
+namespace Vanish
+
+theorem triple {A} {a b c : A} {l} (x : a ∈ l) (y : b ∈ l) (z : c ∈ l) :
+    (a,b,c) ∈ triples l :=
+  List.mem_flatMap.mpr ⟨_,x,List.mem_map.mpr ⟨_,Duet.pair y z,rfl⟩⟩
+
+theorem signs {i b : Nat} (e : i ≤ b) :
+    (i : Int) ∈ integers b ∧ -(i : Int) ∈ integers b := by
+  have t := List.mem_range.mpr (Nat.lt_succ_of_le e)
+  exact ⟨List.mem_flatMap.mpr ⟨_,t,List.mem_cons_self⟩,
+    List.mem_flatMap.mpr ⟨_,t,List.mem_cons_of_mem _ List.mem_cons_self⟩⟩
+
+theorem nonempty {S k} (p : Mortal S k) : 0 < k := by
+  obtain ⟨ms,rfl,_,z⟩ := p
+  cases ms with
+  | nil => have h := z (1,0,0); cases h
+  | cons => exact Nat.succ_pos _
+
+theorem attained (n : Nat) : Peak (fun k => ∃ S, First n S k) (size n) := by
+  let l := words (menu n) (2*(n+6)^2)
+  obtain ⟨v,e⟩ := Machine.boundOn l (First n)
+    (fun _ _ _ a h => Nat.le_antisymm (a.2.2 _ h.2.1) (h.2.2 _ a.2.1))
+  apply hasPeak (b:=v)
+  · exact fun _ ⟨S,t⟩ => e _ (wordsMem t.1.1 t.1.2) _ t
+  let c : Column := (0,0,0)
+  let z : Matrix := (c,c,c)
+  have w := (signs (Nat.zero_le (cap n))).1
+  have h := triple w w w
+  refine ⟨1,[z],⟨Nat.mul_pos (by decide : 0 < 2) (Nat.pow_pos (by omega : 0 < n+6)),?_⟩,
+    ⟨[z],rfl,fun _ p => p,?_⟩,fun _ p => nonempty p⟩
+  · intro m p
+    rw [List.mem_singleton.mp p]
+    exact triple h h h
+  intro v
+  change act z v = _
+  simp [act,dot,z,c]
+
+end Vanish
+
+end
+end TreeColors
+
+/- ColorDigits.lean -/
+namespace TreeColors
+noncomputable section
+namespace Vanish
+open MatchBox
+
+def digit : Sign → Nat
+  | .bar => 1
+  | .tick => 2
+  | .start => 3
+  | .stop => 4
+  | .ink none => 5
+  | .ink (some i) => i+6
+
+def width (n : Nat) (u : Strip) := (n+7)^u.length
+def number (n : Nat) : Strip → Nat
+  | [] => 0
+  | a::u => digit a + (n+7)*number n u
+
+def Good (n : Nat) (u : Strip) := ∀ a ∈ u, a ∈ alphabet n
+
+theorem inject {a b} (e : digit a = digit b) : a = b := by
+  cases a <;> cases b
+  all_goals try (rename_i u v; cases u; all_goals cases v)
+  all_goals try (rename_i w; cases w)
+  all_goals simp [digit] at e ⊢ <;> omega
+
+theorem range {n a} (h : a ∈ alphabet n) : 0 < digit a ∧ digit a < n+7 := by
+  simp only [alphabet,List.mem_append,List.mem_cons,List.not_mem_nil,or_false,List.mem_map,
+    List.mem_range] at h
+  rcases h with (rfl|rfl|rfl|rfl|rfl)|⟨i,l,rfl⟩ <;> simp [digit] <;> omega
+
+theorem join (n : Nat) (u v : Strip) :
+    number n (u++v) = number n u + width n u * number n v := by
+  induction u with
+  | nil => simp [number,width]
+  | cons a u ih =>
+    simp only [List.cons_append,number,ih,width,List.length_cons,Nat.pow_succ',
+      Nat.mul_add,Nat.mul_assoc,Nat.add_assoc]
+
+theorem bound {n u} (h : Good n u) : number n u < width n u := by
+  induction u with
+  | nil => exact Nat.zero_lt_one
+  | cons a u ih =>
+    have m := range (h a List.mem_cons_self)
+    have v := Nat.mul_le_mul_left (n+7) (ih (fun _ t => h _ (List.mem_cons_of_mem _ t)))
+    change (n+7)*(number n u+1) ≤ (n+7)*width n u at v
+    rw [Nat.mul_add, Nat.mul_one] at v
+    change _ < (n+7)^(u.length+1)
+    rw [number,Nat.pow_succ']
+    unfold width at v
+    omega
+
+theorem unique {n u v} (a : Good n u) (b : Good n v)
+    (e : number n u = number n v) : u = v := by
+  induction u generalizing v with
+  | nil =>
+    cases v with
+    | nil => rfl
+    | cons d v =>
+      have h := range (b _ List.mem_cons_self)
+      rw [number,number] at e
+      omega
+  | cons c u ih =>
+    have h := range (a _ List.mem_cons_self)
+    cases v with
+    | nil => rw [number,number] at e; omega
+    | cons d v =>
+      have l := range (b _ List.mem_cons_self)
+      rw [number,number] at e
+      have m := congrArg (fun t => t % (n+7)) e
+      simp only [Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt h.2,Nat.mod_eq_of_lt l.2] at m
+      have q := inject m
+      subst d
+      have z := Nat.eq_of_mul_eq_mul_left (by omega : 0 < n+7) (Nat.add_left_cancel e)
+      have g := ih (fun _ t => a _ (List.mem_cons_of_mem _ t))
+        (fun _ t => b _ (List.mem_cons_of_mem _ t)) z
+      rw [g]
+
+end Vanish
+
+end
+end TreeColors
+
+/- ColorMatrix.lean -/
+namespace TreeColors
+noncomputable section
+namespace Vanish
+open MatchBox
+
+def normal (n : Nat) (p : Pair) : Matrix :=
+  ((width n p.1,0,number n p.1),(0,width n p.2,number n p.2),(0,0,1))
+def gate (n : Nat) (p : Pair) : Matrix :=
+  let a : Int := number n p.1
+  let b : Int := number n p.2
+  ((a,-a,0),(b,-b,0),(1,-1,0))
+def palette (n : Nat) (D : List Pair) := D.map (normal n) ++ D.map (gate n)
+
+theorem small {n u} (h : MatchBox.Small n u) :
+    ((width n u : Int) ∈ integers (cap n)) ∧
+    (number n u : Int) ∈ integers (cap n) ∧
+    -(number n u : Int) ∈ integers (cap n) := by
+  have e : width n u ≤ cap n := Nat.pow_le_pow_right (by omega : 0 < n+7) h.2.1
+  exact ⟨(signs e).1,signs (Nat.le_trans (Nat.le_of_lt (bound h.2.2)) e)⟩
+
+theorem budget {n D} (h : MatchBox.Budget n D) : Budget n (palette n D) := by
+  have zero : (0 : Int) ∈ integers (cap n) := (signs (Nat.zero_le _)).1
+  have one := signs (show 1 ≤ cap n from Nat.pow_pos (by omega : 0 < n+7))
+  have s := h.1
+  refine ⟨by simp [palette]; omega,?_⟩
+  intro m q
+  rcases List.mem_append.mp q with t|t <;> obtain ⟨p,l,rfl⟩ := List.mem_map.mp t
+  · obtain ⟨u,a,_⟩ := small (h.2 p l).1
+    obtain ⟨v,b,_⟩ := small (h.2 p l).2
+    exact triple (triple u zero a) (triple zero v b) (triple zero zero one.1)
+  obtain ⟨_,a,c⟩ := small (h.2 p l).1
+  obtain ⟨_,b,d⟩ := small (h.2 p l).2
+  exact triple (triple a c zero) (triple b d zero) (triple one.1 one.2 zero)
+
+def coded (n : Nat) (xs : List Pair) (t : Int) : Column :=
+  ((number n (top xs) : Int)*t,(number n (bot xs) : Int)*t,t)
+
+theorem encode {n} (p : Pair) (xs : List Pair) (t : Int) :
+    act (normal n p) (coded n xs t) = coded n (p::xs) t := by
+  simp only [act,dot,normal,coded,top,bot,List.flatMap_cons,join,Int.natCast_add,
+    Int.natCast_mul,Int.zero_mul,Int.add_zero,Int.zero_add,Int.one_mul,Int.add_mul,
+    Int.mul_assoc,Int.add_comm]
+
+theorem test (n) (p : Pair) (v : Column) :
+    act (gate n p) v = coded n [p] (v.1-v.2.1) := by
+  simp [act,dot,gate,coded,top,bot,Int.mul_add,Int.neg_mul,Int.mul_neg,Int.sub_eq_add_neg]
+
+theorem readAll (n) (xs ys : List Pair) (t : Int) :
+    applyAll (xs.map (normal n)) (coded n ys t) = coded n (xs++ys) t := by
+  induction xs with
+  | nil => rfl
+  | cons p xs ih =>
+    change act (normal n p) (applyAll (xs.map (normal n)) (coded n ys t)) = _
+    rw [ih,encode]
+    rfl
+
+end Vanish
+
+end
+end TreeColors
+
+/- ColorProduct.lean -/
+namespace TreeColors
+noncomputable section
+namespace Vanish
+open MatchBox
+
+def From (S ms : List Matrix) := ∀ m ∈ ms, m ∈ S
+
+theorem produce {D x} (n : Nat) (p : Legal D x) (ne : x ≠ []) :
+    ∃ ms, From (palette n D) ms ∧ ms.length = x.length ∧
+      ∀ v, applyAll ms v = coded n x (v.1-v.2.1) := by
+  induction x with
+  | nil => exact False.elim (ne rfl)
+  | cons a x ih =>
+    obtain ⟨m,q⟩ := tailLegal p
+    by_cases e : x = []
+    · subst x
+      refine ⟨[gate n a],?_,rfl,test _ _⟩
+      intro z l
+      rw [List.mem_singleton.mp l]
+      exact List.mem_append_right _ (List.mem_map.mpr ⟨_,m,rfl⟩)
+    obtain ⟨ms,t,r,h⟩ := ih q e
+    refine ⟨normal n a::ms,List.forall_mem_cons.mpr
+      ⟨List.mem_append_left _ (List.mem_map.mpr ⟨_,m,rfl⟩),t⟩,
+      by simp [r],?_⟩
+    intro v
+    change act (normal n a) (applyAll ms v) = _
+    rw [h,encode]
+
+theorem kill {D k} (n : Nat) (p : Match D k) : Mortal (palette n D) (k+1) := by
+  obtain ⟨x,l,rfl,ne,h⟩ := p
+  obtain ⟨a,m⟩ := List.exists_mem_of_ne_nil _ ne
+  obtain ⟨ms,t,r,v⟩ := produce n l ne
+  refine ⟨gate n a::ms,by simp [r],List.forall_mem_cons.mpr
+    ⟨List.mem_append_right _ (List.mem_map.mpr ⟨a,l a m,rfl⟩),t⟩,?_⟩
+  intro u
+  change act (gate n a) (applyAll ms u) = _
+  rw [v,test]
+  simp [coded,h]
+
+theorem validStrings {n D x} (h : MatchBox.Budget n D) (p : Legal D x) :
+    Good n (top x) ∧ Good n (bot x) := by
+  constructor <;> intro a m <;> obtain ⟨q,b,t⟩ := List.mem_flatMap.mp m
+  · exact (h.2 q (p q b)).1.2.2 _ t
+  exact (h.2 q (p q b)).2.2.2 _ t
+
+/-- The image of (1,0,0) before a first test and after the last test
+in a product with no shorter match. -/
+def Alive (n : Nat) (D : List Pair) (b : Nat) (v : Column) :=
+  (∃ r : Int, r ≠ 0 ∧ v = (r,0,0)) ∨
+  ∃ x t, Legal D x ∧ x ≠ [] ∧ x.length ≤ b ∧ t ≠ 0 ∧ v = coded n x t
+
+theorem unequal {n D b v} (h : MatchBox.Budget n D) (e : Alive n D b v)
+    (q : ∀ k ≤ b, ¬ Match D k) : v.1 ≠ v.2.1 := by
+  rcases e with ⟨r,m,rfl⟩|⟨x,t,l,a,c,y,rfl⟩
+  · exact m
+  intro z
+  change (number n (top x) : Int)*t = (number n (bot x) : Int)*t at z
+  have f := Int.eq_of_mul_eq_mul_right y z
+  obtain ⟨u,v⟩ := validStrings h l
+  exact q x.length c ⟨x,l,rfl,a,unique u v (Int.ofNat_inj.mp f)⟩
+
+theorem extend {n D b v} {p : Pair} (m : p ∈ D) (e : Alive n D b v) :
+    Alive n D (b+1) (act (normal n p) v) := by
+  rcases e with ⟨r,t,rfl⟩|⟨x,t,l,a,c,y,rfl⟩
+  · have w : width n p.1 ≠ 0 := Nat.ne_of_gt (Nat.pow_pos (by omega : 0 < n+7))
+    exact .inl ⟨_,Int.mul_ne_zero (Int.ofNat_ne_zero.mpr w) t,by simp [act,normal,dot]⟩
+  exact .inr ⟨p::x,t,List.forall_mem_cons.mpr ⟨m,l⟩,List.cons_ne_nil _ _,
+    Nat.succ_le_succ c,y,encode p x t⟩
+
+theorem survive {n D ms} (h : MatchBox.Budget n D) (p : From (palette n D) ms)
+    (q : ∀ k < ms.length, ¬ Match D k) :
+    Alive n D ms.length (applyAll ms (1,0,0)) := by
+  induction ms with
+  | nil => exact .inl ⟨1,by decide,rfl⟩
+  | cons m ms ih =>
+    obtain ⟨b,l⟩ := List.forall_mem_cons.mp p
+    have e := ih l (fun k t => q k (Nat.lt_succ_of_lt t))
+    rcases List.mem_append.mp b with f|f <;> obtain ⟨a,m,rfl⟩ := List.mem_map.mp f
+    · exact extend m e
+    let v := applyAll ms (1,0,0)
+    have u : v.1 ≠ v.2.1 := unequal h e (fun k t => q k (Nat.lt_succ_of_le t))
+    exact .inr ⟨[a],v.1-v.2.1,fun _ w => (List.mem_singleton.mp w).symm ▸ m,
+      by simp,Nat.succ_pos _,by omega,test _ _ _⟩
+
+theorem decode {n D k} (h : MatchBox.Budget n D) (p : Mortal (palette n D) k) :
+    ∃ j < k, Match D j := by
+  apply Classical.byContradiction
+  intro no
+  obtain ⟨ms,rfl,l,z⟩ := p
+  have e := survive h l (fun j a b => no ⟨j,a,b⟩)
+  rw [z] at e
+  rcases e with ⟨r,m,f⟩|⟨x,t,_,_,_,y,g⟩
+  · exact m (Prod.mk.inj f).1.symm
+  exact y (Prod.mk.inj (Prod.mk.inj g).2).2.symm
+
+theorem exactCost {n D k} (p : MatchBox.First n D k) :
+    First n (palette n D) (k+1) := by
+  refine ⟨budget p.1,kill n p.2.1,?_⟩
+  intro j t
+  obtain ⟨i,l,q⟩ := decode p.1 t
+  exact Nat.lt_of_le_of_lt (p.2.2 _ q) l
+
+theorem reduction {n} : MatchBox.size n < size n := by
+  obtain ⟨D,p⟩ := (MatchBox.attained n).1
+  exact (attained n).2 _ ⟨_,exactCost p⟩
+
+end Vanish
+
+theorem twentyThirdLarge : 256 ≤ twentyThirdEntry :=
+  Nat.le_trans twentySecondLarge (Nat.le_of_lt twentyThirdWins)
+
+namespace PlotScale
+theorem twentyFourthJump : unit twentyThirdEntry < twentyFourthEntry :=
+  Nat.lt_trans (Duet.Engine.lower (Nat.le_trans (by decide : 4 ≤ 256) twentyThirdLarge))
+    (Nat.lt_trans MatchBox.reduction Vanish.reduction)
+end PlotScale
+
+theorem twentyFourthWins : twentyThirdEntry < twentyFourthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) twentyThirdLarge)) PlotScale.twentyFourthJump
+
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -9142,6 +9490,8 @@ theorem link022 : twentyFirstEntry < twentySecondEntry := twentySecondWins
 theorem chain022 : entry < twentySecondEntry := Nat.lt_trans chain021 link022
 theorem link023 : twentySecondEntry < twentyThirdEntry := twentyThirdWins
 theorem chain023 : entry < twentyThirdEntry := Nat.lt_trans chain022 link023
+theorem link024 : twentyThirdEntry < twentyFourthEntry := twentyFourthWins
+theorem chain024 : entry < twentyFourthEntry := Nat.lt_trans chain023 link024
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -9355,4 +9705,15 @@ end TreeColors.Certificate
 #print axioms TreeColors.MatchBox.complete
 #print axioms TreeColors.MatchBox.reduction
 #print axioms TreeColors.PlotScale.twentyThirdJump
-#print axioms TreeColors.Certificate.chain023
+#print axioms TreeColors.twentyFourthEntry
+#print axioms TreeColors.twentyFourthWins
+#print axioms TreeColors.Vanish.attained
+#print axioms TreeColors.Vanish.unique
+#print axioms TreeColors.Vanish.budget
+#print axioms TreeColors.Vanish.kill
+#print axioms TreeColors.Vanish.survive
+#print axioms TreeColors.Vanish.decode
+#print axioms TreeColors.Vanish.exactCost
+#print axioms TreeColors.Vanish.reduction
+#print axioms TreeColors.PlotScale.twentyFourthJump
+#print axioms TreeColors.Certificate.chain024

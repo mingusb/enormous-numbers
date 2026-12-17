@@ -61,6 +61,10 @@ import ColorMatchBudget
 import ColorPivot
 import ColorAlignment
 import ColorAssemble
+import ColorMortality
+import ColorDigits
+import ColorMatrix
+import ColorProduct
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -119,6 +123,8 @@ theorem link022 : twentyFirstEntry < twentySecondEntry := twentySecondWins
 theorem chain022 : entry < twentySecondEntry := Nat.lt_trans chain021 link022
 theorem link023 : twentySecondEntry < twentyThirdEntry := twentyThirdWins
 theorem chain023 : entry < twentyThirdEntry := Nat.lt_trans chain022 link023
+theorem link024 : twentyThirdEntry < twentyFourthEntry := twentyFourthWins
+theorem chain024 : entry < twentyFourthEntry := Nat.lt_trans chain023 link024
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -332,4 +338,15 @@ end TreeColors.Certificate
 #print axioms TreeColors.MatchBox.complete
 #print axioms TreeColors.MatchBox.reduction
 #print axioms TreeColors.PlotScale.twentyThirdJump
-#print axioms TreeColors.Certificate.chain023
+#print axioms TreeColors.twentyFourthEntry
+#print axioms TreeColors.twentyFourthWins
+#print axioms TreeColors.Vanish.attained
+#print axioms TreeColors.Vanish.unique
+#print axioms TreeColors.Vanish.budget
+#print axioms TreeColors.Vanish.kill
+#print axioms TreeColors.Vanish.survive
+#print axioms TreeColors.Vanish.decode
+#print axioms TreeColors.Vanish.exactCost
+#print axioms TreeColors.Vanish.reduction
+#print axioms TreeColors.PlotScale.twentyFourthJump
+#print axioms TreeColors.Certificate.chain024
