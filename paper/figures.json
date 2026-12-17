@@ -214,5 +214,13 @@
       "ColorCanonical:Label Rule Found",
       "ColorCanonical:Counter run twentySeventhEntry"
     ]
+  ],
+  [
+    "Blocks on demand",
+    "B(n)",
+    [
+      "ColorFront:Reader many one grow diag block",
+      "ColorFront:reach sample length run twentyEighthEntry"
+    ]
   ]
 ]

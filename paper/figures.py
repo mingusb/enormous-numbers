@@ -131,7 +131,8 @@ def make(paper,out,here,n):
                        'J(n)':f'repeatOp unit (unit {x}) {x}',
                        'M(n)':f'repeatOp unit (Machine.best {x}) {x}',
                        'G(n)':f'repeatOp unit (Radix.window {x}) {x}',
-                       'H(n)':f'repeatOp unit (Stair.height {x}) {x}'}
+                       'H(n)':f'repeatOp unit (Stair.height {x}) {x}',
+                       'B(n)':f'repeatOp unit (Front.gain {x}) {x}'}
                 expected = f'theorem {gap} : {rhs[bound]} < {y} :='
                 if ' '.join(expected.split()) not in ' '.join(text.split()):
                     raise ValueError(f'Check bound for {gap}')

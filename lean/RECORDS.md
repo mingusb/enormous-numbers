@@ -1,4 +1,4 @@
-# 27 finite records
+# 28 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -31,6 +31,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 25 | Four states and exact mixing | `twentyFifthEntry` | `twentyFifthWins` |
 | 26 | Avoiding earlier permutations | `twentySixthEntry` | `twentySixthWins` |
 | 27 | Which positions determine the color? | `twentySeventhEntry` | `twentySeventhWins` |
+| 28 | Blocks whose entries choose their size | `twentyEighthEntry` | `twentyEighthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -225,3 +226,11 @@ Give every r-element subset of an initial interval an arbitrary natural label. A
 Lean proves the infinite canonical Ramsey theorem using the equality tests on pairs of subsets. Essential coordinates must agree by a descent on their indices. Naming labels by least word codes gives compactness. With at most n labels every canonical set of the required size is monochromatic, so Section 7 gives the lower bound.
 
 Lean verifies `twentySixthEntry < twentySeventhEntry` by `twentySeventhWins`. The proof bundle includes `ColorCanonical.lean`, `ColorCoordinates.lean`, `ColorNames.lean`, `ColorKeyScale.lean`.
+
+## 28. Blocks whose entries choose their size
+
+A reader asks for one number at a time. Growing a reader means first reading a and then repeating it a+1 times. Diagonalizing a reader means reading a and then applying the growth operation a times to that reader before running it. Color all blocks consumed by the double diagonal of the single-entry reader on [n,N) with n colors. Take the last N for which some coloring avoids a sequence of n+2 full blocks whose every complete block subsequence has the same color.
+
+An infinite partition theorem for arbitrary well-founded readers follows by thinning the stream at each branch. Compactness gives a finite threshold. Measuring the budget in units of first entry plus position gives a bound D(x) = L_x(x) per block. Coloring the first entries by n increasing intervals forces n squared iterations of D before the final two blocks.
+
+Lean verifies `twentySeventhEntry < twentyEighthEntry` by `twentyEighthWins`. The proof bundle includes `ColorFront.lean`, `ColorFrontLimit.lean`, `ColorGrowth.lean`.

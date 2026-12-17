@@ -1,0 +1,45 @@
+\recpage{Blocks whose entries choose their size}
+A reader takes successive numbers from an increasing list. Reader $E$
+takes one. Reader $G(T)$ reads $a$, then runs reader $T$ $a+1$
+times. Reader $\Delta(T)$ reads $a$, then runs $\iter{G}{a}(T)$ once.
+A block is the prefix consumed by $Q=\Delta(\Delta(E))$.
+
+\begin{method}{Last interval avoiding agreement across all complete readings}
+\inputline{Number of colors $n\ge1$}
+\outputline{Largest avoidable right endpoint $R(n)$, excluded from the interval}
+\For{$N=n,n+1,\ldots$}
+  \ForAll{$n$-colorings of blocks in $\{n,\ldots,N-1\}$}
+    \State Seek an increasing list consumed by $n+2$ consecutive runs of $Q$
+    \State Require one common color for every subsequence that is a block
+  \EndFor
+  \If{every coloring admits such a list} \State \Return $N-1$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{Why a finite endpoint suffices}
+Lean proves a form of the Nash-Williams partition theorem~\cite{nw}
+for any well-founded reader tree. At a node, choose the next number,
+then thin the remaining stream until the child reads just one color.
+Repeat on that thinner stream and keep infinitely many choices whose
+child colors agree. Every reading from this selection has that color.
+An infinite counterexample would follow from arbitrarily large finite
+ones by Section~7's compactness argument.
+
+\subsection*{How the colors increase the bound}
+Count the budget at position $i$ as the first entry plus $i$.
+Starting with budget $x\ge4$, a read of $\Delta(E)$ raises it at least
+to $J(x)$ by the recursion from Section~4. Each application of $G$
+gives a further diagonal iteration. Thus one block raises the budget at
+least to $D(x)=L_x(x)$ in the hierarchy of Section~22.
+
+Set $b_0=n$ and $b_{i+1}=\iter{D}{n}(b_i)$. Color each block by the
+greatest $i<n$ with $b_i$ at most its first entry. After $n$ consecutive
+blocks, the next entry is at least $b_{i+1}$. Agreement with the first
+block forces $i=n-1$. The budget has now reached $B(n)=b_n=\iter{D}{n^2}(n)$.
+One more block gives at least $\iter{J}{B(n)}(n)$ and the final block
+covers the endpoint adjustment.
+
+\bclaim{Twenty-eighth record.} At $n=A_{27}$, $A_{28}=R(n)>\iter{J}{B(n)}(n)$.
+\cert{$A_{28}$ is \lean{twentyEighthEntry}. See \lean{Front.infinite},
+\lean{Front.exactRun}, \lean{Front.high}, \lean{Front.gainFormula}
+and \lean{twentyEighthWins}.}

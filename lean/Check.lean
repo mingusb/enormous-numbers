@@ -76,6 +76,9 @@ import ColorCanonical
 import ColorCoordinates
 import ColorNames
 import ColorKeyScale
+import ColorFront
+import ColorFrontLimit
+import ColorGrowth
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -142,6 +145,8 @@ theorem link026 : twentyFifthEntry < twentySixthEntry := twentySixthWins
 theorem chain026 : entry < twentySixthEntry := Nat.lt_trans chain025 link026
 theorem link027 : twentySixthEntry < twentySeventhEntry := twentySeventhWins
 theorem chain027 : entry < twentySeventhEntry := Nat.lt_trans chain026 link027
+theorem link028 : twentySeventhEntry < twentyEighthEntry := twentyEighthWins
+theorem chain028 : entry < twentyEighthEntry := Nat.lt_trans chain027 link028
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -402,4 +407,15 @@ end TreeColors.Certificate
 #print axioms TreeColors.KeySet.embeds
 #print axioms TreeColors.KeySet.lower
 #print axioms TreeColors.PlotScale.twentySeventhJump
-#print axioms TreeColors.Certificate.chain027
+#print axioms TreeColors.twentyEighthEntry
+#print axioms TreeColors.twentyEighthWins
+#print axioms TreeColors.Front.infinite
+#print axioms TreeColors.Front.exactRun
+#print axioms TreeColors.Front.first
+#print axioms TreeColors.Front.second
+#print axioms TreeColors.Front.compare
+#print axioms TreeColors.Front.high
+#print axioms TreeColors.Front.gainFormula
+#print axioms TreeColors.Front.lower
+#print axioms TreeColors.PlotScale.twentyEighthJump
+#print axioms TreeColors.Certificate.chain028
