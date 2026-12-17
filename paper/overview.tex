@@ -8,40 +8,39 @@ Enormous finite numbers in Lean\par}
 \par\vspace{12pt}
 \noindent\begin{minipage}{\linewidth}
 \small\noindent\textbf{Abstract.}
-How can we prove one integer exceeds another when we cannot write out the digits of either?
-We construct a sequence of \totalrecords\ finite natural numbers. The first records when
-new observations appear in a game on trees. The next two turn growth rates into
-inputs to higher-order operations. Subsequent constructions include the maximum
-lengths of games in which earlier moves constrain later ones. For every step, a Lean
-proof compares the two integers directly. In several cases the comparison holds even
-when the two games start with the same budget. All definitions and the
-strict chain use only Lean's built-in library.
+How can we compare two integers when we cannot write out the digits of either?
+We construct \totalrecords\ enormous finite numbers, starting from a tree game
+and passing through higher types and extremal combinatorics. Lean proves a strict
+increase at each step and gives an explicit lower bound on the size of the jump.
+The entire chain uses only Lean's built-in library.
 \end{minipage}
 \par\medskip
-\subsection*{The result}
-Write $A_j$ for the integer defined in Section~$j$. The accompanying formalization proves
-\[
-  A_1 < A_2 < \dots < A_{\totalrecords}\,.
-\]
-A record means a step in this sequence. The ordering concerns the values, independent
-of how succinctly we describe them.
-\par\smallskip
+\subsection*{How much larger is each record?}
+For each point $A_j$ after the first, take $n=A_{j-1}$. One growth step
+$J(x)=\ar{x}{x-2}{x}$ joins $x$ to itself with $x-2$ arrows. Each label
+on the curve gives a proved number $k$ of consecutive steps.
+\begin{center}
+\input{growth}
+\end{center}
+\vspace{-4pt}
+\noindent\textbf{Figure 1.}\enspace
+Point heights show order only. The labels quantify the gaps. In every case
+$A_j>\iter{J}{k}(n)$, so the factor of increase exceeds $\iter{J}{k}(n)/n$.
+Here $T(n)$ is a power tower of $n+1$ copies of $n$. For instance the
+jump from $A_2$ to $A_3$ covers $T(A_2)$ steps. The comparisons are
+lower bounds. The exact ratios have not been evaluated.
+\par\medskip
 \noindent\input{landmarks}\unskip\par
 \subsection*{How to read the algorithms}
-A pseudocode instruction to choose the least value can quantify over an infinite set.
-Each page distinguishes the finite operations from steps that specify a value
-symbolically. Lean checks the proofs without expanding the integers. Indices and
-natural numbers start at zero.
-\par
-We write $\iter{f}{k}(x)$ for $k$ successive applications of $f$ to $x$,
-including $\iter{f}{0}(x)=x$. In Knuth's notation~\cite{knuth}, one arrow
-means exponentiation and two make a power tower. Our precise convention is
+We write $\iter{f}{k}(x)$ for $k$ successive applications of $f$ to $x$.
+One Knuth arrow means exponentiation and two make a power tower~\cite{knuth}.
+For example, $\ar{2}{2}{4}=2^{2^{2^2}}=65\,536$. Precisely,
 \[
   \ar{a}{0}{b}=ab,\qquad
   \ar{a}{r+1}{b}=\iter{(\ar{a}{r}{\cdot})}{b}(1).
 \]
-For example, $\ar{2}{2}{4}=2^{2^{2^2}}=65\,536$. An expression below a record
-is a certified lower bound unless an equality is stated.
-\cert{Each \lean{link} theorem proves a single comparison. The final
-\lean{TreeColors.Certificate.chain\recordid} composes them to show
-$A_1<A_{\totalrecords}$. The last page gives the verification procedure.}
+Each algorithm includes excerpts from its Lean implementation. Indices start
+at zero. A choice from an infinite set specifies a value symbolically.
+\cert{Theorems in \lean{TreeColors.PlotScale} prove the labels in Figure~1.
+\lean{Certificate.chain\recordid} combines all the strict comparisons.
+Records refer to this sequence alone.}

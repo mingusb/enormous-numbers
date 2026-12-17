@@ -1665,6 +1665,518 @@ theorem sixthWins : fifthEntry < sixthEntry :=
 end
 end TreeColors
 
+/- ColorRamsey.lean -/
+/-! Infinite Ramsey theorem, with the arity supplied as a parameter.
+The construction fuses a sequence of successively thinned infinite sets. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Ramsey
+
+def chunk : Nat → Rate → List Nat
+  | 0,_ => []
+  | k+1,f => f 0 :: chunk k (fun i => f (i+1))
+
+theorem mapChunk (k : Nat) (f g : Rate) :
+    (chunk k g).map f = chunk k (f ∘ g) := by
+  induction k generalizing g with
+  | zero => rfl
+  | succ k ih =>
+    rw [chunk,List.map_cons,ih,chunk]
+    rfl
+
+theorem increasingId : Increases id := fun _ _ h => h
+
+theorem compose {f g} (a : Increases f) (b : Increases g) : Increases (f ∘ g) :=
+  fun _ _ h => a (b h)
+
+theorem weak {f} (a : Increases f) {i j} (p : i ≤ j) : f i ≤ f j := by
+  rcases Nat.eq_or_lt_of_le p with e|e
+  · rw [e];exact Nat.le_refl _
+  exact Nat.le_of_lt (a e)
+
+theorem reflect {f} (a : Increases f) {i j} (p : f i < f j) : i < j :=
+  Nat.lt_of_not_ge (fun h => Nat.not_le_of_lt p (weak a h))
+
+theorem infiniteFiber (f : Rate) {d : Nat} (b : ∀ i, f i < d) :
+    ∃ p, Increases p ∧ ∃ c, ∀ i, f (p i) = c := by
+  have h (k) : ∃ a ∈ List.range d, ∃ n ≥ k, f n = a :=
+    ⟨_,List.mem_range.mpr (b k),k,Nat.le_refl _,rfl⟩
+  obtain ⟨a,_,u⟩ := selectOften _ (fun a n => f n = a) h
+  let p : Rate := Nat.rec (choose (u 0)) (fun _ j => choose (u (j+1)))
+  refine ⟨p,increasesOfStep (fun i => (choose_spec (u (p i+1))).1),a,?_⟩
+  intro i
+  cases i with
+  | zero => exact (choose_spec (u 0)).2
+  | succ i => exact (choose_spec (u (p i+1))).2
+
+abbrev Paint := List Nat → Nat
+abbrev Stream := Subtype Increases
+
+def RamseyAt (k : Nat) := ∀ (d : Nat) (C : Paint), (∀ l, C l < d) →
+  ∃ f, Increases f ∧ ∃ c, ∀ g, Increases g → C (chunk k (f ∘ g)) = c
+
+def Thin (k : Nat) (C : Paint) (s t : Stream) :=
+  s.val 0 < t.val 0 ∧ (∀ i, ∃ j, s.val j = t.val i) ∧
+  ∀ g, Increases g → C (s.val 0 :: chunk k (t.val ∘ g)) =
+    C (s.val 0 :: chunk k t.val)
+
+theorem thinExists {k d : Nat} {C : Paint} (r : RamseyAt k) (b : ∀ w, C w < d)
+    (s : Stream) : ∃ t, Thin k C s t := by
+  let tail := fun i => s.val (i+1)
+  have a : Increases tail := fun i j h => s.property (Nat.succ_lt_succ h)
+  obtain ⟨f,e,c,h⟩ := r d (fun l => C (s.val 0 :: l.map tail)) (fun _ => b _)
+  refine ⟨⟨tail ∘ f,compose a e⟩,s.property (Nat.succ_pos (f 0)),
+    fun i => ⟨_,rfl⟩,?_⟩
+  intro g p
+  have l := h g p
+  have u := h id increasingId
+  rw [mapChunk] at l u
+  exact l.trans u.symm
+
+theorem infinite (k : Nat) : RamseyAt k := by
+  induction k with
+  | zero =>
+    intro _ C _
+    exact ⟨id,increasingId,C [],fun _ _ => rfl⟩
+  | succ k ih =>
+    intro d C b
+    let z : Nat → Stream :=
+      Nat.rec ⟨id,increasingId⟩ (fun _ s => choose (thinExists ih b s))
+    have step (i : Nat) : Thin k C (z i) (z (i+1)) := choose_spec (thinExists ih b (z i))
+    let x := fun i => (z i).val 0
+    have xi : Increases x := increasesOfStep (fun i => (step i).1)
+    have reach (i j) (l : i ≤ j) : ∀ a, ∃ r, (z i).val r = (z j).val a := by
+      induction l with
+      | refl => exact fun a => ⟨a,rfl⟩
+      | @step j _ e =>
+        intro a
+        obtain ⟨m,h⟩ := (step j).2.1 a
+        obtain ⟨r,u⟩ := e m
+        exact ⟨r,u.trans h⟩
+    let dye := fun i => C (x i :: chunk k (z (i+1)).val)
+    have fixColor (g : Rate) (l : Increases g) :
+        C (chunk (k+1) (x ∘ g)) = dye (g 0) := by
+      let t := z (g 0+1)
+      have h (j : Nat) : ∃ r, t.val r = x (g (j+1)) :=
+        reach (g 0+1) (g (j+1)) (l (Nat.succ_pos _)) 0
+      obtain ⟨e,w⟩ := Classical.axiomOfChoice h
+      have inc : Increases e := by
+        intro a b u
+        apply reflect t.property
+        rw [w,w]
+        exact xi (l (Nat.succ_lt_succ u))
+      have eq : (fun i => (x ∘ g) (i+1)) = t.val ∘ e :=
+        funext (fun i => (w i).symm)
+      rw [chunk,eq]
+      exact (step (g 0)).2.2 e inc
+    obtain ⟨f,p,c,e⟩ := infiniteFiber dye (fun i => b _)
+    exact ⟨x ∘ f,compose xi p,c,fun g h =>
+      (fixColor (f ∘ g) (compose p h)).trans (e _)⟩
+
+end Ramsey
+
+end
+end TreeColors
+
+/- ColorParty.lean -/
+/-! A relatively large homogeneous set problem. The input specifies
+the number of colors, arity of subsets, and size offset independently. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Ramsey
+
+def demand (n r : Nat) (f : Rate) := n + f 0 + r
+
+/-- The first demanded entries of f form a homogeneous increasing set
+below N. Every such finite selection extends to an increasing stream. -/
+def Large (n r N : Nat) (C : Paint) :=
+  ∃ f, Increases f ∧ f (demand n r f - 1) < N ∧
+    ∃ c, ∀ g, Increases g → g (r-1) < demand n r f → C (chunk r (f ∘ g)) = c
+
+def Counter (n r d N : Nat) :=
+  ∃ C, (∀ l, C l < d) ∧ ¬ Large n r N C
+
+def run (n r d : Nat) := peak (Counter n r d)
+
+end Ramsey
+
+def seventhEntry := Ramsey.run sixthEntry sixthEntry sixthEntry
+
+namespace Ramsey
+
+theorem lengthChunk (r : Nat) (f : Rate) : (chunk r f).length = r := by
+  induction r generalizing f with
+  | zero => rfl
+  | succ r ih => rw [chunk,List.length_cons,ih]
+
+theorem endChunk {r : Nat} (h : 0 < r) (f : Rate) :
+    (chunk r f).getD (r-1) 0 = f (r-1) := by
+  induction r generalizing f with
+  | zero => omega
+  | succ r ih =>
+    cases r with
+    | zero => rfl
+    | succ r =>
+      have p := ih (by omega) (fun i => f (i+1))
+      exact (List.getD_cons_succ).trans p
+
+theorem leChunk {r : Nat} {f : Rate} (a : Increases f) (j : Nat) (p : j ∈ chunk r f) :
+    j ≤ f (r-1) := by
+  induction r generalizing f with
+  | zero => cases p
+  | succ r ih =>
+    rw [chunk] at p
+    rcases List.mem_cons.mp p with e|e
+    · rw [e];exact weak a (Nat.zero_le _)
+    cases r with
+    | zero => cases e
+    | succ r =>
+      exact ih (f:=fun i => f (i+1)) (fun _ _ l => a (Nat.succ_lt_succ l)) e
+
+def clip (l : List (List Nat)) (C : Paint) : Paint :=
+  fun w => if w ∈ l then C w else 0
+
+theorem tables (l : List (List Nat)) (d : Nat) :
+    ∃ L : List Paint, ∀ C : Paint, (∀ w, C w < d) → clip l C ∈ L := by
+  induction l with
+  | nil => exact ⟨[fun _ => 0],fun _ _ => List.mem_singleton.mpr (funext fun _ => by simp [clip])⟩
+  | cons w l ih =>
+    obtain ⟨L,h⟩ := ih
+    let put := fun (p : Paint) v u => if u = w then v else p u
+    refine ⟨L.flatMap (fun p => (List.range d).map (put p)),fun C b => ?_⟩
+    apply List.mem_flatMap.mpr
+    refine ⟨_,h C b,List.mem_map.mpr ⟨_,List.mem_range.mpr (b w),?_⟩⟩
+    funext u
+    by_cases e : u = w <;> simp [clip,put,e]
+
+def tuples (r t : Nat) := words (List.range (t+1)) r
+
+def observe (r : Nat) (X : Nat → Paint) : Paint :=
+  fun l => X (l.getD (r-1) 0) l
+
+def Legal (n r d N : Nat) (X : Nat → Paint) :=
+  (∀ i, i < N → ∃ C, (∀ l, C l < d) ∧ X i = clip (tuples r i) C) ∧
+    ¬ Large n r N (observe r X)
+
+theorem menus {r : Nat} (h : 0 < r) (n d : Nat) : Menus (Legal n r d) := by
+  constructor
+  · intro k m x y le e p
+    constructor
+    · intro i l
+      rw [← e i l]
+      exact p.1 i (by omega)
+    rintro ⟨f,a,l,c,g⟩
+    apply p.2
+    refine ⟨f,a,Nat.lt_of_lt_of_le l le,c,?_⟩
+    intro z s u
+    have v : f (z (r-1)) < k := Nat.lt_of_le_of_lt (weak a (by omega)) l
+    have w : (chunk r (f ∘ z)).getD (r-1) 0 < k := by
+      rw [endChunk h]
+      exact v
+    unfold observe
+    rw [e _ w]
+    exact g z s u
+  intro i
+  obtain ⟨L,b⟩ := tables (tuples r i) d
+  refine ⟨L,?_⟩
+  intro m x l p
+  obtain ⟨C,c,w⟩ := p.1 i l
+  rw [w]
+  exact b C c
+
+theorem project {n r d N : Nat} (h : 0 < r) (p : Counter n r d N) :
+    ∃ X, Legal n r d N X := by
+  obtain ⟨C,b,e⟩ := p
+  let X := fun i => clip (tuples r i) C
+  refine ⟨X,fun _ _ => ⟨C,b,rfl⟩,?_⟩
+  rintro ⟨f,a,l,c,g⟩
+  apply e
+  refine ⟨f,a,l,c,?_⟩
+  intro z s u
+  have v := g z s u
+  have m : chunk r (f ∘ z) ∈ tuples r ((f ∘ z) (r-1)) :=
+    wordsMem (Nat.le_of_eq (lengthChunk _ _)) (fun _ w => List.mem_range.mpr
+      (Nat.lt_succ_of_le (leChunk (compose a s) _ w)))
+  unfold observe at v
+  rw [endChunk h] at v
+  exact (ite_eq_left m).symm.trans v
+
+/-- Finite relatively large Ramsey theorem. -/
+theorem exactRun {n r d : Nat} (h : 0 < r) (l : 0 < d) :
+    Peak (Counter n r d) (run n r d) := by
+  have stop : ¬∀ j, ∃ N ≥ j, Counter n r d N := by
+    intro u
+    have many (j : Nat) : ∃ m ≥ j, ∃ X, Legal n r d m X := by
+      obtain ⟨m,e,p⟩ := u j
+      exact ⟨m,e,project h p⟩
+    obtain ⟨X,p⟩ := compactPlay (menus h n d) many
+    have small (w : List Nat) : observe r X w < d := by
+      let i := w.getD (r-1) 0
+      obtain ⟨C,c,e⟩ := (p (i+1)).1 i (Nat.lt_succ_self _)
+      change X i w < d
+      rw [e]
+      unfold clip
+      split
+      · exact c w
+      exact l
+    obtain ⟨f,a,c,g⟩ := infinite r d (observe r X) small
+    exact (p (f (demand n r f-1)+1)).2 ⟨f,a,Nat.lt_succ_self _,c,fun z s _ => g z s⟩
+  obtain ⟨m,b⟩ := Classical.not_forall.mp stop
+  apply hasPeak (b:=m)
+  · exact fun j v => Nat.le_of_not_ge (fun e => b ⟨j,e,v⟩)
+  exact ⟨0,fun _ => 0,fun _ => l,fun ⟨_,_,w,_⟩ => Nat.not_lt_zero _ w⟩
+
+theorem strictlyDown {x : Rate} {m : Nat} (h : ∀ i, i < m → x (i+1) < x i) :
+    m + x m ≤ x 0 := by
+  induction m with
+  | zero => exact Nat.zero_add _ ▸ Nat.le_refl _
+  | succ m ih =>
+    have a := ih (fun i l => h i (by omega))
+    have e := h m (Nat.lt_succ_self _)
+    omega
+
+/-- The first two selected vectors must drop in some coordinate.
+Using that coordinate as the color makes a large monochromatic set
+impossible, even when coloring subsets of arbitrarily high arity. -/
+theorem fromVector {d r n : Nat} (l : 0 < d) (h : 2 ≤ r) :
+    Vectors.run d n ≤ run n r d := by
+  obtain ⟨x,b,p⟩ := (Vectors.exactRun d n).1
+  let k := Vectors.run d n
+  have mark (i j : Nat) : ∃ a : Fin d, i < j → j < k → x j a < x i a := by
+    by_cases v : i < j ∧ j < k
+    · obtain ⟨a,e⟩ := Classical.not_forall.mp (p _ _ v.1 v.2)
+      exact ⟨a,fun _ _ => Nat.lt_of_not_ge e⟩
+    exact ⟨⟨0,l⟩,fun r s => False.elim (v ⟨r,s⟩)⟩
+  let m := fun i j => choose (mark i j)
+  let C := fun w : List Nat => (m (w.getD 0 0) (w.getD 1 0)).val
+  have first (f : Rate) : C (chunk r f) = (m (f 0) (f 1)).val := by
+    obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le h
+    rw [Nat.add_comm 2]
+    rfl
+  apply (exactRun (n:=n) (r:=r) (by omega) l).2 k
+  refine ⟨C,fun _ => Fin.isLt _,?_⟩
+  rintro ⟨f,a,e,c,g⟩
+  change f (demand n r f - 1) < k at e
+  have eq (i : Nat) (s : i ≤ n + f 0) : (m (f i) (f (i+1))).val = c := by
+    let z := fun t => i+t
+    have inc : Increases z := fun _ _ w => Nat.add_lt_add_left w _
+    have u : z (r-1) < demand n r f := by unfold z demand; omega
+    have q := g z inc u
+    rw [first] at q
+    exact q
+  let j := m (f 0) (f 1)
+  have lower : f 0 < k := Nat.lt_of_le_of_lt (weak a (Nat.zero_le _)) e
+  have falls (i : Nat) (s : i < n + f 0 + 1) : x (f (i+1)) j < x (f i) j := by
+    have u : f (i+1) < k :=
+      Nat.lt_of_le_of_lt (weak a (by unfold demand;omega)) e
+    have v : j = m (f i) (f (i+1)) :=
+      Fin.ext ((eq 0 (Nat.zero_le _)).trans (eq i (by omega)).symm)
+    rw [v]
+    exact choose_spec (mark _ _) (a (Nat.lt_succ_self _)) u
+  have z := strictlyDown (x:=fun i => x (f i) j) falls
+  have w := b _ lower j
+  change n+f 0+1 + x (f (n+f 0+1)) j ≤ x (f 0) j at z
+  omega
+
+end Ramsey
+
+theorem sixthLarge : 4 ≤ sixthEntry :=
+  Nat.le_trans fifthLarge (Nat.le_of_lt sixthWins)
+
+theorem seventhWins : sixthEntry < seventhEntry :=
+  have h := Nat.lt_of_lt_of_le (show 0 < 4 by decide) sixthLarge
+  Nat.lt_of_lt_of_le (Vectors.square _ h)
+    (Ramsey.fromVector h (Nat.le_trans (show 2 ≤ 4 by decide) sixthLarge))
+
+theorem seventhScale : arrows sixthEntry (sixthEntry-2) sixthEntry < seventhEntry :=
+  Nat.lt_of_lt_of_le (Vectors.above _ sixthLarge)
+    (Ramsey.fromVector (Nat.lt_of_lt_of_le (by decide : 0 < 4) sixthLarge)
+      (Nat.le_trans (show 2 ≤ 4 by decide) sixthLarge))
+
+end
+end TreeColors
+
+/- ColorPlot.lean -/
+/-! A common scale for the plot. One unit takes x to x with x−2
+arrows applied to x. These definitions only measure the records. -/
+namespace TreeColors
+noncomputable section
+namespace PlotScale
+
+def unit (x : Nat) := arrows x (x-2) x
+
+/-- Arrow functions grow strictly in the right argument, and for
+positive inputs their values exceed their arguments. -/
+theorem vertical {a : Nat} (h : 2 ≤ a) (k : Nat) :
+    Increases (arrows a k) ∧ ∀ x, 1 ≤ x → x < arrows a k x := by
+  induction k with
+  | zero =>
+    constructor
+    · intro i j l
+      exact Nat.mul_lt_mul_of_pos_left l (by omega : 0 < a)
+    intro x p
+    change x < a*x
+    have t := Nat.mul_le_mul_right x h
+    omega
+  | succ k ih =>
+    have up (i : Nat) : i < repeatOp (arrows a k) i 1 := by
+      induction i with
+      | zero => exact Nat.lt_succ_self _
+      | succ i u => exact Nat.lt_of_le_of_lt u (ih.2 _ (by omega))
+    exact ⟨increasesOfStep (fun i => ih.2 _ (Nat.lt_of_le_of_lt
+        (Nat.zero_le i) (up i))),fun x _ => up x⟩
+
+theorem level {a x : Nat} (h : 2 ≤ a) (k : Nat) :
+    arrows a k x ≤ arrows a (k+1) x := by
+  cases x with
+  | zero =>
+    cases k with
+    | zero => exact (show a*0 ≤ 1 by rw [Nat.mul_zero];omega)
+    | succ => exact Nat.le_refl _
+  | succ x =>
+    have p : x+1 ≤ arrows a (k+1) x := by
+      cases x with
+      | zero => exact Nat.le_refl _
+      | succ x => exact (vertical h (k+1)).2 _ (Nat.succ_pos _)
+    exact Ramsey.weak (vertical h k).1 p
+
+
+theorem bases {a b : Nat} (h : 2 ≤ a) (l : a ≤ b) (k : Nat) :
+    ∀ x y, x ≤ y → arrows a k x ≤ arrows b k y := by
+  induction k with
+  | zero => exact fun _ _ u => Nat.mul_le_mul l u
+  | succ k ih =>
+    intro x y u
+    have step (j : Nat) : arrows a (k+1) j ≤ arrows b (k+1) j := by
+      induction j with
+      | zero => exact Nat.le_refl _
+      | succ j s => exact ih _ _ s
+    exact Nat.le_trans (step x) (Ramsey.weak (vertical (Nat.le_trans h l) (k+1)).1 u)
+
+theorem levels {a i j : Nat} (h : 2 ≤ a) (l : i ≤ j) (x : Nat) :
+    arrows a i x ≤ arrows a j x := by
+  induction l with
+  | refl => exact Nat.le_refl _
+  | step _ ih => exact Nat.le_trans ih (level h _)
+
+theorem rise {x} (h : 4 ≤ x) : x < unit x :=
+  (vertical (by omega : 2 ≤ x) (x-2)).2 _ (by omega)
+
+theorem monotone {x y} (h : 4 ≤ x) (l : x ≤ y) : unit x ≤ unit y :=
+  Nat.le_trans (bases (by omega : 2 ≤ x) l (x-2) _ _ l)
+    (levels (by omega : 2 ≤ y) (by omega : x-2 ≤ y-2) y)
+
+theorem iterBound {x} (h : 4 ≤ x) (i : Nat) : 4 ≤ repeatOp unit i x := by
+  induction i with
+  | zero => exact h
+  | succ k ih => exact Nat.le_trans ih (Nat.le_of_lt (rise ih))
+
+theorem atLeast {T : Operator} {f : Rate} (s : Improves T) (g : Grows f)
+    (n : Nat) (m : 4 ≤ f n)
+    (step : ∀ a, Grows a → 4 ≤ a n → unit (a n) < T a n) (i : Nat) :
+    repeatOp unit (i+1) (f n) < repeatOp T (i+1) f n := by
+  induction i with
+  | zero => exact step f g m
+  | succ i ih =>
+    have b := iterBound m (i+1)
+    exact Nat.lt_of_le_of_lt (monotone b (Nat.le_of_lt ih))
+      (step _ (retained s g _) (Nat.le_trans b (Nat.le_of_lt ih)))
+
+theorem iterPositive {T : Operator} {f : Rate} (s : Improves T) (g : Grows f)
+    (n : Nat) (m : 4 ≤ f n)
+    (step : ∀ a, Grows a → 4 ≤ a n → unit (a n) < T a n)
+    {i : Nat} (p : 0 < i) : repeatOp unit i (f n) < repeatOp T i f n := by
+  cases i with
+  | zero => omega
+  | succ k => exact atLeast s g n m step k
+
+theorem secondStage (n : Nat) (f : Rate) (h : Grows f) (a : 4 ≤ f n) :
+    unit (f n) < stage 2 f n := by
+  let g := repeatOp promote (f n) f
+  have p : f n < g n :=
+    Nat.lt_of_lt_of_le (promotion f h n) (climb promotion h n (show 1 ≤ f n by omega))
+  have b : arrows (f n) (f n) (f n) ≤ stage 1 f n :=
+    scaleBound h a (f n) (f n) (g n) (Nat.le_of_lt p) (Nat.le_of_lt p)
+  have u : unit (f n) ≤ arrows (f n) (f n) (f n) :=
+    levels (by omega : 2 ≤ f n) (Nat.sub_le _ _) _
+  exact Nat.lt_of_le_of_lt (Nat.le_trans u b)
+    (overtake (everyStage 1) h (show 1 ≤ f n by omega))
+
+theorem manyDiagonal {f : Rate} (h : Grows f) (n : Nat) (a : 4 ≤ f n) :
+    repeatOp unit (f n) (f n) < diagonal f n := by
+  have s := iterPositive (everyStage 2) h n a (secondStage n) (show 0 < f n by omega)
+  have l : repeatOp (stage 2) (f n) f n < stage 3 f n :=
+    overtake (everyStage 2) h (Nat.le_refl (f n))
+  exact Nat.lt_of_lt_of_le (Nat.lt_trans s l) (stageOrder h n (by omega : 3 ≤ f n))
+
+theorem manyTypes {f : Rate} (h : Grows f) (n : Nat) (a : 4 ≤ f n) :
+    repeatOp unit (stack (f n) (f n)) (f n) < amplify f n := by
+  have s (g : Rate) (b : Grows g) (l : 4 ≤ g n) : unit (g n) < diagonal g n :=
+    Nat.lt_of_lt_of_le (secondStage n g b l) (stageOrder b n (by omega : 2 ≤ g n))
+  rw [amplifyCount]
+  exact iterPositive diagonalImproves h n a s (Nat.lt_of_lt_of_le
+    (by omega : 0 < f n) (stackBase (by omega) _))
+
+set_option exponentiation.threshold 600 in
+theorem firstLarge : 4 ≤ entry :=
+  Nat.le_trans (by decide +kernel : 4 ≤ 2^512) (Nat.le_of_lt (rises maskGrowth _))
+
+set_option exponentiation.threshold 600 in
+theorem secondJump : repeatOp unit entry entry < secondEntry :=
+  manyDiagonal maskGrowth (2^512) firstLarge
+
+set_option exponentiation.threshold 600 in
+theorem thirdJump : repeatOp unit (stack secondEntry secondEntry) secondEntry < thirdEntry :=
+  manyTypes secondGrowth (2^512) (Nat.le_trans firstLarge (Nat.le_of_lt secondWins))
+
+theorem wordsGrow {n : Nat} (a : 4 ≤ n) : unit n < Words.run n :=
+  Nat.lt_trans (Vectors.above _ a)
+    (Words.extendsVector (by omega : 0 < n) (Nat.le_refl _))
+
+theorem nextBank (f : Rate) (i n : Nat) :
+    bank f (i+1) n = bank f i n + f (bank f i n) := by
+  induction i generalizing n with
+  | zero => rfl
+  | succ i ih => exact ih _
+
+theorem manyBlocks {f : Rate} (g : ∀ x, 4 ≤ x → unit x < f x)
+    {n : Nat} (h : 4 ≤ n) {i : Nat} (a : 0 < i) :
+    repeatOp unit i n < bank f i n - n := by
+  have b (j : Nat) : repeatOp unit j n ≤ bank f j n := by
+    induction j with
+    | zero => exact Nat.le_refl _
+    | succ j ih =>
+      rw [nextBank,repeatOp]
+      have w := iterBound h j
+      exact Nat.le_trans (monotone w ih) (Nat.le_trans (Nat.le_of_lt
+        (g _ (Nat.le_trans w ih))) (Nat.le_add_left ..))
+  cases i with
+  | zero => omega
+  | succ i =>
+    rw [nextBank,repeatOp]
+    have e := Nat.lt_of_le_of_lt (monotone (iterBound h i) (b i))
+      (g _ (Nat.le_trans h (bankBase f i n)))
+    have u := bankBase f i n
+    omega
+
+theorem fourthJump : unit thirdEntry < fourthEntry := fourthScale
+
+theorem fifthJump : unit fourthEntry < fifthEntry := wordsGrow fourthLarge
+
+theorem sixthJump : repeatOp unit fifthEntry fifthEntry < sixthEntry :=
+  Nat.lt_of_lt_of_le (manyBlocks (fun _ h => wordsGrow h) fifthLarge
+    (Nat.lt_of_lt_of_le (by decide : 0 < 4) fifthLarge))
+    (Garden.packedBound (Nat.le_trans (by decide : 3 ≤ 4) fifthLarge))
+
+theorem seventhJump : unit sixthEntry < seventhEntry := seventhScale
+
+end PlotScale
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -1676,6 +2188,8 @@ theorem link005 : fourthEntry < fifthEntry := fifthWins
 theorem chain005 : entry < fifthEntry := Nat.lt_trans chain004 link005
 theorem link006 : fifthEntry < sixthEntry := sixthWins
 theorem chain006 : entry < sixthEntry := Nat.lt_trans chain005 link006
+theorem link007 : sixthEntry < seventhEntry := seventhWins
+theorem chain007 : entry < seventhEntry := Nat.lt_trans chain006 link007
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1708,4 +2222,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Garden.tags
 #print axioms TreeColors.Garden.packedBound
 #print axioms TreeColors.Garden.aboveWords
-#print axioms TreeColors.Certificate.chain006
+#print axioms TreeColors.seventhEntry
+#print axioms TreeColors.seventhWins
+#print axioms TreeColors.Ramsey.infinite
+#print axioms TreeColors.Ramsey.exactRun
+#print axioms TreeColors.Ramsey.fromVector
+#print axioms TreeColors.seventhScale
+#print axioms TreeColors.PlotScale.secondJump
+#print axioms TreeColors.PlotScale.thirdJump
+#print axioms TreeColors.PlotScale.fourthJump
+#print axioms TreeColors.PlotScale.fifthJump
+#print axioms TreeColors.PlotScale.sixthJump
+#print axioms TreeColors.PlotScale.seventhJump
+#print axioms TreeColors.Certificate.chain007

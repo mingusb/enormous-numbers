@@ -20,8 +20,7 @@ Earlier trees must never fit later ones. Write $K(n)$ for the maximum length.
 \State \Return $\named{Length}([\,])$ under these rules
 \end{method}
 \noindent
-Each call descends to smaller target trees. At fixed $t$ there are finitely
-many candidates by induction on the level bound.
+Bounded depth and branching give finitely many candidates. Recursion decreases depth.
 
 \subsection*{Why plays terminate}
 Choose a hypothetical infinite bad sequence of trees with minimal size at
@@ -31,18 +30,15 @@ parent indices and splice it into the original sequence at the first
 selected parent. Earlier trees fitting a child would fit its parent. The
 splice is bad, yet replaces the first selected parent with a smaller tree.
 
-Restrict to a subsequence with nondecreasing root labels. By Higman's
-lemma applied to the child collection, two child lists match in order.
-Their roots match as well, contradicting badness. The finite-choice argument
-of Section~4 now gives a maximum.
+Now select nondecreasing root labels. Higman's lemma on the child
+collection gives two ordered lists that match. Their roots match too,
+contradicting badness. Apply Section~4's finite-choice argument.
 
 \subsection*{Packing complete word games}
-Encode $(2,1)$ by giving a root two children with two and one leaves
-respectively. In general, each letter is the number of leaves below a
-child. Give the root a positive label $j$ and every other vertex label
-zero. The root must match the other root. A match implies $j\le j'$
-and a match of the original words. Use labels $n,n-1,\dots,1$ for successive
-blocks. Each block can play a full word game using the accumulated budget.
+Encode a word by giving child $i$ as many leaves as letter $i$ specifies.
+Give the root a positive label $j$ and other vertices zero. A match must pair
+the roots, so it implies $j\le j'$ and a match of the words. Use labels
+$n,\ldots,1$ for successive word games, carrying the budget forward.
 
 \bclaim{Sixth record.} For $n=A_5$, put $B(t)=t+W(t)$. The encoding proves
 \[

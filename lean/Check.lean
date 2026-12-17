@@ -8,6 +8,9 @@ import ColorHigman
 import ColorWords
 import ColorBlocks
 import ColorGarden
+import ColorRamsey
+import ColorParty
+import ColorPlot
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -32,6 +35,8 @@ theorem link005 : fourthEntry < fifthEntry := fifthWins
 theorem chain005 : entry < fifthEntry := Nat.lt_trans chain004 link005
 theorem link006 : fifthEntry < sixthEntry := sixthWins
 theorem chain006 : entry < sixthEntry := Nat.lt_trans chain005 link006
+theorem link007 : sixthEntry < seventhEntry := seventhWins
+theorem chain007 : entry < seventhEntry := Nat.lt_trans chain006 link007
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -64,4 +69,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Garden.tags
 #print axioms TreeColors.Garden.packedBound
 #print axioms TreeColors.Garden.aboveWords
-#print axioms TreeColors.Certificate.chain006
+#print axioms TreeColors.seventhEntry
+#print axioms TreeColors.seventhWins
+#print axioms TreeColors.Ramsey.infinite
+#print axioms TreeColors.Ramsey.exactRun
+#print axioms TreeColors.Ramsey.fromVector
+#print axioms TreeColors.seventhScale
+#print axioms TreeColors.PlotScale.secondJump
+#print axioms TreeColors.PlotScale.thirdJump
+#print axioms TreeColors.PlotScale.fourthJump
+#print axioms TreeColors.PlotScale.fifthJump
+#print axioms TreeColors.PlotScale.sixthJump
+#print axioms TreeColors.PlotScale.seventhJump
+#print axioms TreeColors.Certificate.chain007

@@ -1,4 +1,4 @@
-# 6 finite records
+# 7 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -10,6 +10,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 4 | A growing box of vectors | `fourthEntry` | `fourthWins` |
 | 5 | Words with gaps | `fifthEntry` | `fifthWins` |
 | 6 | Playing words inside branching trees | `sixthEntry` | `sixthWins` |
+| 7 | Delaying a single-color set | `seventhEntry` | `seventhWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -36,3 +37,11 @@ On turn i, use n + i as the maximum number of levels, children per vertex and na
 A minimal infinite bad sequence would force a good pair among its ordered child lists. This is the ordered labelled tree theorem. A positive root label can separate successive word games. All other labels are zero, and the number of leaves under each child encodes a letter. The game admits n entire optimal word games at successively larger budgets. If W is the word-game score and B(t) = t + W(t), the length is at least B iterated n times from n, minus n.
 
 Lean verifies `fifthEntry < sixthEntry` by `sixthWins`. The proof bundle includes `ColorBlocks.lean`, `ColorGarden.lean`.
+
+## 7. Delaying a single-color set
+
+Let n be the sixth entry. Color each n-element subset of positions 0 through N−1 using n colors. The record is the largest N for which one can avoid a set S of at least 2n + min S positions whose n-element subsets all have the same color.
+
+The infinite Ramsey theorem and a finite-choice compactness argument force a finite maximum. From any bad vector play, color a subset by a coordinate that drops between its first two positions. A single-color set meeting the threshold would force that coordinate to descend below zero. Thus this Ramsey number is at least the score of the square vector game at the same budget. The plot comparisons in ColorPlot are separate from all number definitions.
+
+Lean verifies `sixthEntry < seventhEntry` by `seventhWins`. The proof bundle includes `ColorRamsey.lean`, `ColorParty.lean`, `ColorPlot.lean`.

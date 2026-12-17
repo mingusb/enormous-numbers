@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+from figures import make
 
 PAPER = Path(__file__).resolve().parent
 HERE = PAPER.parent
@@ -61,12 +62,19 @@ def prepare():
         table.append(rf'$A_{{{i}}}$ & \hyperref[{label}]{{{title}}} & \lean{{{entry}}} & \pageref{{{label}}}\\')
     table.append(r'\bottomrule\end{tabular*}}')
     (OUT/'landmarks.tex').write_text('\n'.join(table)+'\n')
+    make(PAPER,OUT,HERE,n)
     return n
 
 
 def render():
     n = prepare()
     env = dict(os.environ, TEXINPUTS=f'.:{PAPER}:{OUT}/styles:')
+    # Older TeX Live distributions bundle a latexminted launcher for Python < 3.14.
+    if sys.version_info >= (3,14) and shutil.which('uv'):
+        py = subprocess.run(['uv','python','find','--no-python-downloads','3.11'],
+                            capture_output=True,text=True)
+        if py.returncode==0:
+            env['PATH'] = str(Path(py.stdout.strip()).parent)+os.pathsep+env['PATH']
     for rep in range(3):
         with (OUT/'build.log').open('wb') as log:
             r = subprocess.run(['pdflatex','-file-line-error','-halt-on-error','-interaction=nonstopmode',

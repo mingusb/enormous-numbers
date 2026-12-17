@@ -1,9 +1,7 @@
 \recpage{Diagonalizing a hierarchy of growth rules}
 A growth rule $f$ maps natural numbers to natural numbers. An operator $T$
-turns one growth rule into another. If an operator makes every eligible
-rule grow faster, we can use its output to decide how many times to use
-the operator itself. Eligibility here means $f(x)\ge 2^x$ for all $x$.
-
+turns one rule into another. We use $f(n)$ to decide how many times to
+transform $T$ itself. A rule is eligible if $f(x)\ge2^x$ for all $x$.
 \begin{method}{A diagonal operator $\Delta$}
 \inputline{A growth rule $f$ and an argument $n$}
 \outputline{A number $\Delta(f)(n)$}
@@ -26,8 +24,7 @@ the operator itself. Eligibility here means $f(x)\ge 2^x$ for all $x$.
 \end{method}
 \noindent
 For example, if $g(x)=2^x$, then $\named{Promote}(g,1)=2^{2^2}=16$.
-The jump changes the objects being iterated. Its input is an operator on
-growth rules. All iteration counts are finite given access to values of $f$.
+All iterations are finite given access to values of $f$.
 
 \subsection*{What the diagonal step buys}
 Since $x<2^x$, an eligible $g$ strictly increases its input.
@@ -48,10 +45,9 @@ used $k$ times whenever $r,k\le n$.
 \[
   A_2=\Delta(F)(D)>\ar{A_1}{A_1}{A_1}>A_1.
 \]
-For the first inequality, $y^2\le 2^y$ for $y\ge4$ supplies the multiplication
-case of the arrow comparison. Each promotion covers another arrow level
-by iterating at least as many times from at least as large a starting value.
-The second jump makes the comparison strict.
+The inequality $y^2\le2^y$ for $y\ge4$ gives the multiplication case.
+Each promotion covers one more arrow by iterating at least as often
+from at least as large a value. The second jump makes the bound strict.
 \cert{$A_2$ is \lean{secondEntry}. See \lean{promotion}, \lean{overtake},
 \lean{dominatesLevels}, \lean{secondWins}, \lean{scaleBound} and
 \lean{arrowComparison}.}

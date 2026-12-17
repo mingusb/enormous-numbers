@@ -8,6 +8,30 @@
   headheight=15pt,headsep=16pt,footskip=29pt]{geometry}
 \usepackage{algorithm,algpseudocode}
 \usepackage{xcolor,titlesec,fancyhdr}
+\usepackage{tikz}
+\usepackage[highlightmode=fast]{minted}
+\usemintedstyle{friendly}
+\newcommand{\lcsize}{\fontsize{8.05}{9.55}\selectfont}
+\setminted[lean4]{fontsize=\lcsize,breaklines,breakafter={\ },breaksymbolleft={},
+  breakindent=5pt,baselinestretch=1,tabsize=2}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
+\DeclareUnicodeCharacter{2200}{\ensuremath{\forall}}
+\DeclareUnicodeCharacter{2203}{\ensuremath{\exists}}
+\DeclareUnicodeCharacter{2208}{\ensuremath{\in}}
+\DeclareUnicodeCharacter{2209}{\ensuremath{\notin}}
+\DeclareUnicodeCharacter{2227}{\ensuremath{\land}}
+\DeclareUnicodeCharacter{2228}{\ensuremath{\lor}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+\DeclareUnicodeCharacter{2260}{\ensuremath{\neq}}
+\DeclareUnicodeCharacter{27E8}{\ensuremath{\langle}}
+\DeclareUnicodeCharacter{27E9}{\ensuremath{\rangle}}
+\DeclareUnicodeCharacter{00AC}{\ensuremath{\lnot}}
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\DeclareUnicodeCharacter{2218}{\ensuremath{\circ}}
+\DeclareUnicodeCharacter{21D2}{\ensuremath{\Rightarrow}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
 \usepackage[bookmarksopen=false,pdfencoding=auto,psdextra]{hyperref}
 \input{edition}
 \definecolor{ink}{RGB}{18,34,44}
@@ -20,7 +44,7 @@
 \pdfsuppressptexinfo=15
 \setlength{\parindent}{1.2em}
 \setlength{\parskip}{1.3pt}
-\setlength{\intextsep}{10pt plus 1pt minus 1pt}
+\setlength{\intextsep}{6pt plus 1pt minus 1pt}
 \setlength{\abovedisplayskip}{7pt plus 2pt minus 2pt}
 \setlength{\belowdisplayskip}{7pt plus 2pt minus 2pt}
 \setlength{\abovedisplayshortskip}{4pt}
@@ -45,8 +69,14 @@
 \algrenewcommand\alglinenumber[1]{\scriptsize\sffamily\color{mute}#1}
 \algrenewcommand\algorithmiccomment[1]{\hfill{\footnotesize\color{mute}\(\triangleright\) #1}}
 \algrenewcommand\algorithmicindent{1.35em}
-\newenvironment{method}[1]{\begin{algorithm}[H]\caption{#1}\small
-  \begin{algorithmic}[1]}{\end{algorithmic}\end{algorithm}}
+\newenvironment{method}[1]{\begin{algorithm}[H]\caption{#1}\fontsize{9.45}{10.8}\selectfont
+  \begin{algorithmic}[1]}{\end{algorithmic}\end{algorithm}
+  \par\vspace{-1pt}\noindent{\sffamily\bfseries\footnotesize\color{mute}LEAN 4\quad
+  \normalfont\footnotesize Definitions from the checked source}\par\nobreak
+  \begingroup\setlength{\topsep}{1pt}\setlength{\partopsep}{0pt}\setlength{\parskip}{0pt}
+    \input{code-\thesection}\par\vspace{0pt}
+  \endgroup
+  \noindent{\color{mute}\rule{\linewidth}{.4pt}}\par}
 \newcommand{\inputline}[1]{\Require\quad #1}
 \newcommand{\outputline}[1]{\Ensure\quad #1}
 \newcommand{\N}{\mathbb{N}}
@@ -65,6 +95,7 @@
 \numberwithin{equation}{section}
 \begin{document}
 \input{overview}
+\linespread{1}\fontsize{10.3}{12.1}\selectfont
 \input{entries}
-\input{references}
+\small\input{references}
 \end{document}

@@ -1,0 +1,58 @@
+[
+  [
+    "Colors",
+    "",
+    [
+      "TreeColors:color shade fresh",
+      "TreeColors:prefixSum limit mask entry"
+    ]
+  ],
+  [
+    "Diagonal",
+    "n",
+    [
+      "ColorDiagonal:repeatOp promote jump",
+      "ColorDiagonal:stage diagonal secondEntry"
+    ]
+  ],
+  [
+    "Types",
+    "T(n)",
+    [
+      "ColorTypes:Level church descendTypes",
+      "ColorTypes:controller amplify thirdEntry"
+    ]
+  ],
+  [
+    "Vectors",
+    "1",
+    [
+      "ColorVectors:Vec Fits Box",
+      "ColorVectors:run fourthEntry"
+    ]
+  ],
+  [
+    "Words",
+    "1",
+    [
+      "ColorHigman:Embeds",
+      "ColorWords:Fits Small run fifthEntry"
+    ]
+  ],
+  [
+    "Trees",
+    "n",
+    [
+      "ColorGarden:Plant Fits",
+      "ColorGarden:pool Allowed run sixthEntry"
+    ]
+  ],
+  [
+    "Ramsey",
+    "1",
+    [
+      "ColorParty:demand Large",
+      "ColorParty:Counter run seventhEntry"
+    ]
+  ]
+]

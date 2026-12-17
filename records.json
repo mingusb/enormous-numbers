@@ -57,5 +57,29 @@
       "Garden.packedBound",
       "Garden.aboveWords"
     ]
+  },
+  {
+    "title": "Delaying a single-color set",
+    "entry": "seventhEntry",
+    "win": "seventhWins",
+    "modules": [
+      "ColorRamsey",
+      "ColorParty",
+      "ColorPlot"
+    ],
+    "idea": "Let n be the sixth entry. Color each n-element subset of positions 0 through N−1 using n colors. The record is the largest N for which one can avoid a set S of at least 2n + min S positions whose n-element subsets all have the same color.",
+    "proof": "The infinite Ramsey theorem and a finite-choice compactness argument force a finite maximum. From any bad vector play, color a subset by a coordinate that drops between its first two positions. A single-color set meeting the threshold would force that coordinate to descend below zero. Thus this Ramsey number is at least the score of the square vector game at the same budget. The plot comparisons in ColorPlot are separate from all number definitions.",
+    "audit": [
+      "Ramsey.infinite",
+      "Ramsey.exactRun",
+      "Ramsey.fromVector",
+      "seventhScale",
+      "PlotScale.secondJump",
+      "PlotScale.thirdJump",
+      "PlotScale.fourthJump",
+      "PlotScale.fifthJump",
+      "PlotScale.sixthJump",
+      "PlotScale.seventhJump"
+    ]
   }
 ]
