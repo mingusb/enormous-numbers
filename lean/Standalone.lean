@@ -18675,6 +18675,277 @@ theorem fortyFifthBits : 2^PlotScale.unit fortyFourthEntry < fortyFifthEntry :=
 end
 end TreeColors
 
+/- ColorSand.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Sand
+
+abbrev Log := Int → Nat
+def zero : Log := fun _ => 0
+def add (u : Log) (i : Int) : Log := fun j => if j = i then u j + 1 else u j
+def hot (m : Nat) (u : Log) (i : Int) :=
+  2*u i + 2 ≤ (if i = 0 then 2*m else 0) + u (i-1) + u (i+1)
+def quiet (m : Nat) (u : Log) := ∀ i, ¬hot m u i
+
+abbrev Move := Int → Nat → Nat → Prop
+inductive Play (m : Nat) (R : Move) : Log → Nat → Nat → Prop
+  | stop {u a} : quiet m u → Play m R u a a
+  | spill {u i a b c} : hot m u i → R i a b →
+      Play m R (add u i) b c → Play m R u a c
+
+def runs : Nat → Nat → Nat → Prop
+  | 0,m,b => b = m+1
+  | d+1,m,b => Play m (fun i => runs (d - i.natAbs)) zero m b
+termination_by d _ _ => d
+decreasing_by omega
+
+def floor (m : Nat) := minimum (runs m m)
+
+end Sand
+
+def fortySixthEntry := Sand.floor fortyFifthEntry
+
+namespace Sand
+
+def triangle : Nat → Nat
+  | 0 => 0
+  | k+1 => triangle k + (k+1)
+def cap (m : Nat) (i : Int) := triangle (m-i.natAbs)
+def under (m : Nat) (u : Log) := ∀ i, u i ≤ cap m i
+
+theorem balance (m k : Nat) :
+    triangle (m-(k+1)) + triangle (m- (k-1)) ≤ 2*triangle (m-k)+1 ∨ k = 0 := by
+  by_cases e : k = 0
+  · exact .inr e
+  left
+  by_cases h : k ≤ m
+  · rw [show m-(k-1) = m-k+1 by omega,triangle]
+    by_cases t : k = m
+    · subst k; simp [triangle]
+    have g : triangle (m-k) = triangle (m-(k+1)) + (m-k) := by
+      conv => lhs; rw [show m-k=m-(k+1)+1 by omega,triangle]
+      omega
+    omega
+  simp [Nat.sub_eq_zero_of_le (show m ≤ k-1 by omega),Nat.sub_eq_zero_of_le
+    (show m ≤ k+1 by omega),triangle]
+
+theorem stable (m) : quiet m (cap m) := by
+  intro i
+  unfold hot cap
+  have s := balance m i.natAbs
+  split
+  next e =>
+    subst i
+    simp only [Int.natAbs_zero,Nat.sub_zero,Int.zero_sub,Int.natAbs_neg,
+      Int.zero_add,Int.natAbs_one]
+    cases m with
+    | zero => decide
+    | succ m => rw [triangle,Nat.add_sub_cancel];omega
+  next e =>
+    rcases (show i < 0 ∨ 0 < i by omega) with h|h
+    · rw [show (i-1).natAbs=i.natAbs+1 by omega,
+        show (i+1).natAbs=i.natAbs-1 by omega]
+      omega
+    rw [show (i+1).natAbs=i.natAbs+1 by omega,
+      show (i-1).natAbs=i.natAbs-1 by omega]
+    omega
+
+variable {u : Log} {m : Nat} {i : Int}
+
+theorem room (v : under m u) (h : hot m u i) : u i < cap m i := by
+  have a := v (i-1)
+  have b := v (i+1)
+  have t := stable m i
+  unfold hot at h t
+  omega
+
+theorem preserve (v : under m u) (h : hot m u i) : under m (add u i) := by
+  intro j
+  by_cases e : j = i
+  · subst j
+    simpa only [add,ite_true] using (show u i + 1 ≤ cap m i from room v h)
+  simpa only [add,ite_eq_right e] using v j
+
+def sites (m : Nat) := (List.range (2*m+1)).map (fun x : Nat => (x : Int) - (m : Int))
+def budget (m : Nat) (u : Log) : List Int → Nat
+  | [] => 0
+  | i::l => cap m i - u i + budget m u l
+
+theorem spend (v : under m u) (h : hot m u i) (l) :
+    budget m (add u i) l ≤ budget m u l ∧ (i ∈ l → budget m (add u i) l < budget m u l) := by
+  induction l with
+  | nil => simp [budget]
+  | cons j l ih =>
+    rw [budget,budget,List.mem_cons]
+    by_cases e : j = i
+    · subst j
+      have g := room v h
+      have t : add u i i = u i + 1 := by simp [add]
+      omega
+    rw [show add u i j = u j by simp [add,e]]
+    exact ⟨Nat.add_le_add_left ih.1 _,fun w =>
+      Nat.add_lt_add_left (ih.2 (w.resolve_left (Ne.symm e))) _⟩
+
+theorem tick (v : under m u) (h : hot m u i) :
+    budget m (add u i) (sites m) < budget m u (sites m) := by
+  apply (spend v h _).2
+  have t : i.natAbs < m := by
+    have g := room v h
+    apply Classical.byContradiction
+    intro w
+    simp [cap,Nat.sub_eq_zero_of_le (Nat.le_of_not_gt w),triangle] at g
+  exact List.mem_map.mpr ⟨(i+m).toNat,List.mem_range.mpr (by omega),by omega⟩
+
+theorem legal {R : Move} (e : ∀ i a, ∃ b, R i a b) (v : under m u) (a) :
+    ∃ b, Play m R u a b := by
+  generalize ht : budget m u (sites m) = t
+  induction t using Nat.strongRecOn generalizing u a with
+  | ind t ih =>
+    by_cases h : quiet m u
+    · exact ⟨a,.stop h⟩
+    obtain ⟨i,f⟩ := Classical.not_forall.mp h
+    have g := Classical.not_not.mp f
+    obtain ⟨b,r⟩ := e i a
+    obtain ⟨c,q⟩ := ih _ (ht ▸ tick v g) (preserve v g) b rfl
+    exact ⟨c,.spill g r q⟩
+
+theorem done (d m) : ∃ b, runs d m b := by
+  induction d using Nat.strongRecOn generalizing m with
+  | ind d ih =>
+    cases d with
+    | zero => exact ⟨m+1,by rw [runs]⟩
+    | succ d =>
+      simp only [runs]
+      exact legal (fun i a => ih _ (by omega : d - i.natAbs < d+1) a)
+        (fun _ => Nat.zero_le _) _
+
+theorem achieved (m) : runs m m (floor m) := (minimumSpec (done m m)).1
+
+end Sand
+
+end
+end TreeColors
+
+/- ColorOdometer.lean -/
+namespace TreeColors
+noncomputable section
+namespace Sand
+open Vectors
+
+theorem slope {m u} (h : quiet m u) (i e : Int) (w : e = 1 ∨ e = -1) (k : Nat)
+    (g : u (i+e) + k ≤ u i) : triangle k ≤ u i := by
+  induction k generalizing i with
+  | zero => exact Nat.zero_le _
+  | succ k ih =>
+    have p := h (i+e)
+    unfold hot at p
+    have q : u (i+e+e) + k ≤ u (i+e) := by
+      rcases w with rfl|rfl
+      · rw [show i+1-1=i by omega] at p
+        omega
+      rw [show i + -1 + 1 = i by omega] at p
+      rw [show i + -1 + -1=i + -1 - 1 by omega]
+      omega
+    rw [triangle]
+    exact Nat.le_trans (Nat.add_le_add_right (ih _ q) _) g
+
+theorem center {m u} (h : quiet m u) : triangle m ≤ u 0 := by
+  have p := h 0
+  simp only [hot,ite_true] at p
+  by_cases g : u (0+1) + m ≤ u 0
+  · exact slope h 0 1 (.inl rfl) m g
+  exact slope h 0 (-1) (.inr rfl) m (by rw [show (0:Int)+ -1=0-1 by omega];omega)
+
+theorem exactCenter {m u} (h : quiet m u) (v : under m u) : u 0 = triangle m :=
+  Nat.le_antisymm (by simpa [cap] using v 0) (center h)
+
+theorem stack {x y} (d k : Nat) (h : x ≤ y) :
+    repeatOp (finish d) k x ≤ repeatOp (finish d) k y := by
+  induction k with
+  | zero => exact h
+  | succ k ih => exact Ramsey.weak (Series.climbs d) ih
+
+theorem count {m a b u d R} (p : Play m R u a b)
+    (h : ∀ i x y, R i x y → 2 ≤ x → finish (d - i.natAbs) x ≤ y) (f : 2 ≤ a) :
+    repeatOp (finish d) (triangle m - u 0) a ≤ b := by
+  induction p with
+  | @stop u a t =>
+    rw [Nat.sub_eq_zero_of_le (center t)]
+    exact Nat.le_refl _
+  | @spill u i a y z _ e _ ih =>
+    have s := h i a y e f
+    have r : a ≤ y := Nat.le_trans (Nat.le_of_lt (further _ _)) s
+    apply Nat.le_trans _ (ih (Nat.le_trans f r))
+    by_cases l : i = 0
+    · subst i
+      simp only [Int.natAbs_zero,Nat.sub_zero] at s
+      by_cases g : triangle m ≤ u 0
+      · simp only [add,ite_true,Nat.sub_eq_zero_of_le g,
+          Nat.sub_eq_zero_of_le (by omega : triangle m ≤ u 0 + 1),repeatOp]
+        exact Nat.le_trans (Nat.le_of_lt (further _ _)) s
+      simp only [add,ite_true]
+      rw [show triangle m-u 0=triangle m-(u 0+1)+1 by omega,turn]
+      exact stack d _ s
+    rw [show add u i 0 = u 0 by simp [add,Ne.symm l]]
+    exact stack d _ (Nat.le_trans (Nat.le_of_lt (further _ _)) s)
+
+theorem enough {m} (e : 2 ≤ m) : m+1 ≤ triangle m := by
+  match m with
+  | 0 | 1 => omega
+  | k+2 =>
+    rw [triangle,triangle]
+    omega
+
+theorem finalLog {m R a b u} (v : under m u) (p : Play m R u a b) :
+    ∃ w, under m w ∧ quiet m w ∧ w 0 = triangle m ∧ ∀ j, u j ≤ w j := by
+  induction p with
+  | stop h => exact ⟨_,v,h,exactCenter h v,fun _ => Nat.le_refl _⟩
+  | @spill u i a b c e _ _ ih =>
+    obtain ⟨w,r,t,g,h⟩ := ih (preserve v e)
+    refine ⟨w,r,t,g,fun j => Nat.le_trans ?_ (h j)⟩
+    unfold add
+    split <;> omega
+
+theorem least {m x} (p : runs m m x) : floor m ≤ x :=
+  (minimumSpec (done m m)).2 _ p
+
+theorem guarantee {d x y} (p : runs d x y) (h : 2 ≤ x) : finish d x ≤ y := by
+  induction d using Nat.strongRecOn generalizing x y with
+  | ind d ih =>
+    cases d with
+    | zero =>
+      rw [runs] at p
+      exact Nat.le_of_eq p.symm
+    | succ d =>
+      rw [runs] at p
+      have v := count (d:=d) p (fun i _ _ e f => ih (d-i.natAbs) (by omega) e f) h
+      rw [show zero 0 = 0 from rfl,Nat.sub_zero] at v
+      rw [finish]
+      have g : Increases (fun k => repeatOp (finish d) k x) :=
+        increasesOfStep (fun _ => further _ _)
+      exact Nat.le_trans (Ramsey.weak g (enough h)) v
+
+theorem lower {m} (h : 4 ≤ m) : PlotScale.unit m < floor m :=
+  Nat.lt_of_lt_of_le (Nat.lt_of_le_of_lt (Nat.le_add_right ..) (Reactor.payoff h))
+    (guarantee (achieved m) (by omega))
+
+end Sand
+
+theorem fortyFifthLarge : 256 ≤ fortyFifthEntry :=
+  Nat.le_trans fortyFourthLarge (Nat.le_of_lt fortyFifthWins)
+
+namespace PlotScale
+theorem fortySixthJump : unit fortyFifthEntry < fortySixthEntry :=
+  Sand.lower (Nat.le_trans (by decide) fortyFifthLarge)
+end PlotScale
+
+theorem fortySixthWins : fortyFifthEntry < fortySixthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) fortyFifthLarge)) PlotScale.fortySixthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -18764,6 +19035,8 @@ theorem link044 : fortyThirdEntry < fortyFourthEntry := fortyFourthWins
 theorem chain044 : entry < fortyFourthEntry := Nat.lt_trans chain043 link044
 theorem link045 : fortyFourthEntry < fortyFifthEntry := fortyFifthWins
 theorem chain045 : entry < fortyFifthEntry := Nat.lt_trans chain044 link045
+theorem link046 : fortyFifthEntry < fortySixthEntry := fortySixthWins
+theorem chain046 : entry < fortySixthEntry := Nat.lt_trans chain045 link046
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -19267,4 +19540,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Receipts.bits
 #print axioms TreeColors.fortyFifthBits
 #print axioms TreeColors.PlotScale.fortyFifthJump
-#print axioms TreeColors.Certificate.chain045
+#print axioms TreeColors.fortySixthEntry
+#print axioms TreeColors.fortySixthWins
+#print axioms TreeColors.Sand.stable
+#print axioms TreeColors.Sand.room
+#print axioms TreeColors.Sand.preserve
+#print axioms TreeColors.Sand.tick
+#print axioms TreeColors.Sand.done
+#print axioms TreeColors.Sand.achieved
+#print axioms TreeColors.Sand.slope
+#print axioms TreeColors.Sand.exactCenter
+#print axioms TreeColors.Sand.finalLog
+#print axioms TreeColors.Sand.count
+#print axioms TreeColors.Sand.least
+#print axioms TreeColors.Sand.guarantee
+#print axioms TreeColors.Sand.lower
+#print axioms TreeColors.PlotScale.fortySixthJump
+#print axioms TreeColors.Certificate.chain046

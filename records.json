@@ -1023,5 +1023,32 @@
       "fortyFifthBits",
       "PlotScale.fortyFifthJump"
     ]
+  },
+  {
+    "title": "Sandpiles that trigger other sandpiles",
+    "entry": "fortySixthEntry",
+    "win": "fortySixthWins",
+    "modules": [
+      "ColorSand",
+      "ColorOdometer"
+    ],
+    "idea": "Each spill on the integer line triggers a new sandpile. Its depth depends on how far the spill is from the centre. Pass the output of each recursive call to the next. Minimize the final output over every legal choice of spill order at every depth.",
+    "proof": "An explicit triangular bound on site counts leaves finitely many available spills. In a stable pile, the slope of the counts along one of the two rays forces the exact central count. Every central spill invokes the full remaining depth. Even in the least productive order the cascade dominates the vector hierarchy.",
+    "audit": [
+      "Sand.stable",
+      "Sand.room",
+      "Sand.preserve",
+      "Sand.tick",
+      "Sand.done",
+      "Sand.achieved",
+      "Sand.slope",
+      "Sand.exactCenter",
+      "Sand.finalLog",
+      "Sand.count",
+      "Sand.least",
+      "Sand.guarantee",
+      "Sand.lower",
+      "PlotScale.fortySixthJump"
+    ]
   }
 ]

@@ -358,5 +358,13 @@
       "ColorReceipts:Test Box Family hits accepts",
       "ColorReceipts:safe cover cost fortyFifthEntry"
     ]
+  ],
+  [
+    "Sand",
+    "1",
+    [
+      "ColorSand:Log add hot quiet Move",
+      "ColorSand:Play runs floor fortySixthEntry"
+    ]
   ]
 ]

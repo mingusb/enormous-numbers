@@ -152,6 +152,8 @@ import ColorPointer
 import ColorReceipts
 import ColorCapacity
 import ColorMassive
+import ColorSand
+import ColorOdometer
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -254,6 +256,8 @@ theorem link044 : fortyThirdEntry < fortyFourthEntry := fortyFourthWins
 theorem chain044 : entry < fortyFourthEntry := Nat.lt_trans chain043 link044
 theorem link045 : fortyFourthEntry < fortyFifthEntry := fortyFifthWins
 theorem chain045 : entry < fortyFifthEntry := Nat.lt_trans chain044 link045
+theorem link046 : fortyFifthEntry < fortySixthEntry := fortySixthWins
+theorem chain046 : entry < fortySixthEntry := Nat.lt_trans chain045 link046
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -757,4 +761,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Receipts.bits
 #print axioms TreeColors.fortyFifthBits
 #print axioms TreeColors.PlotScale.fortyFifthJump
-#print axioms TreeColors.Certificate.chain045
+#print axioms TreeColors.fortySixthEntry
+#print axioms TreeColors.fortySixthWins
+#print axioms TreeColors.Sand.stable
+#print axioms TreeColors.Sand.room
+#print axioms TreeColors.Sand.preserve
+#print axioms TreeColors.Sand.tick
+#print axioms TreeColors.Sand.done
+#print axioms TreeColors.Sand.achieved
+#print axioms TreeColors.Sand.slope
+#print axioms TreeColors.Sand.exactCenter
+#print axioms TreeColors.Sand.finalLog
+#print axioms TreeColors.Sand.count
+#print axioms TreeColors.Sand.least
+#print axioms TreeColors.Sand.guarantee
+#print axioms TreeColors.Sand.lower
+#print axioms TreeColors.PlotScale.fortySixthJump
+#print axioms TreeColors.Certificate.chain046

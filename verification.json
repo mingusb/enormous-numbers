@@ -1,14 +1,14 @@
 {
-  "record": 45,
-  "entry": "fortyFifthEntry",
-  "checked_utc": "2026-12-17T11:56:46+00:00",
+  "record": 46,
+  "entry": "fortySixthEntry",
+  "checked_utc": "2026-12-17T12:00:43+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "1ea864bf410aced3b71d4ad5bf8118460f30385c2f51b3cf1cafa71b5d3abd2b",
-  "standalone_sha256": "381e85c294fd60111175b452b4bcbcede8749afa7f50574de2347a1dab0aadb7",
+  "bundle_sha256": "83e3abbc9e9017847e445b33f2b9453a783999b3708706d10d363f3e284e9ee3",
+  "standalone_sha256": "805808fd839f2966c3387d8f615df9ca40d64fdc3d9b5c19fe47496379135ee7",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 503,
+  "standalone_reports": 519,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -2391,7 +2391,79 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain045": [
+    "TreeColors.fortySixthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fortySixthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sand.stable": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sand.room": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sand.preserve": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sand.tick": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sand.done": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sand.achieved": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sand.slope": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sand.exactCenter": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sand.finalLog": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sand.count": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sand.least": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sand.guarantee": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sand.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.fortySixthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain046": [
       "Classical.choice",
       "Quot.sound",
       "propext"

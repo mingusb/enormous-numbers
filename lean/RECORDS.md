@@ -1,4 +1,4 @@
-# 45 finite records
+# 46 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -49,6 +49,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 43 | The widest line an identity needs | `fortyThirdEntry` | `fortyThirdWins` |
 | 44 | Pointing to a difference in two strings | `fortyFourthEntry` | `fortyFourthWins` |
 | 45 | Certificates for disjoint sets | `fortyFifthEntry` | `fortyFifthWins` |
+| 46 | Sandpiles that trigger other sandpiles | `fortySixthEntry` | `fortySixthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -387,3 +388,11 @@ Two people privately mark subsets of the reachable reactor states. How many cert
 There are three choices per state in a disjoint pair. Split each certificate at one state. The forbidden single overlap lets two smaller certificates cover the projected pairs with multiplicity, so each certificate accepts at most two to the number of states disjoint pairs. Comparing with the total yields an exponential lower bound, including a strict bound on the exponent from the reactor path.
 
 Lean verifies `fortyFourthEntry < fortyFifthEntry` by `fortyFifthWins`. The proof bundle includes `ColorReceipts.lean`, `ColorCapacity.lean`, `ColorMassive.lean`.
+
+## 46. Sandpiles that trigger other sandpiles
+
+Each spill on the integer line triggers a new sandpile. Its depth depends on how far the spill is from the centre. Pass the output of each recursive call to the next. Minimize the final output over every legal choice of spill order at every depth.
+
+An explicit triangular bound on site counts leaves finitely many available spills. In a stable pile, the slope of the counts along one of the two rays forces the exact central count. Every central spill invokes the full remaining depth. Even in the least productive order the cascade dominates the vector hierarchy.
+
+Lean verifies `fortyFifthEntry < fortySixthEntry` by `fortySixthWins`. The proof bundle includes `ColorSand.lean`, `ColorOdometer.lean`.
