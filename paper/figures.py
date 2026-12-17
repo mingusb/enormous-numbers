@@ -29,47 +29,65 @@ def extract(archive, part):
 
 
 def folded(data):
-    """Each horizontal run increases in height. Turns continue the same curve."""
-    n = len(data)
-    rows = (n + 13) // 14
-    width = 382
-    rise = 33 if rows < 4 else 24 if rows == 4 else 16
-    pitch = rise + (39 if rows < 5 else 36)
-    pos = []
-    for row in range(rows):
-        count = n // rows + int(row < n % rows)
-        for i in range(count):
-            t = i/(count-1)
-            x = width*(1-t if row%2 else t)
-            pos.append((x, pitch*row+rise*t, row))
+    """Each dot is a proved floor on the number of iterations at that input."""
+    levels = {'':0,'1':0,'n':1,'T(n)':1,'J(n)':2,'G(n)':2,'H(n)':2,'B(n)':2,
+              'K(n)':2,'U(n)':2,'M(n)':3,'V(n)':4,'Z(n)':5}
+    labels = ['1','n','J(n)','M(n)','V(n)','Z(n)']
+    colours = ['456078','11847D','166085','734190','BB5811','A02A4A']
     tex = [r'\begin{tikzpicture}[x=1pt,y=1pt,baseline]',
-           r'\definecolor{lineink}{HTML}{12677C}',
-           r'\definecolor{tint}{HTML}{DAECEE}']
-    for i,(_,k,_) in enumerate(data):
-        x,y,row = pos[i]
-        here = f'({x:.2f},{y:.2f})'
-        if i:
-            a,b,prev = pos[i-1]
-            start = f'({a:.2f},{b:.2f})'
-            if row == prev:
-                dx = (x-a)*.43
-                controls = f'+({dx:.2f},0) and +({-dx:.2f},0)'
-                kx,ky = (a+x)/2,(b+y)/2-10
-            else:
-                dx = 14 if row%2 else -14
-                controls = f'+({dx},0) and +({dx},0)'
-                kx,ky = x+dx*1.78,(b+y)/2
-            tex.append(r'\draw[lineink,line width=1.3pt] '+
-                       f'{start} .. controls {controls} .. {here};')
-            tex.append(r'\node[text=lineink,inner sep=0pt,font=\small\bfseries] at '+
-                       f'({kx:.2f},{ky:.2f}) '+r'{\hyperref[entry:'+str(i+1)+
-                       r']{\(\boldsymbol{'+k+r'}\)}};')
-        if i == n-1:
-            tex.append(rf'\fill[tint] {here} circle (5.5pt);')
-        tex.append(rf'\filldraw[fill=lineink,draw=white,line width=.8pt] {here} circle (3pt);')
-        tex.append(rf'\node[above=2pt,font=\small] at {here} '+
-                   r'{\hyperref[entry:'+str(i+1)+r']{$A_{'+str(i+1)+r'}$}};')
-    return '\n'.join([*tex,r'\end{tikzpicture}'])+'\n'
+           r'\definecolor{spine}{HTML}{658094}', r'\definecolor{light}{HTML}{D8E1E7}']
+    for k,c in enumerate(colours):
+        tex.append(rf'\definecolor{{lev{k}}}{{HTML}}{{{c}}}')
+    split = max(40,(len(data)+1)//2)
+    step = 418/(split-1)
+    for part,items in enumerate([data[:split],data[split:]]):
+        if not items:
+            continue
+        base = 130*(1-part)
+        n = len(items)
+        def p(j):
+            return j*step,base+levels[items[j][1]]*17
+        for i,lab in enumerate(labels):
+            y = base+i*17
+            tex.append(rf'\draw[light,line width=.47pt] (-3,{y})--({(n-1)*step+3:.2f},{y});')
+            tex.append(rf'\node[anchor=east,text=lev{i},inner sep=0,font=\small] at (-7,{y})' +
+                       r'{\(\boldsymbol{'+lab+r'}\)};')
+        for i,(_,bound,_) in enumerate(items):
+            rec = part*split+i+1
+            x,y = p(i)
+            if rec%5==0:
+                tex.append(rf'\draw[light,densely dotted] ({x:.2f},{base-4})--({x:.2f},{base+88});')
+            f = r'\bfseries' if rec%5==0 else ''
+            tex.append(rf'\node[font=\sffamily\fontsize{{8.4}}{{9}}\selectfont{f},inner sep=0pt] at ({x:.2f},{base-12})' +
+                       rf'{{\hyperref[entry:{rec}]{{{rec}}}}};')
+        for i in range(1,n):
+            x,y = p(i)
+            a,b = p(i-1)
+            tex.append(rf'\draw[spine,line width=1pt] ({a:.2f},{b}) .. controls +({step*.44:.2f},0) and +({-step*.44:.2f},0) .. ({x:.2f},{y});')
+        for i,(_,bound,_) in enumerate(items):
+            rec = part*split+i+1
+            c = levels[bound]
+            x,y = p(i)
+            tex.append(rf'\filldraw[draw={"lev0" if not bound else "white"},fill={"lev"+str(c) if bound else "white"},line width=.8pt] ({x:.2f},{y}) circle (3.4pt);')
+            if bound and bound not in labels:
+                tex.append(rf'\node[font=\small,inner sep=.4pt,fill=white] at ({x:.2f},{y+9.4})' +
+                           rf'{{\hyperref[entry:{rec}]{{\({bound[0]}\)}}}};')
+        for rec,txt in ([(9,'9. Bit queries'),(21,'21. One message'),(35,'35. Program outputs')]
+                         if not part else [(51,'51. Sensors'),(60,'60. Detectors'),(65,'65. Last change')]):
+            j = rec-part*split-1
+            if j<0 or j>=n:
+                continue
+            x,y = p(j)
+            h = base+98
+            dx = -13 if rec==60 else 12 if rec==65 else 0
+            tex.append(rf'\draw[lev{levels[items[j][1]]},line width=.65pt] ({x:.2f},{y+4.8})--({x:.2f},{h-6});')
+            tex.append(rf'\node[font=\sffamily\bfseries\fontsize{{8.6}}{{10}}\selectfont,inner sep=0pt] at ({x+dx:.2f},{h})' +
+                       rf'{{\hyperref[entry:{rec}]{{{txt}}}}};')
+    tex.append(r'\end{tikzpicture}')
+    big = sum(levels[b]>=3 for _,b,_ in data)
+    hard = sum(b=='Z(n)' for _,b,_ in data)
+    return (rf'\gdef\bigjumps{{{big}}}\gdef\hardjumps{{{hard}}}\gdef\jumpcount{{{len(data)-1}}}' + '\n' +
+            '\n'.join(tex)+'\n')
 
 
 def graph(data):

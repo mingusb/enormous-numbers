@@ -582,5 +582,13 @@
       "ColorArcDual:Graph line chain",
       "ColorArcDual:possible limit width seventyThirdEntry"
     ]
+  ],
+  [
+    "Rulers",
+    "Z(n)",
+    [
+      "ColorRulers:Frame#1-8",
+      "ColorRulers:Frame#9-11 radius grid seventyFourthEntry"
+    ]
   ]
 ]

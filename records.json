@@ -1766,5 +1766,25 @@
       "Shifts.lower",
       "PlotScale.seventyThirdJump"
     ]
+  },
+  {
+    "title": "How large a grid does a drawing require?",
+    "entry": "seventyFourthEntry",
+    "win": "seventyFourthWins",
+    "modules": [
+      "ColorRulers"
+    ],
+    "idea": "Choose two noncollinear integer vectors at the origin. Place marks on both axes using a midpoint and two families of parallel lines. Minimize the largest absolute coordinate over all integer drawings, including all choices of the two axes.",
+    "proof": "Comparing determinants in the chosen frame fixes the two coefficients at each stage. One family copies a coefficient onto the other axis and the other forces the next coefficient to be its square. A nonzero integer axis has a coordinate of magnitude at least one. The coordinate axes attain the resulting double-exponential bound exactly.",
+    "audit": [
+      "Lattice.intersect",
+      "Lattice.first",
+      "Lattice.second",
+      "Lattice.forced",
+      "Lattice.required",
+      "Lattice.sharp",
+      "Lattice.lower",
+      "PlotScale.seventyFourthJump"
+    ]
   }
 ]

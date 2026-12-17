@@ -112,7 +112,16 @@ def render():
             continue
         tmp = path.with_suffix('.uploading.pdf')
         shutil.copyfile(pdf,tmp)
-        os.replace(tmp,path)
+        try:
+            os.replace(tmp,path)
+        except PermissionError:
+            if path.parent != globals().get('DOWNLOADS'):
+                raise
+            path = path.with_stem(path.stem+' - current')
+            if path.exists() and not any(path.read_bytes()==p.read_bytes() for p in (HERE/'history').glob('*.pdf')):
+                raise
+            os.replace(tmp,path)
+            print(f'Open copy locked. Saved {path.name}')
         if path.read_bytes()!=pdf.read_bytes():
             raise ValueError(f'Copy mismatch for {path}')
     print(f'{PDF}  {sha256(pdf.read_bytes()).hexdigest()[:16]}')

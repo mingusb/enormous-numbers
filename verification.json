@@ -1,14 +1,14 @@
 {
-  "record": 73,
-  "entry": "seventyThirdEntry",
-  "checked_utc": "2026-12-17T14:32:20+00:00",
+  "record": 74,
+  "entry": "seventyFourthEntry",
+  "checked_utc": "2026-12-17T14:35:33+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "f3b09391a9b605122fed7ba702deabcb02b0a29c131636e0b72c49d585c1e77c",
-  "standalone_sha256": "1737e1e067e83c250125e5b9c441a206caf5103bd84d6ab962e03b576e220ab5",
+  "bundle_sha256": "ff6aa78e20d1d85d05fce7ed45445e2932611faa6f0f0e40f5c313df91519726",
+  "standalone_sha256": "177d0f4b21dd3df510252ba593ad94137dbd35fe483bf5fe24924e2213d36043",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 923,
+  "standalone_reports": 933,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -4352,7 +4352,57 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain073": [
+    "TreeColors.seventyFourthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.seventyFourthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Lattice.intersect": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Lattice.first": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Lattice.second": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Lattice.forced": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Lattice.required": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Lattice.sharp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Lattice.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.seventyFourthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain074": [
       "Classical.choice",
       "Quot.sound",
       "propext"

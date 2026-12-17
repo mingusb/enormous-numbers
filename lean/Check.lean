@@ -223,6 +223,7 @@ import ColorQuotes
 import ColorEdgeTour
 import ColorQueue
 import ColorArcDual
+import ColorRulers
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -381,6 +382,8 @@ theorem link072 : seventyFirstEntry < seventySecondEntry := seventySecondWins
 theorem chain072 : entry < seventySecondEntry := Nat.lt_trans chain071 link072
 theorem link073 : seventySecondEntry < seventyThirdEntry := seventyThirdWins
 theorem chain073 : entry < seventyThirdEntry := Nat.lt_trans chain072 link073
+theorem link074 : seventyThirdEntry < seventyFourthEntry := seventyFourthWins
+theorem chain074 : entry < seventyFourthEntry := Nat.lt_trans chain073 link074
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1304,4 +1307,14 @@ end TreeColors.Certificate
 #print axioms TreeColors.Shifts.exponential
 #print axioms TreeColors.Shifts.lower
 #print axioms TreeColors.PlotScale.seventyThirdJump
-#print axioms TreeColors.Certificate.chain073
+#print axioms TreeColors.seventyFourthEntry
+#print axioms TreeColors.seventyFourthWins
+#print axioms TreeColors.Lattice.intersect
+#print axioms TreeColors.Lattice.first
+#print axioms TreeColors.Lattice.second
+#print axioms TreeColors.Lattice.forced
+#print axioms TreeColors.Lattice.required
+#print axioms TreeColors.Lattice.sharp
+#print axioms TreeColors.Lattice.lower
+#print axioms TreeColors.PlotScale.seventyFourthJump
+#print axioms TreeColors.Certificate.chain074

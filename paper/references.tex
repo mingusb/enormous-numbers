@@ -50,11 +50,11 @@ Writing $n=A_{12}$, the complete estimate is
 \[
  A_{13}\ \ge\ P(n,n,n)+\binom{2n}{2}\ \ge\ V(n,n)\ >\ J(n)\ >\ n.
 \]
-The theorem \lean{PlotScale.thirteenthJump} supplies the label $1$.
-For an edge labelled $k$ the paper builder requires a checked theorem
-stating the corresponding lower bound with that particular iteration
-count. A label of $1$ supplies a lower bound even when a stronger
-estimate may be possible.
+The theorem \lean{PlotScale.thirteenthJump} puts point 13 on row $1$.
+The paper builder checks the precise formula for each point against
+the certified source. A letter beside a point names the formula if
+the plot rounds it down to a shared threshold. The proof of a lower
+bound leaves room for a stronger estimate.
 
 \subsection*{Finding an earlier edition}
 The public repository \href{https://github.com/mingusb/enormous-numbers}{\lean{mingusb/enormous-numbers}}
@@ -64,7 +64,7 @@ archive. The digest below identifies the archive used for these pages.
 \clearpage
 \begingroup\small
 \begin{thebibliography}{99}
-\setlength{\itemsep}{3pt}
+\setlength{\itemsep}{1.4pt}
 \bibitem{knuth} D. E. Knuth. \href{https://doi.org/10.1126/science.194.4271.1235}{Mathematics and computer science: Coping with finiteness}.
 \emph{Science} \textbf{194} (1976), 1235--1242.
 \bibitem{rayo} A. Rayo. \href{https://web.mit.edu/arayo/www/bignums.html}{Big Number Duel}.

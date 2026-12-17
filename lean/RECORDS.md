@@ -1,4 +1,4 @@
-# 73 finite records
+# 74 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -77,6 +77,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 71 | The shortest closed tour of all binary windows | `seventyFirstEntry` | `seventyFirstWins` |
 | 72 | When is it safe to reserve a seat? | `seventySecondEntry` | `seventySecondWins` |
 | 73 | Colouring windows that overlap | `seventyThirdEntry` | `seventyThirdWins` |
+| 74 | How large a grid does a drawing require? | `seventyFourthEntry` | `seventyFourthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -639,3 +640,11 @@ Colour the increasing tuples of length n+1 from an ordered set. The first and la
 Replace each vertex by its outgoing labels and everything below them. This removes one shift and changes the label order to inclusion of downward-closed sets. The transformation works both ways for arbitrary directed graphs and partially ordered labels. Repetition gives the exact answer by a reverse linear extension. The first step yields all subsets, and the empty set supplies an extra element at each subsequent step.
 
 Lean verifies `seventySecondEntry < seventyThirdEntry` by `seventyThirdWins`. The proof bundle includes `ColorArcDual.lean`.
+
+## 74. How large a grid does a drawing require?
+
+Choose two noncollinear integer vectors at the origin. Place marks on both axes using a midpoint and two families of parallel lines. Minimize the largest absolute coordinate over all integer drawings, including all choices of the two axes.
+
+Comparing determinants in the chosen frame fixes the two coefficients at each stage. One family copies a coefficient onto the other axis and the other forces the next coefficient to be its square. A nonzero integer axis has a coordinate of magnitude at least one. The coordinate axes attain the resulting double-exponential bound exactly.
+
+Lean verifies `seventyThirdEntry < seventyFourthEntry` by `seventyFourthWins`. The proof bundle includes `ColorRulers.lean`.
