@@ -1,14 +1,14 @@
 {
-  "record": 37,
-  "entry": "thirtySeventhEntry",
-  "checked_utc": "2026-12-17T11:09:41+00:00",
+  "record": 38,
+  "entry": "thirtyEighthEntry",
+  "checked_utc": "2026-12-17T11:15:35+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "b011b77239da919af83cb735b1aa8d6a26d886ad8d3ab258d55d89d79b7e8e8d",
-  "standalone_sha256": "8c8ad3bed9dcf244adf64287c88f74d538aa52c60cd089e719fef073fb168490",
+  "bundle_sha256": "8b6546b5d042d01daf04be17e36815084c030785cacccbd5737be94189cc7f56",
+  "standalone_sha256": "462a9927024790e40b920c16dac4218531ae1a0e5286d1d62da513c8e05b3ece",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 388,
+  "standalone_reports": 403,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -1839,7 +1839,82 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain037": [
+    "TreeColors.thirtyEighthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.thirtyEighthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dyadic.current": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dyadic.growth": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dyadic.reduced": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dyadic.nested": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dyadic.attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dyadic.incompatible": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dyadic.separates": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dyadic.firstCrossing": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dyadic.delay": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dyadic.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dyadic.refines": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dyadic.test": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.thirtyEighthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain038": [
       "Classical.choice",
       "Quot.sound",
       "propext"

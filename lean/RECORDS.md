@@ -1,4 +1,4 @@
-# 37 finite records
+# 38 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -41,6 +41,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 35 | The upper tail of random program outputs | `thirtyFifthEntry` | `thirtyFifthWins` |
 | 36 | The degree of a sign test | `thirtySixthEntry` | `thirtySixthWins` |
 | 37 | How long can groups avoid an embedding? | `thirtySeventhEntry` | `thirtySeventhWins` |
+| 38 | The price of approximating one binary expansion | `thirtyEighthEntry` | `thirtyEighthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -315,3 +316,11 @@ At turn i choose a direct product of cyclic groups of positive two-power order. 
 A word embedding of factor exponents supplies a group embedding, so Higman's lemma ensures termination. To obstruct arbitrary maps, count elements which can be reached by r doublings and vanish after one further doubling. This count equals two raised to the number of factors whose exponents exceed r. Descending multiplicities of the tallest factors separate entire lower rounds.
 
 Lean verifies `thirtySixthEntry < thirtySeventhEntry` by `thirtySeventhWins`. The proof bundle includes `ColorAbelian.lean`, `ColorTorsion.lean`, `ColorRoots.lean`, `ColorTorsionPlay.lean`.
+
+## 38. The price of approximating one binary expansion
+
+Fix a single real by nested dyadic intervals. During phase r the denominator is raised to power r+3 at each step, for an Ackermann number of steps. Minimize the denominator q at least two of any fraction within q to the power minus (n+1) of this real.
+
+Each prefix is reduced. At the first prefix denominator D above q the distance to p/q is at least 1/(qD), and the remaining tail costs less than half this. Any successful q must reach the phase n-3, by which time the preceding denominator is already enormous. The finite test theorem proves an explicit stopping depth for every candidate.
+
+Lean verifies `thirtySeventhEntry < thirtyEighthEntry` by `thirtyEighthWins`. The proof bundle includes `ColorDyadic.lean`, `ColorInterval.lean`, `ColorDenominator.lean`, `ColorRefine.lean`.

@@ -1,0 +1,39 @@
+\recpage{The price of approximating one binary expansion}
+Fix one real number $\alpha$. From $(P_0,D_0)=(1,16)$ take
+$D_{i+1}=D_i^{r+3}$ and $P_{i+1}=P_iD_{i+1}/D_i+1$.
+Use phases $r=0,1,\ldots$ in order, each lasting $a_{2(r+4)}(r+4)$
+steps with $a$ from Section~30. This adds one new binary digit at
+each step. The intervals $I_i=[P_i,P_i+1]/D_i$ nest and shrink to
+$\alpha$. How small can the denominator of a very close fraction be?
+
+\begin{method}{Least denominator for precision exponent $n+1$}
+\inputline{Integer $n\ge5$}
+\outputline{Smallest $q\ge2$ for which $|\alpha-p/q|<q^{-n-1}$ for some integer $p$}
+\For{$q=2,3,\ldots$}
+  \State $j\gets q^{n+1}+1$ \Comment{Finite stopping depth for this $q$}
+  \For{$p=0,\ldots,q$}
+    \If{$I_j\subset(p/q-q^{-n-1},\,p/q+q^{-n-1})$}
+      \State \Return $q$
+    \EndIf
+  \EndFor
+\EndFor
+\end{method}
+
+\subsection*{Why a different fraction cannot get there sooner}
+The first prefix in phase $n$ works, since the next interval lies
+within $2/D_i^{n+3}$ of $P_i/D_i$. The search is exact. At
+$i=q^{n+1}$ we have $D_i>q^{n+1}$. Each endpoint of the target
+interval either equals $P_i/D_i$ or differs from it by at least
+$1/(D_iq^{n+1})$. The whole next interval lies strictly to the
+right of that prefix by less than this distance.
+
+Now take the \emph{first} $D_i>q$. The fraction $P_i/D_i$ is reduced,
+so it differs from $p/q$ by at least $1/(qD_i)$. The tail costs at
+most $2/D_{i+1}<1/(2qD_i)$. A successful fraction requires
+$q^n<2D_i$, ruling out $i=0$. In the preceding phase $r$,
+$D_i=D_{i-1}^{r+3}\le q^{r+3}$, forcing $r\ge n-3$.
+Thus phase $n-4$ has finished, and $D_{i-1}\ge i-1+16$.
+
+\bclaim{Thirty-eighth record.} For $n=A_{37}$, $A_{38}\ge a_{2n}(n)+16>J(n)$.
+\cert{$A_{38}$ is \lean{thirtyEighthEntry}. See \lean{Dyadic.test},
+\lean{Dyadic.separates}, \lean{Dyadic.delay} and \lean{thirtyEighthWins}.}

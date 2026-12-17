@@ -15591,6 +15591,307 @@ theorem thirtySeventhWins : thirtySixthEntry < thirtySeventhEntry :=
 end
 end TreeColors
 
+/- ColorDyadic.lean -/
+namespace TreeColors
+noncomputable section
+namespace Dyadic
+
+/-- The schedule belongs to one fixed binary expansion, common to all precisions. -/
+def start : Nat → Nat
+  | 0 => 0
+  | r+1 => start r + Cells.ack (2*(r+4)) (r+4)
+
+def phase (i : Nat) := peak (fun r => start r ≤ i)
+
+def den : Nat → Nat
+  | 0 => 16
+  | i+1 => den i ^ (phase i + 3)
+
+def stride (i : Nat) := den i ^ (phase i + 2)
+
+def num : Nat → Nat
+  | 0 => 1
+  | i+1 => num i * stride i + 1
+
+/-- At this depth the entire interval lies within distance q^(-n-1) of p/q. -/
+def Inside (n p q i : Nat) :=
+  p * den i * q^n < num i * q * q^n + den i ∧
+  (num i+1) * q * q^n < p * den i * q^n + den i
+
+def Good (n q : Nat) := 2 ≤ q ∧ ∃ p i, Inside n p q i
+
+def least (n : Nat) := minimum (Good n)
+
+end Dyadic
+
+def thirtyEighthEntry := Dyadic.least thirtySeventhEntry
+
+namespace Dyadic
+
+theorem startGE (r) : r ≤ start r := by
+  induction r with
+  | zero => exact Nat.zero_le _
+  | succ r h =>
+    rw [start]
+    have := (Cells.ackFacts (2*(r+4))).2 (r+4)
+    omega
+
+theorem starts : Increases start := by
+  apply increasesOfStep
+  intro r
+  rw [start]
+  have := (Cells.ackFacts (2*(r+4))).2 (r+4)
+  omega
+
+theorem current (i : Nat) : Peak (fun r => start r ≤ i) (phase i) :=
+  hasPeak (b:=i) (fun r h => Nat.le_trans (startGE r) h) ⟨0,Nat.zero_le _⟩
+
+theorem split (i : Nat) : den (i+1) = den i * stride i := by
+  rw [den, stride, Nat.pow_succ, Nat.mul_comm]
+
+theorem growth (i : Nat) : i + 16 ≤ den i ∧ 4 * den i ≤ stride i := by
+  have b (k) (u : k + 16 ≤ den k) : 4 * den k ≤ stride k := by
+    apply Nat.le_trans _ (Nat.pow_le_pow_right (by omega : 0 < den k)
+      (show 2 ≤ phase k + 2 by omega))
+    rw [Nat.pow_two]
+    exact Nat.mul_le_mul_right _ (by omega)
+  suffices ∀ k, k+16 ≤ den k from ⟨this i,b i (this i)⟩
+  intro k
+  induction k with
+  | zero => exact Nat.le_refl _
+  | succ k ih =>
+    rw [split]
+    have t := b k ih
+    have h := Nat.le_mul_of_pos_left (stride k) (by omega : 0 < den k)
+    omega
+
+theorem reduced (i : Nat) : Nat.Coprime (den i) (num i) := by
+  cases i with
+  | zero => change Nat.Coprime 16 1;decide
+  | succ i =>
+    have h : Nat.Coprime (stride i) (num (i+1)) := by
+      rw [Nat.coprime_iff_gcd_eq_one,num,Nat.add_comm,Nat.gcd_add_mul_right_right,Nat.gcd_one_right]
+    have e : den i ∣ stride i := by
+      rw [stride,Nat.pow_succ]
+      exact Nat.dvd_mul_left ..
+    rw [den]
+    exact (Nat.Coprime.coprime_dvd_left e h).pow_left _
+
+end Dyadic
+
+end
+end TreeColors
+
+/- ColorInterval.lean -/
+namespace TreeColors
+noncomputable section
+namespace Dyadic
+
+theorem inner {n p q i} (h : Inside n p q i) : Inside n p q (i+1) := by
+  have u := growth i
+  have pos : 0 < stride i := by omega
+  have a := Nat.mul_lt_mul_of_pos_right h.1 pos
+  have b := Nat.mul_lt_mul_of_pos_right h.2 pos
+  have t := Nat.mul_le_mul_right (q*q^n) (by omega : 2 ≤ stride i)
+  unfold Inside
+  rw [split,num]
+  constructor <;> grind
+
+theorem nested {n p q i j} (h : Inside n p q i) (l : i ≤ j) : Inside n p q j := by
+  induction l with
+  | refl => exact h
+  | step _ ih => exact inner ih
+
+theorem witness {n i} (h : n ≤ phase i) : Inside n (num i) (den i) (i+1) := by
+  have a := (growth i).1
+  have e : 2 * (den i * den i^n) < den (i+1) := by
+    rw [den]
+    apply Nat.lt_of_lt_of_le _ (Nat.pow_le_pow_right (by omega : 0 < den i)
+      (by omega : n+2 ≤ phase i + 3))
+    rw [Nat.pow_succ,Nat.pow_succ,Nat.mul_comm 2,Nat.mul_comm (den i) (den i^n)]
+    exact Nat.mul_lt_mul_of_pos_left (by omega) (Nat.mul_pos
+      (Nat.pow_pos (by omega)) (by omega))
+  unfold Inside
+  rw [split] at e
+  rw [split,num]
+  constructor <;> grind
+
+theorem attained (n) : Good n (least n) ∧ ∀ q, Good n q → least n ≤ q := by
+  apply minimumSpec
+  have x := (growth (start n)).1
+  exact ⟨den (start n),by omega,num (start n),_,witness ((current _).2 n (Nat.le_refl _))⟩
+
+def Miss (n p q i : Nat) :=
+  p * den i * q^n + den i ≤ num i * q * q^n ∨
+  (num i+1) * q * q^n + den i ≤ p * den i * q^n
+
+theorem misses {n p q i} (h : Miss n p q i) : Miss n p q (i+1) := by
+  have u := growth i
+  have t := Nat.mul_le_mul_right (q*q^n) (by omega : 2 ≤ stride i)
+  unfold Miss
+  rw [split,num]
+  rcases h with a|a
+  · have := Nat.mul_le_mul_right (stride i) a
+    left; grind
+  · have := Nat.mul_le_mul_right (stride i) a
+    right; grind
+
+theorem incompatible {n p q i j} (h : Miss n p q i) (l : Inside n p q j) : False := by
+  have a := nested l (Nat.le_max_right i j)
+  have v (k) (r : i ≤ k) : Miss n p q k := by
+    induction r with
+    | refl => exact h
+    | step _ ih => exact misses ih
+  have u := v _ (Nat.le_max_left i j)
+  unfold Miss at u
+  unfold Inside at a
+  grind
+
+theorem separates {n p q i : Nat} (a : 2 ≤ q) (b : q < den i)
+    (c : 2 * den i ≤ q^n) : Miss n p q (i+1) := by
+  have e : num i*q ≠ p*den i := by
+    intro v
+    have d := (reduced i).dvd_of_dvd_mul_left (v ▸ Nat.dvd_mul_left _ _ : den i ∣ num i * q)
+    exact Nat.not_lt_of_ge (Nat.le_of_dvd (by omega) d) b
+  have u := (growth i).2
+  have f := Nat.mul_le_mul_right (q^n) (by omega : 4*q ≤ stride i)
+  have g := Nat.mul_le_mul_right (stride i) c
+  unfold Miss
+  rw [split,num]
+  rcases Nat.lt_or_gt_of_ne e with t|t
+  · right
+    have v := Nat.mul_le_mul_right (stride i * q^n) (show num i*q+1 ≤ p*den i from t)
+    grind
+  · left
+    have v := Nat.mul_le_mul_right (stride i * q^n) (show p*den i+1 ≤ num i*q from t)
+    grind
+
+end Dyadic
+
+end
+end TreeColors
+
+/- ColorDenominator.lean -/
+namespace TreeColors
+noncomputable section
+namespace Dyadic
+
+theorem firstCrossing {n q} (h : 5 ≤ n) (g : Good n q) :
+    ∃ i, den i ≤ q ∧ n-3 ≤ phase i := by
+  obtain ⟨a,p,j,t⟩ := g
+  obtain ⟨i,b,u⟩ := naturalsLeast (fun k => q < den k)
+    ⟨q,by have := (growth q).1; omega⟩
+  have c : q^n < 2 * den i := Nat.lt_of_not_ge (fun r =>
+    incompatible (separates a b r) t)
+  cases i with
+  | zero =>
+    have s := Nat.le_trans (Nat.pow_le_pow_left a 5)
+      (Nat.pow_le_pow_right (by omega : 0 < q) h)
+    change _ < 2*16 at c
+    omega
+  | succ i =>
+    have l : den i ≤ q := Nat.le_of_not_lt (fun k => Nat.not_succ_le_self i (u i k))
+    refine ⟨i,l,?_⟩
+    apply Nat.le_of_not_gt
+    intro z
+    apply Nat.not_le_of_gt c
+    rw [den,Nat.mul_comm]
+    apply Nat.le_trans (Nat.mul_le_mul (Nat.pow_le_pow_left l _) a)
+    rw [← Nat.pow_succ]
+    exact Nat.pow_le_pow_right (by omega) (by omega)
+
+theorem delay {n q} (h : 5 ≤ n) (g : Good n q) :
+    Cells.ack (2*n) n + 16 ≤ q := by
+  obtain ⟨i,e,v⟩ := firstCrossing h g
+  have s := Nat.le_trans (Ramsey.weak starts v) (current i).1
+  rw [show n-3 = (n-4)+1 by omega,start, show n-4+4 = n by omega] at s
+  have := (growth i).1
+  omega
+
+theorem lower {n} (h : 5 ≤ n) : PlotScale.unit n < least n := by
+  have v := delay h (attained n).1
+  have w := Cells.fast n n
+  have t := Reactor.payoff (by omega : 4 ≤ n)
+  omega
+
+end Dyadic
+
+theorem thirtySeventhLarge : 256 ≤ thirtySeventhEntry :=
+  Nat.le_trans thirtySixthLarge (Nat.le_of_lt thirtySeventhWins)
+
+namespace PlotScale
+theorem thirtyEighthJump : unit thirtySeventhEntry < thirtyEighthEntry :=
+  Dyadic.lower (Nat.le_trans (by decide : 5 ≤ 256) thirtySeventhLarge)
+end PlotScale
+
+theorem thirtyEighthWins : thirtySeventhEntry < thirtyEighthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) thirtySeventhLarge)) PlotScale.thirtyEighthJump
+
+end
+end TreeColors
+
+/- ColorRefine.lean -/
+namespace TreeColors
+noncomputable section
+namespace Dyadic
+
+theorem refines {n p q i : Nat} (a : 2 ≤ q) (b : q*q^n < den i) :
+    Inside n p q (i+1) ∨ Miss n p q (i+1) := by
+  have c := (growth i).2
+  have d := Nat.mul_pos (by omega : 0 < q) (Nat.pow_pos (n:=n) (by omega : 0 < q))
+  by_cases m : p*den i*q^n + den i ≤ num i*q*q^n
+  · right
+    unfold Miss
+    rw [split,num]
+    have := Nat.mul_le_mul_right (stride i) m
+    left; grind
+  have u := Nat.mul_le_mul_right (stride i)
+    (Nat.succ_le_of_lt (Nat.lt_of_not_ge m))
+  by_cases l : p*den i*q^n ≤ num i*q*q^n + den i
+  · left
+    have := Nat.mul_le_mul_right (stride i) l
+    unfold Inside
+    rw [split,num]
+    constructor <;> grind
+  have := Nat.mul_le_mul_right (stride i)
+    (Nat.succ_le_of_lt (Nat.lt_of_not_ge l))
+  right
+  unfold Miss
+  rw [split,num]
+  right; grind
+
+theorem small (i) : num i+1 ≤ den i := by
+  induction i with
+  | zero => change 1+1 ≤ 16;decide
+  | succ i ih =>
+    have u := growth i
+    have := Nat.mul_le_mul_right (stride i) ih
+    rw [split,num]
+    grind
+
+theorem test {n q} (a : 2 ≤ q) :
+    Good n q ↔ ∃ p ≤ q, Inside n p q (q*q^n+1) := by
+  constructor
+  · rintro ⟨_,p,j,h⟩
+    have u : p ≤ q := by
+      apply Nat.le_of_not_gt
+      intro k
+      have w := Nat.mul_le_mul_right (den j*q^n) (Nat.succ_le_of_lt k)
+      have x := Nat.mul_le_mul_right (q*q^n) (small j)
+      have y := Nat.le_mul_of_pos_right (den j) (Nat.pow_pos (n:=n) (by omega : 0 < q))
+      unfold Inside at h
+      grind
+    have t := (growth (q*q^n)).1
+    exact ⟨p,u,(refines (n:=n) (p:=p) (i:=q*q^n) a (by omega)).resolve_right
+      (fun z => incompatible z h)⟩
+  rintro ⟨p,_,v⟩
+  exact ⟨a,p,_,v⟩
+
+end Dyadic
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -15664,6 +15965,8 @@ theorem link036 : thirtyFifthEntry < thirtySixthEntry := thirtySixthWins
 theorem chain036 : entry < thirtySixthEntry := Nat.lt_trans chain035 link036
 theorem link037 : thirtySixthEntry < thirtySeventhEntry := thirtySeventhWins
 theorem chain037 : entry < thirtySeventhEntry := Nat.lt_trans chain036 link037
+theorem link038 : thirtySeventhEntry < thirtyEighthEntry := thirtyEighthWins
+theorem chain038 : entry < thirtyEighthEntry := Nat.lt_trans chain037 link038
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -16052,4 +16355,19 @@ end TreeColors.Certificate
 #print axioms TreeColors.Abelian.length
 #print axioms TreeColors.Abelian.lower
 #print axioms TreeColors.PlotScale.thirtySeventhJump
-#print axioms TreeColors.Certificate.chain037
+#print axioms TreeColors.thirtyEighthEntry
+#print axioms TreeColors.thirtyEighthWins
+#print axioms TreeColors.Dyadic.current
+#print axioms TreeColors.Dyadic.growth
+#print axioms TreeColors.Dyadic.reduced
+#print axioms TreeColors.Dyadic.nested
+#print axioms TreeColors.Dyadic.attained
+#print axioms TreeColors.Dyadic.incompatible
+#print axioms TreeColors.Dyadic.separates
+#print axioms TreeColors.Dyadic.firstCrossing
+#print axioms TreeColors.Dyadic.delay
+#print axioms TreeColors.Dyadic.lower
+#print axioms TreeColors.Dyadic.refines
+#print axioms TreeColors.Dyadic.test
+#print axioms TreeColors.PlotScale.thirtyEighthJump
+#print axioms TreeColors.Certificate.chain038

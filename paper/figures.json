@@ -294,5 +294,13 @@
       "ColorAbelian:Cyc space plus add",
       "ColorAbelian:Fits Small run thirtySeventhEntry"
     ]
+  ],
+  [
+    "Dyadic",
+    "1",
+    [
+      "ColorDyadic:start phase den stride num",
+      "ColorDyadic:Inside Good least thirtyEighthEntry"
+    ]
   ]
 ]

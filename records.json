@@ -803,5 +803,33 @@
       "Abelian.lower",
       "PlotScale.thirtySeventhJump"
     ]
+  },
+  {
+    "title": "The price of approximating one binary expansion",
+    "entry": "thirtyEighthEntry",
+    "win": "thirtyEighthWins",
+    "modules": [
+      "ColorDyadic",
+      "ColorInterval",
+      "ColorDenominator",
+      "ColorRefine"
+    ],
+    "idea": "Fix a single real by nested dyadic intervals. During phase r the denominator is raised to power r+3 at each step, for an Ackermann number of steps. Minimize the denominator q at least two of any fraction within q to the power minus (n+1) of this real.",
+    "proof": "Each prefix is reduced. At the first prefix denominator D above q the distance to p/q is at least 1/(qD), and the remaining tail costs less than half this. Any successful q must reach the phase n-3, by which time the preceding denominator is already enormous. The finite test theorem proves an explicit stopping depth for every candidate.",
+    "audit": [
+      "Dyadic.current",
+      "Dyadic.growth",
+      "Dyadic.reduced",
+      "Dyadic.nested",
+      "Dyadic.attained",
+      "Dyadic.incompatible",
+      "Dyadic.separates",
+      "Dyadic.firstCrossing",
+      "Dyadic.delay",
+      "Dyadic.lower",
+      "Dyadic.refines",
+      "Dyadic.test",
+      "PlotScale.thirtyEighthJump"
+    ]
   }
 ]

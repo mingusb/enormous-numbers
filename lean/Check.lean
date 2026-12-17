@@ -119,6 +119,10 @@ import ColorAbelian
 import ColorTorsion
 import ColorRoots
 import ColorTorsionPlay
+import ColorDyadic
+import ColorInterval
+import ColorDenominator
+import ColorRefine
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -205,6 +209,8 @@ theorem link036 : thirtyFifthEntry < thirtySixthEntry := thirtySixthWins
 theorem chain036 : entry < thirtySixthEntry := Nat.lt_trans chain035 link036
 theorem link037 : thirtySixthEntry < thirtySeventhEntry := thirtySeventhWins
 theorem chain037 : entry < thirtySeventhEntry := Nat.lt_trans chain036 link037
+theorem link038 : thirtySeventhEntry < thirtyEighthEntry := thirtyEighthWins
+theorem chain038 : entry < thirtyEighthEntry := Nat.lt_trans chain037 link038
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -593,4 +599,19 @@ end TreeColors.Certificate
 #print axioms TreeColors.Abelian.length
 #print axioms TreeColors.Abelian.lower
 #print axioms TreeColors.PlotScale.thirtySeventhJump
-#print axioms TreeColors.Certificate.chain037
+#print axioms TreeColors.thirtyEighthEntry
+#print axioms TreeColors.thirtyEighthWins
+#print axioms TreeColors.Dyadic.current
+#print axioms TreeColors.Dyadic.growth
+#print axioms TreeColors.Dyadic.reduced
+#print axioms TreeColors.Dyadic.nested
+#print axioms TreeColors.Dyadic.attained
+#print axioms TreeColors.Dyadic.incompatible
+#print axioms TreeColors.Dyadic.separates
+#print axioms TreeColors.Dyadic.firstCrossing
+#print axioms TreeColors.Dyadic.delay
+#print axioms TreeColors.Dyadic.lower
+#print axioms TreeColors.Dyadic.refines
+#print axioms TreeColors.Dyadic.test
+#print axioms TreeColors.PlotScale.thirtyEighthJump
+#print axioms TreeColors.Certificate.chain038
