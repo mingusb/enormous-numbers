@@ -858,5 +858,35 @@
       "Series.lower",
       "PlotScale.thirtyNinthJump"
     ]
+  },
+  {
+    "title": "How many patterns reconstruct a table?",
+    "entry": "fortiethEntry",
+    "win": "fortiethWins",
+    "modules": [
+      "ColorModes",
+      "ColorProject",
+      "ColorCapture",
+      "ColorWalsh",
+      "ColorBank",
+      "ColorDictionary"
+    ],
+    "idea": "Use a total stream controller to assign a sign to each pair of bit streams by masking one with the other. Approximate each row by a linear combination from a shared list of integer patterns with a common denominator. Require mean squared error at most one quarter on every square of inputs padded with zeros. Minimize the number of patterns sufficient for any allowed controller.",
+    "proof": "Parity on m bits gives the Walsh matrix. Its transform multiplies squared norm by 2^m. Orthogonal projection without division bounds the total gain from each pattern by 2^m, so at least three quarters of the rows are needed. Omitting precisely those starting with two ones attains this for all prefix lengths. The parity controller of record 36 makes m enormous.",
+    "audit": [
+      "Modes.optimum",
+      "Modes.Span.project",
+      "Modes.trim",
+      "Modes.rowBound",
+      "Modes.captured",
+      "Modes.fraction",
+      "Modes.error",
+      "Modes.block",
+      "Modes.walsh",
+      "Modes.economical",
+      "Modes.parityCost",
+      "Modes.barrier",
+      "PlotScale.fortiethJump"
+    ]
   }
 ]

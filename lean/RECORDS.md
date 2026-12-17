@@ -1,4 +1,4 @@
-# 39 finite records
+# 40 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -43,6 +43,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 37 | How long can groups avoid an embedding? | `thirtySeventhEntry` | `thirtySeventhWins` |
 | 38 | The price of approximating one binary expansion | `thirtyEighthEntry` | `thirtyEighthWins` |
 | 39 | How long can a nonzero polynomial stay silent? | `thirtyNinthEntry` | `thirtyNinthWins` |
+| 40 | How many patterns reconstruct a table? | `fortiethEntry` | `fortiethWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -333,3 +334,11 @@ Substitute a fixed sparse formal power series for Y in an integer polynomial in 
 Among n+2 consecutive gaps in the series, one contains no X-exponent from the polynomial. The smaller exponents give distinct top degrees after truncation. The largest of them has a unique contribution and survives in the full substitution. Subtracting the first n terms from Y supplies a long silence. Factoring off a common X-power gives a separate transcendence theorem.
 
 Lean verifies `thirtyEighthEntry < thirtyNinthEntry` by `thirtyNinthWins`. The proof bundle includes `ColorSeries.lean`, `ColorBand.lean`, `ColorCancellation.lean`, `ColorTranscendence.lean`.
+
+## 40. How many patterns reconstruct a table?
+
+Use a total stream controller to assign a sign to each pair of bit streams by masking one with the other. Approximate each row by a linear combination from a shared list of integer patterns with a common denominator. Require mean squared error at most one quarter on every square of inputs padded with zeros. Minimize the number of patterns sufficient for any allowed controller.
+
+Parity on m bits gives the Walsh matrix. Its transform multiplies squared norm by 2^m. Orthogonal projection without division bounds the total gain from each pattern by 2^m, so at least three quarters of the rows are needed. Omitting precisely those starting with two ones attains this for all prefix lengths. The parity controller of record 36 makes m enormous.
+
+Lean verifies `thirtyNinthEntry < fortiethEntry` by `fortiethWins`. The proof bundle includes `ColorModes.lean`, `ColorProject.lean`, `ColorCapture.lean`, `ColorWalsh.lean`, `ColorBank.lean`, `ColorDictionary.lean`.

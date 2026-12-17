@@ -127,6 +127,12 @@ import ColorSeries
 import ColorBand
 import ColorCancellation
 import ColorTranscendence
+import ColorModes
+import ColorProject
+import ColorCapture
+import ColorWalsh
+import ColorBank
+import ColorDictionary
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -217,6 +223,8 @@ theorem link038 : thirtySeventhEntry < thirtyEighthEntry := thirtyEighthWins
 theorem chain038 : entry < thirtyEighthEntry := Nat.lt_trans chain037 link038
 theorem link039 : thirtyEighthEntry < thirtyNinthEntry := thirtyNinthWins
 theorem chain039 : entry < thirtyNinthEntry := Nat.lt_trans chain038 link039
+theorem link040 : thirtyNinthEntry < fortiethEntry := fortiethWins
+theorem chain040 : entry < fortiethEntry := Nat.lt_trans chain039 link040
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -634,4 +642,19 @@ end TreeColors.Certificate
 #print axioms TreeColors.Series.transcendence
 #print axioms TreeColors.Series.lower
 #print axioms TreeColors.PlotScale.thirtyNinthJump
-#print axioms TreeColors.Certificate.chain039
+#print axioms TreeColors.fortiethEntry
+#print axioms TreeColors.fortiethWins
+#print axioms TreeColors.Modes.optimum
+#print axioms TreeColors.Modes.Span.project
+#print axioms TreeColors.Modes.trim
+#print axioms TreeColors.Modes.rowBound
+#print axioms TreeColors.Modes.captured
+#print axioms TreeColors.Modes.fraction
+#print axioms TreeColors.Modes.error
+#print axioms TreeColors.Modes.block
+#print axioms TreeColors.Modes.walsh
+#print axioms TreeColors.Modes.economical
+#print axioms TreeColors.Modes.parityCost
+#print axioms TreeColors.Modes.barrier
+#print axioms TreeColors.PlotScale.fortiethJump
+#print axioms TreeColors.Certificate.chain040

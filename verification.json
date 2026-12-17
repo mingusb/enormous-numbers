@@ -1,14 +1,14 @@
 {
-  "record": 39,
-  "entry": "thirtyNinthEntry",
-  "checked_utc": "2026-12-17T11:22:00+00:00",
+  "record": 40,
+  "entry": "fortiethEntry",
+  "checked_utc": "2026-12-17T11:28:19+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "0761fc6e1878a19c755cb672ffad213a2f628c41acf622537f412c2e26720a42",
-  "standalone_sha256": "b06443158e4e9e2c59c0c6fe219c9673ed053b3b00aabcb2d8b4713b8b786013",
+  "bundle_sha256": "6f240e5262871c850ec4bf1b88c388f35de60c9a9e3baf7a942fa30bc045f35c",
+  "standalone_sha256": "3df44ae2575dc107bdf5d4e43e62039bc6b4ca43f07133d1b6e808e2ece7bfbd",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 417,
+  "standalone_reports": 432,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -1978,7 +1978,81 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain039": [
+    "TreeColors.fortiethEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fortiethWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Modes.optimum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Modes.Span.project": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Modes.trim": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Modes.rowBound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Modes.captured": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Modes.fraction": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Modes.error": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Modes.block": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Modes.walsh": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Modes.economical": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Modes.parityCost": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Modes.barrier": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.fortiethJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain040": [
       "Classical.choice",
       "Quot.sound",
       "propext"

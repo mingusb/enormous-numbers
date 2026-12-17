@@ -16282,6 +16282,532 @@ end Series
 end
 end TreeColors
 
+/- ColorModes.lean -/
+namespace TreeColors
+noncomputable section
+namespace Modes
+open Query Suite
+
+abbrev Row := Tape → Int
+abbrev Table := Tape → Row
+
+def total (m : Nat) (p : Row) : Int := ((inputs m).map p).sum
+def dim (m : Nat) : Int := 2^m
+def dot (m : Nat) (p q : Row) := total m (fun x => p x * q x)
+
+inductive Span : List Row → Row → Prop
+  | nil : Span [] (fun _ => 0)
+  | add {l u} (v : Row) (a : Int) : Span l u →
+      Span (v::l) (fun y => a * v y + u y)
+
+def signal (f : Tape → Bool) (x y : Tape) : Int :=
+  if f (Wire.masked x y) then -1 else 1
+
+def gain (m : Nat) (d : Int) (h a : Row) :=
+  2 * d * dot m h a - dot m a a
+
+def score (m : Nat) (d : Int) (H A : Table) :=
+  total m (fun x => gain m d (H x) (A x))
+
+/-- The fraction of squared error removed from the zero approximation
+must be at least 3/4 on every finite input square. -/
+def Compressed (H : Table) (r : Nat) :=
+  ∃ (d : Int) (l : List Row) (A : Table), 0 < d ∧ l.length ≤ r ∧
+    (∀ x, Span l (A x)) ∧ ∀ m, 3 * (dim m * d)^2 ≤ 4 * score m d H A
+
+def Enough (n r : Nat) := ∀ f, Allowed n f → Compressed (signal f) r
+def width (n : Nat) := minimum (Enough n)
+
+end Modes
+
+def fortiethEntry := Modes.width thirtyNinthEntry
+
+namespace Modes
+open Query Suite
+
+theorem split (m) (p : Row) :
+    total (m+1) p = total m (fun x => p (front false x)) +
+      total m (fun x => p (front true x)) := by
+  simp only [total,inputs,List.map_append,List.sum_append,List.map_map,Function.comp_def]
+
+theorem size (m : Nat) : dim (m+1) = 2 * dim m := by
+  rw [dim,dim,Int.pow_succ,Int.mul_comm]
+
+theorem nonempty (m) : 0 < dim m := Int.pow_pos (by decide)
+
+theorem constSum (m) (c : Int) : total m (fun _ => c) = dim m * c := by
+  induction m with
+  | zero => simp [total,inputs,dim]
+  | succ m h => rw [split,h,size];grind
+
+theorem addSum (m) (f g : Row) :
+    total m (fun x => f x + g x) = total m f + total m g := by
+  induction m generalizing f g with
+  | zero => simp [total,inputs]
+  | succ m h =>
+    rw [split,split m f,split m g,h (fun x => f (front false x)) (fun x => g (front false x)),
+      h (fun x => f (front true x)) (fun x => g (front true x))]
+    omega
+
+theorem mulSum (m) (c : Int) (f : Row) :
+    total m (fun x => c * f x) = c * total m f := by
+  induction m generalizing f with
+  | zero => simp [total,inputs]
+  | succ m h =>
+    rw [split,split m f,h (fun x => f (front false x)),h (fun x => f (front true x)),Int.mul_add]
+
+theorem leSum (m) {p q : Row} (h : ∀ x, p x ≤ q x) :
+    total m p ≤ total m q := by
+  induction m generalizing p q with
+  | zero => simpa [total,inputs] using h Blank
+  | succ m ih =>
+    rw [split,split m q]
+    exact Int.add_le_add (ih (fun _ => h _)) (ih (fun _ => h _))
+
+theorem square (a : Int) : 0 ≤ a*a := by
+  by_cases e : 0 ≤ a
+  · exact Int.mul_nonneg e e
+  have u := Int.mul_nonneg (by omega : 0 ≤ -a) (by omega : 0 ≤ -a)
+  simpa only [Int.neg_mul_neg] using u
+
+theorem norm (m) (f : Row) : 0 ≤ dot m f f := by
+  have u := leSum m (p:=fun _ => 0) (q:=fun x => f x*f x) (fun x => square _)
+  simpa [constSum,dot] using u
+
+theorem Span.zero (l : List Row) : Span l (fun _ => 0) := by
+  induction l with
+  | nil => exact .nil
+  | cons v l ih => simpa using Span.add v 0 ih
+
+theorem Span.member {p : Row} {l : List Row} (e : p ∈ l) : Span l p := by
+  induction l with
+  | nil => contradiction
+  | cons v l ih =>
+    rcases List.mem_cons.mp e with rfl|a
+    · simpa using Span.add p 1 (Span.zero l)
+    simpa using Span.add v 0 (ih a)
+
+theorem signalNorm (m f x) : dot m (signal f x) (signal f x) = dim m := by
+  have e : (fun y => signal f x y * signal f x y) = (fun _ : Tape => (1 : Int)) := by
+    funext y
+    unfold signal
+    split <;> decide
+  rw [dot,e,constSum,Int.mul_one]
+
+theorem enoughRows (n) : Enough n (2^horizon n) := by
+  intro f h
+  let l := (inputs (horizon n)).map (signal f)
+  refine ⟨1,l,signal f,by decide,by simp [l,Suite.length],?_,?_⟩
+  · intro x
+    obtain ⟨y,u,e⟩ := sampleOf (horizon n) x
+    apply Span.member
+    refine List.mem_map.mpr ⟨y,u,?_⟩
+    funext t
+    have k : f (Wire.masked x t) = f (Wire.masked y t) := by
+      apply universal n _ h
+      intro i a
+      unfold Wire.masked
+      rw [e i a]
+    simp only [signal,k]
+  intro m
+  simp only [score,gain,signalNorm,constSum]
+  have := square (dim m)
+  grind
+
+theorem optimum (n) : Enough n (width n) ∧ ∀ r, Enough n r → width n ≤ r :=
+  minimumSpec (P:=Enough n) ⟨_,enoughRows n⟩
+
+end Modes
+
+end
+end TreeColors
+
+/- ColorProject.lean -/
+namespace TreeColors
+noncomputable section
+namespace Modes
+open Query Suite
+
+def mix (a b : Int) (p q : Row) : Row := fun y => a * p y + b * q y
+
+theorem sym (m) (p q : Row) : dot m p q = dot m q p :=
+  congrArg (total m) (funext (fun _ => Int.mul_comm _ _))
+
+theorem linear (m) (a b) (p q u) :
+    dot m (mix a b p q) u = a * dot m p u + b * dot m q u := by
+  unfold dot
+  rw [← mulSum,← mulSum,← addSum]
+  apply congrArg (total m)
+  funext y;unfold mix;grind
+
+theorem addRow (m) (a) (v u h : Row) :
+    dot m (fun y => a*v y+u y) h = a * dot m v h + dot m u h := by
+  have e := linear m a 1 v u h
+  unfold mix at e
+  simpa using e
+
+theorem dotSplit (m) (p q : Row) : dot (m+1) p q =
+    dot m (p ∘ front false) (q ∘ front false) + dot m (p ∘ front true) (q ∘ front true) :=
+  split m _
+
+theorem null {m v} (e : dot m v v = 0) (u) : dot m v u = 0 := by
+  induction m generalizing v u with
+  | zero =>
+    have h : v Blank = 0 := by
+      simp [dot,total,inputs] at e
+      exact (Int.mul_eq_zero.mp e).elim id id
+    simp [dot,total,inputs,h]
+  | succ m ih =>
+    rw [dotSplit] at e ⊢
+    have a := norm m (v ∘ front false)
+    have b := norm m (v ∘ front true)
+    rw [ih (by omega),ih (by omega),Int.zero_add]
+
+def remove (m) (v a) := mix (dot m v v) (-(dot m v a)) a v
+
+theorem Span.project {l a} (h : Span l a) (m) (v) :
+    Span (l.map (remove m v)) (remove m v a) := by
+  induction h with
+  | nil =>
+    have t : remove m v (fun _ => 0) = (fun _ => 0) := by
+      funext; simp [remove,mix,dot,constSum]
+    rw [t]; exact .nil
+  | @add l u p t h ih =>
+    have e : remove m v (fun y => t * p y + u y) =
+        fun y => t * remove m v p y + remove m v u y := by
+      funext y
+      unfold remove mix
+      rw [sym m v (fun y => t * p y + u y),addRow,sym m p v,sym m u v]
+      grind
+    rw [e]
+    exact .add _ _ ih
+
+theorem trim {l v a} (h : Span (v::l) a) (m) :
+    Span (l.map (remove m v)) (remove m v a) := by
+  cases h with
+  | @add _ u _ t p =>
+    have e : remove m v (fun y => t * v y + u y) = remove m v u := by
+      funext
+      unfold remove mix
+      rw [sym m v (fun y => t * v y + u y),addRow,sym m u v]
+      grind
+    rw [e]
+    exact p.project m v
+
+theorem rowBound (m) (d : Int) (v h a : Row) :
+    let s := dot m v v
+    s^2 * gain m d h a ≤ gain m (s*d) h (remove m v a) +
+      s*d^2 * (dot m h v)^2 := by
+  dsimp only [gain,remove]
+  rw [sym m h (mix _ _ _ _),linear,linear,sym m a (mix _ _ _ _),linear,
+    sym m v (mix _ _ _ _),linear,sym m a h,sym m v h,sym m a v]
+  have l := Int.mul_nonneg (norm m v) (square (d * dot m h v - dot m v a))
+  grind
+
+theorem peel {l v a} (h : Span (v::l) a) {m} (e : dot m v v = 0) :
+    ∃ u, Span l u ∧ ∀ g d, gain m d g a = gain m d g u := by
+  cases h with
+  | @add _ u _ t p =>
+    refine ⟨u,p,?_⟩
+    intro g d
+    unfold gain
+    rw [sym m g (fun y => t * v y + u y),addRow,addRow,null e,null e,
+      sym m u (fun y => t * v y + u y),addRow,null e,sym m u g]
+    grind
+
+end Modes
+
+end
+end TreeColors
+
+/- ColorCapture.lean -/
+namespace TreeColors
+noncomputable section
+namespace Modes
+open Query Suite Classical
+
+def Isometry (m) (H : Table) :=
+  ∀ v, total m (fun x => (dot m (H x) v)^2) = dim m * dot m v v
+
+theorem captured {m H} (h : Isometry m H) {l} {A : Table}
+    (p : ∀ x, Span l (A x)) (d : Int) :
+    score m d H A ≤ (l.length : Int) * dim m * d^2 := by
+  generalize eq : l.length = k
+  induction k generalizing A d l with
+  | zero =>
+    obtain rfl : l = [] := List.length_eq_zero_iff.mp eq
+    have u : A = fun _ _ => 0 := by
+      funext x
+      have e (a) (v : Span [] a) : a = fun _ => 0 := by cases v; rfl
+      exact e _ (p x)
+    simp [u,score,gain,dot,constSum]
+  | succ k ih =>
+    cases l with
+    | nil => simp at eq
+    | cons v l =>
+      simp only [List.length_cons,Nat.succ.injEq] at eq
+      subst k
+      rw [Int.natCast_add,Int.natCast_one]
+      by_cases e : dot m v v = 0
+      · let B (x) := choose (peel (p x) e)
+        have r (x) : Span l (B x) := (choose_spec (peel (p x) e)).1
+        have a : score m d H A = score m d H B :=
+          congrArg (total m) (funext (fun x => (choose_spec (peel (p x) e)).2 _ _))
+        rw [a]
+        have z := Int.mul_nonneg (Int.le_of_lt (nonempty m)) (square d)
+        have t := ih r d rfl
+        grind
+      let s := dot m v v
+      have u : 0 < s := by have := norm m v;unfold s;omega
+      let B := fun x => remove m v (A x)
+      have g : s^2 * score m d H A ≤ score m (s*d) H B +
+          s*d^2 * total m (fun x => (dot m (H x) v)^2) := by
+        unfold score
+        rw [← mulSum,← mulSum,← addSum]
+        exact leSum m (fun x => rowBound m d v (H x) (A x))
+      rw [h] at g
+      have b : score m (s*d) H B ≤ (l.length : Int) * dim m * (s*d)^2 := by
+        have a := ih (A:=B) (fun x => trim (p x) m) (s*d) (List.length_map _)
+        exact a
+      apply Int.le_of_mul_le_mul_left _ (Int.pow_pos (m:=2) u)
+      unfold s at *
+      grind
+
+theorem fraction {m H r} (h : Isometry m H) (q : Compressed H r) :
+    3 * 2^m ≤ 4 * r := by
+  obtain ⟨d,l,A,u,f,p,g⟩ := q
+  have a := captured h p d
+  have b := g m
+  have v := Int.mul_pos (nonempty m) (Int.pow_pos (m:=2) u)
+  have t : 3 * dim m ≤ 4 * (l.length : Int) := by
+    apply Int.le_of_mul_le_mul_left _ v
+    grind
+  apply Nat.le_trans _ (Nat.mul_le_mul_left 4 f)
+  apply Int.ofNat_le.mp
+  simpa [dim] using t
+
+def loss (m) (d : Int) (H A : Table) :=
+  total m (fun x => total m (fun y => (d * H x y - A x y)^2))
+
+theorem error (m d f A) :
+    loss m d (signal f) A + score m d (signal f) A = (dim m*d)^2 := by
+  have t (h a : Row) : total m (fun y => (d*h y-a y)^2) + gain m d h a =
+      d^2 * dot m h h := by
+    have e : (fun y => (d*h y-a y)^2) =
+        fun y => d^2 * (h y*h y) + ((-(2*d)) * (h y*a y) + a y*a y) := by
+      funext y;grind
+    rw [e,addSum,addSum,mulSum,mulSum]
+    unfold gain dot
+    grind
+  unfold loss score
+  rw [← addSum]
+  simp only [t,signalNorm,constSum]
+  grind
+
+end Modes
+
+end
+end TreeColors
+
+/- ColorWalsh.lean -/
+namespace TreeColors
+noncomputable section
+namespace Modes
+open Query Suite Threshold Wire
+
+def matrix (m) := signal (fun x => parity x 0 false m)
+
+theorem shift (x : Tape) b r k m :
+    parity (front b x) (k+1) r m = parity x k r m := by
+  induction m generalizing k r with
+  | zero => rfl
+  | succ m ih =>
+    rw [parity,parity]
+    exact ih _ _
+
+theorem block (m) a b x y :
+    matrix (m+1) (front a x) (front b y) =
+    if a && b then -(matrix m x y) else matrix m x y := by
+  have u : masked (front a x) (front b y) = front (a && b) (masked x y) := by
+    funext i;cases i <;> rfl
+  unfold matrix signal
+  simp only [u,parity,front,Bool.false_xor,shift]
+  cases e : a && b with
+  | false => rfl
+  | true =>
+    have w := invert (masked x y) 0 false m
+    simp only [Bool.not_false] at w
+    rw [w]
+    by_cases h : parity (masked x y) 0 false m = true <;> simp [h]
+
+theorem doubling (m) (v : Row) (x) (a : Bool) :
+    dot (m+1) (matrix (m+1) (front a x)) v =
+      dot m (matrix m x) (v ∘ front false) +
+      (if a then -1 else 1) * dot m (matrix m x) (v ∘ front true) := by
+  rw [dotSplit]
+  have e : matrix (m+1) (front a x) ∘ front false = matrix m x := by
+    funext y;simp [block]
+  have w : matrix (m+1) (front a x) ∘ front true =
+      mix (if a then -1 else 1) 0 (matrix m x) (matrix m x) := by
+    funext y
+    cases a <;> simp [block,mix]
+  rw [e,w,linear,Int.zero_mul,Int.add_zero]
+
+theorem walsh (m : Nat) : Isometry m (matrix m) := by
+  induction m with
+  | zero =>
+    intro v
+    simp [dot,total,inputs,matrix,signal,parity,dim];grind
+  | succ m ih =>
+    intro v
+    rw [split,← addSum]
+    have e : (fun x => (dot (m+1) (matrix (m+1) (front false x)) v)^2 +
+        (dot (m+1) (matrix (m+1) (front true x)) v)^2) =
+        fun x => 2 * ((dot m (matrix m x) (v ∘ front false))^2 +
+          (dot m (matrix m x) (v ∘ front true))^2) := by
+      funext x
+      rw [doubling,doubling];simp;grind
+    rw [e,mulSum,addSum,ih,ih,size,dotSplit]
+    grind
+
+end Modes
+
+end
+end TreeColors
+
+/- ColorBank.lean -/
+namespace TreeColors
+noncomputable section
+namespace Modes
+open Query Suite Threshold
+
+def slice (f : Tape → Bool) (x : Tape) : Row :=
+  if x 0 && x 1 then (fun _ => 0) else signal f x
+
+theorem budget (f) (m) :
+    3 * (dim m * 1)^2 ≤ 4 * score m 1 (signal f) (slice f) := by
+  have t (m) (x : Tape) : gain m 1 (signal f x) (slice f x) =
+      if x 0 && x 1 then 0 else dim m := by
+    unfold slice gain
+    split
+    · simp [dot,constSum]
+    rw [signalNorm];omega
+  simp only [score,t]
+  cases m with
+  | zero => simp [total,dim,inputs,Blank]
+  | succ m =>
+    cases m with
+    | zero => simp [total,dim,inputs,Blank,front]
+    | succ m =>
+      rw [split,split m,split m]
+      simp only [front,Bool.false_and,Bool.true_and,ite_true,Bool.false_eq_true,
+        ite_false,constSum,size]
+      grind
+
+def bank (s) (f : Tape → Bool) (a b : Bool) :=
+  (inputs s).map fun t => signal f (front a (front b t))
+
+theorem economical {s f} (u : Uniform f (s+2)) : Compressed (signal f) (3*2^s) := by
+  let B := bank s f
+  let l := B false false ++ B false true ++ B true false
+  refine ⟨1,l,slice f,by decide,?_,?_,budget f⟩
+  · simp only [l,B,bank,List.length_append,List.length_map,Suite.length]
+    omega
+  intro x
+  unfold slice
+  split
+  · exact Span.zero _
+  rename_i e
+  apply Span.member
+  obtain ⟨y,h,a⟩ := sampleOf s (fun i => x (i+2))
+  have w : signal f (front (x 0) (front (x 1) y)) = signal f x := by
+    funext z
+    have q : f (Wire.masked (front (x 0) (front (x 1) y)) z) = f (Wire.masked x z) := by
+      apply u
+      intro i t
+      match i with
+      | 0 | 1 => rfl
+      | j+2 =>
+        have b : x (j+2) = y j := a j (by omega)
+        simp only [Wire.masked,front,b]
+    simp [signal,q]
+  have v : signal f x ∈ B (x 0) (x 1) := List.mem_map.mpr ⟨y,h,w⟩
+  unfold l
+  simp only [List.mem_append]
+  cases h₀ : x 0 <;> cases h₁ : x 1 <;> simp [h₀,h₁] at v e <;> grind
+
+theorem same {x y : Tape} {k i} (e : ∀ j, j < k → x (i+j) = y (i+j)) (b) :
+    parity x i b k = parity y i b k := by
+  induction k generalizing i b with
+  | zero => rfl
+  | succ k ih =>
+    have a : x i = y i := by simpa using e 0 (Nat.zero_lt_succ k)
+    rw [parity,parity,a]
+    apply ih
+    intro j t
+    rw [show i+1+j=i+(j+1) by omega]
+    exact e _ (by omega)
+
+theorem parityCost (s r : Nat) : Compressed (matrix (s+2)) r ↔ 3*2^s ≤ r := by
+  constructor
+  · intro e
+    have t := fraction (walsh _) e
+    rw [Nat.pow_succ,Nat.pow_succ] at t
+    omega
+  intro e
+  have u : Uniform (fun x => parity x 0 false (s+2)) (s+2) := by
+    intro x y a
+    exact same (fun j h => a _ (by omega)) _
+  obtain ⟨d,l,A,v,p,b,q⟩ := economical u
+  exact ⟨d,l,A,v,Nat.le_trans p e,b,q⟩
+
+end Modes
+
+end
+end TreeColors
+
+/- ColorDictionary.lean -/
+namespace TreeColors
+noncomputable section
+namespace Modes
+open Machine
+
+theorem barrier {n} (a : 256 ≤ n) :
+    3 * 2^(repeatOp PlotScale.unit (best n) (best n)) ≤ width n := by
+  obtain ⟨p,e,l,u⟩ := (bestSpec (by omega : 2 ≤ n)).1
+  have g : n < best n := exceed (p:=.zero) (e:=.x) (show 1+1 < n by omega) .vx
+  have r := Threshold.reads (by omega : 4 ≤ best n) u
+  apply (parityCost _ _).mp
+  exact (optimum n).1 _ ⟨Threshold.device p e,⟨l,Nat.le_trans Threshold.fits a⟩,r⟩
+
+theorem lower {n} (a : 256 ≤ n) : repeatOp PlotScale.unit (best n) n < width n := by
+  have g : n < best n := exceed (p:=.zero) (e:=.x) (show 1+1 < n by omega) .vx
+  have h := PlotScale.iterMono (by omega : 4 ≤ n) (Nat.le_of_lt g) (best n)
+  have v := @Nat.lt_two_pow_self (repeatOp PlotScale.unit (best n) (best n))
+  have u := barrier a
+  omega
+
+end Modes
+
+theorem thirtyNinthLarge : 256 ≤ thirtyNinthEntry :=
+  Nat.le_trans thirtyEighthLarge (Nat.le_of_lt thirtyNinthWins)
+
+namespace PlotScale
+theorem fortiethJump : repeatOp unit (Machine.best thirtyNinthEntry) thirtyNinthEntry < fortiethEntry :=
+  Modes.lower thirtyNinthLarge
+end PlotScale
+
+theorem fortiethWins : thirtyNinthEntry < fortiethEntry := by
+  have h := thirtyNinthLarge
+  have u : 4 ≤ thirtyNinthEntry := Nat.le_trans (by decide) h
+  have b : thirtyNinthEntry < Machine.best thirtyNinthEntry :=
+    Machine.exceed (p:=.zero) (e:=.x) (show 1+1 < thirtyNinthEntry by omega) .vx
+  exact Nat.lt_trans (PlotScale.steps u (by omega : 0 < Machine.best thirtyNinthEntry))
+    PlotScale.fortiethJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -16359,6 +16885,8 @@ theorem link038 : thirtySeventhEntry < thirtyEighthEntry := thirtyEighthWins
 theorem chain038 : entry < thirtyEighthEntry := Nat.lt_trans chain037 link038
 theorem link039 : thirtyEighthEntry < thirtyNinthEntry := thirtyNinthWins
 theorem chain039 : entry < thirtyNinthEntry := Nat.lt_trans chain038 link039
+theorem link040 : thirtyNinthEntry < fortiethEntry := fortiethWins
+theorem chain040 : entry < fortiethEntry := Nat.lt_trans chain039 link040
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -16776,4 +17304,19 @@ end TreeColors.Certificate
 #print axioms TreeColors.Series.transcendence
 #print axioms TreeColors.Series.lower
 #print axioms TreeColors.PlotScale.thirtyNinthJump
-#print axioms TreeColors.Certificate.chain039
+#print axioms TreeColors.fortiethEntry
+#print axioms TreeColors.fortiethWins
+#print axioms TreeColors.Modes.optimum
+#print axioms TreeColors.Modes.Span.project
+#print axioms TreeColors.Modes.trim
+#print axioms TreeColors.Modes.rowBound
+#print axioms TreeColors.Modes.captured
+#print axioms TreeColors.Modes.fraction
+#print axioms TreeColors.Modes.error
+#print axioms TreeColors.Modes.block
+#print axioms TreeColors.Modes.walsh
+#print axioms TreeColors.Modes.economical
+#print axioms TreeColors.Modes.parityCost
+#print axioms TreeColors.Modes.barrier
+#print axioms TreeColors.PlotScale.fortiethJump
+#print axioms TreeColors.Certificate.chain040
