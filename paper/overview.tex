@@ -37,8 +37,10 @@ Each step uses $t-2$ Knuth arrows~\cite{knuth}. Square brackets mark iteration c
 \end{center}
 \vspace{-5pt}
 \noindent\textbf{Figure 1.}\enspace
-One step $T(x)=2\uparrow\uparrow x$ builds a tower of $x$ twos.
-Dot $j$ marks the proven lower bound of $j-1$ such steps from $g_1$ to $g_j$.
+Record $j+1$ ends gap $g_j=A_{j+1}-A_j$. The dot shows $j-1$ guaranteed
+steps from $g_1$ to $g_j$, each building a tower $T(x)=2\uparrow\uparrow x$ of $x$ twos.
+{\color[HTML]{A4430B}Squares} count Lean code in that record's modules, excluding blanks and comments.
+Click a point for the exact count.
 \par\smallskip
 \noindent\textbf{How far apart are the gaps?}\enspace
 With $q_i=\lfloor A_{i+1}/A_i\rfloor$, Lean proves for $1\le i<j\le\jumpcount$
@@ -48,7 +50,7 @@ With $q_i=\lfloor A_{i+1}/A_i\rfloor$, Lean proves for $1\le i<j\le\jumpcount$
 \noindent Even \towercount\ tower steps from the first gap fall short of the last. The same holds for the ratios.
 \par\smallskip
 \noindent\textbf{What the colours tell us.}\enspace
-Start at $L_1=2^R$. At dot $j$, set $x=L_j$ and read $k$ by colour.
+Start at $L_1=2^R$. At record $j+1$, set $x=L_j$ and read $k$ by dot colour.
 With $J(x)=\ar{x}{x-2}{x}$, Lean proves $L_{j+1}=\iter{J}{k}(x)<A_{j+1}$.
 \[
  F(x)=\iter{J}{x}(x),\qquad Q(x)=\iter{J}{J(x)}(x),\qquad

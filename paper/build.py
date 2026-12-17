@@ -5,6 +5,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from zipfile import ZipFile
 import json
+import csv
 import os
 import re
 import shutil
@@ -101,9 +102,20 @@ def render():
     if notes or pages < n + 4:
         raise SystemExit('Check typesetting before publishing.')
     from pymupdf import open as open_pdf
+    with (OUT/'LeanLines.csv').open() as fd:
+        volumes = [int(row['lean_code_lines']) for row in csv.DictReader(fd)]
     with open_pdf(pdf) as doc:
+        marks = [l for l in doc[0].get_links() if l.get('nameddest','').startswith('section.')
+                 and l['from'].width < 6.5 and l['from'].height < 9.8]
+        for initial in (1,2):
+            points = sorted((l['from'].x0,l['page']) for l in marks
+                            if (l['from'].height < 6) == (initial == 1))
+            if [p[1] for p in points] != list(range(initial,n+1)):
+                raise ValueError('Check Figure 1 record links')
         for i in range(1,n+1):
             text = doc[i].get_text()
+            if f'{volumes[i-1]:,} Lean code lines' not in ' '.join(text.split()):
+                raise ValueError(f'Check line count for record {i}')
             if not re.search(rf'Algorithm\s+{i}\b',text) or 'Lean' not in text:
                 raise ValueError(f'Missing algorithm or certificate on page {i+1}')
         if 'How to compare two growth rules' not in doc[n+1].get_text():

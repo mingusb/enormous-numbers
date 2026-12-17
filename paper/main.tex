@@ -68,6 +68,7 @@
 \DeclareUnicodeCharacter{2088}{\ensuremath{_{8}}}
 \DeclareUnicodeCharacter{2089}{\ensuremath{_{9}}}
 \input{edition}
+\input{linecounts}
 \definecolor{ink}{RGB}{18,34,44}
 \definecolor{mute}{RGB}{56,78,89}
 \definecolor{link}{RGB}{14,71,97}
@@ -106,7 +107,8 @@
 \newenvironment{method}[1]{\begin{algorithm}[H]\caption{#1}\fontsize{9.45}{10.8}\selectfont
   \begin{algorithmic}[1]}{\end{algorithmic}\end{algorithm}
   \par\vspace{-1pt}\noindent{\sffamily\bfseries\footnotesize\color{mute}LEAN 4\quad
-  \normalfont\footnotesize Definitions from the checked source}\par\nobreak
+  \normalfont\footnotesize Definitions from the checked source\hfill
+  \sffamily\bfseries\csname recordlines\thesection\endcsname\ Lean code lines in this record}\par\nobreak
   \begingroup\setlength{\topsep}{1pt}\setlength{\partopsep}{0pt}\setlength{\parskip}{0pt}
     \input{code-\thesection}\par\vspace{0pt}
   \endgroup
