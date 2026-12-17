@@ -1516,5 +1516,30 @@
       "PrefixOrder.lower",
       "PlotScale.sixtyThirdJump"
     ]
+  },
+  {
+    "title": "Surviving a random bit flip",
+    "entry": "sixtyFourthEntry",
+    "win": "sixtyFourthWins",
+    "modules": [
+      "ColorEdgeBound",
+      "ColorSubcube"
+    ],
+    "idea": "Choose a string uniformly from a nonempty collection of binary strings and flip a uniformly random bit. How few strings can the collection contain if the new string still belongs to it with probability at least one half? Use twice the earliest detector-resistant position from Section 60 as the length.",
+    "proof": "Count directed internal edges, split on the first bit and bound the cross edges by twice the smaller part. A discrete envelope gives the sharp bound without logarithms. Lean also shows that every minimizer fixes exactly half the bit positions and varies the others freely.",
+    "audit": [
+      "Boundary.ordered",
+      "Boundary.merge",
+      "Boundary.boundary",
+      "Boundary.lowerBound",
+      "Boundary.price",
+      "Boundary.envelope",
+      "Boundary.shaped",
+      "Boundary.equal",
+      "Boundary.saturated",
+      "Boundary.slice",
+      "Boundary.sharp",
+      "PlotScale.sixtyFourthJump"
+    ]
   }
 ]

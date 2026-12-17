@@ -1,14 +1,14 @@
 {
-  "record": 63,
-  "entry": "sixtyThirdEntry",
-  "checked_utc": "2026-12-17T13:40:10+00:00",
+  "record": 64,
+  "entry": "sixtyFourthEntry",
+  "checked_utc": "2026-12-17T13:45:46+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "356c2815d3280892293071b2354ffebf7238d9b2eaaacbe04fd16ac78d68b665",
-  "standalone_sha256": "2673e8bfdad8e6e66694547134122cfef3cadfb49c28c702ab0b575ca8d6e920",
+  "bundle_sha256": "80621ccaf616ff030db8806d83e9e539299b7c2931ff16e16705092c43e8343b",
+  "standalone_sha256": "b55fb0c82d6af77e7b5415201b73ac0d77967cfc9e27148f4b129ad13d85fa4d",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 782,
+  "standalone_reports": 796,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -3699,7 +3699,73 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain063": [
+    "TreeColors.sixtyFourthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.sixtyFourthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Boundary.ordered": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Boundary.merge": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Boundary.boundary": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Boundary.lowerBound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Boundary.price": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Boundary.envelope": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Boundary.shaped": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Boundary.equal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Boundary.saturated": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Boundary.slice": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Boundary.sharp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.sixtyFourthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain064": [
       "Classical.choice",
       "Quot.sound",
       "propext"

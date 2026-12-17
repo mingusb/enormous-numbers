@@ -502,5 +502,13 @@
       "ColorPrefixOrder:Map ones move fixes",
       "ColorPrefixOrder:order candidate largest sixtyThirdEntry;ColorRotor:rotor width check"
     ]
+  ],
+  [
+    "Flips",
+    "V(n)",
+    [
+      "ColorEdgeBound:Family cut both vol edges",
+      "ColorEdgeBound:survives needed cost sixtyFourthEntry estimate;ColorSubcube:locked"
+    ]
   ]
 ]

@@ -204,6 +204,8 @@ import ColorLamps
 import ColorGrowthWord
 import ColorPrefixOrder
 import ColorRotor
+import ColorEdgeBound
+import ColorSubcube
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -342,6 +344,8 @@ theorem link062 : sixtyFirstEntry < sixtySecondEntry := sixtySecondWins
 theorem chain062 : entry < sixtySecondEntry := Nat.lt_trans chain061 link062
 theorem link063 : sixtySecondEntry < sixtyThirdEntry := sixtyThirdWins
 theorem chain063 : entry < sixtyThirdEntry := Nat.lt_trans chain062 link063
+theorem link064 : sixtyThirdEntry < sixtyFourthEntry := sixtyFourthWins
+theorem chain064 : entry < sixtyFourthEntry := Nat.lt_trans chain063 link064
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1124,4 +1128,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.PrefixOrder.form
 #print axioms TreeColors.PrefixOrder.lower
 #print axioms TreeColors.PlotScale.sixtyThirdJump
-#print axioms TreeColors.Certificate.chain063
+#print axioms TreeColors.sixtyFourthEntry
+#print axioms TreeColors.sixtyFourthWins
+#print axioms TreeColors.Boundary.ordered
+#print axioms TreeColors.Boundary.merge
+#print axioms TreeColors.Boundary.boundary
+#print axioms TreeColors.Boundary.lowerBound
+#print axioms TreeColors.Boundary.price
+#print axioms TreeColors.Boundary.envelope
+#print axioms TreeColors.Boundary.shaped
+#print axioms TreeColors.Boundary.equal
+#print axioms TreeColors.Boundary.saturated
+#print axioms TreeColors.Boundary.slice
+#print axioms TreeColors.Boundary.sharp
+#print axioms TreeColors.PlotScale.sixtyFourthJump
+#print axioms TreeColors.Certificate.chain064

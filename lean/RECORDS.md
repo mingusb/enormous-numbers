@@ -1,4 +1,4 @@
-# 63 finite records
+# 64 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -67,6 +67,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 61 | Two dice with the same moments | `sixtyFirstEntry` | `sixtyFirstWins` |
 | 62 | The shortest route to one switch | `sixtySecondEntry` | `sixtySecondWins` |
 | 63 | When every binary stream returns | `sixtyThirdEntry` | `sixtyThirdWins` |
+| 64 | Surviving a random bit flip | `sixtyFourthEntry` | `sixtyFourthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -549,3 +550,11 @@ At each vertex of the infinite binary tree, a short rule decides whether to exch
 Any map preserving first differences must be the identity if an odd iterate fixes every stream. Squaring halves the least even period. This forces the maximum to be a power of two. A short rule realizes subtraction with borrow on an enormous initial block, whose period is proved exactly by splitting off the first bit.
 
 Lean verifies `sixtySecondEntry < sixtyThirdEntry` by `sixtyThirdWins`. The proof bundle includes `ColorPrefixOrder.lean`, `ColorRotor.lean`.
+
+## 64. Surviving a random bit flip
+
+Choose a string uniformly from a nonempty collection of binary strings and flip a uniformly random bit. How few strings can the collection contain if the new string still belongs to it with probability at least one half? Use twice the earliest detector-resistant position from Section 60 as the length.
+
+Count directed internal edges, split on the first bit and bound the cross edges by twice the smaller part. A discrete envelope gives the sharp bound without logarithms. Lean also shows that every minimizer fixes exactly half the bit positions and varies the others freely.
+
+Lean verifies `sixtyThirdEntry < sixtyFourthEntry` by `sixtyFourthWins`. The proof bundle includes `ColorEdgeBound.lean`, `ColorSubcube.lean`.

@@ -1,0 +1,41 @@
+\recpage{Surviving a random bit flip}
+Choose a string uniformly from a nonempty collection of $2m$-bit
+strings. Flip a uniformly random bit. How small can the collection
+be if the new string still belongs to it with probability at least
+one half? This constraint concerns the average over all strings.
+
+\begin{method}{Count the successful flips}
+\inputline{Collection $S$ of strings of length $d$}
+\outputline{Size $v$ and count $e$ of ordered pairs connected by one flip}
+\If{$d=0$} \State \Return $(|S|,0)$ \EndIf
+\State Let $L,R$ be the sets of tails after initial bits zero and one respectively
+\State $(x,a)\gets\named{Count}(L,d-1)$,\qquad $(y,b)\gets\named{Count}(R,d-1)$
+\State \Return $(x+y,\ a+b+2|L\cap R|)$
+\end{method}
+
+\subsection*{A sharp bound using integers}
+We prove a case of the edge isoperimetric inequality for the
+cube~\cite{cube}. For a nonempty set there is an integer $r\ge0$ with
+\[
+                       e+2^r\le(r+1)v.
+\]
+For one string use $r=0$. Ignore an empty half. For two nonempty
+halves, order their exponents $p\le q$ and put $z=|L\cap R|$.
+Adding the inequalities and using $z\le\min(x,y)$ gives exponent
+$q+1$ if $p=q$ or if $p+1=q$ and $z>2^p$. Otherwise $q$ works.
+
+At length $2m$ the requirement is $e\ge mv$, so $r\ge m$.
+Since $1+r-m\le2^{r-m}$, this forces $v\ge2^m$.
+Fixing $m$ positions and varying all the others attains the minimum.
+
+\subsection*{Which collections attain it?}
+At equality either one half is empty or the halves have identical
+tails. Indeed, for $0<x\le y$ and $x+y=2^m$, the integer bound
+gives $b+2^m\le(m+1)y$ by adjusting the exponent to $m$.
+Then $a\ge(m-1)x$, forcing $x\ge2^{m-1}$. Now $x=y=z$.
+Recursing shows every minimizer fixes exactly $m$ positions.
+
+\bclaim{Sixty-fourth record.} With $n=A_{63}$ and $m$ the minimum
+$x_n$ of Section~60, $A_{64}=2^m>\iter{J}{V(n)}(n)$.
+\cert{$A_{64}$ is \lean{sixtyFourthEntry}. See \lean{Boundary.saturated},
+\lean{Boundary.sharp} and \lean{sixtyFourthWins}.}
