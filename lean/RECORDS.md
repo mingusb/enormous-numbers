@@ -1,4 +1,4 @@
-# 41 finite records
+# 42 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -45,6 +45,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 39 | How long can a nonzero polynomial stay silent? | `thirtyNinthEntry` | `thirtyNinthWins` |
 | 40 | How many patterns reconstruct a table? | `fortiethEntry` | `fortiethWins` |
 | 41 | Keeping colors while stacks fall | `fortyFirstEntry` | `fortyFirstWins` |
+| 42 | Fresh variables at every turn | `fortySecondEntry` | `fortySecondWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -351,3 +352,11 @@ Use separated blocks of stacks on numbered sites. Each block reaches height n. L
 Construct idempotent ultrafilters at all heights, compatible with both lowering and concatenation. A lifted block and a compact semigroup argument supply the next height. Finite intersections preserve all continuation colors simultaneously. A general finite-color compactness lemma gives a finite cutoff. Color by right edge to obtain the growth bound.
 
 Lean verifies `fortiethEntry < fortyFirstEntry` by `fortyFirstWins`. The proof bundle includes `ColorStacks.lean`, `ColorStackTower.lean`, `ColorDeal.lean`, `ColorFiniteDye.lean`, `ColorStackSize.lean`.
+
+## 42. Fresh variables at every turn
+
+At turn i choose a polynomial over the two-element field in at most (n+i) cubed variables, with individual exponents at most n+i. Its width is part of the choice. Old polynomials can be renamed by any injection into a wider or equal set of variables, multiplied by monomials and added at matching widths. Maximize the number of strict additions.
+
+An ordered injection preserves the leading exponent. Higman's lemma on the words of exponents and cancellation of leading terms force termination even with variable widths. This also gives a finite basis. In the other direction, every monomial produced from monomial generators inherits all the threshold counts of some source, even under arbitrary injective renamings. The height strategy of record 37 applies.
+
+Lean verifies `fortyFirstEntry < fortySecondEntry` by `fortySecondWins`. The proof bundle includes `ColorRelabel.lean`, `ColorSymmetry.lean`, `ColorVariableWidth.lean`, `ColorRankPlay.lean`.

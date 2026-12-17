@@ -138,6 +138,10 @@ import ColorStackTower
 import ColorDeal
 import ColorFiniteDye
 import ColorStackSize
+import ColorRelabel
+import ColorSymmetry
+import ColorVariableWidth
+import ColorRankPlay
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -232,6 +236,8 @@ theorem link040 : thirtyNinthEntry < fortiethEntry := fortiethWins
 theorem chain040 : entry < fortiethEntry := Nat.lt_trans chain039 link040
 theorem link041 : fortiethEntry < fortyFirstEntry := fortyFirstWins
 theorem chain041 : entry < fortyFirstEntry := Nat.lt_trans chain040 link041
+theorem link042 : fortyFirstEntry < fortySecondEntry := fortySecondWins
+theorem chain042 : entry < fortySecondEntry := Nat.lt_trans chain041 link042
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -680,4 +686,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Stacks.jump
 #print axioms TreeColors.Stacks.lower
 #print axioms TreeColors.PlotScale.fortyFirstJump
-#print axioms TreeColors.Certificate.chain041
+#print axioms TreeColors.fortySecondEntry
+#print axioms TreeColors.fortySecondWins
+#print axioms TreeColors.Relabel.mainTerm
+#print axioms TreeColors.Relabel.subsequence
+#print axioms TreeColors.Relabel.separate
+#print axioms TreeColors.Relabel.stops
+#print axioms TreeColors.Relabel.finiteBasis
+#print axioms TreeColors.Relabel.exactRun
+#print axioms TreeColors.Relabel.increases
+#print axioms TreeColors.Relabel.inherited
+#print axioms TreeColors.Relabel.fromRanks
+#print axioms TreeColors.Relabel.lower
+#print axioms TreeColors.PlotScale.fortySecondJump
+#print axioms TreeColors.Certificate.chain042

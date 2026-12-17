@@ -918,5 +918,31 @@
       "Stacks.lower",
       "PlotScale.fortyFirstJump"
     ]
+  },
+  {
+    "title": "Fresh variables at every turn",
+    "entry": "fortySecondEntry",
+    "win": "fortySecondWins",
+    "modules": [
+      "ColorRelabel",
+      "ColorSymmetry",
+      "ColorVariableWidth",
+      "ColorRankPlay"
+    ],
+    "idea": "At turn i choose a polynomial over the two-element field in at most (n+i) cubed variables, with individual exponents at most n+i. Its width is part of the choice. Old polynomials can be renamed by any injection into a wider or equal set of variables, multiplied by monomials and added at matching widths. Maximize the number of strict additions.",
+    "proof": "An ordered injection preserves the leading exponent. Higman's lemma on the words of exponents and cancellation of leading terms force termination even with variable widths. This also gives a finite basis. In the other direction, every monomial produced from monomial generators inherits all the threshold counts of some source, even under arbitrary injective renamings. The height strategy of record 37 applies.",
+    "audit": [
+      "Relabel.mainTerm",
+      "Relabel.subsequence",
+      "Relabel.separate",
+      "Relabel.stops",
+      "Relabel.finiteBasis",
+      "Relabel.exactRun",
+      "Relabel.increases",
+      "Relabel.inherited",
+      "Relabel.fromRanks",
+      "Relabel.lower",
+      "PlotScale.fortySecondJump"
+    ]
   }
 ]

@@ -17331,6 +17331,416 @@ theorem fortyFirstWins : fortiethEntry < fortyFirstEntry := by
 end
 end TreeColors
 
+/- ColorRelabel.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Relabel
+open Vectors Ideals
+
+abbrev Sheet := (d : Nat) × Poly d
+
+variable {d e : Nat}
+
+def Injects (f : Fin d → Fin e) := ∀ i j, f i = f j → i = j
+def Ordered (f : Fin d → Fin e) := ∀ i j, i.val < j.val → (f i).val < (f j).val
+
+def send (f : Fin d → Fin e) (x : Vec d) : Vec e := fun j =>
+  if h : ∃ i, f i = j then x (choose h) else 0
+
+def rename (f : Fin d → Fin e) (p : Poly d) : Poly e :=
+  fun y => decide (∃ x, p x = true ∧ send f x = y)
+
+inductive Made (G : Sheet → Prop) : {d : Nat} → Poly d → Prop
+  | nil {d : Nat} : Made G (d:=d) (fun _ => false)
+  | gen {d : Nat} {p : Poly d} : G ⟨d,p⟩ → Made G p
+  | add {d : Nat} {p q : Poly d} : Made G p → Made G q → Made G (Ideals.add p q)
+  | mul {d : Nat} {p : Poly d} (a) : Made G p → Made G (shift a p)
+  | move {d e : Nat} {p : Poly d} {f : Fin d → Fin e} :
+      Injects f → Made G p → Made G (rename f p)
+
+def Old (s : Nat → Sheet) (i) (p : Sheet) := ∃ j < i, s j = p
+def Bounds (t : Nat) (p : Sheet) := p.1 ≤ t^3 ∧ Small t p.2
+def Play (n k) (s : Nat → Sheet) :=
+  ∀ i, i < k → Bounds (n+i) (s i) ∧ ¬Made (Old s i) (s i).2
+
+def run (n) := peak (fun k => ∃ s, Play n k s)
+
+end Relabel
+
+def fortySecondEntry := Relabel.run fortyFirstEntry
+
+namespace Relabel
+open Vectors Ideals
+variable {d e : Nat} {f : Fin d → Fin e}
+
+theorem Ordered.one (a : Ordered f) : Injects f := by
+  intro i j v
+  apply Fin.ext
+  have h := a i j
+  have w := a j i
+  rw [v] at h w
+  omega
+
+theorem atImage (u : Injects f) (x : Vec d) (i) : send f x (f i) = x i := by
+  have h : ∃ j, f j = f i := ⟨i,rfl⟩
+  rw [send,dite_eq_left h,u _ _ (choose_spec h)]
+
+theorem respects {x y : Vec d} (e : Before x y) (a : Ordered f) :
+    Before (send f x) (send f y) := by
+  obtain ⟨i,g,t⟩ := e
+  refine ⟨f i,by rw [atImage a.one,atImage a.one];exact g,?_⟩
+  intro j w
+  by_cases p : ∃ r, f r = j
+  · obtain ⟨r,rfl⟩ := p
+    rw [atImage a.one,atImage a.one]
+    apply t
+    have z : i ≠ r := fun v => by subst i;omega
+    have h := a r i
+    omega
+  rw [send,send,dite_eq_right p,dite_eq_right p]
+
+theorem mainTerm {p : Poly d} {x} (l : Lead p x) (a : Ordered f) :
+    Lead (rename f p) (send f x) := by
+  refine ⟨decide_eq_true ⟨x,l.1,rfl⟩,?_⟩
+  intro z h
+  obtain ⟨y,t,rfl⟩ := of_decide_eq_true h
+  exact (l.2 _ t).imp (congrArg (send f)) (fun r => respects r a)
+
+theorem subsequence (x : Vec d) (y : Vec e) (h : Words.Fits (List.ofFn x) (List.ofFn y)) :
+    ∃ g : Fin d → Fin e, Ordered g ∧ ∀ i, x i ≤ y (g i) := by
+  induction e generalizing d with
+  | zero =>
+    have v := h.short
+    rw [List.length_ofFn,List.length_ofFn] at v
+    obtain rfl : d = 0 := by omega
+    exact ⟨id,fun _ _ u => u,fun i => Fin.elim0 i⟩
+  | succ e ih =>
+    cases d with
+    | zero => exact ⟨Fin.elim0,fun i => Fin.elim0 i,fun i => Fin.elim0 i⟩
+    | succ d =>
+      rw [List.ofFn_succ (f:=y)] at h
+      have skip (t : Words.Fits (List.ofFn x) (List.ofFn (fun j : Fin e => y j.succ))) :
+          ∃ g : Fin (d+1) → Fin (e+1), Ordered g ∧ ∀ i, x i ≤ y (g i) := by
+        obtain ⟨g,a,b⟩ := ih _ _ t
+        exact ⟨fun i => (g i).succ,fun i j l => Nat.succ_lt_succ (a i j l),b⟩
+      rw [List.ofFn_succ] at h
+      cases h with
+      | drop t => apply skip;rw [List.ofFn_succ];exact t
+      | keep a t =>
+        obtain ⟨g,b,c⟩ := ih _ _ t
+        let r : Fin (d+1) → Fin (e+1) := Fin.cases (0 : Fin (e+1)) (fun i => (g i).succ)
+        refine ⟨r,?_,?_⟩
+        · intro i j l
+          induction j using Fin.cases with
+          | zero => exact False.elim (Nat.not_lt_zero _ l)
+          | succ j =>
+            induction i using Fin.cases with
+            | zero => exact Nat.succ_pos _
+            | succ i => exact Nat.succ_lt_succ (b i j (Nat.lt_of_succ_lt_succ l))
+        intro i
+        induction i using Fin.cases with
+        | zero => exact a
+        | succ i => exact c i
+
+theorem stretch (x : Vec d) (y : Vec e) (h : Words.Fits (List.ofFn x) (List.ofFn y)) :
+    ∃ f : Fin d → Fin e, Ordered f ∧ Fits (send f x) y := by
+  obtain ⟨g,a,b⟩ := subsequence x y h
+  refine ⟨g,a,?_⟩
+  intro j
+  unfold send
+  split
+  next v => have z := b (choose v);rw [choose_spec v] at z;exact z
+  exact Nat.zero_le _
+
+end Relabel
+
+end
+end TreeColors
+
+/- ColorSymmetry.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Relabel
+open Vectors Ideals
+variable {d : Nat} {G H : Sheet → Prop} {p q : Poly d}
+
+theorem carry (h : ∀ p, G p → H p) (t : Made G p) : Made H p := by
+  induction t with
+  | nil => exact .nil
+  | gen a => exact .gen (h _ a)
+  | add _ _ a b => exact .add a b
+  | mul v _ a => exact .mul v a
+  | move v _ a => exact .move v a
+
+theorem restore (a : Made G (Ideals.add p q)) (b : Made G q) : Made G p := by
+  have e : Ideals.add (Ideals.add p q) q = p := by
+    funext x;unfold Ideals.add;cases p x <;> cases q x <;> rfl
+  exact e ▸ Made.add a b
+
+theorem supportBound (h : ∀ p, G p → Bounded p.2) (a : Made G p) : Bounded p := by
+  induction a with
+  | nil => exact ⟨0,fun _ e => by contradiction⟩
+  | gen t => exact h _ t
+  | @add _ p q _ _ a b =>
+    exact finiteSpan (G:=Bounded) (fun _ => id) (.sum (.gen a) (.gen b))
+  | mul v _ b => exact finiteSpan (G:=Bounded) (fun _ => id) (.mul v (.gen b))
+  | @move _ _ _ f _ _ b =>
+    obtain ⟨t,l⟩ := b
+    refine ⟨t,?_⟩
+    intro x e
+    obtain ⟨y,m,rfl⟩ := of_decide_eq_true e
+    intro i
+    unfold send
+    split
+    · exact l y m _
+    exact Nat.zero_le _
+
+theorem lead {p : Poly d} (a : Bounded p) (b : ¬Made G p) : ∃ x, Lead p x := by
+  apply Ideals.leading (G:=fun _ => False) a
+  intro s
+  apply b
+  clear b a
+  induction s with
+  | nil => exact .nil
+  | gen h => exact False.elim h
+  | sum _ _ x y => exact .add x y
+  | mul v _ x => exact .mul v x
+
+def Fresh (s : Nat → Sheet) (i : Nat) (x : Vec (s i).1) :=
+  ∃ p, Made (Old s (i+1)) p ∧ ¬Made (Old s i) p ∧ Lead p x
+
+theorem separate {s : Nat → Sheet} {i j} (b : ∀ k, Bounded (s k).2) (l : i < j)
+    {x y} (a : Fresh s i x) (v : Fresh s j y)
+    (m : ∀ z, Before z y → ¬Fresh s j z)
+    (t : Words.Fits (List.ofFn x) (List.ofFn y)) : False := by
+  obtain ⟨p,g,_,w⟩ := a
+  obtain ⟨q,h,u,r⟩ := v
+  obtain ⟨f,e,k⟩ := stretch _ _ t
+  let z := send f x
+  have jg : Made (Old s j) p := carry (fun _ ⟨t,g,b⟩ => ⟨t,by omega,b⟩) g
+  let R := shift (gap y z) (rename f p)
+  have M : Made (Old s j) R := .mul _ (.move e.one jg)
+  have L : Lead R y := by
+    have D : plus (gap y z) z = y := funext (fun i => Nat.sub_add_cancel (k i))
+    have c : Lead R (plus (gap y z) z) := shifted (mainTerm w e)
+    rwa [D] at c
+  have m' : Made (Old s (j+1)) R := carry (fun _ ⟨t,g,b⟩ => ⟨t,by omega,b⟩) M
+  have B := Made.add h m'
+  have n : ¬Made (Old s j) (Ideals.add q R) := fun z => u (restore z M)
+  obtain ⟨x,t⟩ := lead (supportBound (fun _ ⟨d,_,w⟩ => w ▸ b d) B) n
+  exact m _ (cancel r L t) ⟨_,B,n,t⟩
+
+theorem stops (s : Nat → Sheet) (b : ∀ k, Bounded (s k).2) :
+    ∃ i, Made (Old s i) (s i).2 := by
+  apply Classical.byContradiction
+  intro g
+  have new (i) : ∃ x, Fresh s i x := by
+    have h : ¬Made (Old s i) (s i).2 := fun m => g ⟨i,m⟩
+    obtain ⟨x,t⟩ := lead (b i) h
+    exact ⟨x,_,.gen ⟨i,Nat.lt_succ_self _,rfl⟩,h,t⟩
+  obtain ⟨w,p⟩ := Classical.axiomOfChoice (fun i => least _ (new i))
+  obtain ⟨i,j,l,e⟩ := Embeds.higman naturalOrder (fun i => List.ofFn (w i))
+  exact separate b l (p i).1 (p j).1 (p j).2 e
+
+theorem finiteBasis (A : Sheet → Prop) (g : ∀ p, A p → Bounded p.2) :
+    ∃ L : List Sheet, (∀ p ∈ L, A p) ∧ ∀ p : Sheet, A p → Made (fun s => s ∈ L) p.2 := by
+  apply Classical.byContradiction
+  intro u
+  let B := {l : List Sheet // ∀ p ∈ l, A p}
+  have step (l : B) : ∃ p : Sheet, A p ∧ ¬Made (fun q => q ∈ l.val) p.2 := by
+    apply Classical.byContradiction
+    exact fun h => u ⟨l.val,l.property,fun _ b => Classical.byContradiction (fun z => h ⟨_,b,z⟩)⟩
+  let pick := fun l => choose (step l)
+  let more := fun l : B => (⟨pick l :: l.val,List.forall_mem_cons.mpr
+    ⟨(choose_spec (step l)).1,l.property⟩⟩ : B)
+  let state : Nat → B := Nat.rec ⟨[],by simp⟩ (fun _ => more)
+  let s := fun i => pick (state i)
+  have before {i j} (t : j < i) : s j ∈ (state i).val := by
+    induction t with
+    | refl => exact List.mem_cons_self
+    | step _ ih => exact List.mem_cons_of_mem _ ih
+  obtain ⟨i,t⟩ := stops s (fun j => g _ (choose_spec (step (state j))).1)
+  exact (choose_spec (step (state i))).2 (carry (by rintro _ ⟨j,l,rfl⟩;exact before l) t)
+
+end Relabel
+
+end
+end TreeColors
+
+/- ColorVariableWidth.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Relabel
+open Vectors Ideals
+
+theorem finiteChoices (t : Nat) : ∃ L : List Sheet, ∀ s, Bounds t s → s ∈ L := by
+  have w (d) : ∃ l : List (Poly d), ∀ p, Small t p → p ∈ l := by
+    obtain ⟨u,a⟩ := boxes d t
+    obtain ⟨l,h⟩ := masks u
+    refine ⟨l,fun p b => ?_⟩
+    have m : Ideals.mask u p = p := by
+      funext y
+      by_cases v : y ∈ u
+      · exact ite_eq_left v
+      have n : p y = false := Bool.eq_false_iff.mpr (fun e => v (a _ (b _ e)))
+      simp [Ideals.mask,v,n]
+    exact m ▸ h p
+  obtain ⟨L,r⟩ := Classical.axiomOfChoice w
+  refine ⟨(List.range (t^3+1)).flatMap (fun d => (L d).map (Sigma.mk d)),?_⟩
+  rintro ⟨d,p⟩ ⟨e,u⟩
+  exact List.mem_flatMap.mpr ⟨d,List.mem_range.mpr (Nat.lt_succ_of_le e),List.mem_map_of_mem
+    (r d p u)⟩
+
+theorem options (n) : Menus (Play n) := by
+  constructor
+  · intro k m s t w v h i a
+    have e := h i (by omega)
+    rw [← v i a]
+    exact ⟨e.1,fun u => e.2 (carry (fun _ ⟨j,b,y⟩ => ⟨j,b,(v _ (by omega)).trans y⟩) u)⟩
+  intro i
+  obtain ⟨l,h⟩ := finiteChoices (n+i)
+  exact ⟨l,fun e u => h _ (u i e).1⟩
+
+theorem exactRun (n : Nat) :
+    Peak (fun k => ∃ s, Play n k s) (run n) := by
+  apply finitePlay (options n) ⟨fun _ => ⟨0,fun _ => false⟩,fun _ h => by omega⟩
+  intro s v
+  have u (i) := v (i+1) i (Nat.lt_succ_self _)
+  obtain ⟨i,k⟩ := stops s (fun j => ⟨_,(u j).1.2⟩)
+  exact (u i).2 k
+
+open Abelian
+variable {d e : Nat}
+
+def slots (r) (x : Vec d) := (List.finRange d).filter (fun i => decide (r < x i))
+
+theorem size (r) (x : Vec d) : rank r (List.ofFn x) = (slots r x).length := by
+  have g (s) : rank r s = (s.filter fun i => decide (r < i)).length := by
+    induction s with
+    | nil => rfl
+    | cons a s ih =>
+      by_cases l : r < a <;> simp [rank,l,ih]
+  have t : List.ofFn x = (List.finRange d).map x := by
+    apply List.ext_getElem <;> simp
+  rw [g,t,List.filter_map,List.length_map]
+  rfl
+
+theorem increases {x : Vec d} {y : Vec e} {f : Fin d → Fin e} (m : Injects f)
+    (b : ∀ i, x i ≤ y (f i)) (r) :
+    rank r (List.ofFn x) ≤ rank r (List.ofFn y) := by
+  have a : ((slots r x).map f).Nodup := by
+    apply List.pairwise_map.mpr
+    exact (List.Pairwise.filter _ (List.nodup_finRange _)).imp
+      (fun {_ _} u z => u (m _ _ z))
+  have g : (slots r x).map f ⊆ slots r y := by
+    intro i v
+    obtain ⟨j,t,rfl⟩ := List.mem_map.mp v
+    have w : r < x j := of_decide_eq_true (List.mem_filter.mp t).2
+    exact List.mem_filter.mpr ⟨List.mem_finRange _,
+      decide_eq_true (Nat.lt_of_lt_of_le w (b j))⟩
+  rw [size,size]
+  simpa using a.length_le_of_subset g
+
+end Relabel
+
+end
+end TreeColors
+
+/- ColorRankPlay.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Relabel
+open Vectors Ideals Abelian
+
+def exponent (s : Shape) : Vec s.length := fun i => s[i.val]
+def mono (s : Shape) : Sheet := ⟨s.length, lone (exponent s)⟩
+
+theorem rebuild (s) : List.ofFn (exponent s) = s := List.ofFn_getElem
+
+theorem inherited {s : Nat → Shape} {m d} {p : Poly d} (h : Made (Old (mono ∘ s) m) p)
+    {x} (u : p x = true) : ∃ i < m, ∀ r, rank r (s i) ≤ rank r (List.ofFn x) := by
+  induction h with
+  | nil => contradiction
+  | @gen d p g =>
+    obtain ⟨i,v,e⟩ := g
+    have w (t : Sheet) (l : t = mono (s i)) (x : Vec t.1) (y : t.2 x = true) :
+        ∀ r, rank r (s i) ≤ rank r (List.ofFn x) := by
+      subst t
+      have b : x = exponent (s i) := of_decide_eq_true y
+      change ∀ r, rank r (s i) ≤ rank r (@List.ofFn Nat (s i).length x)
+      rw [b,rebuild]
+      exact fun _ => Nat.le_refl _
+    exact ⟨i,v,w ⟨d,p⟩ e.symm x u⟩
+  | add _ _ a b => exact (support u).elim a b
+  | mul v _ ih =>
+    unfold shift at u
+    split at u
+    · obtain ⟨i,t,b⟩ := ih u
+      exact ⟨i,t,fun r => Nat.le_trans (b r) (increases (f:=id)
+        (fun _ _ h => h) (fun _ => Nat.sub_le ..) r)⟩
+    contradiction
+  | @move d e _ f g _ ih =>
+    obtain ⟨y,k,rfl⟩ := of_decide_eq_true u
+    obtain ⟨i,t,b⟩ := ih k
+    exact ⟨i,t,fun r => Nat.le_trans (b r)
+      (increases g (fun j => Nat.le_of_eq (atImage g y j).symm) r)⟩
+
+theorem fit {s n t} (a : Budget n t s) (l : n ≤ t) : Bounds t (mono s) := by
+  have u (z : Shape) (p : ∀ j ∈ z, 0 < j ∧ j ≤ n) : z.length ≤ z.sum := by
+    induction z with
+    | nil => exact Nat.le_refl _
+    | cons x z ih =>
+      obtain ⟨v,w⟩ := List.forall_mem_cons.mp p
+      have := ih w
+      rw [List.length_cons,List.sum_cons]
+      omega
+  refine ⟨Nat.le_trans (u s a.1) (Nat.le_trans a.2 ?_),?_⟩
+  · rw [Nat.pow_succ,Nat.pow_two];exact Nat.mul_le_mul_right _ (Nat.mul_le_mul l l)
+  intro y e
+  have h : y = exponent s := of_decide_eq_true e
+  rw [h]
+  exact fun i => Nat.le_trans (a.1 _ (List.get_mem s i)).2 l
+
+theorem fromRanks (n) : finish n n - n ≤ run n := by
+  obtain ⟨x,g,b⟩ := Abelian.strategy n n
+  let s := fun i => x (n+i)
+  apply (exactRun n).2
+  refine ⟨mono ∘ s,?_⟩
+  intro i v
+  refine ⟨fit (g (n+i) (by omega) (by omega)) (by omega),?_⟩
+  intro e
+  have w : (mono (s i)).2 (exponent (s i)) = true := decide_eq_true rfl
+  obtain ⟨j,t,z⟩ := inherited e w
+  obtain ⟨r,_,h⟩ := b (n+j) (n+i) (by omega) (by omega) (by omega)
+  have p : rank r (s j) ≤ rank r (List.ofFn (exponent (s i))) := z r
+  rw [rebuild] at p
+  exact Nat.not_lt_of_ge p h
+
+theorem lower {n} (h : 4 ≤ n) : PlotScale.unit n < run n := by
+  have t := fromRanks n
+  have r := Reactor.payoff h
+  omega
+
+end Relabel
+
+theorem fortyFirstLarge : 256 ≤ fortyFirstEntry :=
+  Nat.le_trans fortiethLarge (Nat.le_of_lt fortyFirstWins)
+
+namespace PlotScale
+theorem fortySecondJump : unit fortyFirstEntry < fortySecondEntry :=
+  Relabel.lower (Nat.le_trans (by decide : 4 ≤ 256) fortyFirstLarge)
+end PlotScale
+
+theorem fortySecondWins : fortyFirstEntry < fortySecondEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) fortyFirstLarge)) PlotScale.fortySecondJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -17412,6 +17822,8 @@ theorem link040 : thirtyNinthEntry < fortiethEntry := fortiethWins
 theorem chain040 : entry < fortiethEntry := Nat.lt_trans chain039 link040
 theorem link041 : fortiethEntry < fortyFirstEntry := fortyFirstWins
 theorem chain041 : entry < fortyFirstEntry := Nat.lt_trans chain040 link041
+theorem link042 : fortyFirstEntry < fortySecondEntry := fortySecondWins
+theorem chain042 : entry < fortySecondEntry := Nat.lt_trans chain041 link042
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -17860,4 +18272,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Stacks.jump
 #print axioms TreeColors.Stacks.lower
 #print axioms TreeColors.PlotScale.fortyFirstJump
-#print axioms TreeColors.Certificate.chain041
+#print axioms TreeColors.fortySecondEntry
+#print axioms TreeColors.fortySecondWins
+#print axioms TreeColors.Relabel.mainTerm
+#print axioms TreeColors.Relabel.subsequence
+#print axioms TreeColors.Relabel.separate
+#print axioms TreeColors.Relabel.stops
+#print axioms TreeColors.Relabel.finiteBasis
+#print axioms TreeColors.Relabel.exactRun
+#print axioms TreeColors.Relabel.increases
+#print axioms TreeColors.Relabel.inherited
+#print axioms TreeColors.Relabel.fromRanks
+#print axioms TreeColors.Relabel.lower
+#print axioms TreeColors.PlotScale.fortySecondJump
+#print axioms TreeColors.Certificate.chain042
