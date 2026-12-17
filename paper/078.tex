@@ -1,0 +1,42 @@
+\recpage{A test set that distinguishes every pair}
+How many sample inputs are enough to tell whether two programs agree
+\emph{everywhere}? We ask for one initial segment that works for all the
+programs at once. The programs may call the entire rule of Section~77 on
+any input, as often as they like.
+
+\begin{method}{Shortest complete prefix of tests}
+\inputline{A depth parameter $n$ and an oracle function $f$}
+\outputline{The minimum length $T(f,n)$ of a complete test set}
+\State Consider all stack programs of syntax depth at most $2n$
+\State Keep those returning a single number from $[n,i]$ for every $i\ge 0$
+\State Read a positive answer as yes and zero as no
+\State For each pair that ever disagrees, find its first disagreement
+\State \Return one plus the largest such index, or zero for no pairs
+\end{method}
+
+\subsection*{Why there is a last necessary test}
+The finite instruction set and bounded branching give finitely many
+programs. There may be no effective way to decide which ones halt on
+every input. Nevertheless each disagreeing pair has a first disagreement,
+and the maximum over these indices exists when there is at least one.
+The pair attaining that maximum witnesses the failure of every shorter prefix.
+
+\subsection*{How long an agreement can last}
+Suppose a program of depth at most $n$ returns $v$ from the one-element
+stack $[n]$. Run it in isolation above $i$ and subtract its answer from $i$,
+stopping at zero. This gives the test
+\[
+   i\longmapsto \max(0,i-v).
+\]
+Its depth is at most $n+2$. It agrees with the constant zero program
+on samples $0$ through $v$, then disagrees on $v+1$. For $n\ge256$
+the resulting bound is $T(f,n)\ge v+2$. We never had to compute $v$.
+
+\bclaim{Record 78.} Take $n=A_{77}$ and let $f$ be the minimum move
+count of Section~77 as a function of its input. Then $A_{78}=T(f,n)$.
+One competitor computes $\iter{f}{f(n)}(n)$. Even this value is too
+small. The general argument on page~\pageref{acceleration} also gives
+$A_{78}>\iter{J}{D_1(n)}(n)$.
+\cert{$A_{78}$ is \lean{seventyEighthEntry}. See \lean{Trials.exactLength},
+\lean{Trials.last}, \lean{Trials.strict}, \lean{seventyEighthWins} and
+\lean{seventyEighthWider}.}

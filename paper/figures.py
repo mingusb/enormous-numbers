@@ -32,8 +32,9 @@ def folded(data):
     """The connected points are records. The aligned dots classify their proofs."""
     levels = {'':0,'1':0,'n':1,'T(n)':1,'J(n)':2,'G(n)':2,'H(n)':2,'B(n)':2,
               'K(n)':2,'U(n)':2,'M(n)':3,'V(n)':4,'Z(n)':5,'Y(n)':6}
-    labels = ['1','x','J(x)','Q(x)',r'\widehat V(x)',r'\widehat Z(x)',r'\widehat Y(x)']
-    colours = ['456078','007C76','156591','694699','AC5200','B23149','7B194C']
+    levels.update({f'D{j-77}(n)':7 for j in range(78,len(data)+1)})
+    labels = ['1','x','J(x)','Q(x)',r'\widehat V(x)',r'\widehat Z(x)',r'\widehat Y(x)',r'D_d(x)']
+    colours = ['456078','007C76','156591','694699','AC5200','B23149','7B194C','006A4E']
     n = len(data)
     step = 415/(n-1)
     tex = [r'\begin{tikzpicture}[x=1pt,y=1pt,baseline]',
@@ -43,7 +44,7 @@ def folded(data):
     def link(j,body):
         return r'\hyperref[entry:'+str(j)+']{'+body+'}'
     for i,lab in enumerate(labels):
-        y = i*14
+        y = i*12
         tex.append(rf'\draw[light,line width=.43pt] (-3,{y})--(418,{y});')
         tex.append(rf'\node[anchor=east,text=lev{i},inner sep=0,font=\small] at (-7,{y})' +
                    r'{\(\boldsymbol{'+lab+r'}\)};')
@@ -60,7 +61,7 @@ def folded(data):
                        '{'+link(j,str(j))+'};')
         if j>1:
             tex.append(rf'\draw[spine,line width=1.15pt] ({x-step:.2f},{y-71/(n-1):.2f})--({x:.2f},{y:.2f});')
-            tex.append(rf'\filldraw[fill=lev{c},draw=white,line width=.48pt] ({x:.2f},{14*c}) circle (2.53pt);')
+            tex.append(rf'\filldraw[fill=lev{c},draw=white,line width=.48pt] ({x:.2f},{12*c}) circle (2.53pt);')
         if j in labels_at:
             anchor = 'west' if j==1 else 'east' if j==n else 'center'
             tex.append(rf'\draw[spine] ({x:.2f},{y+2:.2f})--({x:.2f},{y+11:.2f});')
@@ -71,7 +72,7 @@ def folded(data):
         y = 118+71*(j-1)/(n-1)
         tex.append(rf'\filldraw[fill=spine,draw=white,line width=.5pt] ({x:.2f},{y:.2f}) circle (2.34pt);')
         # The clickable square is invisible and independent of the ink.
-        for h in [y]+([14*levels[b]] if b else []):
+        for h in [y]+([12*levels[b]] if b else []):
             tex.append(rf'\node[inner sep=0pt] at ({x:.2f},{h:.2f})'+'{'+
                        link(j,r'\phantom{\rule{5pt}{7pt}}')+'};')
     tex.extend([r'\node[anchor=east,font=\sffamily\footnotesize\bfseries,text=mute] at (-5,100) {Record};',
@@ -148,6 +149,12 @@ def make(paper,out,here,n):
                        'Y(n)':f'repeatOp unit (Echo.depthMax {x}) {x}',
                        'B(n)':f'repeatOp unit (Front.gain {x}) {x}',
                        'K(n)':f'repeatOp unit (Front.speed (Front.gain {x})) {x}'}
+                if i >= 78:
+                    rank = i-77
+                    if bound != f'D{rank}(n)' or not all(f'TreeColors.Certificate.{k}{i:03}"' in proof
+                            for k in ('oracle','comparison','growth','value','faster')):
+                        raise ValueError(f'Unchecked change of rule at {i}')
+                    rhs[bound] = f'repeatOp unit (Altitude.scale {rank} {x}) {x}'
                 expected = f'theorem {gap} : {rhs[bound]} < {y} :='
                 if ' '.join(expected.split()) not in ' '.join(text.split()):
                     raise ValueError(f'Check bound for {gap}')

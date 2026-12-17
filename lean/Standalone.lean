@@ -29226,6 +29226,426 @@ theorem seventySeventhWins : seventySixthEntry < seventySeventhEntry := by
 end
 end TreeColors
 
+/- ColorDesk.lean -/
+/-! An oracle stack language. Program depth bounds the syntax tree. The stack
+values and running time are unrestricted. An oracle lookup costs one instruction. -/
+namespace TreeColors
+namespace Desk
+
+inductive Cmd where
+  | reset | ask | inc | dec | dup | del | swap | sub
+  | seq (p q : Cmd)
+  | call (p : Cmd)
+  | loop (p : Cmd)
+deriving DecidableEq
+
+open Cmd
+
+def depth : Cmd → Nat
+  | seq p q => max (depth p) (depth q) + 1
+  | call p | loop p => depth p + 1
+  | _ => 1
+
+def pool : Nat → List Cmd
+  | 0 => []
+  | k+1 =>
+    let l := pool k
+    [reset,ask,inc,dec,dup,del,swap,sub] ++
+      (l.map call ++ l.map loop) ++ l.flatMap (fun p => l.map (seq p))
+
+theorem covers {p : Cmd} {k} (h : depth p ≤ k) : p ∈ pool k := by
+  induction k generalizing p with
+  | zero => cases p <;> simp [depth] at h
+  | succ k ih =>
+    simp only [pool,List.mem_append,List.mem_map,List.mem_flatMap]
+    cases p with
+    | seq p q =>
+      simp only [depth] at h
+      exact .inr ⟨p,ih (by omega),q,ih (by omega),rfl⟩
+    | call p =>
+      exact .inl (.inr (.inl ⟨p,ih (Nat.le_of_succ_le_succ h),rfl⟩))
+    | loop p =>
+      exact .inl (.inr (.inr ⟨p,ih (Nat.le_of_succ_le_succ h),rfl⟩))
+    | _ => simp
+
+abbrev Stack := List Nat
+
+inductive Run (f : Rate) : Cmd → Stack → Stack → Prop where
+  | reset {s} : Run f .reset s [0]
+  | ask {x s} : Run f .ask (x::s) (f x::s)
+  | inc {x s} : Run f .inc (x::s) ((x+1)::s)
+  | dec {x s} : Run f .dec (x::s) ((x-1)::s)
+  | dup {x s} : Run f .dup (x::s) (x::x::s)
+  | del {x s} : Run f .del (x::s) s
+  | swap {x y s} : Run f .swap (x::y::s) (y::x::s)
+  | sub {x y s} : Run f .sub (x::y::s) ((y-x)::s)
+  | seq {p q a b c} : Run f p a b → Run f q b c → Run f (.seq p q) a c
+  | call {p a b s} : Run f p [a] [b] → Run f (.call p) (a::s) (b::s)
+  | done {p s} : Run f (.loop p) (0::s) (0::s)
+  | more {p a s b c} : Run f p ((a+1)::s) b → Run f (.loop p) b c →
+      Run f (.loop p) ((a+1)::s) c
+
+theorem unique {f p s t} (h : Run f p s t) : ∀ {u}, Run f p s u → t = u := by
+  induction h with
+  | reset | ask | inc | dec | dup | del | swap | sub | done => intro u w;cases w;rfl
+  | seq _ _ ih jh =>
+    intro u w
+    cases w with
+    | seq e d => cases ih e; exact jh d
+  | call _ ih =>
+    intro u w
+    cases w with
+    | call e => cases ih e;rfl
+  | more _ _ ih jh =>
+    intro u w
+    cases w with
+    | more e d => cases ih e;exact jh d
+
+def Solves (f : Rate) (p : Cmd) (x v : Nat) := Run f p [x] [v]
+
+def Escapes (g f : Rate) :=
+  ∀ {n}, 256 ≤ n → ∀ {p v}, depth p ≤ n → Solves f p n v → v < g n
+
+theorem excludes {g f} (e : Escapes g f) (p) {n} (h : 256 ≤ n) (w : depth p ≤ n) :
+    ¬ Solves f p n (g n) := fun a => Nat.lt_irrefl _ (e h w a)
+
+end Desk
+
+end TreeColors
+
+/- ColorTrials.lean -/
+namespace TreeColors
+noncomputable section
+namespace Trials
+open Desk Cmd
+
+def answers (f : Rate) (n : Nat) (p : Cmd) (i : Nat) :=
+  ∃ v, Run f p [n,i] [v] ∧ 0 < v
+
+def testable (f : Rate) (n : Nat) (p : Cmd) :=
+  depth p ≤ 2*n ∧ ∀ i, ∃ v, Run f p [n,i] [v]
+
+def enough (f : Rate) (n k : Nat) :=
+  ∀ p q, testable f n p → testable f n q →
+    (∀ i, i < k → (answers f n p i ↔ answers f n q i)) →
+    ∀ i, answers f n p i ↔ answers f n q i
+
+def length (f n) := minimum (enough f n)
+def run := length CircuitTowers.moves
+end Trials
+
+def seventyEighthEntry := Trials.run seventySeventhEntry
+
+namespace Trials
+open Desk Cmd
+
+theorem uniform {α : Type} (l : List α) (P : α → Nat → Prop) :
+    ∃ k, ∀ a ∈ l, (∀ i, i < k → P a i) → ∀ i, P a i := by
+  induction l with
+  | nil => exact ⟨0,by simp⟩
+  | cons x xs ih =>
+    obtain ⟨k,u⟩ := ih
+    by_cases h : ∀ i, P x i
+    · refine ⟨k,?_⟩
+      intro a e g
+      rcases List.mem_cons.mp e with rfl|e
+      · exact h
+      exact u a e g
+    obtain ⟨j,v⟩ := Classical.not_forall.mp h
+    refine ⟨k+j+1,?_⟩
+    intro a e g
+    rcases List.mem_cons.mp e with rfl|e
+    · exact False.elim (v (g j (by omega)))
+    exact u a e (fun i w => g i (by omega))
+
+theorem exactLength (f n) :
+    enough f n (length f n) ∧ ∀ k, enough f n k → length f n ≤ k := by
+  apply minimumSpec
+  let l := pool (2*n)
+  obtain ⟨k,h⟩ := uniform (l.flatMap (fun p => l.map (Prod.mk p)))
+    (fun a i => answers f n a.1 i ↔ answers f n a.2 i)
+  refine ⟨k,fun p q u v => h (p,q) ?_⟩
+  exact List.mem_flatMap.mpr ⟨p,covers u.1,List.mem_map.mpr ⟨q,covers v.1,rfl⟩⟩
+
+theorem positive {f p n i v} (u : Run f p [n,i] [v]) :
+    answers f n p i ↔ 0 < v := by
+  constructor
+  · rintro ⟨w,t,a⟩
+    have e : w = v := (List.cons.inj (unique t u)).1
+    exact e ▸ a
+  exact fun a => ⟨v,u,a⟩
+
+theorem delayed {f p n v} (u : Solves f p n v) (i) :
+    Run f (seq (call p) sub) [n,i] [i-v] := .seq (.call u) .sub
+
+theorem last {f n k} (e : length f n = k+1) :
+    ∃ p q, testable f n p ∧ testable f n q ∧
+      (∀ i, i < k → (answers f n p i ↔ answers f n q i)) ∧
+      ¬ (answers f n p k ↔ answers f n q k) := by
+  apply Classical.byContradiction
+  intro h
+  have s := exactLength f n
+  have r : enough f n k := by
+    intro p q a b u
+    apply s.1 p q a b
+    intro i l
+    by_cases t : i < k
+    · exact u i t
+    have d : i=k := by omega
+    subst i
+    exact Classical.byContradiction (fun z => h ⟨p,q,a,b,u,z⟩)
+  have := s.2 k r
+  omega
+
+theorem strict (f : Rate) : Escapes (length f) f := by
+  intro n h p v d u
+  have a : testable f n (seq (call p) sub) :=
+    ⟨by simp only [depth]; omega,fun i => ⟨_,delayed u i⟩⟩
+  have b : testable f n reset := ⟨by change 1 ≤ 2*n; omega,fun _ => ⟨0,.reset⟩⟩
+  have g (i) : (answers f n (seq (call p) sub) i ↔ answers f n reset i) ↔ i ≤ v := by
+    rw [positive (delayed u i),positive (.reset : Run f reset [n,i] [0])]
+    omega
+  apply Nat.lt_of_not_ge
+  intro l
+  have e := (exactLength f n).1 _ _ a b (fun i t => (g i).mpr (by omega)) (v+1)
+  exact Nat.lt_irrefl _ ((g _).mp e)
+
+end Trials
+
+end
+end TreeColors
+
+/- ColorAltitude.lean -/
+/-! Each altitude starts a new diagonal hierarchy. Its seed is the
+strongest arrow-only count on the preceding row. -/
+namespace TreeColors
+noncomputable section
+namespace Altitude
+open PlotScale ArrowRows
+
+def Fast (f : Rate) := ∀ x, 4 ≤ x → x < f x
+def Regular (f : Rate) := Fast f ∧ Calculus.Bounds f f
+
+theorem repeats {f g : Rate} (h : Fast f) (m : Calculus.Bounds f g)
+    {i j x y} (l : 4 ≤ x) (b : x ≤ y) (e : i ≤ j) :
+    repeatOp f i x ≤ repeatOp g j y :=
+  Calculus.repeatBound m (fun _ w => Nat.le_of_lt (h _ w)) l b e
+
+theorem base : Regular Y := by
+  have u : Fast unit := fun _ h => rise h
+  have q : Regular Q := by
+    constructor
+    · intro x h
+      exact steps h (Nat.lt_trans (by omega : 0 < x) (rise h))
+    exact fun _ _ h l => repeats u (Stair.mono 0) h l (monotone h l)
+  have z : Fast Z := fun x h => Nat.lt_of_lt_of_le (by omega : x < x+(x+1))
+    (Stair.iterUp q.1 h (x+1))
+  constructor
+  · intro x h
+    have a := z x h
+    exact Nat.lt_of_lt_of_le (by omega : x < Z x + x)
+      (Stair.iterUp (Stair.grows 1) (by omega : 4 ≤ Z x) x)
+  intro x y h l
+  have := z x h
+  exact repeats (Stair.grows 1) (Stair.mono 1) (by omega : 4 ≤ Z x)
+    (repeats q.1 q.2 h l (Nat.succ_le_succ l)) l
+
+def tier (f : Rate) : Nat → Rate
+  | 0 => f
+  | k+1 => fun x => repeatOp (tier f k) x x
+
+def scale : Nat → Rate
+  | 0 => Y
+  | d+1 => fun x => tier (scale d) (x/8) x
+
+theorem tiers {f} (a : Regular f) (r) : Regular (tier f r) := by
+  induction r with
+  | zero => exact a
+  | succ r ih =>
+    constructor
+    · intro x h
+      exact Nat.lt_of_lt_of_le (by omega : x < x+x) (Stair.iterUp ih.1 h x)
+    exact fun _ _ h l => repeats ih.1 ih.2 h l l
+
+theorem strictTier {f} (a : Regular f) (r) {x} (h : 4 ≤ x) :
+    tier f r x < tier f (r+1) x := by
+  have v := (tiers a r).1 x h
+  have b := Stair.iterUp (tiers a r).1 (by omega : 4 ≤ tier f r x) (x-1)
+  change tier f r x < repeatOp (tier f r) x x
+  conv => rhs; arg 2; rw [← Nat.sub_add_cancel (by omega : 1 ≤ x)]
+  rw [Vectors.turn]
+  omega
+
+theorem up {f} (a : Regular f) {x i j} (h : 4 ≤ x) (s : i ≤ j) :
+    tier f i x ≤ tier f j x := by
+  induction s with
+  | refl => exact Nat.le_refl _
+  | @step j _ ih => exact Nat.le_trans ih (Nat.le_of_lt (strictTier a j h))
+
+theorem regular (d) : Regular (scale d) := by
+  induction d with
+  | zero => exact base
+  | succ d ih =>
+    refine ⟨fun x h => (tiers ih (x/8)).1 x h,?_⟩
+    intro x y h l
+    exact Nat.le_trans (up ih h (by omega : x/8 ≤ y/8)) ((tiers ih _).2 _ _ h l)
+
+theorem scaleRises (d) {x} (h : 256 ≤ x) :
+    scale d x < scale (d+1) x :=
+  Nat.lt_of_lt_of_le (strictTier (regular d) 0 (by omega : 4 ≤ x))
+    (up (regular d) (by omega : 4 ≤ x) (by omega : 1 ≤ x/8))
+
+theorem shadowsAt (d) : shadows (scale d) (scale d) :=
+  fun w => (regular d).2 _ _ (Nat.le_trans (by decide) w.1) w.2
+
+def Clears (d : Nat) (g : Rate) := ∀ {n}, 256 ≤ n → step (scale d) n < g n
+
+theorem start : Clears 0 CircuitTowers.moves := by
+  intro n h
+  exact Nat.lt_of_le_of_lt (reps ⟨h,Nat.le_refl _⟩ (deep ⟨h,Nat.le_refl _⟩))
+    (CircuitTowers.lower h)
+end Altitude
+
+end
+end TreeColors
+
+/- ColorAscent.lean -/
+namespace TreeColors
+noncomputable section
+namespace Desk
+open Cmd Altitude
+
+def body (p : Cmd) := seq (seq dec swap) (seq (call p) swap)
+def raise (p : Cmd) := seq dup (seq (loop (body p)) del)
+def nested : Nat → Cmd
+  | 0 => ask
+  | r+1 => raise (nested r)
+
+theorem raised (p) : depth (raise p) ≤ depth p + 6 := by
+  simp only [raise,body,depth]
+  omega
+
+theorem short (r) : depth (nested r) ≤ 6*r+1 := by
+  induction r with
+  | zero => exact Nat.le_refl _
+  | succ r ih =>
+    have t := raised (nested r)
+    rw [nested]
+    omega
+
+theorem cycling {f p g} (s : ∀ i, Solves f p i (g i)) (i x : Nat) :
+    Run f (loop (body p)) [i,x] [0,repeatOp g i x] := by
+  induction i generalizing x with
+  | zero => exact .done
+  | succ i ih =>
+    rw [Vectors.turn]
+    exact .more (.seq (.seq .dec .swap) (.seq (.call (s x)) .swap)) (ih (g x))
+
+theorem realizes (f : Rate) (r x : Nat) :
+    Solves f (nested r) x (tier f r x) := by
+  induction r generalizing x with
+  | zero => exact .ask
+  | succ r ih => exact .seq .dup (.seq (cycling ih x x) .del)
+
+theorem over {g f} (u : Escapes g f) {x r} (h : 256 ≤ x) (a : 6*r+2 ≤ x) :
+    f (tier f r x) < g x := by
+  have b := short r
+  exact u h (p:=seq (nested r) ask) (by simp only [depth];omega)
+    (.seq (realizes f r x) .ask)
+
+theorem iteratePrevious {g f} (u : Escapes g f) {n} (h : 256 ≤ n) :
+    repeatOp f (f n) n < g n := by
+  let p := seq (seq dup ask) (seq (loop (body ask)) del)
+  have l : depth p ≤ n := Nat.le_trans (by decide : depth p ≤ 256) h
+  have a : ∀ i, Solves f ask i (f i) := fun _ => .ask
+  exact u h l (.seq (.seq .dup .ask) (.seq (cycling a _ _) .del))
+end Desk
+
+namespace Altitude
+open ArrowRows PlotScale
+
+theorem high {f d} (c : Clears d f) {n} (h : 256 ≤ n) :
+    scale d n < f n := by
+  have z := Stair.iterUp (Stair.grows 0) (Nat.le_trans (by decide) h : 4 ≤ n) (scale d n)
+  exact Nat.lt_of_le_of_lt (Nat.le_trans (Nat.le_add_left _ _) z) (c h)
+
+theorem climbTier {d f} (c : Clears d f) (r) {x y} (h : fits x y) :
+    tier (scale d) r x ≤ tier f r y := by
+  induction r generalizing x y with
+  | zero => exact Nat.le_trans (shadowsAt d h) (Nat.le_of_lt (high c (Nat.le_trans h.1 h.2)))
+  | succ r ih =>
+    have a := (tiers (regular d) r).1
+    refine Nat.le_trans ((tiers (regular d) (r+1)).2 _ _ (Nat.le_trans (by decide) h.1) h.2) ?_
+    have z : fits y y := ⟨Nat.le_trans h.1 h.2,Nat.le_refl _⟩
+    exact (folds (g:=tier (scale d) r) (a:=tier f r) (fun w => ih w)
+      (fun i b => Nat.le_of_lt (a i (by omega))) z y).2
+
+theorem advance {d f g} (c : Clears d f) (e : Desk.Escapes g f) : Clears (d+1) g := by
+  intro n h
+  have v : scale (d+1) n ≤ tier f (n/8) n := climbTier c _ ⟨h,Nat.le_refl _⟩
+  have b := (regular (d+1)).1 n (by omega)
+  have a := c (by omega : 256 ≤ tier f (n/8) n)
+  have t := (regular d).1 _ (by omega : 4 ≤ tier f (n/8) n)
+  have w : fits n (tier f (n/8) n) := ⟨h,by omega⟩
+  exact Nat.lt_trans (Nat.lt_of_le_of_lt
+    (reps w (by omega : scale (d+1) n ≤ scale d (tier f (n/8) n))) a)
+    (Desk.over e h (by omega : 6*(n/8)+2 ≤ n))
+
+end Altitude
+
+end
+end TreeColors
+
+/- ColorGaps.lean -/
+namespace TreeColors
+noncomputable section
+namespace Altitude
+open PlotScale ArrowRows
+
+theorem square {d f} (h : Clears d f) {n} (b : 256 ≤ n) : n*n < f n := by
+  have v := (regular d).1 n (by omega)
+  have s : n*n ≤ unit n := levels (by omega : 2 ≤ n) (Nat.zero_le _) n
+  have t : unit n ≤ step (scale d) n :=
+    reps ⟨b,Nat.le_refl _⟩ (by omega : 1 ≤ scale d n)
+  exact Nat.lt_of_le_of_lt (Nat.le_trans s t) (h b)
+
+theorem wins {d f} (h : Clears d f) {n} (b : 256 ≤ n) : n < f n :=
+  Nat.lt_trans ((regular d).1 n (by omega)) (high h b)
+
+def Wider (a b c : Nat) := b-a < c-b ∧ b*b < a*c
+
+theorem wider {d f} {m n : Nat} (h : Clears d f) (p : 256 ≤ m) (q : m < n) :
+    Wider m n (f n) := by
+  have a := square h (by omega : 256 ≤ n)
+  have l : 2*n ≤ n*n := Nat.mul_le_mul_right n (by omega : 2 ≤ n)
+  have t : 1*f n ≤ m*f n := Nat.mul_le_mul_right _ (by omega : 1 ≤ m)
+  rw [Nat.one_mul] at t
+  constructor <;> omega
+
+theorem levelOne : Clears 1 Trials.run := advance start (Trials.strict _)
+end Altitude
+
+theorem seventySeventhLarge : 256 ≤ seventySeventhEntry :=
+  Nat.le_trans seventySixthLarge (Nat.le_of_lt seventySeventhWins)
+
+namespace PlotScale
+theorem seventyEighthJump :
+    repeatOp unit (Altitude.scale 1 seventySeventhEntry) seventySeventhEntry < seventyEighthEntry :=
+  Altitude.levelOne seventySeventhLarge
+end PlotScale
+
+theorem seventyEighthWins : seventySeventhEntry < seventyEighthEntry :=
+  Altitude.wins Altitude.levelOne seventySeventhLarge
+
+theorem seventyEighthWider : Altitude.Wider seventySixthEntry seventySeventhEntry seventyEighthEntry :=
+  Altitude.wider Altitude.levelOne seventySixthLarge seventySeventhWins
+
+theorem seventyEighthLarge : 256 ≤ seventyEighthEntry :=
+  Nat.le_trans seventySeventhLarge (Nat.le_of_lt seventyEighthWins)
+
+end
+end TreeColors
+
 namespace TreeColors.ArrowRows
 open PlotScale
 noncomputable section
@@ -29535,6 +29955,10 @@ def curve077 (r : Nat) := step Y (curve076 r)
 theorem bound077 {r} (h : 2^r ≤ entry) :
     fits (curve077 r) seventySeventhEntry ∧ curve077 r < seventySeventhEntry :=
   carry (bound076 h).1 deep seventySeventhJump
+def curve078 (r : Nat) := step (Altitude.scale 1) (curve077 r)
+theorem bound078 {r} (h : 2^r ≤ entry) :
+    fits (curve078 r) seventyEighthEntry ∧ curve078 r < seventyEighthEntry :=
+  carry (bound077 h).1 (Altitude.shadowsAt 1) seventyEighthJump
 end
 end TreeColors.ArrowRows
 
@@ -29691,6 +30115,20 @@ theorem link076 : seventyFifthEntry < seventySixthEntry := seventySixthWins
 theorem chain076 : entry < seventySixthEntry := Nat.lt_trans chain075 link076
 theorem link077 : seventySixthEntry < seventySeventhEntry := seventySeventhWins
 theorem chain077 : entry < seventySeventhEntry := Nat.lt_trans chain076 link077
+theorem link078 : seventySeventhEntry < seventyEighthEntry := seventyEighthWins
+theorem chain078 : entry < seventyEighthEntry := Nat.lt_trans chain077 link078
+theorem oracle078 : Desk.Escapes Trials.run CircuitTowers.moves := Trials.strict _
+theorem value078 : seventyEighthEntry = Trials.run seventySeventhEntry := rfl
+theorem faster078 : Altitude.Wider seventySixthEntry seventySeventhEntry seventyEighthEntry := seventyEighthWider
+theorem growth078 : Altitude.Clears 1 Trials.run := Altitude.levelOne
+theorem comparison078 {x} (h : 256 ≤ x) :
+    repeatOp CircuitTowers.moves (CircuitTowers.moves x) x < Trials.run x :=
+  Desk.iteratePrevious oracle078 h
+theorem beyond078 : seventySixthEntry < seventyEighthEntry := Nat.lt_trans link077 link078
+noncomputable def previousValue := seventySeventhEntry
+noncomputable def latestValue := seventyEighthEntry
+theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
+  ⟨link077,link078⟩
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -30667,6 +31105,27 @@ end TreeColors.Certificate
 #print axioms TreeColors.CircuitTowers.standard
 #print axioms TreeColors.CircuitTowers.lower
 #print axioms TreeColors.PlotScale.seventySeventhJump
+#print axioms TreeColors.seventyEighthEntry
+#print axioms TreeColors.seventyEighthWins
+#print axioms TreeColors.Desk.covers
+#print axioms TreeColors.Desk.unique
+#print axioms TreeColors.Desk.excludes
+#print axioms TreeColors.Trials.exactLength
+#print axioms TreeColors.Trials.last
+#print axioms TreeColors.Trials.strict
+#print axioms TreeColors.Altitude.regular
+#print axioms TreeColors.Altitude.scaleRises
+#print axioms TreeColors.Altitude.start
+#print axioms TreeColors.Desk.short
+#print axioms TreeColors.Desk.realizes
+#print axioms TreeColors.Desk.over
+#print axioms TreeColors.Desk.iteratePrevious
+#print axioms TreeColors.Altitude.climbTier
+#print axioms TreeColors.Altitude.advance
+#print axioms TreeColors.Altitude.square
+#print axioms TreeColors.Altitude.wider
+#print axioms TreeColors.seventyEighthWider
+#print axioms TreeColors.PlotScale.seventyEighthJump
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -30744,4 +31203,12 @@ end TreeColors.Certificate
 #print axioms TreeColors.ArrowRows.bound075
 #print axioms TreeColors.ArrowRows.bound076
 #print axioms TreeColors.ArrowRows.bound077
-#print axioms TreeColors.Certificate.chain077
+#print axioms TreeColors.ArrowRows.bound078
+#print axioms TreeColors.Certificate.oracle078
+#print axioms TreeColors.Certificate.value078
+#print axioms TreeColors.Certificate.faster078
+#print axioms TreeColors.Certificate.growth078
+#print axioms TreeColors.Certificate.comparison078
+#print axioms TreeColors.Certificate.beyond078
+#print axioms TreeColors.Certificate.lastPair
+#print axioms TreeColors.Certificate.chain078

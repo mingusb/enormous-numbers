@@ -35,7 +35,7 @@ def prepare():
         if sha256(proof).hexdigest() != info['standalone_sha256'] or proof != (HERE/'lean'/'Standalone.lean').read_bytes():
             raise ValueError('Standalone mismatch')
     dt = datetime.fromisoformat(info['checked_utc']).astimezone(ZoneInfo('America/Denver'))
-    variables = {'editiondate':dt.strftime('%d %B %Y'), 'totalrecords':n, 'recordid':f'{n:03}',
+    variables = {'editiondate':dt.strftime('%d %B %Y'), 'totalrecords':n, 'recordid':f'{n:03}', 'prevnum':n-1,'jumpdepth':n-77,
                  'leanversion':info['lean'], 'digestfirst':digest[:32], 'digestlast':digest[32:]}
     (OUT / 'edition.tex').write_text(''.join('\\newcommand{\\'+a+'}{'+str(b)+'}\n'
                                               for a,b in variables.items()))
@@ -95,7 +95,7 @@ def render():
     print(f'{pages} pages for {n} verified records')
     if '--draft' in sys.argv:
         return
-    if notes or pages < n + 3:
+    if notes or pages < n + 4:
         raise SystemExit('Check typesetting before publishing.')
     from pymupdf import open as open_pdf
     with open_pdf(pdf) as doc:
@@ -103,7 +103,9 @@ def render():
             text = doc[i].get_text()
             if not re.search(rf'Algorithm\s+{i}\b',text) or 'Lean' not in text:
                 raise ValueError(f'Missing algorithm or certificate on page {i+1}')
-        if 'Verification and scope' not in doc[n+1].get_text() or 'References' not in doc[n+2].get_text():
+        if 'How to compare two growth rules' not in doc[n+1].get_text():
+            raise ValueError('Missing oracle comparison')
+        if 'Verification and scope' not in doc[n+2].get_text() or 'References' not in doc[n+3].get_text():
             raise ValueError('Missing verification or bibliography page')
         if '?'*2 in ''.join(p.get_text() for p in doc):
             raise ValueError('Unresolved cross-reference')

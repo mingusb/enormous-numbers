@@ -1,0 +1,56 @@
+\clearpage
+\section*{How to compare two growth rules}\label{acceleration}
+\pdfbookmark[1]{How to compare two growth rules}{faster}
+The first 77 records increase, but several adjacent records share a
+lower bound. From record 78 on, the comparison also holds when we give
+both rules \emph{the same starting integer}. Write $f$ for the preceding
+rule and $g$ for the new one. For every $n\ge256$, Lean checks
+\[
+ \boxed{\quad g(n)>\iter{f}{f(n)}(n).\quad}
+\]
+The right side means to start at $n$ and apply the old rule as many
+times as the old rule itself prescribes. The proof covers far more
+than this one competitor.
+
+\subsection*{Which competitors are covered?}
+Give a program the initial stack $[n]$. It may consult $f$ at any
+natural number in one instruction. Its only resource bound is syntax
+depth at most $n$. Whenever such a program finishes with a single
+number $v$, the new rule satisfies $g(n)>v$. Hence no fixed program
+in this model with access to $f$ computes $g$ on all sufficiently large
+inputs. The argument allows unlimited running time and arbitrarily
+large stack entries.
+
+A leaf has depth one. It may reset the stack to $[0]$, apply $f$,
+increment, decrement, duplicate or drop the top entry, swap the top two,
+or replace them by the second minus the first. Subtractions stop at zero.
+A sequence, isolated call or loop adds one to the greatest child depth.
+A call replaces the top entry by the single answer of its child on that
+entry alone. A loop repeats its child while the top entry is positive.
+A missing operand gives no result.
+
+\subsection*{From programs to arrows}
+Set $D_0=\widehat Y$ from Figure~1. To pass from $D_d$ to $D_{d+1}$,
+build an entire hierarchy of functions, then choose its level from the input.
+\[
+   T_0=D_d,\qquad T_{r+1}(x)=\iter{T_r}{x}(x),\qquad
+   D_{d+1}(x)=T_{\lfloor x/8\rfloor}(x).
+\]
+At any fixed $x\ge256$ the counts strictly increase.
+Record $77+d$ with input $x=A_{76+d}$ exceeds $\iter{J}{D_d(x)}(x)$.
+To see the induction step, start the same hierarchy with $f$ in place
+of $D_d$. Each new level duplicates the input and loops, spending
+one copy as a counter while the other accumulates the result. This
+adds at most six levels of syntax. At $r=\lfloor x/8\rfloor$, the
+program still has room to apply $f$ once more. That last call supplies
+the claimed number of $J$ steps. The new rule beats the whole program.
+
+\subsection*{What changes at the actual record values?}
+For consecutive records $a,b,c$ with $c$ at index 78 or later,
+Lean checks $c>b^2$. Consequently
+\[
+  c-b>b-a,\qquad \frac{c}{b}>\frac{b}{a}.
+\]
+\cert{See \lean{Desk.excludes}, \lean{Desk.iteratePrevious}, \lean{Altitude.advance}
+and \lean{Altitude.wider}. In \lean{TreeColors.Certificate} the latest checks are
+\lean{oracle\recordid}, \lean{growth\recordid} and \lean{faster\recordid}.}

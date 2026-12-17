@@ -130,11 +130,30 @@ private theorem ratios {a b c r : ℕ} (h : a < b ∧ b < c ∧ 0 < r) :
   rw [one_div, ← div_eq_inv_mul]
   exact (div_lt_div_iff_of_pos_right rp).2 (by exact_mod_cast ab)
 
-theorem openingRatios :
-    (seventySeventhEntry : ℚ) / rayoBits > (seventySixthEntry : ℚ) / rayoBits ∧
-    (seventySixthEntry : ℚ) / rayoBits > 1 / (rayoBits : ℚ) * (step Y (2 ^ rayoBits) : ℚ) :=
-  ratios opening
+open Certificate
 
+theorem openingRatios :
+    (latestValue : ℚ) / rayoBits > (previousValue : ℚ) / rayoBits ∧
+    (previousValue : ℚ) / rayoBits > 1 / (rayoBits : ℚ) * (step Y (2 ^ rayoBits) : ℚ) :=
+  ratios ⟨Nat.lt_trans opening.1 lastPair.1, lastPair.2, opening.2.2⟩
+
+noncomputable def printedRhs (r : ℕ) :=
+  repeatOp (fun t : ℕ => arrows t (t - 2) t)
+    (repeatOp (fun x : ℕ => repeatOp (fun t : ℕ => arrows t (t - 2) t) x x)
+      (2 ^ r)
+      (repeatOp (fun y : ℕ => repeatOp (fun t : ℕ => arrows t (t - 2) t)
+          (arrows y (y - 2) y) y) (2 ^ r + 1) (2 ^ r)))
+    (2 ^ r)
+
+theorem printMatches (r : ℕ) : printedRhs r = step Y (2 ^ r) := rfl
+
+theorem singleLineRatios :
+    (latestValue : ℚ) / rayoBits > (previousValue : ℚ) / rayoBits ∧
+    (previousValue : ℚ) / rayoBits > 1 / (rayoBits : ℚ) * (printedRhs rayoBits : ℚ) := by
+  rw [printMatches]
+  exact openingRatios
+
+#print axioms singleLineRatios
 #print axioms openingRatios
 #print axioms cutoffEliminated
 #print axioms opening

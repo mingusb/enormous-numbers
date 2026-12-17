@@ -1862,5 +1862,43 @@
       "CircuitTowers.lower",
       "PlotScale.seventySeventhJump"
     ]
+  },
+  {
+    "title": "A test set that distinguishes every pair",
+    "entry": "seventyEighthEntry",
+    "win": "seventyEighthWins",
+    "rule": "Trials.run",
+    "escape": "Trials.strict _",
+    "clears": "Altitude.levelOne",
+    "modules": [
+      "ColorDesk",
+      "ColorTrials",
+      "ColorAltitude",
+      "ColorAscent",
+      "ColorGaps"
+    ],
+    "idea": "Take the entire cyclic Hanoi rule of Section 77 as an oracle. A test is a program that halts on every sample. Find the shortest initial segment of samples that suffices to recognize when two tests give the same yes/no answers everywhere. The program depth limit is twice the input.",
+    "proof": "Finitely many tests suffice to give a finite length. A program producing v can be hidden inside a test that is positive exactly past v. Comparing it with the constant negative test forces the length beyond v. This works for every halting stack program of depth at most the input, even with unrestricted calls to the previous rule. A separate compiler for nested loops gives a new diagonal level of the arrow bound. Both the absolute difference and the ratio strictly increase.",
+    "audit": [
+      "Desk.covers",
+      "Desk.unique",
+      "Desk.excludes",
+      "Trials.exactLength",
+      "Trials.last",
+      "Trials.strict",
+      "Altitude.regular",
+      "Altitude.scaleRises",
+      "Altitude.start",
+      "Desk.short",
+      "Desk.realizes",
+      "Desk.over",
+      "Desk.iteratePrevious",
+      "Altitude.climbTier",
+      "Altitude.advance",
+      "Altitude.square",
+      "Altitude.wider",
+      "seventyEighthWider",
+      "PlotScale.seventyEighthJump"
+    ]
   }
 ]

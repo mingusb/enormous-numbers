@@ -8,8 +8,9 @@ Enormous finite numbers in Lean\par}
 \par\vspace{12pt}
 \noindent\begin{minipage}{\linewidth}
 \small\noindent\textbf{Abstract.}
-We construct an increasing sequence of \totalrecords\ finite numbers. Lean checks every
-jump with its built-in library. Section~1 fixes the formal model of Rayo's number $R$.
+We construct \totalrecords\ increasing natural numbers in Lean. From record 78 on, each
+rule beats even repeated use of its predecessor on the same input. Section~1 specifies
+our model of Rayo's number $R$.
 \end{minipage}
 \par\medskip
 \subsection*{How much larger than Rayo's number?}
@@ -21,7 +22,7 @@ jump with its built-in library. Section~1 fixes the formal model of Rayo's numbe
   \Bigl(\bigl(y\mapsto\iterR{y{\uparrow^{y-2}}y}{y}\bigr)^{[2^R+1]}(2^R)\Bigr)}
 \[
  \thickmuskip=3.7mu\relax
- \frac{A_{77}}{R}>\frac{A_{76}}{R}>
+ \frac{A_{\totalrecords}}{R}>\frac{A_{\prevnum}}{R}>
  \frac{1}{R}\,
  \jumpR^{\raisebox{1.8pt}{\color{link}\fontsize{10}{12}\selectfont
   $\thickmuskip=1.6mu\relax\Bigl[\countR\Bigr]$}}(2^R)
@@ -50,7 +51,8 @@ The upper rows use
 \[
  \widehat Z(x)=\iter{Q}{x+1}(x),\qquad \widehat Y(x)=\iter{F}{x}(\widehat Z(x)).
 \]
-Of \jumpcount\ jumps, \bigjumps\ use $Q$ or higher. Hats mark arrow bounds
-for the stronger formulas in the text. The opening inequality takes the jump into $A_{76}$ from the smaller starting value $L_1$.
+From record 78 on, $d=j-77$. Each new $D_d$ exceeds the previous count
+at the same input. Page~\pageref{acceleration} gives the recursion and the proof
+that both the differences and the ratios grow.
 \cert{In \lean{TreeColors.ArrowRows}, \lean{measured001} proves $L_1\le A_1$ and
 \lean{measured\recordid} proves $L_{\totalrecords}<A_{\totalrecords}$. The definitions are independent of $R$.}

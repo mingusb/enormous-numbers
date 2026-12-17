@@ -2,11 +2,11 @@
 
 How can you tell which of two numbers is larger when you cannot expand the digits of either?
 
-This project defines 77 finite natural numbers and proves that each exceeds its predecessor. The first counts new observations in a tree game by setting binary digits. Later constructions use diagonal operators, higher function types and extremal combinatorics. A record means a new high for this sequence.
+This project defines 78 finite natural numbers and proves that each exceeds its predecessor. The first counts new observations in a tree game by setting binary digits. Later constructions use diagonal operators, higher function types and extremal combinatorics. A record means a new high for this sequence.
 
 [Read the illustrated paper](FiniteRecords.pdf) · [Browse the record ledger](lean/RECORDS.md) · [Download the proof bundle](TreeColors.zip)
 
-The current entry is `TreeColors.seventySeventhEntry`. The [standalone proof](lean/Standalone.lean) imports only Lean's built-in library. For a machine check with the pinned Lean toolchain, run
+The current entry is `TreeColors.seventyEighthEntry`. The [standalone proof](lean/Standalone.lean) imports only Lean's built-in library. For a machine check with the pinned Lean toolchain, run
 
 ```sh
 cd lean
@@ -18,7 +18,7 @@ The separate [set-theoretic benchmark](lean/TreeColorsVictory.lean) uses a speci
 
 ## The first-page comparison
 
-The [supplementary Lean proof](paper/Opening.lean) checks the two ratios in the opening display. The model names 8 with room to spare, so the starting value simplifies to $2^R$. After building the benchmark, run `lake env lean -DwarningAsError=true ../paper/Opening.lean` from `lean/`. The final theorem is `TreeColors.ArrowRows.openingRatios`.
+The [Lean proof](lean/Opening.lean) checks the two ratios in the opening display. The model names 8 with room to spare, so the starting value simplifies to $2^R$. After building the benchmark, run `lake env lean -DwarningAsError=true Opening.lean` from `lean/`. The theorem `TreeColors.ArrowRows.singleLineRatios` checks the fully expanded expression.
 
 ## Reproduce this edition
 

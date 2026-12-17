@@ -1,4 +1,4 @@
-# 77 finite records
+# 78 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -81,6 +81,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 75 | Tests that must succeed infinitely often | `seventyFifthEntry` | `seventyFifthWins` |
 | 76 | How many signals can disagree by half? | `seventySixthEntry` | `seventySixthWins` |
 | 77 | Shortest routes around three pegs | `seventySeventhEntry` | `seventySeventhWins` |
+| 78 | A test set that distinguishes every pair | `seventyEighthEntry` | `seventyEighthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -675,3 +676,11 @@ In the cyclic Towers of Hanoi a disk moves only one peg clockwise. Minimize the 
 A recursive potential gives the exact minimum from every legal starting position to any target peg. A move of a smaller disk decreases the potential by at most one by induction. When the largest disk moves all other disks must be stacked at the third peg, so the same inequality reduces to three cases. Recursive moves realize the potential exactly.
 
 Lean verifies `seventySixthEntry < seventySeventhEntry` by `seventySeventhWins`. The proof bundle includes `ColorTurns.lean`.
+
+## 78. A test set that distinguishes every pair
+
+Take the entire cyclic Hanoi rule of Section 77 as an oracle. A test is a program that halts on every sample. Find the shortest initial segment of samples that suffices to recognize when two tests give the same yes/no answers everywhere. The program depth limit is twice the input.
+
+Finitely many tests suffice to give a finite length. A program producing v can be hidden inside a test that is positive exactly past v. Comparing it with the constant negative test forces the length beyond v. This works for every halting stack program of depth at most the input, even with unrestricted calls to the previous rule. A separate compiler for nested loops gives a new diagonal level of the arrow bound. Both the absolute difference and the ratio strictly increase.
+
+Lean verifies `seventySeventhEntry < seventyEighthEntry` by `seventyEighthWins`. The proof bundle includes `ColorDesk.lean`, `ColorTrials.lean`, `ColorAltitude.lean`, `ColorAscent.lean`, `ColorGaps.lean`.

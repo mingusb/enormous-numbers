@@ -59,7 +59,8 @@ Eight successors of the empty set name $8$ within the symbol budget, so $R>8$.
 Hence $256<2^R\le A_1<A_{75}$. Apply \lean{ArrowRows.carry} at $2^R$ with
 \lean{ArrowRows.deep} and \lean{PlotScale.seventySixthJump} to obtain
 $\iter{J}{\widehat Y(2^R)}(2^R)<A_{76}$. The blue expression expands
-$\widehat Y(2^R)$. Apply \lean{seventySeventhWins} and divide by $R>0$.
+$\widehat Y(2^R)$. Use \lean{Certificate.lastPair} and divide by $R>0$.
+The expanded expression is checked in \lean{Opening.lean}.
 
 \subsection*{Finding an earlier edition}
 Numbered Git tags in \href{https://github.com/mingusb/enormous-numbers}{\lean{mingusb/enormous-numbers}} preserve each edition and its proof archive.

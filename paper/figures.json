@@ -614,5 +614,13 @@
       "ColorTurns:Move distance moves",
       "ColorTurns:lengths cost"
     ]
+  ],
+  [
+    "Test length",
+    "D1(n)",
+    [
+      "ColorTrials:answers testable",
+      "ColorTrials:enough length run seventyEighthEntry"
+    ]
   ]
 ]
