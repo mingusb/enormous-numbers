@@ -33,6 +33,7 @@ def folded(data):
     levels = {'':0,'1':0,'n':1,'T(n)':1,'J(n)':2,'G(n)':2,'H(n)':2,'B(n)':2,
               'K(n)':2,'U(n)':2,'M(n)':3,'V(n)':4,'Z(n)':5,'Y(n)':6}
     levels.update({f'D{j-77}(n)':7 for j in range(78,len(data)+1)})
+    levels.update({f'R{j}(n)':7 for j in range(80,len(data)+1)})
     labels = ['1','x','J(x)','Q(x)',r'\widehat V(x)',r'\widehat Z(x)',r'\widehat Y(x)',r'D_d(x)']
     colours = ['456078','007C76','156591','694699','AC5200','B23149','7B194C','006A4E']
     n = len(data)
@@ -149,7 +150,12 @@ def make(paper,out,here,n):
                        'Y(n)':f'repeatOp unit (Echo.depthMax {x}) {x}',
                        'B(n)':f'repeatOp unit (Front.gain {x}) {x}',
                        'K(n)':f'repeatOp unit (Front.speed (Front.gain {x})) {x}'}
-                if i >= 78:
+                if i >= 80:
+                    if bound != f'R{i}(n)' or not all(f'TreeColors.Certificate.{k}{i:03}"' in proof
+                            for k in ('oracle','comparison','growth','value','faster','increase','track','more')):
+                        raise ValueError(f'Unchecked rank at {i}')
+                    rhs[bound] = f'repeatOp unit (Summit.count Summit.rank{i} {x}) {x}'
+                elif i >= 78:
                     rank = i-77
                     if bound != f'D{rank}(n)' or not all(f'TreeColors.Certificate.{k}{i:03}"' in proof
                             for k in ('oracle','comparison','growth','value','faster')):

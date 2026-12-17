@@ -37,13 +37,25 @@ build an entire hierarchy of functions, then choose its level from the input.
    D_{d+1}(x)=T_{\lfloor x/8\rfloor}(x).
 \]
 At any fixed $x\ge256$ the counts strictly increase.
-Record $77+d$ with input $x=A_{76+d}$ exceeds $\iter{J}{D_d(x)}(x)$.
+Records 77 through 79 exceed $\iter{J}{D_d(x)}(x)$ with $d=0,1,2$
+respectively and $x$ equal to the preceding record.
 To see the induction step, start the same hierarchy with $f$ in place
 of $D_d$. Each new level duplicates the input and loops, spending
 one copy as a counter while the other accumulates the result. This
 adds at most six levels of syntax. At $r=\lfloor x/8\rfloor$, the
 program still has room to apply $f$ once more. That last call supplies
 the claimed number of $J$ steps. The new rule beats the whole program.
+
+\subsection*{How to earn many levels at once}
+Fix any $x\ge256$. A level $d$ for $f$ means that
+$f(y)>\iter{J}{D_d(y)}(y)$ for \emph{every} $y\ge x$.
+All inputs to the nested loops in the comparison stay above this
+threshold. Replacing $f$ by a rule that beats all its programs therefore
+takes level $d$ to $d+1$, uniformly for $y\ge x$. In Section~80,
+the game at input $y$ uses $y$ such replacements. The first $x$
+suffice to raise the level from 2 to $x+2$. Further replacements
+only increase the answer. Each later section supplies its own rank
+$d_j(x)$ and proves $d_j(x)>2d_{j-1}(x)$.
 
 \subsection*{What changes at the actual record values?}
 For consecutive records $a,b,c$ with $c$ at index 78 or later,

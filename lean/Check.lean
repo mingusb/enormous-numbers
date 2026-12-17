@@ -236,6 +236,9 @@ import ColorAltitude
 import ColorAscent
 import ColorGaps
 import ColorClocks
+import ColorHeaps
+import ColorBreakup
+import ColorSummit
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -566,6 +569,10 @@ def curve079 (r : Nat) := step (Altitude.scale 2) (curve078 r)
 theorem bound079 {r} (h : 2^r ≤ entry) :
     fits (curve079 r) seventyNinthEntry ∧ curve079 r < seventyNinthEntry :=
   carry (bound078 h).1 (Altitude.shadowsAt 2) seventyNinthJump
+def curve080 (r : Nat) := step (Summit.count Summit.rank80) (curve079 r)
+theorem bound080 {r} (h : 2^r ≤ entry) :
+    fits (curve080 r) eightiethEntry ∧ curve080 r < eightiethEntry :=
+  Summit.transfer Summit.floor80 (bound079 h).1
 end
 end TreeColors.ArrowRows
 
@@ -742,10 +749,25 @@ theorem comparison079 {x} (h : 256 ≤ x) :
     repeatOp Trials.run (Trials.run x) x < Clocks.run x :=
   Desk.iteratePrevious oracle079 h
 theorem beyond079 : seventySixthEntry < seventyNinthEntry := Nat.lt_trans beyond078 link079
-noncomputable def previousValue := seventyEighthEntry
-noncomputable def latestValue := seventyNinthEntry
+theorem link080 : seventyNinthEntry < eightiethEntry := eightiethWins
+theorem chain080 : entry < eightiethEntry := Nat.lt_trans chain079 link080
+theorem oracle080 : Desk.Escapes Breakup.run Clocks.run := Summit.escape80
+theorem value080 : eightiethEntry = Breakup.run seventyNinthEntry := rfl
+theorem faster080 : Altitude.Wider seventyEighthEntry seventyNinthEntry eightiethEntry := eightiethWider
+theorem growth080 : Altitude.Clears 3 Breakup.run := Altitude.stage80
+theorem comparison080 {x} (h : 256 ≤ x) :
+    repeatOp Clocks.run (Clocks.run x) x < Breakup.run x :=
+  Desk.iteratePrevious oracle080 h
+theorem beyond080 : seventySixthEntry < eightiethEntry := Nat.lt_trans beyond079 link080
+theorem track080 : Summit.Track Summit.rank80 Breakup.run := Summit.floor80
+theorem increase080 : Summit.Higher Summit.rank79 Summit.rank80 := Summit.higher80
+theorem more080 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank79 x < Summit.count Summit.rank80 x :=
+  Summit.strictCount increase080 h
+noncomputable def previousValue := seventyNinthEntry
+noncomputable def latestValue := eightiethEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond078,link079⟩
+  ⟨beyond079,link080⟩
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1757,6 +1779,25 @@ end TreeColors.Certificate
 #print axioms TreeColors.Clocks.strict
 #print axioms TreeColors.PlotScale.seventyNinthJump
 #print axioms TreeColors.seventyNinthWider
+#print axioms TreeColors.eightiethEntry
+#print axioms TreeColors.eightiethWins
+#print axioms TreeColors.Heaps.reduce
+#print axioms TreeColors.Heaps.reach
+#print axioms TreeColors.Heaps.bouton
+#print axioms TreeColors.Breakup.split
+#print axioms TreeColors.Breakup.only
+#print axioms TreeColors.Breakup.exactBalance
+#print axioms TreeColors.Breakup.strict
+#print axioms TreeColors.Summit.compare
+#print axioms TreeColors.Summit.next
+#print axioms TreeColors.Summit.strides
+#print axioms TreeColors.Summit.many
+#print axioms TreeColors.Summit.stage
+#print axioms TreeColors.Summit.escape80
+#print axioms TreeColors.Summit.transfer
+#print axioms TreeColors.Summit.strictCount
+#print axioms TreeColors.PlotScale.eightiethJump
+#print axioms TreeColors.eightiethWider
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -1836,6 +1877,7 @@ end TreeColors.Certificate
 #print axioms TreeColors.ArrowRows.bound077
 #print axioms TreeColors.ArrowRows.bound078
 #print axioms TreeColors.ArrowRows.bound079
+#print axioms TreeColors.ArrowRows.bound080
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -1848,8 +1890,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Certificate.growth079
 #print axioms TreeColors.Certificate.comparison079
 #print axioms TreeColors.Certificate.beyond079
+#print axioms TreeColors.Certificate.oracle080
+#print axioms TreeColors.Certificate.value080
+#print axioms TreeColors.Certificate.faster080
+#print axioms TreeColors.Certificate.growth080
+#print axioms TreeColors.Certificate.comparison080
+#print axioms TreeColors.Certificate.beyond080
+#print axioms TreeColors.Certificate.track080
+#print axioms TreeColors.Certificate.increase080
+#print axioms TreeColors.Certificate.more080
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain079
+#print axioms TreeColors.Certificate.chain080
 namespace TreeColors.ArrowRows
 theorem measured001 : curve001 rayoBits ≤ entry := (bound001 GameComparison.exponential).2
 theorem measured002 : curve002 rayoBits < secondEntry :=
@@ -2008,6 +2059,8 @@ theorem measured078 : curve078 rayoBits < seventyEighthEntry :=
   (bound078 GameComparison.exponential).2
 theorem measured079 : curve079 rayoBits < seventyNinthEntry :=
   (bound079 GameComparison.exponential).2
+theorem measured080 : curve080 rayoBits < eightiethEntry :=
+  (bound080 GameComparison.exponential).2
 end TreeColors.ArrowRows
 #print axioms TreeColors.ArrowRows.measured001
 #print axioms TreeColors.ArrowRows.measured002
@@ -2088,3 +2141,4 @@ end TreeColors.ArrowRows
 #print axioms TreeColors.ArrowRows.measured077
 #print axioms TreeColors.ArrowRows.measured078
 #print axioms TreeColors.ArrowRows.measured079
+#print axioms TreeColors.ArrowRows.measured080

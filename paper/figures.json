@@ -630,5 +630,13 @@
       "ColorClocks:asks displays price run",
       "ColorClocks:serves common lcm"
     ]
+  ],
+  [
+    "Split heaps",
+    "R80(n)",
+    [
+      "ColorHeaps:Move loses",
+      "ColorBreakup:breaks cold balance run"
+    ]
   ]
 ]

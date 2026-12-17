@@ -51,8 +51,8 @@ The upper rows use
 \[
  \widehat Z(x)=\iter{Q}{x+1}(x),\qquad \widehat Y(x)=\iter{F}{x}(\widehat Z(x)).
 \]
-From record 78 on, $d=j-77$. Each new $D_d$ exceeds the previous count
-at the same input. Page~\pageref{acceleration} gives the recursion and the proof
-that both the differences and the ratios grow.
+The green row uses $d=1,2,x+2$ for records 78, 79 and 80.
+From record 80 on, the guaranteed level more than doubles at the same
+input. Page~\pageref{acceleration} explains the gain in each jump.
 \cert{In \lean{TreeColors.ArrowRows}, \lean{measured001} proves $L_1\le A_1$ and
 \lean{measured\recordid} proves $L_{\totalrecords}<A_{\totalrecords}$. The definitions are independent of $R$.}

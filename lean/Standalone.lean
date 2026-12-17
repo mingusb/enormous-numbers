@@ -29769,6 +29769,347 @@ theorem seventyNinthLarge : 256 ≤ seventyNinthEntry :=
 end
 end TreeColors
 
+/- ColorHeaps.lean -/
+namespace TreeColors
+namespace Heaps
+
+def nim : List Nat → Nat
+  | [] => 0
+  | x::xs => x ^^^ nim xs
+
+inductive Move : List Nat → List Nat → Prop where
+  | first {x y : Nat} {l} : y < x → Move (x::l) (y::l)
+  | rest {x a b} : Move a b → Move (x::a) (x::b)
+
+theorem half (x y : Nat) : (x ^^^ y)/2 = x/2 ^^^ y/2 :=
+  Nat.xor_div_two_pow (n:=1)
+
+theorem parity (x y : Nat) : (x ^^^ y)%2 = (x+y)%2 := by
+  rw [show (x ^^^ y)%2 = x%2 ^^^ y%2 from Nat.xor_mod_two_pow (n:=1),
+    Nat.add_mod x y 2]
+  rcases Nat.mod_two_eq_zero_or_one x with a|a <;>
+    rcases Nat.mod_two_eq_zero_or_one y with b|b <;> rw [a,b] <;> decide
+
+theorem small (x y : Nat) : x ^^^ y ≤ x+y := by
+  by_cases h : x+y=0
+  · rw [show x=0 by omega,show y=0 by omega];decide
+  have a := small (x/2) (y/2)
+  rw [← half] at a
+  have b := parity x y
+  omega
+termination_by x+y
+decreasing_by omega
+
+theorem reduce (x y t : Nat) (h : t < x ^^^ y) :
+    (t ^^^ y) < x ∨ (x ^^^ t) < y := by
+  by_cases e : t/2 < (x ^^^ y)/2
+  · rw [half] at e
+    have g := reduce (x/2) (y/2) (t/2) e
+    rw [← half,← half] at g
+    omega
+  have a := parity x y
+  have v := half x y
+  have b := parity t y
+  have c := parity x t
+  have tx : t/2 = x/2 ^^^ y/2 := by omega
+  have p := half t y
+  rw [tx,Nat.xor_assoc,Nat.xor_self,Nat.xor_zero] at p
+  have q := half x t
+  rw [tx,← Nat.xor_assoc,Nat.xor_self,Nat.zero_xor] at q
+  rw [Nat.add_mod x y 2] at a
+  rw [Nat.add_mod t y 2] at b
+  rw [Nat.add_mod x t 2] at c
+  rcases Nat.mod_two_eq_zero_or_one x with dx|dx <;>
+    rcases Nat.mod_two_eq_zero_or_one y with dy|dy <;> omega
+termination_by x+y+t
+decreasing_by have := small x y;omega
+
+theorem changeNim {a b} (h : Move a b) : nim a ≠ nim b := by
+  induction h with
+  | @first x y l w =>
+    intro z
+    have e := congrArg (fun v => v ^^^ nim l) z
+    simp only [nim,Nat.xor_assoc,Nat.xor_self,Nat.xor_zero] at e
+    omega
+  | @rest x a b _ ih =>
+    intro z
+    have e := congrArg (fun v => x ^^^ v) z
+    simp only [nim,← Nat.xor_assoc,Nat.xor_self,Nat.zero_xor] at e
+    exact ih e
+
+theorem reach (a : List Nat) (t) (h : t < nim a) :
+    ∃ b, Move a b ∧ nim b = t := by
+  induction a generalizing t with
+  | nil => exact False.elim (Nat.not_lt_zero _ h)
+  | cons x l ih =>
+    rcases reduce x (nim l) t h with e|e
+    · exact ⟨_,.first e,by rw [nim,Nat.xor_assoc,Nat.xor_self,Nat.xor_zero]⟩
+    obtain ⟨b,w,g⟩ := ih _ e
+    exact ⟨_,.rest w,by rw [nim,g,← Nat.xor_assoc,Nat.xor_self,Nat.zero_xor]⟩
+
+theorem drops {a b} (h : Move a b) : b.sum < a.sum := by
+  induction h with
+  | first w => simpa only [List.sum_cons] using Nat.add_lt_add_right w _
+  | rest _ ih => simpa only [List.sum_cons] using Nat.add_lt_add_left ih _
+
+def loses (l : List Nat) : Prop := ∀ b, (h : Move l b) → ¬ loses b
+termination_by l.sum
+decreasing_by exact drops h
+
+theorem bouton (l) : loses l ↔ nim l = 0 := by
+  rw [loses]
+  constructor
+  · intro h
+    apply Classical.byContradiction
+    intro g
+    obtain ⟨b,w,e⟩ := reach l 0 (Nat.pos_of_ne_zero g)
+    exact h b w ((bouton b).2 e)
+  intro h b w z
+  exact changeNim w (h.trans ((bouton b).1 z).symm)
+termination_by l.sum
+decreasing_by all_goals exact drops w
+
+end Heaps
+end TreeColors
+
+/- ColorBreakup.lean -/
+namespace TreeColors
+noncomputable section
+namespace Breakup
+open Heaps Desk
+
+def breaks (f : Rate) (n h : Nat) :=
+  ∃ a b c, Spectrum f n (a+b+c) ∧ loses [h,a,b,c]
+
+def cold (f : Rate) (n h : Nat) : Prop :=
+  ¬breaks f n h ∧ ∀ j, (w : j < h) → ¬cold f n j
+termination_by h
+
+def balance (f n) := minimum (cold f n)
+def run (n : Nat) := repeatOp balance n Clocks.run n
+
+theorem same (h a b c : Nat) :
+    loses [h,a,b,c] ↔ h = (a ^^^ b ^^^ c) := by
+  rw [bouton]
+  simp only [nim,Nat.xor_zero,Nat.xor_assoc]
+  constructor
+  · intro e
+    have k := congrArg (fun t => h ^^^ t) e
+    simpa only [← Nat.xor_assoc,Nat.xor_self,Nat.zero_xor,Nat.xor_zero] using k.symm
+  intro e
+  rw [e,Nat.xor_self]
+
+theorem split (f n h) :
+    breaks f n h ↔ ∃ v, Spectrum f n v ∧ h ≤ v ∧ h%2 = v%2 := by
+  constructor
+  · rintro ⟨a,b,c,s,e⟩
+    rw [(same ..).mp e]
+    refine ⟨_,s,Nat.le_trans (small _ _) (Nat.add_le_add_right (small _ _) _),?_⟩
+    rw [parity,← Nat.mod_add_mod (a ^^^ b),parity,Nat.mod_add_mod]
+  rintro ⟨v,s,l,p⟩
+  let r := (v-h)/2
+  have t : h+r+r=v := by unfold r; omega
+  exact ⟨h,r,r,t.symm ▸ s,(same ..).mpr (by rw [Nat.xor_assoc,Nat.xor_self,Nat.xor_zero])⟩
+
+def gap (f n) := minimum (fun h => ¬breaks f n h)
+
+theorem missing (f n) : ¬breaks f n (gap f n) ∧ ∀ j, j < gap f n → breaks f n j := by
+  obtain ⟨b,u⟩ := bounded f n
+  have a : ∃ j, ¬breaks f n j := by
+    refine ⟨b+1,fun e => ?_⟩
+    obtain ⟨v,s,q,_⟩ := (split ..).mp e
+    have := u v s
+    omega
+  have h := minimumSpec a
+  exact ⟨h.1,fun j t => Classical.byContradiction (fun z => Nat.not_le_of_lt t (h.2 j z))⟩
+
+theorem only (f n i) : cold f n i ↔ i = gap f n := by
+  have a := missing f n
+  have t : cold f n (gap f n) := by
+    rw [cold]
+    refine ⟨a.1,?_⟩
+    intro j h r
+    rw [cold] at r
+    exact r.1 (a.2 _ h)
+  constructor
+  · intro e
+    rw [cold] at e
+    exact Nat.le_antisymm (Nat.le_of_not_gt (fun l => e.2 _ l t))
+      (Nat.le_of_not_gt (fun l => e.1 (a.2 _ l)))
+  exact fun e => e.symm ▸ t
+
+theorem exactBalance (f n) : balance f n = gap f n :=
+  (only f n _).mp (minimumSpec (P:=cold f n) ⟨_,(only f n _).mpr rfl⟩).1
+
+theorem strict (f) : Escapes (balance f) f := by
+  intro n h p v w u
+  rw [exactBalance]
+  apply Nat.lt_of_not_ge
+  intro l
+  apply (missing f n).1
+  apply (split ..).mpr
+  by_cases b : gap f n % 2 = v % 2
+  · exact ⟨v,⟨p,by omega,u⟩,l,b⟩
+  exact ⟨v+1,Desk.next h w u,by omega,by omega⟩
+
+end Breakup
+
+end
+end TreeColors
+
+/- ColorSummit.lean -/
+/-! A certificate at x is uniform for all inputs at least x. This permits
+levels selected at run time, including by a call to the current oracle. -/
+namespace TreeColors
+noncomputable section
+namespace Summit
+open Altitude ArrowRows PlotScale Desk
+
+def At (x d : Nat) (f : Rate) := ∀ y, x ≤ y → step (scale d) y < f y
+
+def Track (a f : Rate) := ∀ x, 256 ≤ x → At x (a x) f
+def Lift (U : Operator) := ∀ f, Escapes (U f) f
+
+theorem ordered {x i j} (h : 256 ≤ x) (l : i ≤ j) :
+    scale i x ≤ scale j x := by
+  induction l with
+  | refl => exact Nat.le_refl _
+  | @step k _ ih => exact Nat.le_trans ih (Nat.le_of_lt (scaleRises k h))
+
+theorem weaken {x i j f} (h : 256 ≤ x) (l : i ≤ j) (a : At x j f) : At x i f := by
+  intro y q
+  have w := Nat.le_trans h q
+  exact Nat.lt_of_le_of_lt (reps ⟨w,Nat.le_refl _⟩ (ordered w l)) (a y q)
+
+theorem limitVal {x d y f} (h : 256 ≤ x) (a : At x d f) (q : x ≤ y) :
+    step (scale d) x < f y :=
+  Nat.lt_of_le_of_lt (reps ⟨h,q⟩ (shadowsAt d ⟨h,q⟩)) (a y q)
+
+theorem lower {x d y f} (h : 256 ≤ x) (a : At x d f) (q : x ≤ y) :
+    scale d y < f y := by
+  have z := Stair.iterUp (Stair.grows 0)
+    (Nat.le_trans (by decide) (Nat.le_trans h q) : 4 ≤ y) (scale d y)
+  exact Nat.lt_of_le_of_lt (Nat.le_trans (Nat.le_add_left _ _) z) (a y q)
+
+theorem above {x d y f} (h : 256 ≤ x) (a : At x d f) (q : x ≤ y) :
+    y < f y :=
+  Nat.lt_trans ((regular d).1 y (by omega)) (lower h a q)
+
+theorem compare {x d f} (h : 256 ≤ x) (a : At x d f) (r) {t y} (j : x ≤ t) (l : t ≤ y) :
+    tier (scale d) r t ≤ tier f r y := by
+  induction r generalizing t y with
+  | zero =>
+    exact Nat.le_trans (shadowsAt d ⟨by omega,l⟩) (Nat.le_of_lt (lower h a (by omega)))
+  | succ r ih =>
+    have c := (tiers (regular d) r).1
+    refine Nat.le_trans ((tiers (regular d) (r+1)).2 _ _ (by omega) l) ?_
+    have k (i) : x ≤ repeatOp (tier (scale d) r) i y := Nat.le_trans (by omega : x ≤ y)
+      (Nat.le_trans (Nat.le_add_right y i) (Stair.iterUp c (by omega : 4 ≤ y) i))
+    have s (i) : repeatOp (tier (scale d) r) i y ≤ repeatOp (tier f r) i y := by
+      induction i with
+      | zero => exact Nat.le_refl _
+      | succ i u => exact ih (k i) u
+    exact s y
+
+theorem next {x d f g} (h : 256 ≤ x) (a : At x d f) (e : Escapes g f) :
+    At x (d+1) g := by
+  intro y l
+  have b : scale (d+1) y ≤ tier f (y/8) y := compare h a _ l (Nat.le_refl _)
+  have t := (regular (d+1)).1 y (by omega)
+  have q := (regular d).1 (tier f (y/8) y) (by omega)
+  have w : fits y (tier f (y/8) y) := ⟨by omega,by omega⟩
+  exact Nat.lt_trans (Nat.lt_of_le_of_lt
+    (reps w (by omega : scale (d+1) y ≤ scale d (tier f (y/8) y)))
+    (a _ (by omega))) (Desk.over e (by omega) (by omega : 6*(y/8)+2 ≤ y))
+
+theorem climbing {U} (h : Lift U) {n} (w : 256 ≤ n) (f) {i j} (l : i ≤ j) :
+    repeatOp U i f n ≤ repeatOp U j f n := by
+  induction l with
+  | refl => exact Nat.le_refl _
+  | @step k _ ih =>
+    exact Nat.le_trans ih (Nat.le_of_lt
+      (h _ w (p:=.ask) (by change 1 ≤ n;omega) (.ask : Run _ _ [n] [_])))
+
+theorem strides {U} (e : Lift U) {x d f} (h : 256 ≤ x) (a : At x d f) (k) :
+    At x (d+k) (repeatOp U k f) := by
+  induction k with
+  | zero => exact a
+  | succ k ih => exact next h ih (e _)
+
+theorem many {U} (e : Lift U) {f : Rate} {b : Rate}
+    (p : ∀ n, 256 ≤ n → 1 ≤ b n) :
+    Escapes (fun n => repeatOp U (b n) f n) f := by
+  intro n h t v l a
+  exact Nat.lt_of_lt_of_le (e f h l a) (climbing e h f (p n h))
+
+theorem stage {U} (e : Lift U) {a f} (h : Track a f) :
+    Track (fun x => a x+x) (fun n => repeatOp U n f n) := by
+  intro x l y t
+  exact Nat.lt_of_lt_of_le (strides e l (h x l) x y t)
+    (climbing e (Nat.le_trans l t) f t)
+
+def rank79 : Rate := fun _ => 2
+def rank80 : Rate := fun x => rank79 x + x
+
+theorem floor79 : Track rank79 Clocks.run :=
+  fun _ h _ t => Altitude.stage79 (Nat.le_trans h t)
+
+theorem floor80 : Track rank80 Breakup.run := stage Breakup.strict floor79
+
+theorem escape80 : Escapes Breakup.run Clocks.run :=
+  many (b:=id) Breakup.strict (fun n h => Nat.le_trans (by decide) h)
+
+end Summit
+
+namespace Summit
+open ArrowRows Altitude
+
+def Higher (a b : Rate) := ∀ x, 256 ≤ x → 2*a x < b x
+
+def count (a : Rate) (x : Nat) := scale (a x) x
+
+theorem transfer {f a} (p : Track a f) {x y} (w : fits x y) :
+    fits (step (count a) x) (f y) ∧ step (count a) x < f y := by
+  have h := limitVal w.1 (p x w.1) w.2
+  have t := Stair.iterUp (Stair.grows 0) (Nat.le_trans (by decide) w.1 : 4 ≤ x)
+    (count a x)
+  exact ⟨⟨Nat.le_trans w.1 (Nat.le_trans (Nat.le_add_right _ _) t),Nat.le_of_lt h⟩,h⟩
+
+theorem strictCount {a b} (u : Higher a b) {x} (h : 256 ≤ x) : count a x < count b x := by
+  have j := u x h
+  exact Nat.lt_of_lt_of_le (scaleRises (a x) h)
+    (ordered h (by omega : a x+1 ≤ b x))
+
+theorem higher80 : Higher rank79 rank80 := by
+  intro x h
+  simp only [rank79,rank80]
+  omega
+
+end Summit
+
+def eightiethEntry := Breakup.run seventyNinthEntry
+
+theorem Altitude.stage80 : Altitude.Clears 3 Breakup.run :=
+  Altitude.advance Altitude.stage79 (Summit.escape80)
+
+namespace PlotScale
+theorem eightiethJump :
+    repeatOp unit (Summit.count Summit.rank80 seventyNinthEntry) seventyNinthEntry < eightiethEntry :=
+  Summit.floor80 _ seventyNinthLarge _ (Nat.le_refl _)
+end PlotScale
+
+theorem eightiethWins : seventyNinthEntry < eightiethEntry :=
+  Altitude.wins Altitude.stage80 seventyNinthLarge
+
+theorem eightiethWider : Altitude.Wider seventyEighthEntry seventyNinthEntry eightiethEntry :=
+  Altitude.wider Altitude.stage80 seventyEighthLarge seventyNinthWins
+
+theorem eightiethLarge : 256 ≤ eightiethEntry :=
+  Nat.le_trans seventyNinthLarge (Nat.le_of_lt eightiethWins)
+
+end
+end TreeColors
+
 namespace TreeColors.ArrowRows
 open PlotScale
 noncomputable section
@@ -30086,6 +30427,10 @@ def curve079 (r : Nat) := step (Altitude.scale 2) (curve078 r)
 theorem bound079 {r} (h : 2^r ≤ entry) :
     fits (curve079 r) seventyNinthEntry ∧ curve079 r < seventyNinthEntry :=
   carry (bound078 h).1 (Altitude.shadowsAt 2) seventyNinthJump
+def curve080 (r : Nat) := step (Summit.count Summit.rank80) (curve079 r)
+theorem bound080 {r} (h : 2^r ≤ entry) :
+    fits (curve080 r) eightiethEntry ∧ curve080 r < eightiethEntry :=
+  Summit.transfer Summit.floor80 (bound079 h).1
 end
 end TreeColors.ArrowRows
 
@@ -30262,10 +30607,25 @@ theorem comparison079 {x} (h : 256 ≤ x) :
     repeatOp Trials.run (Trials.run x) x < Clocks.run x :=
   Desk.iteratePrevious oracle079 h
 theorem beyond079 : seventySixthEntry < seventyNinthEntry := Nat.lt_trans beyond078 link079
-noncomputable def previousValue := seventyEighthEntry
-noncomputable def latestValue := seventyNinthEntry
+theorem link080 : seventyNinthEntry < eightiethEntry := eightiethWins
+theorem chain080 : entry < eightiethEntry := Nat.lt_trans chain079 link080
+theorem oracle080 : Desk.Escapes Breakup.run Clocks.run := Summit.escape80
+theorem value080 : eightiethEntry = Breakup.run seventyNinthEntry := rfl
+theorem faster080 : Altitude.Wider seventyEighthEntry seventyNinthEntry eightiethEntry := eightiethWider
+theorem growth080 : Altitude.Clears 3 Breakup.run := Altitude.stage80
+theorem comparison080 {x} (h : 256 ≤ x) :
+    repeatOp Clocks.run (Clocks.run x) x < Breakup.run x :=
+  Desk.iteratePrevious oracle080 h
+theorem beyond080 : seventySixthEntry < eightiethEntry := Nat.lt_trans beyond079 link080
+theorem track080 : Summit.Track Summit.rank80 Breakup.run := Summit.floor80
+theorem increase080 : Summit.Higher Summit.rank79 Summit.rank80 := Summit.higher80
+theorem more080 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank79 x < Summit.count Summit.rank80 x :=
+  Summit.strictCount increase080 h
+noncomputable def previousValue := seventyNinthEntry
+noncomputable def latestValue := eightiethEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond078,link079⟩
+  ⟨beyond079,link080⟩
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -31277,6 +31637,25 @@ end TreeColors.Certificate
 #print axioms TreeColors.Clocks.strict
 #print axioms TreeColors.PlotScale.seventyNinthJump
 #print axioms TreeColors.seventyNinthWider
+#print axioms TreeColors.eightiethEntry
+#print axioms TreeColors.eightiethWins
+#print axioms TreeColors.Heaps.reduce
+#print axioms TreeColors.Heaps.reach
+#print axioms TreeColors.Heaps.bouton
+#print axioms TreeColors.Breakup.split
+#print axioms TreeColors.Breakup.only
+#print axioms TreeColors.Breakup.exactBalance
+#print axioms TreeColors.Breakup.strict
+#print axioms TreeColors.Summit.compare
+#print axioms TreeColors.Summit.next
+#print axioms TreeColors.Summit.strides
+#print axioms TreeColors.Summit.many
+#print axioms TreeColors.Summit.stage
+#print axioms TreeColors.Summit.escape80
+#print axioms TreeColors.Summit.transfer
+#print axioms TreeColors.Summit.strictCount
+#print axioms TreeColors.PlotScale.eightiethJump
+#print axioms TreeColors.eightiethWider
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -31356,6 +31735,7 @@ end TreeColors.Certificate
 #print axioms TreeColors.ArrowRows.bound077
 #print axioms TreeColors.ArrowRows.bound078
 #print axioms TreeColors.ArrowRows.bound079
+#print axioms TreeColors.ArrowRows.bound080
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -31368,5 +31748,14 @@ end TreeColors.Certificate
 #print axioms TreeColors.Certificate.growth079
 #print axioms TreeColors.Certificate.comparison079
 #print axioms TreeColors.Certificate.beyond079
+#print axioms TreeColors.Certificate.oracle080
+#print axioms TreeColors.Certificate.value080
+#print axioms TreeColors.Certificate.faster080
+#print axioms TreeColors.Certificate.growth080
+#print axioms TreeColors.Certificate.comparison080
+#print axioms TreeColors.Certificate.beyond080
+#print axioms TreeColors.Certificate.track080
+#print axioms TreeColors.Certificate.increase080
+#print axioms TreeColors.Certificate.more080
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain079
+#print axioms TreeColors.Certificate.chain080

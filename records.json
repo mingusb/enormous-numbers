@@ -1927,5 +1927,39 @@
       "PlotScale.seventyNinthJump",
       "seventyNinthWider"
     ]
+  },
+  {
+    "title": "A losing heap for a game of splits",
+    "entry": "eightiethEntry",
+    "win": "eightiethWins",
+    "rule": "Breakup.run",
+    "escape": "Summit.escape80",
+    "clears": "Altitude.stage80",
+    "modules": [
+      "ColorHeaps",
+      "ColorBreakup",
+      "ColorSummit"
+    ],
+    "idea": "Start with one ordinary heap and an unopened game. Reduce the ordinary heap or open the game by splitting an allowed total into three heaps. Thereafter play Nim. The requested number is the unique size of the original heap for which the opening player loses. At each level programs can ask for the answer at the preceding level.",
+    "proof": "We prove the XOR criterion for any list of heaps. A split of v cancels a heap of size h exactly when h is no larger than v and has its parity. Every depth-n program output and its successor are available at depth 2n. Iterating the resulting change of oracle n times gives a lower bound at diagonal level n+2, uniformly beyond each fixed threshold.",
+    "audit": [
+      "Heaps.reduce",
+      "Heaps.reach",
+      "Heaps.bouton",
+      "Breakup.split",
+      "Breakup.only",
+      "Breakup.exactBalance",
+      "Breakup.strict",
+      "Summit.compare",
+      "Summit.next",
+      "Summit.strides",
+      "Summit.many",
+      "Summit.stage",
+      "Summit.escape80",
+      "Summit.transfer",
+      "Summit.strictCount",
+      "PlotScale.eightiethJump",
+      "eightiethWider"
+    ]
   }
 ]

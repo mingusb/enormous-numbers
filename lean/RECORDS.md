@@ -1,4 +1,4 @@
-# 79 finite records
+# 80 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -83,6 +83,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 77 | Shortest routes around three pegs | `seventySeventhEntry` | `seventySeventhWins` |
 | 78 | A test set that distinguishes every pair | `seventyEighthEntry` | `seventyEighthWins` |
 | 79 | One clock for many periods | `seventyNinthEntry` | `seventyNinthWins` |
+| 80 | A losing heap for a game of splits | `eightiethEntry` | `eightiethWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -693,3 +694,11 @@ Run a single state machine on a stream of ticks. For each requested period, some
 The least state count is exactly the least common multiple of the requested periods. Two equal states stay equal under further ticks. Moving far enough for each decoder shows every period divides the gap. This forces distinct states throughout the first common cycle. A reversible wheel of precisely that length works from the very first tick.
 
 Lean verifies `seventyEighthEntry < seventyNinthEntry` by `seventyNinthWins`. The proof bundle includes `ColorClocks.lean`.
+
+## 80. A losing heap for a game of splits
+
+Start with one ordinary heap and an unopened game. Reduce the ordinary heap or open the game by splitting an allowed total into three heaps. Thereafter play Nim. The requested number is the unique size of the original heap for which the opening player loses. At each level programs can ask for the answer at the preceding level.
+
+We prove the XOR criterion for any list of heaps. A split of v cancels a heap of size h exactly when h is no larger than v and has its parity. Every depth-n program output and its successor are available at depth 2n. Iterating the resulting change of oracle n times gives a lower bound at diagonal level n+2, uniformly beyond each fixed threshold.
+
+Lean verifies `seventyNinthEntry < eightiethEntry` by `eightiethWins`. The proof bundle includes `ColorHeaps.lean`, `ColorBreakup.lean`, `ColorSummit.lean`.
