@@ -161,6 +161,9 @@ import ColorBoard
 import ColorPartite
 import ColorDisplay
 import ColorCrossing
+import ColorCapital
+import ColorGambler
+import ColorBrackets
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -269,6 +272,8 @@ theorem link047 : fortySixthEntry < fortySeventhEntry := fortySeventhWins
 theorem chain047 : entry < fortySeventhEntry := Nat.lt_trans chain046 link047
 theorem link048 : fortySeventhEntry < fortyEighthEntry := fortyEighthWins
 theorem chain048 : entry < fortyEighthEntry := Nat.lt_trans chain047 link048
+theorem link049 : fortyEighthEntry < fortyNinthEntry := fortyNinthWins
+theorem chain049 : entry < fortyNinthEntry := Nat.lt_trans chain048 link049
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -819,4 +824,24 @@ end TreeColors.Certificate
 #print axioms TreeColors.Partite.perPart
 #print axioms TreeColors.Partite.product
 #print axioms TreeColors.PlotScale.fortyEighthJump
-#print axioms TreeColors.Certificate.chain048
+#print axioms TreeColors.fortyNinthEntry
+#print axioms TreeColors.fortyNinthWins
+#print axioms TreeColors.Capital.localBound
+#print axioms TreeColors.Capital.block
+#print axioms TreeColors.Capital.charge
+#print axioms TreeColors.Capital.mean
+#print axioms TreeColors.Capital.tight
+#print axioms TreeColors.Capital.certain
+#print axioms TreeColors.Capital.play
+#print axioms TreeColors.Capital.burn
+#print axioms TreeColors.Capital.alive
+#print axioms TreeColors.Capital.massBound
+#print axioms TreeColors.Capital.secured
+#print axioms TreeColors.Capital.monotone
+#print axioms TreeColors.Capital.attained
+#print axioms TreeColors.Capital.upper
+#print axioms TreeColors.Capital.overlap
+#print axioms TreeColors.Capital.bracket
+#print axioms TreeColors.Capital.forced
+#print axioms TreeColors.PlotScale.fortyNinthJump
+#print axioms TreeColors.Certificate.chain049

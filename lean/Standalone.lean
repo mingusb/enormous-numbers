@@ -19709,6 +19709,450 @@ end Partite
 end
 end TreeColors
 
+/- ColorCapital.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Capital
+
+abbrev History := List Bool
+abbrev Account := History → Nat
+
+def fair (m : Nat) (w : Account) :=
+  w [] = m ∧ ∀ h, w h ≤ 2*m ∧ w (false::h) + w (true::h) = 2*w h
+
+def total (f : Account) : Nat → Account
+  | 0 => f
+  | k+1 => fun h => total f k (false::h) + total f k (true::h)
+
+def noisy (w : Account) : Nat → Account
+  | 0 => fun _ => 0
+  | k+1 => fun h => if w (false::h) = w h ∧ w (true::h) = w h
+      then noisy w k (false::h) + noisy w k (true::h) else 2^(k+1)
+
+def good (w : Account) (t l : Nat) :=
+  2 * total (noisy w l) t [] < 2^(t+l)
+
+def enough (g : Rate) (n b : Nat) :=
+  ∀ w, fair (n+1) w → ∃ t, n ≤ t ∧ t ≤ b ∧ good w t (g t - t)
+
+def delay : Nat → Rate
+  | 0 => fun n => n+1
+  | d+1 => fun n => minimum (enough (delay d) n)
+
+end Capital
+
+def fortyNinthEntry := Capital.delay fortyEighthEntry fortyEighthEntry
+
+namespace Capital
+
+variable {m : Nat} {w : Account}
+def energy (w : Account) : Account := fun h => w h * w h
+
+theorem gap {a b c : Nat} (e : a+b=2*c) (q : ¬(a=c ∧ b=c)) :
+    2*c*c+2 ≤ a*a+b*b := by
+  have aux (x y) (h : x<c) (f : x+y=2*c) : 2*c*c+2 ≤ x*x+y*y := by
+    obtain ⟨r,s⟩ := Nat.exists_eq_add_of_le h
+    rw [show y=(x+1+r)+(1+r) by omega,s]
+    grind
+  by_cases h : a<c
+  · exact aux a b h e
+  rw [Nat.add_comm (a*a)]
+  exact aux b a (by omega) (by omega)
+
+theorem localBound (e : fair m w) (k) (h) :
+    2^k * energy w h + noisy w k h ≤ total (energy w) k h := by
+  induction k generalizing h with
+  | zero => simp [total,noisy]
+  | succ k ih =>
+    have s := ih (false::h)
+    have t := ih (true::h)
+    rw [total,noisy,Nat.pow_succ]
+    unfold energy at *
+    dsimp only
+    split
+    next e =>
+      rw [e.1] at s
+      rw [e.2] at t
+      grind
+    next u =>
+      have g := Nat.mul_le_mul_left (2^k) (gap (e.2 h).2 u)
+      grind
+
+theorem block (e : fair m w) (k t) (h) :
+    2^k * total (energy w) t h + total (noisy w k) t h ≤ total (energy w) (t+k) h := by
+  induction t generalizing h with
+  | zero => rw [Nat.zero_add]; exact localBound e k h
+  | succ t ih =>
+    have u := ih (false::h)
+    have v := ih (true::h)
+    rw [Nat.succ_add,total,total,total]
+    dsimp only
+    grind
+
+theorem charge (e : fair m w) {t k r} (q : ¬good w t k)
+    (p : 2^t * r ≤ 2 * total (energy w) t []) :
+    2^(t+k) * (r+1) ≤ 2 * total (energy w) (t+k) [] := by
+  have u := Nat.mul_le_mul_left (2^k) p
+  have g := block e k t []
+  unfold good at q
+  rw [Nat.pow_add] at q ⊢
+  grind
+
+def next (g : Rate) (t : Nat) := t+(g t - t)
+
+theorem tick (g : Rate) (n k) : n ≤ repeatOp (next g) k n := by
+  induction k with
+  | zero => exact Nat.le_refl _
+  | succ k ih => exact Nat.le_trans ih (Nat.le_add_right ..)
+
+theorem mean (e : fair m w) (k h) : total w k h = 2^k*w h := by
+  induction k generalizing h with
+  | zero => simp [total]
+  | succ k ih =>
+    rw [total,Nat.pow_succ]
+    dsimp only
+    rw [ih,ih,← Nat.mul_add,(e.2 h).2,Nat.mul_assoc]
+
+theorem tight (e : fair m w) (k h) : total (energy w) k h ≤ 2*m*total w k h := by
+  induction k generalizing h with
+  | zero => exact Nat.mul_le_mul_right _ (e.2 h).1
+  | succ k ih =>
+    rw [total,total]
+    dsimp only
+    rw [Nat.mul_add]
+    exact Nat.add_le_add (ih _) (ih _)
+
+theorem bank (g : Rate) (n k) (e : fair m w)
+    (v : ∀ t, n ≤ t → t ≤ repeatOp (next g) k n → ¬good w t (g t - t)) :
+    let b := repeatOp (next g) k n
+    2^b * (2*m*m+k) ≤ 2 * total (energy w) b [] := by
+  induction k with
+  | zero =>
+    have t := localBound e n []
+    rw [energy,e.1] at t
+    rw [repeatOp]
+    dsimp only
+    grind
+  | succ k ih =>
+    have h : repeatOp (next g) k n ≤ repeatOp (next g) (k+1) n := Nat.le_add_right ..
+    exact charge e (v _ (tick _ _ _) h) (ih (fun t r p => v t r (Nat.le_trans p h)))
+
+theorem certain (g : Rate) (n) :
+    enough g n (repeatOp (next g) (2*(n+1)*(n+1)+1) n) := by
+  let m := n+1
+  let t := repeatOp (next g) (2*m*m+1) n
+  intro w e
+  apply Classical.byContradiction
+  intro b
+  have u := bank g n (2*m*m+1) e (fun s l h p =>
+    b ⟨s,l,h,p⟩)
+  have c := tight e t []
+  rw [mean e,e.1] at c
+  have r := Nat.le_trans u (Nat.mul_le_mul_left 2 c)
+  change 2^t*(2*m*m+(2*m*m+1)) ≤ 2*(2*m*(2^t*m)) at r
+  have l : 0 < 2^t := Nat.pow_pos (by decide)
+  grind
+
+
+end Capital
+
+end
+end TreeColors
+
+/- ColorGambler.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Capital
+
+def spent : List Nat → Nat → Nat
+  | [],_ => 0
+  | i::l,t => (if i<t then 1 else 0) + spent l t
+
+theorem card (l t) : spent l t ≤ l.length := by
+  induction l with
+  | nil => exact Nat.le_refl 0
+  | cons i l ih => rw [spent,List.length_cons];split <;> omega
+
+theorem bought (l t) :
+    spent l t ≤ spent l (t+1) ∧ (t ∈ l → spent l t < spent l (t+1)) := by
+  induction l with
+  | nil => simp [spent]
+  | cons i l ih =>
+    rw [spent,spent,List.mem_cons]
+    grind
+
+def stake (l : List Nat) (m : Nat) : Account
+  | [] => m
+  | x::h => let u := stake l m h
+            if h.length ∈ l ∧ 0 < u ∧ u < 2*m then
+              (if x then u+1 else u-1)
+            else u
+
+theorem bounded (l m h) : stake l m h ≤ 2*m := by
+  induction h with
+  | nil => simp [stake];omega
+  | cons x h ih =>
+    rw [stake]
+    grind
+
+theorem play (l m) : fair m (stake l m) := by
+  refine ⟨rfl,fun h => ⟨bounded _ _ _,?_⟩⟩
+  rw [stake,stake]
+  grind
+
+theorem edgeCost (l m h) :
+    energy (stake l m) (false::h) + energy (stake l m) (true::h) +
+    2*spent l h.length ≤ 2*(energy (stake l m) h + spent l (h.length+1)) := by
+  have u := bought l h.length
+  unfold energy
+  rw [stake,stake]
+  by_cases a : h.length ∈ l ∧ 0 < stake l m h ∧ stake l m h < 2*m
+  · have b := u.2 a.1
+    have t : stake l m h = stake l m h - 1 + 1 := by omega
+    rw [ite_eq_left a,ite_eq_left a]
+    simp only [Bool.false_eq_true,ite_false,ite_true]
+    generalize stake l m h - 1 = x at t ⊢
+    rw [t]
+    grind
+  rw [ite_eq_right a,ite_eq_right a]
+  omega
+
+theorem burn (l m k h) :
+    total (energy (stake l m)) k h + 2^k*spent l h.length ≤
+    2^k*(energy (stake l m) h + spent l (h.length+k)) := by
+  induction k generalizing h with
+  | zero => simp [total]
+  | succ k ih =>
+    have a := ih (false::h)
+    have b := ih (true::h)
+    have c := Nat.mul_le_mul_left (2^k) (edgeCost l m h)
+    simp only [List.length_cons,Nat.succ_add] at a b
+    rw [total,Nat.pow_succ]
+    dsimp only
+    grind
+
+theorem alive (l : List Nat) (m k) (h : History) (i) (t : i ∈ l)
+    (a : h.length ≤ i) (b : i < h.length+k)
+    (r : 0 < stake l m h) (u : stake l m h < 2*m) :
+    noisy (stake l m) k h = 2^k := by
+  induction k generalizing h with
+  | zero => omega
+  | succ k ih =>
+    rw [noisy]
+    dsimp only
+    split
+    next g =>
+      have p : h.length ≠ i := by
+        intro v
+        have f := g.2
+        rw [stake,ite_eq_left (And.intro (v.symm ▸ t) (And.intro r u))] at f
+        simp at f
+      rw [ih (false::h) (by simp;omega) (by simp;omega) (by rwa [g.1]) (by rwa [g.1]),
+        ih (true::h) (by simp;omega) (by simp;omega) (by rwa [g.2]) (by rwa [g.2]),
+        Nat.pow_succ,Nat.mul_two]
+    rfl
+
+theorem square (m v : Nat) : 2*m*v ≤ v*v + m*m := by
+  rcases Nat.le_total m v with h|h
+  · obtain ⟨r,rfl⟩ := Nat.exists_eq_add_of_le h
+    grind
+  obtain ⟨r,rfl⟩ := Nat.exists_eq_add_of_le h
+  grind
+
+theorem massBound (l : List Nat) (m k d) (h : History) (i) (t : i ∈ l)
+    (a : h.length+d ≤ i) (b : i < h.length+d+k) :
+    let w := stake l m
+    2^k * (2*m * total w d h) ≤
+      2^k * total (energy w) d h + m*m * total (noisy w k) d h := by
+  induction d generalizing h with
+  | zero =>
+    simp only [total,energy]
+    by_cases v : 0 < stake l m h ∧ stake l m h < 2*m
+    · rw [alive l m k h i t a b v.1 v.2]
+      have y := Nat.mul_le_mul_left (2^k) (square m (stake l m h))
+      grind
+    have e := bounded l m h
+    have q : stake l m h = 0 ∨ stake l m h = 2*m := by omega
+    rcases q with q|q <;> rw [q] <;> simp
+  | succ d ih =>
+    have v := ih (false::h) (by simp;omega) (by simp;omega)
+    have u := ih (true::h) (by simp;omega) (by simp;omega)
+    simp only [total] at *
+    grind
+
+theorem secured (l : List Nat) (m k t i) (r : i ∈ l) (p : t ≤ i) (q : i < t+k)
+    (g : 0 < m) (h : 2*spent l t ≤ m*m) : ¬ good (stake l m) t k := by
+  have e := massBound l m k t [] i r (by simpa) (by simpa)
+  dsimp only at e
+  rw [mean (play l m), (play l m).1] at e
+  have u := burn l m t []
+  simp only [energy,List.length_nil,Nat.zero_add] at u
+  have y := Nat.mul_le_mul_left (2^k) u
+  have z := Nat.mul_le_mul_left (2^t * 2^k) h
+  have x := Nat.mul_le_mul_left (2^t * 2^k) (Nat.zero_le (spent l 0))
+  intro w
+  unfold good at w
+  rw [Nat.pow_add] at w
+  have c := Nat.mul_lt_mul_of_pos_left w (Nat.mul_pos g g)
+  rw [show stake l m [] = m by rfl] at y
+  grind
+
+theorem reserve {i t l} (r : i ∈ l) (f : t ≤ i) : spent l t < l.length := by
+  induction l with
+  | nil => contradiction
+  | cons j l ih =>
+    rw [spent,List.length_cons]
+    have w := card l t
+    rcases List.mem_cons.mp r with e|e
+    · rw [← e,ite_eq_right (Nat.not_lt_of_ge f)]
+      omega
+    have v := ih e
+    split <;> omega
+
+
+end Capital
+
+end
+end TreeColors
+
+/- ColorBrackets.lean -/
+namespace TreeColors
+noncomputable section
+namespace Capital
+
+def shift (w : Account) (j : Nat) : Account := fun h => w h+j
+
+theorem richer {m w} (e : fair m w) (j) : fair (m+j) (shift w j) := by
+  refine ⟨congrArg (·+j) e.1,fun h => ?_⟩
+  have g := e.2 h
+  unfold shift
+  omega
+
+theorem unchanged (w j k) : noisy (shift w j) k = noisy w k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [noisy,noisy,ih]
+    funext h
+    simp [shift]
+
+theorem monotone (d) {n m} (l : n ≤ m) : delay d n ≤ delay d m := by
+  cases d with
+  | zero => exact Nat.succ_le_succ l
+  | succ d =>
+    rw [delay]
+    apply (minimumSpec (P:=enough (delay d) n) ⟨_,certain _ _⟩).2
+    intro w e
+    have v := (minimumSpec (P:=enough (delay d) m) ⟨_,certain _ _⟩).1
+    have r := richer e (m-n)
+    rw [show n+1+(m-n)=m+1 by omega] at r
+    obtain ⟨t,h,s,p⟩ := v _ r
+    rw [good,unchanged] at p
+    exact ⟨t,Nat.le_trans l h,s,p⟩
+
+def rounds (d n : Nat) : Nat → List Nat
+  | 0 => []
+  | k+1 => (repeatOp (delay d) (k+1) n-1)::rounds d n k
+
+theorem lengthRounds (d n k) : (rounds d n k).length = k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [rounds,List.length_cons,ih]
+
+theorem overlap (d n t k) (p : t < repeatOp (delay d) k n) (q : n ≤ t) :
+    ∃ i ∈ rounds d n k, t ≤ i ∧ i < delay d t := by
+  induction k with
+  | zero => exact False.elim (Nat.not_le_of_lt p q)
+  | succ k ih =>
+    rw [rounds]
+    by_cases h : t < repeatOp (delay d) k n
+    · obtain ⟨i,e,b⟩ := ih h
+      exact ⟨i,List.mem_cons_of_mem _ e,b⟩
+    have u : repeatOp (delay d) (k+1) n ≤ delay d t :=
+      monotone d (Nat.le_of_not_gt h)
+    exact ⟨_,List.mem_cons_self,by omega,by omega⟩
+
+theorem attained (d n) : enough (delay d) n (delay (d+1) n) := by
+  rw [delay]
+  exact (minimumSpec (P:=enough (delay d) n) ⟨_,certain _ _⟩).1
+
+theorem starts (d n) : n ≤ delay d n := by
+  cases d with
+  | zero => exact Nat.le_succ n
+  | succ d =>
+    obtain ⟨_,u,b,_⟩ := attained d n _ (play [] (n+1))
+    exact Nat.le_trans u b
+
+theorem upper (d n) :
+    delay (d+1) n ≤ repeatOp (delay d) (2*(n+1)*(n+1)+1) n := by
+  have eq : next (delay d) = delay d := by
+    funext i
+    have h := starts d i
+    unfold next
+    omega
+  have c := certain (delay d) n
+  rw [eq] at c
+  rw [delay]
+  exact (minimumSpec (P:=enough (delay d) n) ⟨_,c⟩).2 _ c
+
+theorem bracket (d n) :
+    let m := n+1
+    repeatOp (delay d) (m*m/2+1) n ≤ delay (d+1) n ∧
+    delay (d+1) n ≤ repeatOp (delay d) (2*m*m+1) n := by
+  refine ⟨?_,upper d n⟩
+  let l := rounds d n ((n+1)*(n+1)/2+1)
+  obtain ⟨t,u,b,e⟩ := attained d n _ (play l (n+1))
+  apply Nat.le_trans _ b
+  apply Nat.le_of_not_gt
+  intro early
+  obtain ⟨i,r,f,q⟩ := overlap d n t _ early u
+  have c := reserve r f
+  rw [lengthRounds] at c
+  exact secured l _ _ _ i r f (by omega) (by omega) (by unfold l;omega) e
+
+theorem forced (d n) (h : 2 ≤ n) : Vectors.finish d n ≤ delay d n := by
+  induction d generalizing n with
+  | zero => exact Nat.le_refl _
+  | succ d ih =>
+    have g (j) : repeatOp (Vectors.finish d) j n ≤ repeatOp (delay d) j n := by
+      induction j with
+      | zero => exact Nat.le_refl _
+      | succ j p =>
+        have e := Vectors.iterGE (Vectors.further d) j n
+        exact Nat.le_trans (ih _ (by omega)) (monotone _ p)
+    have b : n+1 ≤ (n+1)*(n+1)/2+1 := by
+      have u := Nat.mul_le_mul_right (n+1) (by omega : 2 ≤ n+1)
+      omega
+    rw [Vectors.finish]
+    apply Nat.le_trans (g _)
+    apply Nat.le_trans _ (bracket d n).1
+    generalize (n+1)*(n+1)/2+1=k at *
+    induction b with
+    | refl => exact Nat.le_refl _
+    | step _ p => exact Nat.le_trans p (starts d _)
+
+theorem lower {n} (h : 4 ≤ n) : PlotScale.unit n < delay n n :=
+  Nat.lt_of_lt_of_le (Nat.lt_of_le_of_lt (Nat.le_add_right ..) (Reactor.payoff h))
+    (forced n n (by omega))
+
+end Capital
+
+theorem fortyEighthLarge : 256 ≤ fortyEighthEntry :=
+  Nat.le_trans fortySeventhLarge (Nat.le_of_lt fortyEighthWins)
+
+namespace PlotScale
+theorem fortyNinthJump : unit fortyEighthEntry < fortyNinthEntry :=
+  Capital.lower (Nat.le_trans (by decide) fortyEighthLarge)
+end PlotScale
+
+theorem fortyNinthWins : fortyEighthEntry < fortyNinthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) fortyEighthLarge)) PlotScale.fortyNinthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -19804,6 +20248,8 @@ theorem link047 : fortySixthEntry < fortySeventhEntry := fortySeventhWins
 theorem chain047 : entry < fortySeventhEntry := Nat.lt_trans chain046 link047
 theorem link048 : fortySeventhEntry < fortyEighthEntry := fortyEighthWins
 theorem chain048 : entry < fortyEighthEntry := Nat.lt_trans chain047 link048
+theorem link049 : fortyEighthEntry < fortyNinthEntry := fortyNinthWins
+theorem chain049 : entry < fortyNinthEntry := Nat.lt_trans chain048 link049
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -20354,4 +20800,24 @@ end TreeColors.Certificate
 #print axioms TreeColors.Partite.perPart
 #print axioms TreeColors.Partite.product
 #print axioms TreeColors.PlotScale.fortyEighthJump
-#print axioms TreeColors.Certificate.chain048
+#print axioms TreeColors.fortyNinthEntry
+#print axioms TreeColors.fortyNinthWins
+#print axioms TreeColors.Capital.localBound
+#print axioms TreeColors.Capital.block
+#print axioms TreeColors.Capital.charge
+#print axioms TreeColors.Capital.mean
+#print axioms TreeColors.Capital.tight
+#print axioms TreeColors.Capital.certain
+#print axioms TreeColors.Capital.play
+#print axioms TreeColors.Capital.burn
+#print axioms TreeColors.Capital.alive
+#print axioms TreeColors.Capital.massBound
+#print axioms TreeColors.Capital.secured
+#print axioms TreeColors.Capital.monotone
+#print axioms TreeColors.Capital.attained
+#print axioms TreeColors.Capital.upper
+#print axioms TreeColors.Capital.overlap
+#print axioms TreeColors.Capital.bracket
+#print axioms TreeColors.Capital.forced
+#print axioms TreeColors.PlotScale.fortyNinthJump
+#print axioms TreeColors.Certificate.chain049

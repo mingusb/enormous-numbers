@@ -1106,5 +1106,37 @@
       "Partite.product",
       "PlotScale.fortyEighthJump"
     ]
+  },
+  {
+    "title": "How long until most gamblers see no change?",
+    "entry": "fortyNinthEntry",
+    "win": "fortyNinthWins",
+    "modules": [
+      "ColorCapital",
+      "ColorGambler",
+      "ColorBrackets"
+    ],
+    "idea": "A gambler has integer capital between zero and twice the initial stake. Every fair coin toss leaves the average of the two possible next balances equal to the current balance. Find the least deadline for starting an interval in which a strict majority of histories see no change. The preceding level sets the endpoint as a function of the chosen start time.",
+    "proof": "At any unsuccessful interval the expected square of the balance rises by at least a half. The constant mean and the credit limit bound the number of such intervals. For a lower bound, schedule unit bets at successive deadlines and freeze the balance at a barrier. Before half the square of the initial stake has been spent in scheduled bets, at least half the histories remain active. This brackets the deadline between two iteration counts for the same preceding rule.",
+    "audit": [
+      "Capital.localBound",
+      "Capital.block",
+      "Capital.charge",
+      "Capital.mean",
+      "Capital.tight",
+      "Capital.certain",
+      "Capital.play",
+      "Capital.burn",
+      "Capital.alive",
+      "Capital.massBound",
+      "Capital.secured",
+      "Capital.monotone",
+      "Capital.attained",
+      "Capital.upper",
+      "Capital.overlap",
+      "Capital.bracket",
+      "Capital.forced",
+      "PlotScale.fortyNinthJump"
+    ]
   }
 ]

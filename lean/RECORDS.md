@@ -1,4 +1,4 @@
-# 48 finite records
+# 49 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -52,6 +52,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 46 | Sandpiles that trigger other sandpiles | `fortySixthEntry` | `fortySixthWins` |
 | 47 | When do the Fibonacci dials appear to reset? | `fortySeventhEntry` | `fortySeventhWins` |
 | 48 | One colour for every graph | `fortyEighthEntry` | `fortyEighthWins` |
+| 49 | How long until most gamblers see no change? | `fortyNinthEntry` | `fortyNinthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -414,3 +415,11 @@ Minimize the number of vertices in a graph with equally sized numbered parts. Un
 Expand one pair of parts at a time using variable words over its edges. A common blank lets all outside vertices recover the correct neighbours. The expansions force colours to depend only on the pair of parts. A homogeneous subset of part numbers then supports every requested shape. The complete shape forces many parts and a separate count of patterns between two halves forces exponentially many vertices per part.
 
 Lean verifies `fortySeventhEntry < fortyEighthEntry` by `fortyEighthWins`. The proof bundle includes `ColorBoard.lean`, `ColorPartite.lean`, `ColorDisplay.lean`, `ColorCrossing.lean`.
+
+## 49. How long until most gamblers see no change?
+
+A gambler has integer capital between zero and twice the initial stake. Every fair coin toss leaves the average of the two possible next balances equal to the current balance. Find the least deadline for starting an interval in which a strict majority of histories see no change. The preceding level sets the endpoint as a function of the chosen start time.
+
+At any unsuccessful interval the expected square of the balance rises by at least a half. The constant mean and the credit limit bound the number of such intervals. For a lower bound, schedule unit bets at successive deadlines and freeze the balance at a barrier. Before half the square of the initial stake has been spent in scheduled bets, at least half the histories remain active. This brackets the deadline between two iteration counts for the same preceding rule.
+
+Lean verifies `fortyEighthEntry < fortyNinthEntry` by `fortyNinthWins`. The proof bundle includes `ColorCapital.lean`, `ColorGambler.lean`, `ColorBrackets.lean`.

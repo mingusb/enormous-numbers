@@ -1,14 +1,14 @@
 {
-  "record": 48,
-  "entry": "fortyEighthEntry",
-  "checked_utc": "2026-12-17T12:12:13+00:00",
+  "record": 49,
+  "entry": "fortyNinthEntry",
+  "checked_utc": "2026-12-17T12:19:12+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "bb81c7b6b560cbd641455e3aba9440e7a321744268ebf512760e633ce6a4262e",
-  "standalone_sha256": "2d2ed2fd24582d30c0a3611620b8a478810b0dc285457f0e577ae6c4de6ee5fc",
+  "bundle_sha256": "75207188e8f32cc617818374fe0ba4b147926a8906cfe6696d9ab18c8a4683fa",
+  "standalone_sha256": "097220d2d2d49a944f16207678959b821dda4fcc6c0ef997e571394efc7645c7",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 550,
+  "standalone_reports": 570,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -2616,7 +2616,101 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain048": [
+    "TreeColors.fortyNinthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fortyNinthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.localBound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.block": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.charge": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.mean": [
+      "propext"
+    ],
+    "TreeColors.Capital.tight": [],
+    "TreeColors.Capital.certain": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.play": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.burn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.alive": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.massBound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.secured": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.monotone": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.upper": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.overlap": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.bracket": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Capital.forced": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.fortyNinthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain049": [
       "Classical.choice",
       "Quot.sound",
       "propext"

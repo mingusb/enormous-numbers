@@ -1,0 +1,43 @@
+\recpage{How long until most gamblers see no change?}
+A gambler starts with $m=n+1$ chips and stays between $0$ and $2m$.
+On each fair coin toss the two possible next balances must average
+to the current balance. Bets may depend on earlier tosses. We ask
+when a strict majority of coin histories see no change throughout a
+specified interval. This is a finite stability question for martingales
+\cite{neri}.
+
+\begin{method}{Latest necessary start of a quiet interval}
+\inputline{Depth $d$ and earliest start $n$}
+\outputline{Least sufficient deadline $W_d(n)$}
+\State If $d=0$, return $n+1$
+\For{$b=n,n+1,\ldots$}
+  \State Compute $e_t\gets W_{d-1}(t)$ for each $n\le t\le b$
+  \ForAll{fair betting trees down to the largest $e_t$}
+    \State Seek a $t$ for which fewer than half of all histories change balance in $[t,e_t]$
+  \EndFor
+  \State If every tree admits such a start, return $b$
+\EndFor
+\end{method}
+
+\subsection*{Charging each unsuccessful interval}
+Follow consecutive intervals, starting the next where the last ends.
+Write $X$ for the balance. Each nonzero bet raises the conditional
+mean of $X^2$ by at least one. An unsuccessful interval therefore
+raises its mean by at least $1/2$. The mean balance stays $m$, and
+$X^2\le 2mX$. Only $m^2$ of growth is available above the initial $m^2$.
+
+\subsection*{How a gambler can delay}
+Bet one chip on the last toss of each successive interval until a
+barrier is reached. After $j$ scheduled bets the mean square is at
+most $m^2+j$. Thus the mean of $(X-m)^2$ is at most $j$. Each frozen
+history contributes $m^2$, so at most half are frozen for $j\le m^2/2$.
+Every start in the current interval still includes its last toss,
+since adding a chip to every balance proves monotonicity in $n$.
+
+\bclaim{Forty-ninth record.} Lean proves
+\[
+ \iter{W_d}{\lfloor m^2/2\rfloor+1}(n)\le W_{d+1}(n)
+ \le \iter{W_d}{2m^2+1}(n).
+\]
+At $n=A_{48}$, this gives $A_{49}=W_n(n)\ge E_n(n)>J(n)$ by Section~4.
+\cert{$A_{49}$ is \lean{fortyNinthEntry}. See \lean{Capital.bracket} and \lean{fortyNinthWins}.}
