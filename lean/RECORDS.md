@@ -1,4 +1,4 @@
-# 98 finite records
+# 99 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -102,6 +102,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 96 | Coloring a ruler with forbidden distances | `ninetySixthEntry` | `ninetySixthWins` |
 | 97 | How many arrangements can the swaps produce? | `ninetySeventhEntry` | `ninetySeventhWins` |
 | 98 | The least copying needed to merge a collection | `ninetyEighthEntry` | `ninetyEighthWins` |
+| 99 | How much memory catches every reused ticket? | `ninetyNinthEntry` | `ninetyNinthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -864,3 +865,11 @@ Start with three sites occupied by ordered trees with typed labels. Two observat
 If the number n of distinct names is between adjacent powers 2^d and 2^(d+1), the exact cost is (d+2)n minus 2^(d+1). A tree inequality proves the lower bound, and splitting the files into two suitable groups attains it. Ordered trees admit a unique binary decomposition, which lets three sites simulate every relation of record 97 in two rounds per stage. An extreme locker pair forces a single finite catalogue containing an entire initial segment. Its length exceeds two raised to the new arrow bound. The comparison uses every earlier stage of a variable-length sequence of higher-order transformations.
 
 Lean verifies `ninetySeventhEntry < ninetyEighthEntry` by `ninetyEighthWins`. The definition uses `BinderyPlan.lean`, `BinderyField.lean`, `BinderySheets.lean`, `BinderyDeck.lean`, `ColorBindery.lean`. The final comparison appears in `OctaveVictory.lean`.
+
+## 99. How much memory catches every reused ticket?
+
+A ticket reader must reject any out-of-range ticket and any repeated ticket. Two prefixes share a state if every continuation gives the same answer. Count the necessary states. The number of valid tickets is the largest finite wait for a first flash in a four-dimensional grid of lamps. Addresses are prefix words with typed symbols. A lamp lights if a chosen group of lamps is dark here, or if one entire line is dark. The layer count is the number of ways to choose a direction for every ordered pair of 109 observations.
+
+For n valid tickets exactly 2^n + 1 states are necessary. Each subset gives a different future, and all rejected words have the same future. One-site minimization from record 98 can be simulated in three lamp layers. A pair of cells indistinguishable after these layers admit matching moves along any axis. A finite catalogue with a large file name forces a long wait for a flash, then a flash really does occur. The comparison iterates a transformation of the hierarchy from record 98.
+
+Lean verifies `ninetyEighthEntry < ninetyNinthEntry` by `ninetyNinthWins`. The definition uses `TicketsWords.lean`, `TicketsNetwork.lean`, `TicketsCards.lean`, `ColorTurnstile.lean`. The final comparison appears in `SubstitutionVictory.lean`.
