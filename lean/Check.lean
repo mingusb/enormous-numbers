@@ -665,6 +665,30 @@ import OrbitRules
 import HarmonicsOrbit
 import OrbitGrowth
 import OrbitVictory
+import ExchangeNet
+import ExchangeLetters
+import ExchangeInstruments
+import ExchangeColours
+import ColorWires
+import ExchangeArcs
+import ExchangeMantel
+import ExchangeCut
+import ExchangeFinite
+import ExchangeMatch
+import ExchangePath
+import ExchangeCodec
+import ExchangeTray
+import ExchangeView
+import ExchangeBasics
+import ExchangeAlignment
+import ExchangeZone
+import ExchangeSim
+import ExchangeConnection
+import ExchangeTransfer
+import ApogeeScale
+import HarmonicsApogee
+import ApogeeGrowth
+import ApogeeVictory
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -1083,6 +1107,10 @@ def curve101 (r : Nat) := step (Summit.count Summit.rank101) (curve100 r)
 theorem bound101 {r} (h : 2^r ≤ entry) :
     fits (curve101 r) hundredFirstEntry ∧ curve101 r < hundredFirstEntry :=
   Summit.transfer101 (bound100 h).1
+def curve102 (r : Nat) := step (Summit.count Summit.rank102) (curve101 r)
+theorem bound102 {r} (h : 2^r ≤ entry) :
+    fits (curve102 r) hundredSecondEntry ∧ curve102 r < hundredSecondEntry :=
+  Summit.transfer102 (bound101 h).1
 end
 end TreeColors.ArrowRows
 
@@ -1736,10 +1764,22 @@ theorem more101 {x} (h : 256 ≤ x) :
 theorem leap101 {x} (h : 256 ≤ x) :
     ArrowRows.step (Summit.count Summit.rank100) x < Summit.rank101 x :=
   Summit.beyond101 h
-noncomputable def previousValue := hundredthEntry
-noncomputable def latestValue := hundredFirstEntry
+theorem link102 : hundredFirstEntry < hundredSecondEntry := hundredSecondWins
+theorem chain102 : entry < hundredSecondEntry := Nat.lt_trans chain101 link102
+theorem value102 : hundredSecondEntry = Exchanges.total := rfl
+theorem faster102 : Altitude.Wider hundredthEntry hundredFirstEntry hundredSecondEntry := hundredSecondWider
+theorem beyond102 : seventySixthEntry < hundredSecondEntry := Nat.lt_trans beyond101 link102
+theorem increase102 : Summit.Higher Summit.rank101 Summit.rank102 := Summit.higher102
+theorem more102 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank101 x < Summit.count Summit.rank102 x :=
+  Summit.strictCount increase102 h
+theorem leap102 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank101) x < Summit.rank102 x :=
+  Summit.beyond102 h
+noncomputable def previousValue := hundredFirstEntry
+noncomputable def latestValue := hundredSecondEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond100,link101⟩
+  ⟨beyond101,link102⟩
 end TreeColors.Certificate
 
 namespace TreeColors.StrictOrder
@@ -1864,9 +1904,10 @@ noncomputable def values : List Nat :=
    ninetyEighthEntry,
    ninetyNinthEntry,
    hundredthEntry,
-   hundredFirstEntry]
+   hundredFirstEntry,
+   hundredSecondEntry]
 
-theorem count : values.length = 101 := rfl
+theorem count : values.length = 102 := rfl
 
 set_option maxRecDepth 8192 in
 theorem increasing : List.Pairwise Nat.lt values :=
@@ -1970,6 +2011,7 @@ theorem increasing : List.Pairwise Nat.lt values :=
   prepend Certificate.link099 <|
   prepend Certificate.link100 <|
   prepend Certificate.link101 <|
+  prepend Certificate.link102 <|
   List.pairwise_singleton _ _
 
 theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
@@ -2345,6 +2387,8 @@ theorem margin100 : Clears ninetyNinthEntry hundredthEntry :=
   iterate margin099.base (scaleUp Summit.rank100 _ margin099.base) PlotScale.hundredthJump
 theorem margin101 : Clears hundredthEntry hundredFirstEntry :=
   iterate margin100.base (scaleUp Summit.rank101 _ margin100.base) PlotScale.hundredFirstJump
+theorem margin102 : Clears hundredFirstEntry hundredSecondEntry :=
+  iterate margin101.base (scaleUp Summit.rank102 _ margin101.base) PlotScale.hundredSecondJump
 
 open StrictOrder
 set_option maxRecDepth 8192 in
@@ -2449,6 +2493,7 @@ theorem allMargins : List.Pairwise Clears values :=
   prepend margin099 <|
   prepend margin100 <|
   prepend margin101 <|
+  prepend margin102 <|
   List.pairwise_singleton _ _
 
 theorem gapHeights : Separated (gaps values) := layered (taller allMargins).1
@@ -2463,7 +2508,7 @@ theorem allRatios : List.Pairwise (fun a b => 2^a < b) (ratios values) :=
 theorem increasingGaps : List.Pairwise Nat.lt (gaps values) := increase allGaps
 theorem increasingRatios : List.Pairwise Nat.lt (ratios values) := increase allRatios
 
-theorem gapCount : (gaps values).length = 100 := by
+theorem gapCount : (gaps values).length = 101 := by
   rw [(sizes _).1,StrictOrder.count]
 
 end TreeColors.Acceleration
@@ -2590,6 +2635,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Acceleration.margin099
 #print axioms TreeColors.Acceleration.margin100
 #print axioms TreeColors.Acceleration.margin101
+#print axioms TreeColors.Acceleration.margin102
 #print axioms TreeColors.StrictOrder.literal
 #print axioms TreeColors.StrictOrder.ordinary
 #print axioms TreeColors.StrictOrder.check
@@ -4033,6 +4079,24 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Summit.measured101
 #print axioms TreeColors.Summit.transfer101
 #print axioms TreeColors.PlotScale.hundredFirstJump
+#print axioms TreeColors.hundredSecondEntry
+#print axioms TreeColors.hundredSecondWins
+#print axioms TreeColors.hundredSecondUpper
+#print axioms TreeColors.hundredSecondSplit
+#print axioms TreeColors.hundredSecondFinite
+#print axioms TreeColors.hundredSecondAttained
+#print axioms TreeColors.hundredSecondExact
+#print axioms TreeColors.hundredSecondTranslation
+#print axioms TreeColors.hundredSecondRounds
+#print axioms TreeColors.hundredSecondEligible
+#print axioms TreeColors.hundredSecondWider
+#print axioms TreeColors.hundredSecondLarge
+#print axioms TreeColors.Summit.doubleRow102
+#print axioms TreeColors.Summit.extra102
+#print axioms TreeColors.Summit.cables102
+#print axioms TreeColors.Summit.measured102
+#print axioms TreeColors.Summit.transfer102
+#print axioms TreeColors.PlotScale.hundredSecondJump
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -4134,6 +4198,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.ArrowRows.bound099
 #print axioms TreeColors.ArrowRows.bound100
 #print axioms TreeColors.ArrowRows.bound101
+#print axioms TreeColors.ArrowRows.bound102
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -4346,6 +4411,11 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.beyond101
 #print axioms TreeColors.Certificate.increase101
 #print axioms TreeColors.Certificate.more101
+#print axioms TreeColors.Certificate.value102
+#print axioms TreeColors.Certificate.faster102
+#print axioms TreeColors.Certificate.beyond102
+#print axioms TreeColors.Certificate.increase102
+#print axioms TreeColors.Certificate.more102
 #print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.leap082
 #print axioms TreeColors.Certificate.leap083
@@ -4367,6 +4437,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.leap099
 #print axioms TreeColors.Certificate.leap100
 #print axioms TreeColors.Certificate.leap101
+#print axioms TreeColors.Certificate.leap102
 #print axioms TreeColors.Certificate.method082
 #print axioms TreeColors.Certificate.common082
 #print axioms TreeColors.Certificate.equalStart082
@@ -4398,7 +4469,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.common091
 #print axioms TreeColors.Certificate.equalStart091
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain101
+#print axioms TreeColors.Certificate.chain102
 namespace TreeColors.ArrowRows
 theorem measured001 : curve001 rayoBits ≤ entry := (bound001 GameComparison.exponential).2
 theorem measured002 : curve002 rayoBits < secondEntry :=
@@ -4601,6 +4672,8 @@ theorem measured100 : curve100 rayoBits < hundredthEntry :=
   (bound100 GameComparison.exponential).2
 theorem measured101 : curve101 rayoBits < hundredFirstEntry :=
   (bound101 GameComparison.exponential).2
+theorem measured102 : curve102 rayoBits < hundredSecondEntry :=
+  (bound102 GameComparison.exponential).2
 end TreeColors.ArrowRows
 #print axioms TreeColors.ArrowRows.measured001
 #print axioms TreeColors.ArrowRows.measured002
@@ -4703,3 +4776,4 @@ end TreeColors.ArrowRows
 #print axioms TreeColors.ArrowRows.measured099
 #print axioms TreeColors.ArrowRows.measured100
 #print axioms TreeColors.ArrowRows.measured101
+#print axioms TreeColors.ArrowRows.measured102

@@ -1,0 +1,40 @@
+\recpage{How many wires can avoid a triangle?}
+Split five addresses into groups of two and three. Wiring every pair across
+the split gives six wires without a triangle. Which addresses may we use?
+
+\begin{method}{Wire addresses that occur in finite colour classes}
+\outputline{The maximum number $A_{102}$ of wires}
+\State At address $i$, put the numeral $i$ in all 20 letter slots and initialise a two-drawer tray
+\State Colour each arrangement by tests for equal letters, attachments and matches to tray fields
+\For{$2^{2^{18}}$ rounds, one per Boolean function on 18 bits}
+  \For{each choice of a slot or the whole tray, and each old colour}
+    \State Count replacements yielding that colour, including no change. Stop counting at two
+  \EndFor
+  \State Refine the old colour by all the recorded counts
+\EndFor
+\State Keep an address if only finitely many starting addresses have its final colour
+\State \Return the most pairs one can wire among the retained addresses without a triangle
+\end{method}
+
+\subsection*{Why a balanced split is optimal}
+Of the finitely many colours, keep those occurring only finitely often.
+This leaves a finite set of $n$ addresses. If $n>0$, take a busiest
+address with $d$ neighbours. None of them can be wired together. Every wire
+touches one of the other $n-d$ addresses, each of degree at most $d$.
+This gives Mantel's bound~\cite{mantel}
+\[
+ A_{102}\le d(n-d)\le\lfloor n^2/4\rfloor .
+\]
+Splitting into groups of sizes $\lfloor n/2\rfloor$ and $\lceil n/2\rceil$
+attains the last bound even for $n=0$.
+
+\bclaim{Size.}A projection in Section~101 varies at most 17 ports and a
+sample. Eighteen replacements suffice to follow it while keeping a spare
+slot for $i$. Take a finite trace with last one at $w-1$, where
+$2^w=A_{101}$. Write $H$ for \lean{Apogee.limit}. For every $i\le H(2^w)$
+the colour forces any matching address $u$ to satisfy $u\le H(2^{j+1})$
+for some one-bit position $j$ of that same trace. There are finitely many
+such positions. Thus $n\ge H(A_{101})+1\ge 2^{B_{102}(A_{101})}+2$.
+
+\cert{$A_{102}$ is \lean{hundredSecondEntry}. See \lean{hundredSecondExact},
+\lean{hundredSecondEligible}, \lean{Summit.cables102} and \lean{hundredSecondWins}.}

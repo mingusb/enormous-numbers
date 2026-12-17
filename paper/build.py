@@ -23,6 +23,14 @@ BASE = [('First appearances of tree colors', 'entry'),
         ('A ladder of function types', 'thirdEntry')]
 
 
+def check_numbered_references(source, n, reports):
+    """A reference to an earlier theorem family may stop before the latest record."""
+    text = source.replace(r'\recordid', f'{n:03}')
+    for label in re.findall(r'\\lean\{([\w.]*[A-Za-z]\d{3})\}', text):
+        if not any(key == label or key.endswith('.'+label) for key in reports):
+            raise ValueError('No axiom report for the cited theorem '+label)
+
+
 def prepare():
     records = json.loads((HERE / 'records.json').read_text())
     names = BASE + [(r['title'], r['entry']) for r in records]
@@ -44,9 +52,12 @@ def prepare():
     (OUT / 'edition.tex').write_text(''.join('\\newcommand{\\'+a+'}{'+str(b)+'}\n'
                                               for a,b in variables.items()))
     content = []
+    for guide in ('overview.tex', 'acceleration.tex', 'references.tex'):
+        check_numbered_references((PAPER/guide).read_text(), n, info['module_axioms'])
     for i,(title,entry) in enumerate(names,1):
         fn = f'{i:03}.tex'
         page = (PAPER/fn).read_text()
+        check_numbered_references(page, n, info['module_axioms'])
         if page.count('\\recpage{')!=1 or page.count('\\begin{method}')!=1 or ('\\lean{'+entry+'}') not in page:
             raise ValueError(f'{fn} must have one entry, an algorithm, and its Lean name')
         if entry.encode() not in proof:

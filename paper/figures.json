@@ -806,5 +806,13 @@
       "ParityMatrix:Row Space Strip Tile apart paint correct rank",
       "ParityRing:shadow pool depth trace bank total;ColorRectangles:hundredFirstEntry"
     ]
+  ],
+  [
+    "Wires",
+    "R102(n)",
+    [
+      "ExchangeNet:Net legal arcs wires attainable capacity;ExchangeColours:move hits",
+      "ExchangeColours:refine tests hue rounds eligible total;ColorWires:hundredSecondEntry"
+    ]
   ]
 ]

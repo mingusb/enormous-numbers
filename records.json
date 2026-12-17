@@ -3137,5 +3137,66 @@
       "Summit.transfer101",
       "PlotScale.hundredFirstJump"
     ]
+  },
+  {
+    "entry": "hundredSecondEntry",
+    "win": "hundredSecondWins",
+    "modules": [
+      "ExchangeNet",
+      "ExchangeLetters",
+      "ExchangeInstruments",
+      "ExchangeColours",
+      "ColorWires",
+      "ExchangeArcs",
+      "ExchangeMantel",
+      "ExchangeCut",
+      "ExchangeFinite",
+      "ExchangeMatch",
+      "ExchangePath",
+      "ExchangeCodec",
+      "ExchangeTray",
+      "ExchangeView",
+      "ExchangeBasics",
+      "ExchangeAlignment",
+      "ExchangeZone",
+      "ExchangeSim",
+      "ExchangeConnection",
+      "ExchangeTransfer",
+      "ApogeeScale",
+      "HarmonicsApogee",
+      "ApogeeGrowth",
+      "ApogeeVictory"
+    ],
+    "title": "How many wires can avoid a triangle?",
+    "idea": "A post office has twenty letter slots and a tray with two drawers. At address i all slots start with the same numeral i. Compare letters for equality, attachments and matches to fields of the tray. Give each arrangement a colour according to the tests it passes. In one move replace a single slot or the tray. For each move type and each old colour, distinguish zero, one and at least two ways of reaching that colour. Refine the colours once per Boolean function of eighteen bits. Keep every address whose starting colour occurs at only finitely many addresses. Join as many pairs of retained addresses as possible without wiring any triangle.",
+    "proof": "The finite palette bounds the union of all finite address classes. With n available addresses a busiest address has d neighbours. None can be joined to each other, so every wire meets one of the n−d other addresses. There are at most d(n−d) wires. Splitting the addresses as evenly as possible and wiring across the split attains the integer part of n²/4. For comparison, one projection on seventeen ports and a sample can be followed in at most eighteen moves. Preserve a test address in a spare slot and use the highest occupied bit of a finite trace to bound the entire class of that address. This puts a long initial segment of addresses into the network.",
+    "independent": "ColorWires",
+    "source_modules": [
+      "ExchangeNet",
+      "ExchangeLetters",
+      "ExchangeInstruments",
+      "ExchangeColours",
+      "ColorWires"
+    ],
+    "implementation": "Exchanges.total",
+    "clearance": "iterate margin101.base (scaleUp Summit.rank102 _ margin101.base) PlotScale.hundredSecondJump",
+    "audit": [
+      "hundredSecondUpper",
+      "hundredSecondSplit",
+      "hundredSecondFinite",
+      "hundredSecondAttained",
+      "hundredSecondExact",
+      "hundredSecondTranslation",
+      "hundredSecondRounds",
+      "hundredSecondEligible",
+      "hundredSecondWider",
+      "hundredSecondLarge",
+      "Summit.doubleRow102",
+      "Summit.extra102",
+      "Summit.cables102",
+      "Summit.measured102",
+      "Summit.transfer102",
+      "PlotScale.hundredSecondJump"
+    ]
   }
 ]

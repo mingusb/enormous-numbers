@@ -1,4 +1,4 @@
-# 101 finite records
+# 102 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -105,6 +105,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 99 | How much memory catches every reused ticket? | `ninetyNinthEntry` | `ninetyNinthWins` |
 | 100 | How many full committees can one roster support? | `hundredthEntry` | `hundredthWins` |
 | 101 | How few rectangles can draw the table? | `hundredFirstEntry` | `hundredFirstWins` |
+| 102 | How many wires can avoid a triangle? | `hundredSecondEntry` | `hundredSecondWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -891,3 +892,11 @@ A table compares two binary strings. A cell is white exactly when the two string
 There are finitely many distinct tests after each round. Let w be the least common length of the finite traces. A trace ending in a one and its shifts generate all w-bit strings by elimination. One rectangle for each row is sufficient. Pairing rows with complementary columns gives a triangular table with ones on the diagonal. Every rectangle contributes at most one independent row over the two-element field, so exactly 2^w rectangles are necessary. For comparison only, a ballot can be represented by a polynomial with projections. A further projection over five inputs and the sample gives a finite trace ending beyond the bound from record 100.
 
 Lean verifies `hundredthEntry < hundredFirstEntry` by `hundredFirstWins`. The definition uses `ParityMatrix.lean`, `ParityKeys.lean`, `ParitySamples.lean`, `ParityRing.lean`, `ColorRectangles.lean`. The final comparison appears in `OrbitVictory.lean`.
+
+## 102. How many wires can avoid a triangle?
+
+A post office has twenty letter slots and a tray with two drawers. At address i all slots start with the same numeral i. Compare letters for equality, attachments and matches to fields of the tray. Give each arrangement a colour according to the tests it passes. In one move replace a single slot or the tray. For each move type and each old colour, distinguish zero, one and at least two ways of reaching that colour. Refine the colours once per Boolean function of eighteen bits. Keep every address whose starting colour occurs at only finitely many addresses. Join as many pairs of retained addresses as possible without wiring any triangle.
+
+The finite palette bounds the union of all finite address classes. With n available addresses a busiest address has d neighbours. None can be joined to each other, so every wire meets one of the n−d other addresses. There are at most d(n−d) wires. Splitting the addresses as evenly as possible and wiring across the split attains the integer part of n²/4. For comparison, one projection on seventeen ports and a sample can be followed in at most eighteen moves. Preserve a test address in a spare slot and use the highest occupied bit of a finite trace to bound the entire class of that address. This puts a long initial segment of addresses into the network.
+
+Lean verifies `hundredFirstEntry < hundredSecondEntry` by `hundredSecondWins`. The definition uses `ExchangeNet.lean`, `ExchangeLetters.lean`, `ExchangeInstruments.lean`, `ExchangeColours.lean`, `ColorWires.lean`. The final comparison appears in `ApogeeVictory.lean`.
