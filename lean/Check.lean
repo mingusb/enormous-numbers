@@ -193,6 +193,8 @@ import ColorChannels
 import ColorPalette
 import ColorBid
 import ColorStake
+import ColorIncidence
+import ColorShuffle
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -321,6 +323,8 @@ theorem link057 : fiftySixthEntry < fiftySeventhEntry := fiftySeventhWins
 theorem chain057 : entry < fiftySeventhEntry := Nat.lt_trans chain056 link057
 theorem link058 : fiftySeventhEntry < fiftyEighthEntry := fiftyEighthWins
 theorem chain058 : entry < fiftyEighthEntry := Nat.lt_trans chain057 link058
+theorem link059 : fiftyEighthEntry < fiftyNinthEntry := fiftyNinthWins
+theorem chain059 : entry < fiftyNinthEntry := Nat.lt_trans chain058 link059
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1026,4 +1030,19 @@ end TreeColors.Certificate
 #print axioms TreeColors.Bid.price
 #print axioms TreeColors.Bid.lower
 #print axioms TreeColors.PlotScale.fiftyEighthJump
-#print axioms TreeColors.Certificate.chain058
+#print axioms TreeColors.fiftyNinthEntry
+#print axioms TreeColors.fiftyNinthWins
+#print axioms TreeColors.Incidence.force
+#print axioms TreeColors.Incidence.best
+#print axioms TreeColors.Incidence.ports
+#print axioms TreeColors.Incidence.onto
+#print axioms TreeColors.Incidence.reflect
+#print axioms TreeColors.Incidence.fixed
+#print axioms TreeColors.Incidence.anchor
+#print axioms TreeColors.Incidence.dataCell
+#print axioms TreeColors.Incidence.packed
+#print axioms TreeColors.Incidence.payload
+#print axioms TreeColors.Incidence.extra
+#print axioms TreeColors.Incidence.lower
+#print axioms TreeColors.PlotScale.fiftyNinthJump
+#print axioms TreeColors.Certificate.chain059

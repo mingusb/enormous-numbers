@@ -1383,5 +1383,31 @@
       "Bid.lower",
       "PlotScale.fiftyEighthJump"
     ]
+  },
+  {
+    "title": "Hiding coordinates in unlabelled graphs",
+    "entry": "fiftyNinthEntry",
+    "win": "fiftyNinthWins",
+    "modules": [
+      "ColorIncidence",
+      "ColorShuffle"
+    ],
+    "idea": "Build a bipartite graph with a fixed number of ports. For each subset of ports, add a bounded number of vertices adjacent exactly to that subset. At every turn the bound increases by one. No earlier graph may occur as an induced subgraph of a later one, even after arbitrary vertex renaming.",
+    "proof": "Coordinatewise containment of the multiplicities already guarantees an embedding and hence termination. To force the converse, give each port its own large and different number of private neighbors. Degree forces the ports to permute, and the private counts force the permutation to fix every port. All subsets containing two designated ports now encode independent counts.",
+    "audit": [
+      "Incidence.force",
+      "Incidence.best",
+      "Incidence.ports",
+      "Incidence.onto",
+      "Incidence.reflect",
+      "Incidence.fixed",
+      "Incidence.anchor",
+      "Incidence.dataCell",
+      "Incidence.packed",
+      "Incidence.payload",
+      "Incidence.extra",
+      "Incidence.lower",
+      "PlotScale.fiftyNinthJump"
+    ]
   }
 ]

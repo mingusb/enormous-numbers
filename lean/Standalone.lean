@@ -23671,6 +23671,287 @@ theorem fiftyEighthWins : fiftySeventhEntry < fiftyEighthEntry := by
 end
 end TreeColors
 
+/- ColorIncidence.lean -/
+namespace TreeColors
+noncomputable section
+namespace Incidence
+open Vectors
+
+abbrev Board (d : Nat) := Vec (2^d)
+inductive Vertex
+  | port (i : Nat)
+  | copy (mask number : Nat)
+open Vertex
+
+def allowed {d} (v : Board d) : Vertex → Prop
+  | port i => i < d
+  | copy a k => ∃ e : a < 2^d, k < v ⟨a,e⟩
+
+def link : Vertex → Vertex → Prop
+  | port i,copy a _ | copy a _,port i => a.testBit i = true
+  | _,_ => False
+
+structure Match {d} (v w : Board d) (f : Vertex → Vertex) : Prop where
+  maps : ∀ x, allowed v x → allowed w (f x)
+  inj : ∀ x y, allowed v x → allowed v y → f x = f y → x = y
+  edges : ∀ x y, allowed v x → allowed v y → (link x y ↔ link (f x) (f y))
+
+def embeds {d} (v w : Board d) := ∃ f, Match v w f
+def size (n) := record (@embeds (n+2)) (fun i => Box (2*(n+2)+i))
+
+end Incidence
+
+def fiftyNinthEntry := Incidence.size fiftyEighthEntry
+
+namespace Incidence
+open Vectors Vertex
+
+variable {n d : Nat} {v w : Board d} {f : Vertex → Vertex}
+
+theorem force {d} : Inevitable (@embeds d) := by
+  intro x
+  obtain ⟨i,j,l,h⟩ := dickson (2^d) x
+  refine ⟨i,j,l,id,⟨?_,fun _ _ _ _ p => p,fun _ _ _ _ => Iff.rfl⟩⟩
+  rintro (_|⟨a,k⟩) p
+  · exact p
+  obtain ⟨e,b⟩ := p
+  exact ⟨_,Nat.lt_of_lt_of_le b (h _)⟩
+
+theorem best (n) : Peak (fun k => ∃ s, Avoid (@embeds (n+2))
+    (fun i => Box (2*(n+2)+i)) k s) (size n) :=
+  recordExact force (fun _ => boxes _ _)
+
+theorem capacity {A : Type} {s m} {x y : Nat → A}
+    (h : ∀ i, i < s → ∃ j, j < m ∧ x i = y j)
+    (p : ∀ i j, i < s → j < s → x i = x j → i = j) : s ≤ m := by
+  have z : ((List.range s).map x).Nodup := by
+    apply List.pairwise_map.mpr
+    apply List.pairwise_lt_range.imp_of_mem
+    exact fun r t l e => Nat.ne_of_lt l
+      (p _ _ (List.mem_range.mp r) (List.mem_range.mp t) e)
+  have e : (List.range s).map x ⊆ (List.range m).map y := by
+    intro a r
+    obtain ⟨i,t,rfl⟩ := List.mem_map.mp r
+    obtain ⟨j,q,b⟩ := h i (List.mem_range.mp t)
+    exact List.mem_map.mpr ⟨j,List.mem_range.mpr q,b.symm⟩
+  simpa using z.length_le_of_subset e
+
+def heavy (v : Board d) := ∀ i, ∀ p : i < d,
+  d < v ⟨2^i,Nat.pow_lt_pow_right (by decide) p⟩
+
+theorem ports (a : Match v w f) (g : heavy v) (i) (p : i < d) :
+    ∃ j, j < d ∧ f (port i) = port j := by
+  have u := a.maps (port i) p
+  cases e : f (port i) with
+  | port j => exact ⟨j,by rw [e] at u;exact u,rfl⟩
+  | copy b t =>
+    let l := fun k => copy (2^i) k
+    have m (k) (h : k < d+1) : allowed v (l k) :=
+      ⟨_,Nat.lt_of_le_of_lt (Nat.le_of_lt_succ h) (g i p)⟩
+    have r (k) (h : k < d+1) : ∃ j, j < d ∧ f (l k) = port j := by
+      have n := (a.edges (port i) _ p (m k h)).mp (by simp [l,link])
+      rw [e] at n
+      have y := a.maps _ (m k h)
+      cases q : f (l k) with
+      | port j => exact ⟨j,by rw [q] at y;exact y,rfl⟩
+      | copy => rw [q] at n;contradiction
+    have t := capacity (x:=fun k => f (l k)) r (fun k s u w h => by
+      have e' := a.inj _ _ (m _ u) (m _ w) h
+      exact (Vertex.copy.inj e').2)
+    omega
+
+end Incidence
+
+end
+end TreeColors
+
+/- ColorShuffle.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Incidence
+open Vectors Vertex
+
+variable {n d : Nat} {v w : Board d} {f : Vertex → Vertex} {p : Rate}
+
+structure Shuffle (d : Nat) (f : Vertex → Vertex) (p : Rate) : Prop where
+  move : ∀ i, i < d → f (port i) = port (p i)
+  range : ∀ i, i < d → p i < d
+  inject : ∀ i j, i < d → j < d → p i = p j → i = j
+
+theorem find (a : Match v w f) (g : heavy v) : ∃ p, Shuffle d f p := by
+  let p := fun i => if h : i < d then choose (ports a g i h) else 0
+  have q (i) (h : i < d) : f (port i) = port (p i) := by
+    unfold p
+    rw [dite_eq_left h]
+    exact (choose_spec (ports a g i h)).2
+  refine ⟨p,q,?_,?_⟩
+  · intro i h
+    unfold p
+    rw [dite_eq_left h]
+    exact (choose_spec (ports a g i h)).1
+  intro i j r s e
+  exact Vertex.port.inj (a.inj (port i) (port j) r s (by rw [q i r,q j s,e]))
+
+theorem onto (u : Shuffle d f p) {j} (l : j < d) : ∃ i, i < d ∧ p i = j := by
+  apply Classical.byContradiction
+  intro h
+  have q : (j :: (List.range d).map p).Nodup := by
+    rw [List.nodup_cons]
+    refine ⟨?_,?_⟩
+    · intro e
+      obtain ⟨i,t,r⟩ := List.mem_map.mp e
+      exact h ⟨i,List.mem_range.mp t,r⟩
+    apply List.pairwise_map.mpr
+    apply List.pairwise_lt_range.imp_of_mem
+    exact fun r t g e => Nat.ne_of_lt g (u.inject _ _ (List.mem_range.mp r) (List.mem_range.mp t) e)
+  have r : j :: (List.range d).map p ⊆ List.range d := by
+    intro i v
+    rcases List.mem_cons.mp v with rfl|e
+    · exact List.mem_range.mpr l
+    obtain ⟨x,t,rfl⟩ := List.mem_map.mp e
+    exact List.mem_range.mpr (u.range x (List.mem_range.mp t))
+  have t := q.length_le_of_subset r
+  simp at t;omega
+
+theorem reflect (a : Match v w f) (u : Shuffle d f p) {b c : Fin (2^d)}
+    (h : ∀ i, i < d → b.val.testBit i = c.val.testBit (p i)) : v b ≤ w c := by
+  apply capacity (x:=fun k => f (copy b.val k)) (y:=copy c.val)
+  · intro k v'
+    have l : allowed v (copy b.val k) := ⟨b.isLt,v'⟩
+    have r := a.maps _ l
+    cases o : f (copy b.val k) with
+    | port j =>
+      rw [o] at r
+      obtain ⟨i,g,e⟩ := onto u (j:=j) r
+      cases a.inj _ (port i) l g (by rw [o,u.move i g,e])
+    | copy m t =>
+      rw [o] at r
+      obtain ⟨s,y⟩ := r
+      have z : m = c.val := by
+        apply Nat.eq_of_testBit_eq
+        intro j
+        by_cases q : j < d
+        · obtain ⟨i,g,rfl⟩ := onto u q
+          have t := a.edges (port i) _ g l
+          rw [o,u.move i g] at t
+          exact (Bool.eq_iff_iff.mpr t).symm.trans (h i g)
+        have bnd := Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_of_not_gt q)
+        rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le s bnd),
+            Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le c.isLt bnd)]
+      subst m
+      exact ⟨t,y,rfl⟩
+  exact fun i j r s e => (Vertex.copy.inj (a.inj _ _ ⟨b.isLt,r⟩ ⟨b.isLt,s⟩ e)).2
+
+theorem fixed (u : Shuffle d f p) (h : ∀ i, i < d → i ≤ p i) (j) (l : j < d) : p j = j := by
+  induction j using Nat.strongRecOn with
+  | ind j ih =>
+    obtain ⟨i,t,e⟩ := onto u l
+    have y := h i t
+    rcases Nat.lt_or_eq_of_le (show i ≤ j by omega) with r|r
+    · have := ih i r t;omega
+    exact r ▸ e
+
+def tag {d : Nat} (i : Fin d) : Fin (2^d) :=
+  ⟨2^i.val,Nat.pow_lt_pow_right (by decide) i.isLt⟩
+def block {n : Nat} (j : Fin (2^n)) : Fin (2^(n+2)) :=
+  ⟨4*j.val+3,by rw [Nat.pow_add];have := j.isLt;omega⟩
+
+def pack (v : Vec (2^n)) : Board (n+2) := fun t =>
+  if h : ∃ i, tag i = t then n+3+(choose h).val
+  else if q : ∃ j : Fin (2^n), block j = t then v (choose q) else 0
+
+theorem anchor (v : Vec (2^n)) (i : Fin (n+2)) : pack v (tag i) = n+3+i.val := by
+  unfold pack
+  have q : ∃ j, tag j = tag i := ⟨i,rfl⟩
+  rw [dite_eq_left q]
+  have h : (choose q).val = i.val := by
+    have e : 2^(choose q).val = 2^i.val := congrArg Fin.val (choose_spec q)
+    rcases Nat.lt_trichotomy (choose q).val i.val with a|a|a
+    · exact False.elim ((Nat.ne_of_lt (Nat.pow_lt_pow_right (by decide : 1<2) a)) e)
+    · exact a
+    exact False.elim ((Nat.ne_of_lt (Nat.pow_lt_pow_right (by decide : 1<2) a)) e.symm)
+  rw [h]
+
+theorem dataCell (v : Vec (2^n)) (j : Fin (2^n)) : pack v (block j) = v j := by
+  have q : ¬∃ i, tag i = block j := by
+    rintro ⟨i,e⟩
+    have r : 2^i.val = 4*j.val+3 := congrArg Fin.val e
+    cases h : i.val with
+    | zero => rw [h,Nat.pow_zero] at r;omega
+    | succ a => rw [h,Nat.pow_succ] at r;omega
+  have u : ∃ i, block i = block j := ⟨j,rfl⟩
+  unfold pack
+  rw [dite_eq_right q,dite_eq_left u]
+  have e : 4*(choose u).val+3 = 4*j.val+3 := congrArg Fin.val (choose_spec u)
+  rw [show choose u = j from Fin.ext (by omega)]
+
+theorem packed {v w : Vec (2^n)} (e : embeds (pack v) (pack w)) : Fits v w := by
+  obtain ⟨f,a⟩ := e
+  have g : heavy (pack v) := by
+    intro i h
+    change n+2 < pack v (tag ⟨i,h⟩)
+    rw [anchor];omega
+  obtain ⟨p,u⟩ := find a g
+  have up (i) (l : i < n+2) : i ≤ p i := by
+    have r : pack v (tag ⟨i,l⟩) ≤ pack w (tag ⟨p i,u.range i l⟩) := by
+      apply reflect a u
+      intro j b
+      simp only [tag,Nat.testBit_two_pow]
+      by_cases y : i=j
+      · subst j;simp
+      have t : p i ≠ p j := fun z => y (u.inject _ _ l b z)
+      simp [t,y]
+    rw [anchor,anchor] at r
+    exact Nat.le_of_add_le_add_left r
+  intro j
+  rw [← dataCell v j,← dataCell w j]
+  exact reflect a u (fun i l => by rw [fixed u up _ l])
+
+theorem cheap {v : Vec (2^n)} {i} (q : Box (n+i) v) : Box (2*(n+2)+i) (pack v) := by
+  intro r
+  unfold pack
+  split
+  · rename_i h
+    have := (choose h).isLt
+    omega
+  split
+  · exact Nat.le_trans (q _) (by omega)
+  omega
+
+theorem payload (n) : Vectors.run (2^n) n ≤ size n := by
+  obtain ⟨x,p,g⟩ := (exactRun (2^n) n).1
+  exact (best n).2 _ ⟨fun i => pack (x i),fun i l => cheap (p _ l),
+    fun i j a b v => g _ _ a b (packed v)⟩
+
+theorem extra {n} (h : 4 ≤ n) : arrows n (2^n-2) n < size n := by
+  have := Nat.lt_two_pow_self (n:=n)
+  have r := surplus (2^n-3) 0 n h
+  rw [show 2^n-3+1 = 2^n-2 by omega,show 0+(2^n-3)+3 = 2^n by omega] at r
+  exact Nat.lt_of_lt_of_le r (payload n)
+
+theorem lower {n} (h : 4 ≤ n) : PlotScale.unit n < size n := by
+  have := Nat.lt_two_pow_self (n:=n)
+  have r := surplus (n-3) (2^n-n) n h
+  rw [show n-3+1 = n-2 by omega,show 2^n-n+(n-3)+3 = 2^n by omega] at r
+  exact Nat.lt_of_lt_of_le r (payload n)
+
+end Incidence
+
+theorem fiftyEighthLarge : 256 ≤ fiftyEighthEntry :=
+  Nat.le_trans fiftySeventhLarge (Nat.le_of_lt fiftyEighthWins)
+
+namespace PlotScale
+theorem fiftyNinthJump : unit fiftyEighthEntry < fiftyNinthEntry :=
+  Incidence.lower (Nat.le_trans (by decide) fiftyEighthLarge)
+end PlotScale
+
+theorem fiftyNinthWins : fiftyEighthEntry < fiftyNinthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) fiftyEighthLarge)) PlotScale.fiftyNinthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -23786,6 +24067,8 @@ theorem link057 : fiftySixthEntry < fiftySeventhEntry := fiftySeventhWins
 theorem chain057 : entry < fiftySeventhEntry := Nat.lt_trans chain056 link057
 theorem link058 : fiftySeventhEntry < fiftyEighthEntry := fiftyEighthWins
 theorem chain058 : entry < fiftyEighthEntry := Nat.lt_trans chain057 link058
+theorem link059 : fiftyEighthEntry < fiftyNinthEntry := fiftyNinthWins
+theorem chain059 : entry < fiftyNinthEntry := Nat.lt_trans chain058 link059
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -24491,4 +24774,19 @@ end TreeColors.Certificate
 #print axioms TreeColors.Bid.price
 #print axioms TreeColors.Bid.lower
 #print axioms TreeColors.PlotScale.fiftyEighthJump
-#print axioms TreeColors.Certificate.chain058
+#print axioms TreeColors.fiftyNinthEntry
+#print axioms TreeColors.fiftyNinthWins
+#print axioms TreeColors.Incidence.force
+#print axioms TreeColors.Incidence.best
+#print axioms TreeColors.Incidence.ports
+#print axioms TreeColors.Incidence.onto
+#print axioms TreeColors.Incidence.reflect
+#print axioms TreeColors.Incidence.fixed
+#print axioms TreeColors.Incidence.anchor
+#print axioms TreeColors.Incidence.dataCell
+#print axioms TreeColors.Incidence.packed
+#print axioms TreeColors.Incidence.payload
+#print axioms TreeColors.Incidence.extra
+#print axioms TreeColors.Incidence.lower
+#print axioms TreeColors.PlotScale.fiftyNinthJump
+#print axioms TreeColors.Certificate.chain059

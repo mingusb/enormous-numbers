@@ -1,4 +1,4 @@
-# 58 finite records
+# 59 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -62,6 +62,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 56 | An arithmetic certificate in a single integer | `fiftySixthEntry` | `fiftySixthWins` |
 | 57 | How many channels separate disjoint batches? | `fiftySeventhEntry` | `fiftySeventhWins` |
 | 58 | The least bid that forces a win | `fiftyEighthEntry` | `fiftyEighthWins` |
+| 59 | Hiding coordinates in unlabelled graphs | `fiftyNinthEntry` | `fiftyNinthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -504,3 +505,11 @@ Each round Alice bids a natural number and Bob answers with another. A referee p
 Winning means there is a well-founded strategy tree. One positional policy suffices on all winning states by prioritizing policies in the order of their starting states. On the complement Bob can keep play outside. A witness referee tests the bid or starts an arbitrarily long countdown. Its exact winning threshold is enormous although there is no uniform bound on the number of rounds.
 
 Lean verifies `fiftySeventhEntry < fiftyEighthEntry` by `fiftyEighthWins`. The proof bundle includes `ColorBid.lean`, `ColorStake.lean`.
+
+## 59. Hiding coordinates in unlabelled graphs
+
+Build a bipartite graph with a fixed number of ports. For each subset of ports, add a bounded number of vertices adjacent exactly to that subset. At every turn the bound increases by one. No earlier graph may occur as an induced subgraph of a later one, even after arbitrary vertex renaming.
+
+Coordinatewise containment of the multiplicities already guarantees an embedding and hence termination. To force the converse, give each port its own large and different number of private neighbors. Degree forces the ports to permute, and the private counts force the permutation to fix every port. All subsets containing two designated ports now encode independent counts.
+
+Lean verifies `fiftyEighthEntry < fiftyNinthEntry` by `fiftyNinthWins`. The proof bundle includes `ColorIncidence.lean`, `ColorShuffle.lean`.
