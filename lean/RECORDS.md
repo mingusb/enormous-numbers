@@ -1,4 +1,4 @@
-# 71 finite records
+# 72 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -75,6 +75,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 69 | How long can averaging keep removing energy? | `sixtyNinthEntry` | `sixtyNinthWins` |
 | 70 | Let the first answer schedule the second call | `seventiethEntry` | `seventiethWins` |
 | 71 | The shortest closed tour of all binary windows | `seventyFirstEntry` | `seventyFirstWins` |
+| 72 | When is it safe to reserve a seat? | `seventySecondEntry` | `seventySecondWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -621,3 +622,11 @@ A ticket t connects its residue modulo m to the integer part of t/2. Start and f
 Use the larger ticket first at each vertex. The running balance of arrivals and departures forces a stop to occur at zero. When the smaller ticket at any vertex has gone, both incoming tickets there must have gone at the end. Induction by halving proves that nothing was missed. Thus the minimum is exactly twice the modulus for every positive modulus.
 
 Lean verifies `seventiethEntry < seventyFirstEntry` by `seventyFirstWins`. The proof bundle includes `ColorEdgeTour.lean`.
+
+## 72. When is it safe to reserve a seat?
+
+Each person can take their own seat. A signal can also let them move forward as far as twice their index plus one. Find the smallest number of assignments to inspect so that every valid seating of that many people can retain its first n choices in an infinite seating. Feed this deadline to the next table of signals.
+
+Compactness rules out arbitrarily long seatings whose first choices have no infinite extension. If permission ends at person t, the precise cutoff for retaining any d positive number of choices is the maximum of d and 2t+2. One shift ending at the most distant seat proves necessity. This cutoff transfers the program output bound at every level.
+
+Lean verifies `seventyFirstEntry < seventySecondEntry` by `seventySecondWins`. The proof bundle includes `ColorQueue.lean`.

@@ -1,0 +1,43 @@
+\recpage{When is it safe to reserve a seat?}
+People and seats are numbered from zero. Person $i$ can sit at $i$.
+If a lamp lights at tick $i$, they may also sit anywhere from $i+1$
+through $2i+1$. No two people may occupy the same seat. After seating
+$k$ people, can we promise the first $d$ that they may keep their seats
+when the entire infinite queue arrives?
+
+\begin{method}{Find a uniform deadline for a promise}
+\inputline{Table $O$, program budget and number of promises $n$}
+\outputline{First safe queue length $D(O,n)$}
+\For{$k=n,n+1,\ldots$}
+  \ForAll{lamps of Section~65 within budget, using table $O$}
+    \ForAll{valid seatings of the first $k$ people}
+      \State Require an infinite seating keeping the first $n$ choices
+    \EndFor
+  \EndFor
+  \If{all requirements hold} \State \Return $k$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{Why the search ends}
+If arbitrarily long seatings break the promise, arrange them and their
+prefixes in a tree. Each person has finitely many choices. Choose at
+each stage a child with arbitrarily long continuations. The resulting
+infinite seating keeps the first $n$ choices of a seating that breaks the
+promise, a contradiction. There are only finitely many lamps.
+
+\subsection*{The exact delay caused by a switch}
+Suppose precisely people $0,\ldots,t$ have permission to move.
+For $d>0$ the cutoff is $\max(d,2t+2)$. At length $2t+1$ move everyone
+before $t$ forward one seat and put $t$ at $2t+1$. Leave the rest
+in place. Person zero cannot keep that choice forever. Each displaced
+person would displace someone farther along, past $t$. At length
+$2t+2$ all reachable seats for movers are inside the prefix. Every
+newcomer can take their own seat.
+
+Set $O_0=\mathrm{id}$ and $O_{j+1}(n)=D(O_j,n)$. Section~65 supplies a
+lamp with $t=L_1(O_j(M(n)))$. Thus $O_{j+1}(n)\ge 2t+2$ for $n\ge256$,
+which yields $O_j(n)\ge\iter{M}{j}(n)$ by induction.
+
+\bclaim{Seventy-second record.} For $n=A_{71}$, $A_{72}=O_{n+1}(n)>\iter{J}{Z(n)}(n)$.
+\cert{$A_{72}$ is \lean{seventySecondEntry}. See \lean{Queue.stable}, \lean{Queue.cutoff},
+\lean{Queue.cascade} and \lean{seventySecondWins}.}

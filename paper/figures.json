@@ -566,5 +566,13 @@
       "ColorEdgeTour:Walk",
       "ColorEdgeTour:covers length windows seventyFirstEntry"
     ]
+  ],
+  [
+    "Seating",
+    "Z(n)",
+    [
+      "ColorQueue:allowed rows reliable",
+      "ColorQueue:safe deadline table wait seventySecondEntry"
+    ]
   ]
 ]

@@ -1719,5 +1719,27 @@
       "Loops.lower",
       "PlotScale.seventyFirstJump"
     ]
+  },
+  {
+    "title": "When is it safe to reserve a seat?",
+    "entry": "seventySecondEntry",
+    "win": "seventySecondWins",
+    "modules": [
+      "ColorQueue"
+    ],
+    "idea": "Each person can take their own seat. A signal can also let them move forward as far as twice their index plus one. Find the smallest number of assignments to inspect so that every valid seating of that many people can retain its first n choices in an infinite seating. Feed this deadline to the next table of signals.",
+    "proof": "Compactness rules out arbitrarily long seatings whose first choices have no infinite extension. If permission ends at person t, the precise cutoff for retaining any d positive number of choices is the maximum of d and 2t+2. One shift ending at the most distant seat proves necessity. This cutoff transfers the program output bound at every level.",
+    "audit": [
+      "Queue.restrictions",
+      "Queue.stable",
+      "Queue.optimum",
+      "Queue.fake",
+      "Queue.rigid",
+      "Queue.cutoff",
+      "Queue.cascade",
+      "Queue.high",
+      "Queue.lower",
+      "PlotScale.seventySecondJump"
+    ]
   }
 ]
