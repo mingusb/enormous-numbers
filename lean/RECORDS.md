@@ -1,4 +1,4 @@
-# 94 finite records
+# 95 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -98,6 +98,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 92 | Exclusion on a line of signals | `ninetySecondEntry` | `ninetySecondWins` |
 | 93 | Shattering by changes of one bit | `ninetyThirdEntry` | `ninetyThirdWins` |
 | 94 | One feedback rule for a whole bank of signals | `ninetyFourthEntry` | `ninetyFourthWins` |
+| 95 | Rooks on the cheapest winning offers | `ninetyFifthEntry` | `ninetyFifthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -828,3 +829,11 @@ A row of k memory cells shifts by one place and writes the XOR of a fixed select
 Composing annihilating polynomials gives a common rule for any finite bank of recurrent streams. For every positive n a single pulse at n−1 and a pulse every n steps starting at n−1 each require n cells alone. Their first disagreement is at 2n−1. Fewer than 2n common cells would give identical histories there. A 2n-cell rule suffices. For a large n defined in the comparison only, both outputs are present by round 2,902 of 10,648. The comparison translates every question of record 93 exactly, then uses a hierarchy of transformations to choose the delay. The five modules defining the bank and its minimum order depend only on Init.
 
 Lean verifies `ninetyThirdEntry < ninetyFourthEntry` by `ninetyFourthWins`. The definition uses `HarmonicsBase.lean`, `HarmonicsBoxes.lean`, `HarmonicsParts.lean`, `HarmonicsNetwork.lean`, `ColorHarmonics.lean`. The final comparison appears in `ChimeVictory.lean`.
+
+## 95. Rooks on the cheapest winning offers
+
+Two nonnegative prices begin each game. Players can choose a continuation or put down a card, then pass the turn. A terminal test decides whether the player to move wins. Cards represent values and spaces at four levels. Take all games of depth at most 63⁵, one move per ordered five-tuple of tests. Mark every winning price pair that cannot be decreased in either or both coordinates while still winning that game. Place as many rooks as possible on the combined board with no two sharing a row or a column.
+
+Each game contributes a finite frontier. For a game won precisely at i+j ≥ d, all d+1 splits of d admit simultaneous rooks. Every circuit of record 94 translates to a game with a depth allowance increasing by 128 per wiring round. For one recurrent output, let k be its first positive return period that works from k onwards, and let m be the least common multiple through k. The output can be selected so that k+m bounds the common memory for the entire bank. A game of depth at most 1,363,408 then has threshold exceeding 2 raised to the new arrow bound. The comparison uses a double diagonal over operators. None of those circuits, periods or bounds enters the four modules defining the board and maximum.
+
+Lean verifies `ninetyFourthEntry < ninetyFifthEntry` by `ninetyFifthWins`. The definition uses `RooksPlacement.lean`, `RooksPieces.lean`, `RooksGame.lean`, `ColorRooks.lean`. The final comparison appears in `CadenceVictory.lean`.

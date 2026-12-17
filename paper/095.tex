@@ -1,0 +1,42 @@
+\recpage{Rooks on the cheapest winning offers}
+Write two prices $i,j\in\N$ on a table. Two players take turns.
+A move either chooses one of two continuations or puts a card on
+the table. At the end a test of three table positions decides whether
+the player whose turn it is wins. Cards can name a space or show a
+value in it. The 63 tests include equality, pairing and evaluation
+of a function at a point.
+
+\begin{method}{Pack the minimal winning offers}
+\outputline{The maximum number $A_{95}$ of nonattacking rooks}
+\State Start with a blank board indexed by the two prices
+\For{each game of depth at most $63^5$}
+  \State Find the pairs $(i,j)$ at which the first player can force a win
+  \State Mark each such pair with no other winning pair weakly below it
+\EndFor
+\State \Return the most marked squares one can use in distinct rows and columns
+\end{method}
+
+\subsection*{A staircase that fits every rook}
+If a player wins exactly when $i+j\ge 4$, the game marks
+$(0,4),(1,3),(2,2),(3,1),(4,0)$. All five squares can hold rooks.
+For a threshold $d$ the same argument gives $d+1$ rooks.
+Every game marks finitely many squares. In increasing order of
+the first coordinate, the second must strictly decrease.
+
+\subsection*{One signal sets a threshold}
+For each recurrent signal from Section~94 take the least $k>0$
+such that the signal repeats every $k$ steps from position $k$ on.
+Choose a signal with largest $k$ and let $m=\operatorname{lcm}(1,\ldots,k)$.
+Every signal then repeats every $m$ steps after $k$, so $A_{94}\le k+m$.
+A game can check the chosen signal, recover $k,m$ and impose a threshold
+$d>2^{B_{95}(A_{94})}$ in at most $1{,}363{,}408$ moves.
+For the index, let $S(g)(x)=\iter{V}{V(g)(x)}(g)(x)$ using $V$ from
+Section~94. For any operator $T$ put
+\[
+ T_0=T,\qquad T_{r+1}(g)(x)=\iter{T_r}{T_r(g)(x)}(g)(x),\qquad
+ D_T(g)(x)=T_{g(x)}(g)(x).
+\]
+Then $d_{95}=D_{D_S}(B_{94})$. These operators occur only in the proof.
+
+\cert{$A_{95}$ is \lean{ninetyFifthEntry}. See \lean{ninetyFifthMaximum},
+\lean{ninetyFifthAllCircuits}, \lean{ninetyFifthThreshold} and \lean{ninetyFifthWins}.}

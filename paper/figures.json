@@ -750,5 +750,13 @@
       "HarmonicsBase:mix inside plays linear score order",
       "HarmonicsNetwork:wire rack limit output bank demand;ColorHarmonics:ninetyFourthEntry"
     ]
+  ],
+  [
+    "Rooks",
+    "R95(n)",
+    [
+      "RooksPlacement:frontier board separate placement packing",
+      "RooksGame:win stock rounds challenges auction;ColorRooks:ninetyFifthEntry"
+    ]
   ]
 ]
