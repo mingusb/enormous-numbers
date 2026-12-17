@@ -406,5 +406,13 @@
       "ColorSensors:Test Panel distance same reliable",
       "ColorSensors:size fiftyFirstEntry simplex"
     ]
+  ],
+  [
+    "Plans",
+    "U(n)",
+    [
+      "ColorPlans:Rel tag answer Plan",
+      "ColorPlans:matchesAt allowed run fiftySecondEntry"
+    ]
   ]
 ]

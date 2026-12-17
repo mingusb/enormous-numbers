@@ -1,4 +1,4 @@
-# 51 finite records
+# 52 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -55,6 +55,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 49 | How long until most gamblers see no change? | `fortyNinthEntry` | `fortyNinthWins` |
 | 50 | One colour between groups of powers | `fiftiethEntry` | `fiftiethWins` |
 | 51 | Recovering a reading after half the sensors fail | `fiftyFirstEntry` | `fiftyFirstWins` |
+| 52 | Alternating challenges on branching plans | `fiftySecondEntry` | `fiftySecondWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -441,3 +442,11 @@ Binary sensors measure a nonnegative increment to a dial. Erase any half of the 
 The observable increments have exactly two to the common horizon many classes. All nonempty binary parity checks achieve strict majority distance between distinct classes. Counting ordered pairs separated by each sensor proves exact minimality without assuming linearity. Every shortest panel splits representatives equally at each sensor, with the same distance between every two different representatives.
 
 Lean verifies `fiftiethEntry < fiftyFirstEntry` by `fiftyFirstWins`. The proof bundle includes `ColorSensors.lean`, `ColorPlotkin.lean`, `ColorRigidity.lean`.
+
+## 52. Alternating challenges on branching plans
+
+Compare two finite plans. Choose a move in the later plan and demand a move with the same label in the earlier one. Reverse the side that issues the challenge at each level. A successful answer at the leaves means the earlier payoff is no larger. How many plans can be offered before some earlier plan matches a later plan?
+
+A comparison property indexed by overlapping increasing tuples survives either direction of the move rule. A bad tuple yields an unmatched move, with one extra index needed to describe the obstruction. Ramsey thinning makes the labels agree. Complete binary subtrees represent all coordinates of an exponentially wide vector, so a top-level menu simulates the monomial ideal game in that many variables.
+
+Lean verifies `fiftyFirstEntry < fiftySecondEntry` by `fiftySecondWins`. The proof bundle includes `ColorPlans.lean`, `ColorBranches.lean`.

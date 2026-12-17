@@ -1,0 +1,45 @@
+\recpage{Alternating challenges on branching plans}
+A plan is a tree of depth $n+1$ with moves labelled zero or one.
+Several moves at the same node may have the same label. Each leaf pays
+a nonnegative integer. On turn $i$, starting at zero, each node offers
+at most $n+i$ moves and every payoff is at most $n+i$. Every path must
+reach full depth. No earlier plan may match a later one.
+
+\begin{method}{Longest sequence without a match}
+\inputline{Initial size $n$}
+\outputline{Largest number of plans that can be offered}
+\Function{Match}{$a,b,s$}
+  \If{at leaves} \State \Return $\operatorname{pay}(a)\le\operatorname{pay}(b)$ \EndIf
+  \ForAll{moves on side $s$}
+    \State Seek a move on the other side with the same label
+    \State Require $\named{Match}(a',b',\operatorname{opposite}(s))$ on their children in original order
+    \If{no reply works} \State \Return false \EndIf
+  \EndFor
+  \State \Return true
+\EndFunction
+\State Extend all sequences until none survive, starting each comparison on the later side
+\end{method}
+
+\subsection*{Why a sequence must end}
+Use an array argument from better-quasi-order theory~\cite{arrays}.
+For every fixed $k$, assign a plan to each increasing $k$-tuple.
+We seek a match between the first and last $k$ entries of a
+$(k+1)$-tuple. At the leaves failure everywhere would force an infinite
+strict descent along successive windows.
+
+At a higher node, failure on each window pair supplies an unanswered
+move. Index those moves by the longer tuples. Thin the index set by
+Ramsey's theorem to make their labels equal. Applying the child result
+to consecutive longer windows now gives a reply to the unanswered
+move. Taking $k=1$ excludes infinite play. Finite branching gives a maximum.
+
+\subsection*{What fits inside one plan}
+Below the root use complete binary trees. Matching labels forces comparison
+at the same one of $2^n$ leaves. Give all root moves the same label.
+The first challenge therefore tests precisely the containment rule
+of Section~22 on lists of $2^n$-dimensional vectors.
+
+\bclaim{Fifty-second record.} At $n=A_{51}$, write $U(n)=L_{2^n-4}(n)$
+using Section~22. Then $A_{52}\ge S(2^n,n)>\iter{J}{U(n)}(n)$.
+\cert{$A_{52}$ is \lean{fiftySecondEntry}. See \lean{Plans.arrays},
+\lean{Plans.payload} and \lean{fiftySecondWins}.}

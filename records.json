@@ -1200,5 +1200,31 @@
       "Sensors.huge",
       "PlotScale.fiftyFirstJump"
     ]
+  },
+  {
+    "title": "Alternating challenges on branching plans",
+    "entry": "fiftySecondEntry",
+    "win": "fiftySecondWins",
+    "modules": [
+      "ColorPlans",
+      "ColorBranches"
+    ],
+    "idea": "Compare two finite plans. Choose a move in the later plan and demand a move with the same label in the earlier one. Reverse the side that issues the challenge at each level. A successful answer at the leaves means the earlier payoff is no larger. How many plans can be offered before some earlier plan matches a later plan?",
+    "proof": "A comparison property indexed by overlapping increasing tuples survives either direction of the move rule. A bad tuple yields an unmatched move, with one extra index needed to describe the obstruction. Ramsey thinning makes the labels agree. Complete binary subtrees represent all coordinates of an exponentially wide vector, so a top-level menu simulates the monomial ideal game in that many variables.",
+    "audit": [
+      "Plans.inevitable",
+      "Plans.naturals",
+      "Plans.tagged",
+      "Plans.point",
+      "Plans.lift",
+      "Plans.arrays",
+      "Plans.optimum",
+      "Plans.fork",
+      "Plans.reflect",
+      "Plans.test",
+      "Plans.payload",
+      "Plans.lower",
+      "PlotScale.fiftySecondJump"
+    ]
   }
 ]

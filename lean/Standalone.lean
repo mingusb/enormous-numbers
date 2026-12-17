@@ -21161,6 +21161,275 @@ theorem fiftyFirstWins : fiftiethEntry < fiftyFirstEntry := by
 end
 end TreeColors
 
+/- ColorPlans.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Plans
+
+abbrev Rel (X : Type) := X → X → Prop
+def tag {X} (R : Rel X) : Rel (Bool × X) :=
+  fun a b => a.1 = b.1 ∧ R a.2 b.2
+
+def answer {X} (u : Bool) (R : Rel X) : Rel (List X) :=
+  if u then fun a b => ∀ y ∈ b, ∃ x ∈ a, R x y
+  else fun a b => ∀ x ∈ a, ∃ y ∈ b, R x y
+
+def Plan : Nat → Type
+  | 0 => Nat
+  | d+1 => List (Bool × Plan d)
+
+def matchesAt : (d : Nat) → Bool → Rel (Plan d)
+  | 0,_ => fun a b : Nat => a ≤ b
+  | d+1,u => answer u (tag (matchesAt d (!u)))
+
+def allowed : (d : Nat) → Nat → Plan d → Prop
+  | 0,t => fun x : Nat => x ≤ t
+  | d+1,t => fun l : List (Bool × Plan d) =>
+      l ≠ [] ∧ l.length ≤ t ∧ ∀ a ∈ l, allowed d t a.2
+
+def run (n) := record (matchesAt (n+1) true) (fun i => allowed (n+1) (n+i))
+
+end Plans
+
+def fiftySecondEntry := Plans.run fiftyFirstEntry
+
+namespace Plans
+open Ramsey
+
+def drop (s : Rate) := fun i => s (i+1)
+def localAt {X} (k : Nat) (A : Rate → X) :=
+  ∀ s t, Agree k s t → A s = A t
+def Arrays {X} (R : Rel X) :=
+  ∀ k (A : Rate → X), localAt k A → ∃ s, Increases s ∧ R (A s) (A (drop s))
+
+theorem inevitable {X} {R : Rel X} (h : Arrays R) : Inevitable R := by
+  intro x
+  obtain ⟨s,a,g⟩ := h 1 (fun y => x (y 0))
+    (fun _ _ e => congrArg x (e 0 (by decide)))
+  exact ⟨_,_,a (by decide : 0 < 1),g⟩
+
+theorem naturals : Arrays (fun x y : Nat => x ≤ y) := by
+  intro k A _
+  apply Classical.byContradiction
+  intro bad
+  let b := fun i : Nat => A (fun j => j+i)
+  have z (i) : b (i+1) < b i := by
+    apply Nat.lt_of_not_ge
+    intro u
+    have t : drop (fun j => j+i) = fun j => j+(i+1) := by
+      funext; dsimp only [drop];omega
+    exact bad ⟨fun j => j+i,fun _ _ g => Nat.add_lt_add_right g _,by rw [t];exact u⟩
+  have e (i) : b i + i ≤ b 0 := by
+    induction i with
+    | zero => exact Nat.le_refl _
+    | succ i ih => have := z i;omega
+  have := e (b 0+1)
+  omega
+
+variable {X : Type} {R : Rel X}
+theorem tagged (h : Arrays R) : Arrays (tag R) := by
+  intro k A e
+  let C : Ramsey.Paint := fun w => (A (fun i => w.getD i 0)).1.toNat
+  have b (w) : C w < 2 := by unfold C;cases (A _).1 <;> decide
+  obtain ⟨f,a,c,g⟩ := infinite k 2 C b
+  have paint (s) (u : Increases s) : (A (f ∘ s)).1.toNat = c := by
+    have t := g s u
+    unfold C at t
+    rwa [e _ (f ∘ s) (fun i l => KeySet.atIndex _ l)] at t
+  obtain ⟨s,u,v⟩ := h k (fun z => (A (f ∘ z)).2) (fun x y d => congrArg Prod.snd
+    (e _ _ (fun i l => congrArg f (d i l))))
+  have t := (paint _ u).trans (paint (drop s)
+    (fun _ _ l => u (Nat.succ_lt_succ l))).symm
+  refine ⟨f ∘ s,compose a u,?_,v⟩
+  have z (b c : Bool) (x : b.toNat=c.toNat) : b=c := by cases b <;> cases c <;> simp_all
+  exact z _ _ t
+
+def missing (u : Bool) (R : Rel X) (l m : List X) (z : X) :=
+  if u then z ∈ m ∧ ∀ a ∈ l, ¬ R a z else z ∈ l ∧ ∀ b ∈ m, ¬ R z b
+
+theorem point [Inhabited X] (u : Bool) (R : Rel X) (l m) :
+    ∃ z, ¬ answer u R l m → missing u R l m z := by
+  by_cases e : answer u R l m
+  · exact ⟨default,fun d => False.elim (d e)⟩
+  cases u
+  · simp only [answer,Bool.false_eq_true,ite_false] at e
+    obtain ⟨x,v⟩ := Classical.not_forall.mp e
+    exact ⟨x,fun _ => ⟨Classical.byContradiction (fun n => v (fun t => False.elim (n t))),
+      fun b p g => v (fun _ => ⟨b,p,g⟩)⟩⟩
+  simp only [answer,ite_true] at e
+  obtain ⟨y,v⟩ := Classical.not_forall.mp e
+  exact ⟨y,fun _ => ⟨Classical.byContradiction (fun n => v (fun t => False.elim (n t))),
+    fun a p g => v (fun _ => ⟨a,p,g⟩)⟩⟩
+
+theorem lift [Inhabited X] (h : Arrays R) (u) : Arrays (answer u R) := by
+  intro k A e
+  apply Classical.byContradiction
+  intro bad
+  let pick := fun l m => choose (point u R l m)
+  let B := fun s => pick (A s) (A (drop s))
+  have miss (s) (a : Increases s) : missing u R (A s) (A (drop s)) (B s) :=
+    choose_spec (point u R _ _) (fun v => bad ⟨s,a,v⟩)
+  have t : localAt (k+1) B := by
+    intro s v q
+    have f : Agree k (drop s) (drop v) := fun i p => q _ (Nat.succ_lt_succ p)
+    unfold B
+    rw [e _ _ f,e s v (fun i r => q i (by omega))]
+  obtain ⟨s,a,o⟩ := h _ _ t
+  have x := miss s a
+  have y := miss (drop s) (fun _ _ w => a (Nat.succ_lt_succ w))
+  cases u with
+  | false => exact x.2 _ y.1 o
+  | true => exact y.2 _ x.1 o
+
+@[instance_reducible] def inhabitedPlan : (d : Nat) → Inhabited (Plan d)
+  | 0 => ⟨(0 : Nat)⟩
+  | _+1 => ⟨[]⟩
+
+theorem arrays (d u) : Arrays (matchesAt d u) := by
+  induction d generalizing u with
+  | zero => exact naturals
+  | succ d ih =>
+    letI := inhabitedPlan d
+    exact lift (tagged (ih (!u))) u
+
+theorem choices (d t) : ∃ L : List (Plan d), ∀ p, allowed d t p → p ∈ L := by
+  induction d with
+  | zero => exact ⟨List.range (t+1),fun _ h => List.mem_range.mpr (Nat.lt_succ_of_le h)⟩
+  | succ d ih =>
+    obtain ⟨A,e⟩ := ih
+    let B := A.map (Prod.mk false) ++ A.map (Prod.mk true)
+    refine ⟨words B t,fun p h => wordsMem h.2.1 ?_⟩
+    rintro ⟨_|_,y⟩ b
+    · exact List.mem_append_left _ (List.mem_map.mpr ⟨_,e _ (h.2.2 _ b),rfl⟩)
+    exact List.mem_append_right _ (List.mem_map.mpr ⟨_,e _ (h.2.2 _ b),rfl⟩)
+
+theorem optimum (n) :
+    Peak (fun k => ∃ x, Avoid (matchesAt (n+1) true)
+      (fun i => allowed (n+1) (n+i)) k x) (run n) := by
+  letI := inhabitedPlan (n+1)
+  exact recordExact (inevitable (arrays _ _)) (fun _ => choices _ _)
+
+end Plans
+
+end
+end TreeColors
+
+/- ColorBranches.lean -/
+namespace TreeColors
+noncomputable section
+namespace Plans
+open Vectors
+
+def tree : (d : Nat) → Rate → Plan d
+  | 0,x => x 0
+  | d+1,x => [(false,tree d x),(true,tree d (fun i => x (2^d+i)))]
+
+theorem fork {A} {R : Rel A} {x y v w} (u : Bool) :
+    answer u (tag R) [(false,x),(true,y)] [(false,v),(true,w)] ↔ R x v ∧ R y w := by
+  cases u <;> simp [answer,tag]
+
+theorem reflect (d) (u) (x y) : matchesAt d u (tree d x) (tree d y) →
+    ∀ i, i < 2^d → x i ≤ y i := by
+  induction d generalizing u x y with
+  | zero =>
+    intro p i a
+    have e : i=0 := by rw [Nat.pow_zero] at a;omega
+    subst i
+    exact p
+  | succ d ih =>
+    intro p i a
+    rw [matchesAt,tree,tree] at p
+    obtain ⟨l,r⟩ := (fork _).mp p
+    by_cases h : i < 2^d
+    · exact ih _ _ _ l i h
+    obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_gt h)
+    rw [Nat.pow_succ] at a
+    exact ih _ _ _ r j (by omega)
+
+theorem tiny {k} (e : 2 ≤ k) (d) (x : Rate) (a : ∀ i, x i ≤ k) :
+    allowed d k (tree d x) := by
+  induction d generalizing x with
+  | zero => exact a 0
+  | succ d ih =>
+    rw [allowed,tree]
+    refine ⟨by simp,e,?_⟩
+    intro b t
+    rcases List.mem_cons.mp t with rfl|t
+    · exact ih _ a
+    obtain rfl := List.mem_singleton.mp t
+    exact ih _ (fun i => a _)
+
+def read {r} (x : Vec r) (i : Nat) := if h : i < r then x ⟨i,h⟩ else 0
+def pack (d) (S : Stair.Basis (2^d)) : Plan (d+1) :=
+  S.map (fun x => (false,tree d (read x)))
+
+theorem cost {k d} {S : Stair.Basis (2^d)} (e : 2 ≤ k) (a : Stair.Small k S) :
+    allowed (d+1) k (pack d S) := by
+  rw [allowed,pack]
+  refine ⟨by simp [a.1],by simpa using a.2.1,?_⟩
+  intro p t
+  obtain ⟨x,b,rfl⟩ := List.mem_map.mp t
+  apply tiny e
+  intro i
+  unfold read
+  split
+  · exact a.2.2 x b _
+  exact Nat.zero_le _
+
+theorem test {d} {S T : Stair.Basis (2^d)}
+    (h : matchesAt (d+1) true (pack d S) (pack d T)) : Stair.Contains S T := by
+  intro y e
+  rw [matchesAt,pack,pack,answer,ite_eq_left rfl] at h
+  obtain ⟨p,t,v⟩ := h _ (List.mem_map_of_mem e)
+  obtain ⟨x,b,rfl⟩ := List.mem_map.mp t
+  refine ⟨x,b,fun i => ?_⟩
+  have l := reflect d false (read x) (read y) v.2 i.val i.isLt
+  simpa [read,i.isLt] using l
+
+theorem payload {n} (h : 2 ≤ n) : Stair.run (2^n) n ≤ run n := by
+  obtain ⟨x,g,a⟩ := (Stair.exactRun (2^n) n).1
+  apply (optimum n).2
+  exact ⟨fun i => pack n (x i),fun i l => cost (by omega) (g i l),
+    fun i j e w t => a i j e w (test t)⟩
+
+open PlotScale
+
+def haul (n : Nat) := Stair.layer (2^n-4) n
+
+theorem lower {n} (h : 4 ≤ n) : repeatOp unit (haul n) n < run n := by
+  let r := 2^n-4
+  have t : n < 2^n := Nat.lt_two_pow_self
+  have g : n ≤ Stair.layer r n := Nat.le_of_lt (Stair.grows r n h)
+  have c : repeatOp unit (haul n) n ≤ Stair.layer 1 (Stair.layer r n) := iterMono h g _
+  have d := Stair.higher (r:=1) (k:=r) (Nat.le_trans h g) (by unfold r;omega)
+  have e : Stair.layer r (Stair.layer r n) ≤ Stair.layer (r+1) n :=
+    Calculus.repeatBound (Stair.mono r) (fun _ u => Nat.le_of_lt (Stair.grows _ _ u))
+      h (Nat.le_refl n) (by omega : 2 ≤ n)
+  have f := Stair.dominate (r+1) n h
+  rw [show 3+(r+1) = 2^n by unfold r;omega] at f
+  exact Nat.lt_of_lt_of_le (Nat.lt_of_le_of_lt (Nat.le_trans c (Nat.le_trans d e)) f)
+    (payload (by omega))
+
+end Plans
+
+theorem fiftyFirstLarge : 256 ≤ fiftyFirstEntry :=
+  Nat.le_trans fiftiethLarge (Nat.le_of_lt fiftyFirstWins)
+
+namespace PlotScale
+theorem fiftySecondJump :
+    repeatOp unit (Plans.haul fiftyFirstEntry) fiftyFirstEntry < fiftySecondEntry :=
+  Plans.lower (Nat.le_trans (by decide) fiftyFirstLarge)
+end PlotScale
+
+theorem fiftySecondWins : fiftyFirstEntry < fiftySecondEntry := by
+  have h : 4 ≤ fiftyFirstEntry := Nat.le_trans (by decide) fiftyFirstLarge
+  have u : 0 < Plans.haul fiftyFirstEntry := Nat.lt_trans (by omega) (Stair.grows _ _ h)
+  exact Nat.lt_trans (PlotScale.steps h u) PlotScale.fiftySecondJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -21262,6 +21531,8 @@ theorem link050 : fortyNinthEntry < fiftiethEntry := fiftiethWins
 theorem chain050 : entry < fiftiethEntry := Nat.lt_trans chain049 link050
 theorem link051 : fiftiethEntry < fiftyFirstEntry := fiftyFirstWins
 theorem chain051 : entry < fiftyFirstEntry := Nat.lt_trans chain050 link051
+theorem link052 : fiftyFirstEntry < fiftySecondEntry := fiftySecondWins
+theorem chain052 : entry < fiftySecondEntry := Nat.lt_trans chain051 link052
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -21868,4 +22139,19 @@ end TreeColors.Certificate
 #print axioms TreeColors.Sensors.rigid
 #print axioms TreeColors.Sensors.huge
 #print axioms TreeColors.PlotScale.fiftyFirstJump
-#print axioms TreeColors.Certificate.chain051
+#print axioms TreeColors.fiftySecondEntry
+#print axioms TreeColors.fiftySecondWins
+#print axioms TreeColors.Plans.inevitable
+#print axioms TreeColors.Plans.naturals
+#print axioms TreeColors.Plans.tagged
+#print axioms TreeColors.Plans.point
+#print axioms TreeColors.Plans.lift
+#print axioms TreeColors.Plans.arrays
+#print axioms TreeColors.Plans.optimum
+#print axioms TreeColors.Plans.fork
+#print axioms TreeColors.Plans.reflect
+#print axioms TreeColors.Plans.test
+#print axioms TreeColors.Plans.payload
+#print axioms TreeColors.Plans.lower
+#print axioms TreeColors.PlotScale.fiftySecondJump
+#print axioms TreeColors.Certificate.chain052
