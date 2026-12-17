@@ -29,61 +29,53 @@ def extract(archive, part):
 
 
 def folded(data):
-    """Each dot is a proved floor on the number of iterations at that input."""
+    """The connected points are records. The aligned dots classify their proofs."""
     levels = {'':0,'1':0,'n':1,'T(n)':1,'J(n)':2,'G(n)':2,'H(n)':2,'B(n)':2,
               'K(n)':2,'U(n)':2,'M(n)':3,'V(n)':4,'Z(n)':5,'Y(n)':6}
-    labels = ['1','n','J(n)','M(n)','V(n)','Z(n)','Y(n)']
-    colours = ['456078','11847D','166085','734190','BB5811','A02A4A','932055']
+    labels = ['1','x','J(x)','Q(x)',r'\widehat V(x)',r'\widehat Z(x)',r'\widehat Y(x)']
+    colours = ['456078','007C76','156591','694699','AC5200','B23149','7B194C']
+    n = len(data)
+    step = 415/(n-1)
     tex = [r'\begin{tikzpicture}[x=1pt,y=1pt,baseline]',
-           r'\definecolor{spine}{HTML}{658094}', r'\definecolor{light}{HTML}{D8E1E7}']
+           r'\definecolor{spine}{HTML}{176579}',r'\definecolor{light}{HTML}{D7E2E8}']
     for k,c in enumerate(colours):
         tex.append(rf'\definecolor{{lev{k}}}{{HTML}}{{{c}}}')
-    split = max(40,(len(data)+1)//2)
-    step = 418/(split-1)
-    for part,items in enumerate([data[:split],data[split:]]):
-        if not items:
-            continue
-        base = 130*(1-part)
-        n = len(items)
-        def p(j):
-            return j*step,base+levels[items[j][1]]*15
-        for i,lab in enumerate(labels):
-            y = base+i*15
-            tex.append(rf'\draw[light,line width=.47pt] (-3,{y})--({(n-1)*step+3:.2f},{y});')
-            tex.append(rf'\node[anchor=east,text=lev{i},inner sep=0,font=\small] at (-7,{y})' +
-                       r'{\(\boldsymbol{'+lab+r'}\)};')
-        for i,(_,bound,_) in enumerate(items):
-            rec = part*split+i+1
-            x,y = p(i)
-            if rec%5==0:
-                tex.append(rf'\draw[light,densely dotted] ({x:.2f},{base-4})--({x:.2f},{base+92});')
-            f = r'\bfseries' if rec%5==0 else ''
-            tex.append(rf'\node[font=\sffamily\fontsize{{8.4}}{{9}}\selectfont{f},inner sep=0pt] at ({x:.2f},{base-12})' +
-                       rf'{{\hyperref[entry:{rec}]{{{rec}}}}};')
-        for i in range(1,n):
-            x,y = p(i)
-            a,b = p(i-1)
-            tex.append(rf'\draw[spine,line width=1pt] ({a:.2f},{b}) .. controls +({step*.44:.2f},0) and +({-step*.44:.2f},0) .. ({x:.2f},{y});')
-        for i,(_,bound,_) in enumerate(items):
-            rec = part*split+i+1
-            c = levels[bound]
-            x,y = p(i)
-            tex.append(rf'\filldraw[draw={"lev0" if not bound else "white"},fill={"lev"+str(c) if bound else "white"},line width=.8pt] ({x:.2f},{y}) circle (3.4pt);')
-            if bound and bound not in labels:
-                tex.append(rf'\node[font=\small,inner sep=.4pt,fill=white] at ({x:.2f},{y+9.4})' +
-                           rf'{{\hyperref[entry:{rec}]{{\({bound[0]}\)}}}};')
-        for rec,txt in ([(9,'9. Bit queries'),(21,'21. One message'),(35,'35. Program outputs')]
-                         if not part else [(51,'51. Sensors'),(60,'60. Detectors'),(65,'65. Last change'),(75,'75. Nested tests')]):
-            j = rec-part*split-1
-            if j<0 or j>=n:
-                continue
-            x,y = p(j)
-            h = base+101
-            dx = -13 if rec==60 else 12 if rec==65 else 0
-            tex.append(rf'\draw[lev{levels[items[j][1]]},line width=.65pt] ({x:.2f},{y+4.8})--({x:.2f},{h-6});')
-            tex.append(rf'\node[font=\sffamily\bfseries\fontsize{{8.6}}{{10}}\selectfont,inner sep=0pt] at ({x+dx:.2f},{h})' +
-                       rf'{{\hyperref[entry:{rec}]{{{txt}}}}};')
-    tex.append(r'\end{tikzpicture}')
+    def link(j,body):
+        return r'\hyperref[entry:'+str(j)+']{'+body+'}'
+    for i,lab in enumerate(labels):
+        y = i*14
+        tex.append(rf'\draw[light,line width=.43pt] (-3,{y})--(418,{y});')
+        tex.append(rf'\node[anchor=east,text=lev{i},inner sep=0,font=\small] at (-7,{y})' +
+                   r'{\(\boldsymbol{'+lab+r'}\)};')
+    labels_at = {1:'Trees', 15:'Base changes', 28:'Block colours', 41:'Stacks',
+                 55:'Learning', 65:'Signals'}
+    labels_at[n] = data[-1][0]
+    for j,(_,b,_) in enumerate(data,1):
+        x = (j-1)*step
+        y = 118+71*(j-1)/(n-1)
+        c = levels[b]
+        if j==1 or (j%5==0 and n-j>=3) or j==n:
+            tex.append(rf'\draw[light,densely dashed] ({x:.2f},-4)--({x:.2f},{y:.2f});')
+            tex.append(rf'\node[font=\sffamily\bfseries\small,inner sep=0pt] at ({x:.2f},100)' +
+                       '{'+link(j,str(j))+'};')
+        if j>1:
+            tex.append(rf'\draw[spine,line width=1.15pt] ({x-step:.2f},{y-71/(n-1):.2f})--({x:.2f},{y:.2f});')
+            tex.append(rf'\filldraw[fill=lev{c},draw=white,line width=.48pt] ({x:.2f},{14*c}) circle (2.53pt);')
+        if j in labels_at:
+            anchor = 'west' if j==1 else 'east' if j==n else 'center'
+            tex.append(rf'\draw[spine] ({x:.2f},{y+2:.2f})--({x:.2f},{y+11:.2f});')
+            tex.append(rf'\node[anchor={anchor},font=\sffamily\bfseries\footnotesize,inner sep=0pt] at ({x:.2f},{y+18:.2f})' +
+                       '{'+link(j,rf'\(A_{{{j}}}\) '+labels_at[j])+'};')
+    for j,(_,b,_) in enumerate(data,1):
+        x = (j-1)*step
+        y = 118+71*(j-1)/(n-1)
+        tex.append(rf'\filldraw[fill=spine,draw=white,line width=.5pt] ({x:.2f},{y:.2f}) circle (2.34pt);')
+        # The clickable square is invisible and independent of the ink.
+        for h in [y]+([14*levels[b]] if b else []):
+            tex.append(rf'\node[inner sep=0pt] at ({x:.2f},{h:.2f})'+'{'+
+                       link(j,r'\phantom{\rule{5pt}{7pt}}')+'};')
+    tex.extend([r'\node[anchor=east,font=\sffamily\footnotesize\bfseries,text=mute] at (-5,100) {Record};',
+                r'\end{tikzpicture}'])
     big = sum(levels[b]>=3 for _,b,_ in data)
     hard = sum(levels[b]>=5 for _,b,_ in data)
     return (rf'\gdef\bigjumps{{{big}}}\gdef\hardjumps{{{hard}}}\gdef\jumpcount{{{len(data)-1}}}' + '\n' +

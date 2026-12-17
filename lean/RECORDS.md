@@ -1,4 +1,4 @@
-# 75 finite records
+# 76 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -79,6 +79,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 73 | Colouring windows that overlap | `seventyThirdEntry` | `seventyThirdWins` |
 | 74 | How large a grid does a drawing require? | `seventyFourthEntry` | `seventyFourthWins` |
 | 75 | Tests that must succeed infinitely often | `seventyFifthEntry` | `seventyFifthWins` |
+| 76 | How many signals can disagree by half? | `seventySixthEntry` | `seventySixthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -657,3 +658,11 @@ A detector demands arbitrarily late successful choices of an index. At every cho
 We prove simultaneous Ramsey homogeneity for all events generated from open events by complement and countable union. A free ultrafilter supplies strategies. When no strategy forces a union, each new step preserves this failure and starts another strategy against a member of the union. Finite intersections allow all active requirements to coexist. The machine witness yields an extra layer of repeated growth at every stage. The module ColorChart also verifies the ordered thresholds of Figure 1.
 
 Lean verifies `seventyFourthEntry < seventyFifthEntry` by `seventyFifthWins`. The proof bundle includes `ColorBorel.lean`, `ColorChart.lean`, `ColorEcho.lean`.
+
+## 76. How many signals can disagree by half?
+
+Every signal starts with a positive sign and each pair differs in at least half its positions. For power-of-two lengths compute the maximum number of signals. Use the nested recurrence problem of Section 75 to set the logarithm of the length.
+
+The squared length of the sum of k signals is at least k squared from their common first position. Nonpositive pairwise dot products bound the same squared length by k times the signal length. Recursively adjoining equal and opposite halves attains the resulting bound. The separate ArrowRows comparisons translate every earlier plotted threshold to an arrow-only lower bound from any certified seed.
+
+Lean verifies `seventyFifthEntry < seventySixthEntry` by `seventySixthWins`. The proof bundle includes `ColorArrowRows.lean`, `ColorAntipodes.lean`.

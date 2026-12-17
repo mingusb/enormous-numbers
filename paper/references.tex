@@ -51,10 +51,12 @@ Writing $n=A_{12}$, the complete estimate is
  A_{13}\ \ge\ P(n,n,n)+\binom{2n}{2}\ \ge\ V(n,n)\ >\ J(n)\ >\ n.
 \]
 The theorem \lean{PlotScale.thirteenthJump} puts point 13 on row $1$.
-The paper builder checks the precise formula for each point against
-the certified source. A letter beside a point names the formula if
-the plot rounds it down to a shared threshold. The proof of a lower
-bound leaves room for a stronger estimate.
+The paper builder checks each jump against the certified source.
+To obtain bounds using only arrows, Section~8 supplies $Q(x)<M(n)$
+for $256\le x\le n$. Substitution through repeated applications is
+justified in \lean{ArrowRows.folds}. The larger formulas $V,Z,Y$ in
+Sections~60, 65 and 75 use $M$ where the hatted versions use $Q$.
+The optional benchmark in \lean{Check.lean} supplies $R$ to each bound.
 
 \subsection*{Finding an earlier edition}
 The public repository \href{https://github.com/mingusb/enormous-numbers}{\lean{mingusb/enormous-numbers}}

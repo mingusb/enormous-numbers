@@ -13,30 +13,35 @@ For each adjacent pair, Lean proves a strict inequality and a quantitative
 lower bound on the jump. The proofs use only Lean's built-in library.
 \end{minipage}
 \par\medskip
-\subsection*{How many growth steps does each proof guarantee?}
-For record $j$ start at the previous number $n=A_{j-1}$.
-One step replaces $x$ by $J(x)=\ar{x}{x-2}{x}$, using $x-2$ Knuth arrows~\cite{knuth}.
-A dot at $k$ means that even after $k$ successive steps the result is
-still below $A_j$. Click a record number to see the proof.
+\subsection*{A common lower bound in Rayo's number and Knuth arrows}
+Let $R$ be the formal benchmark of Section~1. Start at $L_1=\max(256,2^R)$.
+At record $j$ take $x=L_{j-1}$. Read the coloured dot below $j$ to find $k$,
+then apply $J$ successively $k$ times. Lean proves
+\[
+  J(x)=\ar{x}{x-2}{x},\qquad L_j=\iter{J}{k}(x)<A_j\quad (j\ge2).
+\]
 \begin{center}
 \input{growth}
 \end{center}
-\vspace{-4pt}
+\vspace{-5pt}
 \noindent\textbf{Figure 1.}\enspace
-Of \jumpcount\ jumps, \bigjumps\ clear at least $M(n)$ steps and
-\hardjumps\ clear $Z(n)$. Every number increases. A dip means a weaker
-guarantee at a new starting point. Heights are thresholds for $k$.
-The open circle is the starting number.
+The curve shows the increasing order of the numbers. Vertical spacing
+carries no ratio information. Below it each column gives the step count
+for one jump. Click either dot for its construction.
 \par\medskip
-\noindent\textbf{Reading the upper rows.}\enspace
-$M(n)$ is the largest output of a halting program within the size budget
-$n$ (Section~8). Write $\iter{f}{r}$ for $r$ applications of $f$ and
-$F(x)=\iter{J}{x}(x)$. The three highest rows use
+\noindent\textbf{Reading the dots.}\enspace
+Even the bottom row means one application of $J$ with $x-2$ Knuth
+arrows~\cite{knuth}. The upper rows use only repeated applications of $J$.
+Write $\iter{f}{r}$ for $r$ applications of $f$ and put
 \[
- V(n)=\iter{F}{n-1}\bigl(M(n)\bigr),\qquad Z(n)=\iter{M}{n+1}(n),\qquad Y(n)=\iter{F}{n}(Z(n)).
+  F(x)=\iter{J}{x}(x),\qquad Q(x)=\iter{J}{J(x)}(x).
 \]
-Letters mark stronger formulas grouped at a common floor.
-$T$ is a tower of $n+1$ copies of $n$. Sections~15, 22, 28, 41 and 52
-give $G,H,B,K,U$. Exact ratios remain unknown.
-\cert{Theorems in \lean{TreeColors.PlotScale} certify $A_j>\iter{J}{k}(n)$.
-\lean{orderedRows}, \lean{group} and \lean{Echo.deep} justify the scale. Records refer to this sequence alone.}
+\[
+  \widehat V(x)=\iter{F}{x-1}(Q(x)),\qquad \widehat Z(x)=\iter{Q}{x+1}(x),\qquad
+  \widehat Y(x)=\iter{F}{x}(\widehat Z(x)).
+\]
+Of \jumpcount\ jumps, \bigjumps\ use $Q$ or higher. For example,
+record 66 uses $\widehat Z(x)$ steps. Record 67 takes just one guaranteed step
+from that much larger lower bound. Hats indicate arrow bounds for the stronger formulas in the text.
+\cert{In \lean{TreeColors.ArrowRows}, \lean{measured001} proves $L_1\le A_1$ and
+\lean{measured\recordid} proves $L_{\totalrecords}<A_{\totalrecords}$. The definitions are independent of $R$.}

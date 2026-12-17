@@ -227,6 +227,8 @@ import ColorRulers
 import ColorBorel
 import ColorChart
 import ColorEcho
+import ColorArrowRows
+import ColorAntipodes
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -239,6 +241,314 @@ open Completion.Protection.Direct.Compact.Certification
 #check TreeColors.thirdScale
 #print axioms GameComparison.victory
 #print axioms GameComparison.exponential
+
+namespace TreeColors.ArrowRows
+open PlotScale
+noncomputable section
+def curve001 := seed
+theorem bound001 {r} (h : 2^r ≤ entry) : fits (curve001 r) entry := first h
+def curve002 (r : Nat) := step id (curve001 r)
+theorem bound002 {r} (h : 2^r ≤ entry) :
+    fits (curve002 r) secondEntry ∧ curve002 r < secondEntry :=
+  carry (bound001 h) count secondJump
+def curve003 (r : Nat) := step id (curve002 r)
+theorem bound003 {r} (h : 2^r ≤ entry) :
+    fits (curve003 r) thirdEntry ∧ curve003 r < thirdEntry :=
+  carry (bound002 h).1 tower thirdJump
+def curve004 (r : Nat) := step (fun _ => 1) (curve003 r)
+theorem bound004 {r} (h : 2^r ≤ entry) :
+    fits (curve004 r) fourthEntry ∧ curve004 r < fourthEntry :=
+  carry (bound003 h).1 simple fourthJump
+def curve005 (r : Nat) := step (fun _ => 1) (curve004 r)
+theorem bound005 {r} (h : 2^r ≤ entry) :
+    fits (curve005 r) fifthEntry ∧ curve005 r < fifthEntry :=
+  carry (bound004 h).1 simple fifthJump
+def curve006 (r : Nat) := step id (curve005 r)
+theorem bound006 {r} (h : 2^r ≤ entry) :
+    fits (curve006 r) sixthEntry ∧ curve006 r < sixthEntry :=
+  carry (bound005 h).1 count sixthJump
+def curve007 (r : Nat) := step (fun _ => 1) (curve006 r)
+theorem bound007 {r} (h : 2^r ≤ entry) :
+    fits (curve007 r) seventhEntry ∧ curve007 r < seventhEntry :=
+  carry (bound006 h).1 simple seventhJump
+def curve008 (r : Nat) := step unit (curve007 r)
+theorem bound008 {r} (h : 2^r ≤ entry) :
+    fits (curve008 r) eighthEntry ∧ curve008 r < eighthEntry :=
+  carry (bound007 h).1 arrow eighthJump
+def curve009 (r : Nat) := step Q (curve008 r)
+theorem bound009 {r} (h : 2^r ≤ entry) :
+    fits (curve009 r) ninthEntry ∧ curve009 r < ninthEntry :=
+  carry (bound008 h).1 program ninthJump
+def curve010 (r : Nat) := step id (curve009 r)
+theorem bound010 {r} (h : 2^r ≤ entry) :
+    fits (curve010 r) tenthEntry ∧ curve010 r < tenthEntry :=
+  carry (bound009 h).1 count tenthJump
+def curve011 (r : Nat) := step id (curve010 r)
+theorem bound011 {r} (h : 2^r ≤ entry) :
+    fits (curve011 r) eleventhEntry ∧ curve011 r < eleventhEntry :=
+  carry (bound010 h).1 count eleventhJump
+def curve012 (r : Nat) := step unit (curve011 r)
+theorem bound012 {r} (h : 2^r ≤ entry) :
+    fits (curve012 r) twelfthEntry ∧ curve012 r < twelfthEntry :=
+  carry (bound011 h).1 arrow twelfthJump
+def curve013 (r : Nat) := step (fun _ => 1) (curve012 r)
+theorem bound013 {r} (h : 2^r ≤ entry) :
+    fits (curve013 r) thirteenthEntry ∧ curve013 r < thirteenthEntry :=
+  carry (bound012 h).1 simple thirteenthJump
+def curve014 (r : Nat) := step (fun _ => 1) (curve013 r)
+theorem bound014 {r} (h : 2^r ≤ entry) :
+    fits (curve014 r) fourteenthEntry ∧ curve014 r < fourteenthEntry :=
+  carry (bound013 h).1 simple fourteenthJump
+def curve015 (r : Nat) := step unit (curve014 r)
+theorem bound015 {r} (h : 2^r ≤ entry) :
+    fits (curve015 r) fifteenthEntry ∧ curve015 r < fifteenthEntry :=
+  carry (bound014 h).1 window fifteenthJump
+def curve016 (r : Nat) := step unit (curve015 r)
+theorem bound016 {r} (h : 2^r ≤ entry) :
+    fits (curve016 r) sixteenthEntry ∧ curve016 r < sixteenthEntry :=
+  carry (bound015 h).1 window sixteenthJump
+def curve017 (r : Nat) := step (fun _ => 1) (curve016 r)
+theorem bound017 {r} (h : 2^r ≤ entry) :
+    fits (curve017 r) seventeenthEntry ∧ curve017 r < seventeenthEntry :=
+  carry (bound016 h).1 simple seventeenthJump
+def curve018 (r : Nat) := step (fun _ => 1) (curve017 r)
+theorem bound018 {r} (h : 2^r ≤ entry) :
+    fits (curve018 r) eighteenthEntry ∧ curve018 r < eighteenthEntry :=
+  carry (bound017 h).1 simple eighteenthJump
+def curve019 (r : Nat) := step Q (curve018 r)
+theorem bound019 {r} (h : 2^r ≤ entry) :
+    fits (curve019 r) nineteenthEntry ∧ curve019 r < nineteenthEntry :=
+  carry (bound018 h).1 program nineteenthJump
+def curve020 (r : Nat) := step (fun _ => 1) (curve019 r)
+theorem bound020 {r} (h : 2^r ≤ entry) :
+    fits (curve020 r) twentiethEntry ∧ curve020 r < twentiethEntry :=
+  carry (bound019 h).1 simple twentiethJump
+def curve021 (r : Nat) := step Q (curve020 r)
+theorem bound021 {r} (h : 2^r ≤ entry) :
+    fits (curve021 r) twentyFirstEntry ∧ curve021 r < twentyFirstEntry :=
+  carry (bound020 h).1 program twentyFirstJump
+def curve022 (r : Nat) := step unit (curve021 r)
+theorem bound022 {r} (h : 2^r ≤ entry) :
+    fits (curve022 r) twentySecondEntry ∧ curve022 r < twentySecondEntry :=
+  carry (bound021 h).1 layers twentySecondJump
+def curve023 (r : Nat) := step (fun _ => 1) (curve022 r)
+theorem bound023 {r} (h : 2^r ≤ entry) :
+    fits (curve023 r) twentyThirdEntry ∧ curve023 r < twentyThirdEntry :=
+  carry (bound022 h).1 simple twentyThirdJump
+def curve024 (r : Nat) := step (fun _ => 1) (curve023 r)
+theorem bound024 {r} (h : 2^r ≤ entry) :
+    fits (curve024 r) twentyFourthEntry ∧ curve024 r < twentyFourthEntry :=
+  carry (bound023 h).1 simple twentyFourthJump
+def curve025 (r : Nat) := step (fun _ => 1) (curve024 r)
+theorem bound025 {r} (h : 2^r ≤ entry) :
+    fits (curve025 r) twentyFifthEntry ∧ curve025 r < twentyFifthEntry :=
+  carry (bound024 h).1 simple twentyFifthJump
+def curve026 (r : Nat) := step id (curve025 r)
+theorem bound026 {r} (h : 2^r ≤ entry) :
+    fits (curve026 r) twentySixthEntry ∧ curve026 r < twentySixthEntry :=
+  carry (bound025 h).1 count twentySixthJump
+def curve027 (r : Nat) := step (fun _ => 1) (curve026 r)
+theorem bound027 {r} (h : 2^r ≤ entry) :
+    fits (curve027 r) twentySeventhEntry ∧ curve027 r < twentySeventhEntry :=
+  carry (bound026 h).1 simple twentySeventhJump
+def curve028 (r : Nat) := step unit (curve027 r)
+theorem bound028 {r} (h : 2^r ≤ entry) :
+    fits (curve028 r) twentyEighthEntry ∧ curve028 r < twentyEighthEntry :=
+  carry (bound027 h).1 block twentyEighthJump
+def curve029 (r : Nat) := step (fun _ => 1) (curve028 r)
+theorem bound029 {r} (h : 2^r ≤ entry) :
+    fits (curve029 r) twentyNinthEntry ∧ curve029 r < twentyNinthEntry :=
+  carry (bound028 h).1 simple twentyNinthJump
+def curve030 (r : Nat) := step (fun _ => 1) (curve029 r)
+theorem bound030 {r} (h : 2^r ≤ entry) :
+    fits (curve030 r) thirtiethEntry ∧ curve030 r < thirtiethEntry :=
+  carry (bound029 h).1 simple thirtiethJump
+def curve031 (r : Nat) := step (fun _ => 1) (curve030 r)
+theorem bound031 {r} (h : 2^r ≤ entry) :
+    fits (curve031 r) thirtyFirstEntry ∧ curve031 r < thirtyFirstEntry :=
+  carry (bound030 h).1 simple thirtyFirstJump
+def curve032 (r : Nat) := step unit (curve031 r)
+theorem bound032 {r} (h : 2^r ≤ entry) :
+    fits (curve032 r) thirtySecondEntry ∧ curve032 r < thirtySecondEntry :=
+  carry (bound031 h).1 block thirtySecondJump
+def curve033 (r : Nat) := step (fun _ => 1) (curve032 r)
+theorem bound033 {r} (h : 2^r ≤ entry) :
+    fits (curve033 r) thirtyThirdEntry ∧ curve033 r < thirtyThirdEntry :=
+  carry (bound032 h).1 simple thirtyThirdJump
+def curve034 (r : Nat) := step (fun _ => 1) (curve033 r)
+theorem bound034 {r} (h : 2^r ≤ entry) :
+    fits (curve034 r) thirtyFourthEntry ∧ curve034 r < thirtyFourthEntry :=
+  carry (bound033 h).1 simple thirtyFourthJump
+def curve035 (r : Nat) := step Q (curve034 r)
+theorem bound035 {r} (h : 2^r ≤ entry) :
+    fits (curve035 r) thirtyFifthEntry ∧ curve035 r < thirtyFifthEntry :=
+  carry (bound034 h).1 program thirtyFifthJump
+def curve036 (r : Nat) := step Q (curve035 r)
+theorem bound036 {r} (h : 2^r ≤ entry) :
+    fits (curve036 r) thirtySixthEntry ∧ curve036 r < thirtySixthEntry :=
+  carry (bound035 h).1 program thirtySixthJump
+def curve037 (r : Nat) := step (fun _ => 1) (curve036 r)
+theorem bound037 {r} (h : 2^r ≤ entry) :
+    fits (curve037 r) thirtySeventhEntry ∧ curve037 r < thirtySeventhEntry :=
+  carry (bound036 h).1 simple thirtySeventhJump
+def curve038 (r : Nat) := step (fun _ => 1) (curve037 r)
+theorem bound038 {r} (h : 2^r ≤ entry) :
+    fits (curve038 r) thirtyEighthEntry ∧ curve038 r < thirtyEighthEntry :=
+  carry (bound037 h).1 simple thirtyEighthJump
+def curve039 (r : Nat) := step (fun _ => 1) (curve038 r)
+theorem bound039 {r} (h : 2^r ≤ entry) :
+    fits (curve039 r) thirtyNinthEntry ∧ curve039 r < thirtyNinthEntry :=
+  carry (bound038 h).1 simple thirtyNinthJump
+def curve040 (r : Nat) := step Q (curve039 r)
+theorem bound040 {r} (h : 2^r ≤ entry) :
+    fits (curve040 r) fortiethEntry ∧ curve040 r < fortiethEntry :=
+  carry (bound039 h).1 program fortiethJump
+def curve041 (r : Nat) := step unit (curve040 r)
+theorem bound041 {r} (h : 2^r ≤ entry) :
+    fits (curve041 r) fortyFirstEntry ∧ curve041 r < fortyFirstEntry :=
+  carry (bound040 h).1 stackBound fortyFirstJump
+def curve042 (r : Nat) := step (fun _ => 1) (curve041 r)
+theorem bound042 {r} (h : 2^r ≤ entry) :
+    fits (curve042 r) fortySecondEntry ∧ curve042 r < fortySecondEntry :=
+  carry (bound041 h).1 simple fortySecondJump
+def curve043 (r : Nat) := step (fun _ => 1) (curve042 r)
+theorem bound043 {r} (h : 2^r ≤ entry) :
+    fits (curve043 r) fortyThirdEntry ∧ curve043 r < fortyThirdEntry :=
+  carry (bound042 h).1 simple fortyThirdJump
+def curve044 (r : Nat) := step Q (curve043 r)
+theorem bound044 {r} (h : 2^r ≤ entry) :
+    fits (curve044 r) fortyFourthEntry ∧ curve044 r < fortyFourthEntry :=
+  carry (bound043 h).1 program fortyFourthJump
+def curve045 (r : Nat) := step (fun _ => 1) (curve044 r)
+theorem bound045 {r} (h : 2^r ≤ entry) :
+    fits (curve045 r) fortyFifthEntry ∧ curve045 r < fortyFifthEntry :=
+  carry (bound044 h).1 simple fortyFifthJump
+def curve046 (r : Nat) := step (fun _ => 1) (curve045 r)
+theorem bound046 {r} (h : 2^r ≤ entry) :
+    fits (curve046 r) fortySixthEntry ∧ curve046 r < fortySixthEntry :=
+  carry (bound045 h).1 simple fortySixthJump
+def curve047 (r : Nat) := step Q (curve046 r)
+theorem bound047 {r} (h : 2^r ≤ entry) :
+    fits (curve047 r) fortySeventhEntry ∧ curve047 r < fortySeventhEntry :=
+  carry (bound046 h).1 program fortySeventhJump
+def curve048 (r : Nat) := step (fun _ => 1) (curve047 r)
+theorem bound048 {r} (h : 2^r ≤ entry) :
+    fits (curve048 r) fortyEighthEntry ∧ curve048 r < fortyEighthEntry :=
+  carry (bound047 h).1 simple fortyEighthJump
+def curve049 (r : Nat) := step (fun _ => 1) (curve048 r)
+theorem bound049 {r} (h : 2^r ≤ entry) :
+    fits (curve049 r) fortyNinthEntry ∧ curve049 r < fortyNinthEntry :=
+  carry (bound048 h).1 simple fortyNinthJump
+def curve050 (r : Nat) := step (fun _ => 1) (curve049 r)
+theorem bound050 {r} (h : 2^r ≤ entry) :
+    fits (curve050 r) fiftiethEntry ∧ curve050 r < fiftiethEntry :=
+  carry (bound049 h).1 simple fiftiethJump
+def curve051 (r : Nat) := step Q (curve050 r)
+theorem bound051 {r} (h : 2^r ≤ entry) :
+    fits (curve051 r) fiftyFirstEntry ∧ curve051 r < fiftyFirstEntry :=
+  carry (bound050 h).1 program fiftyFirstJump
+def curve052 (r : Nat) := step unit (curve051 r)
+theorem bound052 {r} (h : 2^r ≤ entry) :
+    fits (curve052 r) fiftySecondEntry ∧ curve052 r < fiftySecondEntry :=
+  carry (bound051 h).1 branching fiftySecondJump
+def curve053 (r : Nat) := step (fun _ => 1) (curve052 r)
+theorem bound053 {r} (h : 2^r ≤ entry) :
+    fits (curve053 r) fiftyThirdEntry ∧ curve053 r < fiftyThirdEntry :=
+  carry (bound052 h).1 simple fiftyThirdJump
+def curve054 (r : Nat) := step unit (curve053 r)
+theorem bound054 {r} (h : 2^r ≤ entry) :
+    fits (curve054 r) fiftyFourthEntry ∧ curve054 r < fiftyFourthEntry :=
+  carry (bound053 h).1 arrow fiftyFourthJump
+def curve055 (r : Nat) := step Q (curve054 r)
+theorem bound055 {r} (h : 2^r ≤ entry) :
+    fits (curve055 r) fiftyFifthEntry ∧ curve055 r < fiftyFifthEntry :=
+  carry (bound054 h).1 program fiftyFifthJump
+def curve056 (r : Nat) := step (fun _ => 1) (curve055 r)
+theorem bound056 {r} (h : 2^r ≤ entry) :
+    fits (curve056 r) fiftySixthEntry ∧ curve056 r < fiftySixthEntry :=
+  carry (bound055 h).1 simple fiftySixthJump
+def curve057 (r : Nat) := step Q (curve056 r)
+theorem bound057 {r} (h : 2^r ≤ entry) :
+    fits (curve057 r) fiftySeventhEntry ∧ curve057 r < fiftySeventhEntry :=
+  carry (bound056 h).1 program fiftySeventhJump
+def curve058 (r : Nat) := step Q (curve057 r)
+theorem bound058 {r} (h : 2^r ≤ entry) :
+    fits (curve058 r) fiftyEighthEntry ∧ curve058 r < fiftyEighthEntry :=
+  carry (bound057 h).1 program fiftyEighthJump
+def curve059 (r : Nat) := step (fun _ => 1) (curve058 r)
+theorem bound059 {r} (h : 2^r ≤ entry) :
+    fits (curve059 r) fiftyNinthEntry ∧ curve059 r < fiftyNinthEntry :=
+  carry (bound058 h).1 simple fiftyNinthJump
+def curve060 (r : Nat) := step V (curve059 r)
+theorem bound060 {r} (h : 2^r ≤ entry) :
+    fits (curve060 r) sixtiethEntry ∧ curve060 r < sixtiethEntry :=
+  carry (bound059 h).1 long sixtiethJump
+def curve061 (r : Nat) := step Q (curve060 r)
+theorem bound061 {r} (h : 2^r ≤ entry) :
+    fits (curve061 r) sixtyFirstEntry ∧ curve061 r < sixtyFirstEntry :=
+  carry (bound060 h).1 program sixtyFirstJump
+def curve062 (r : Nat) := step (fun _ => 1) (curve061 r)
+theorem bound062 {r} (h : 2^r ≤ entry) :
+    fits (curve062 r) sixtySecondEntry ∧ curve062 r < sixtySecondEntry :=
+  carry (bound061 h).1 simple sixtySecondJump
+def curve063 (r : Nat) := step Q (curve062 r)
+theorem bound063 {r} (h : 2^r ≤ entry) :
+    fits (curve063 r) sixtyThirdEntry ∧ curve063 r < sixtyThirdEntry :=
+  carry (bound062 h).1 program sixtyThirdJump
+def curve064 (r : Nat) := step V (curve063 r)
+theorem bound064 {r} (h : 2^r ≤ entry) :
+    fits (curve064 r) sixtyFourthEntry ∧ curve064 r < sixtyFourthEntry :=
+  carry (bound063 h).1 long sixtyFourthJump
+def curve065 (r : Nat) := step Z (curve064 r)
+theorem bound065 {r} (h : 2^r ≤ entry) :
+    fits (curve065 r) sixtyFifthEntry ∧ curve065 r < sixtyFifthEntry :=
+  carry (bound064 h).1 programs sixtyFifthJump
+def curve066 (r : Nat) := step Z (curve065 r)
+theorem bound066 {r} (h : 2^r ≤ entry) :
+    fits (curve066 r) sixtySixthEntry ∧ curve066 r < sixtySixthEntry :=
+  carry (bound065 h).1 programs sixtySixthJump
+def curve067 (r : Nat) := step (fun _ => 1) (curve066 r)
+theorem bound067 {r} (h : 2^r ≤ entry) :
+    fits (curve067 r) sixtySeventhEntry ∧ curve067 r < sixtySeventhEntry :=
+  carry (bound066 h).1 simple sixtySeventhJump
+def curve068 (r : Nat) := step Z (curve067 r)
+theorem bound068 {r} (h : 2^r ≤ entry) :
+    fits (curve068 r) sixtyEighthEntry ∧ curve068 r < sixtyEighthEntry :=
+  carry (bound067 h).1 programs sixtyEighthJump
+def curve069 (r : Nat) := step Z (curve068 r)
+theorem bound069 {r} (h : 2^r ≤ entry) :
+    fits (curve069 r) sixtyNinthEntry ∧ curve069 r < sixtyNinthEntry :=
+  carry (bound068 h).1 programs sixtyNinthJump
+def curve070 (r : Nat) := step unit (curve069 r)
+theorem bound070 {r} (h : 2^r ≤ entry) :
+    fits (curve070 r) seventiethEntry ∧ curve070 r < seventiethEntry :=
+  carry (bound069 h).1 branching seventiethJump
+def curve071 (r : Nat) := step unit (curve070 r)
+theorem bound071 {r} (h : 2^r ≤ entry) :
+    fits (curve071 r) seventyFirstEntry ∧ curve071 r < seventyFirstEntry :=
+  carry (bound070 h).1 branching seventyFirstJump
+def curve072 (r : Nat) := step Z (curve071 r)
+theorem bound072 {r} (h : 2^r ≤ entry) :
+    fits (curve072 r) seventySecondEntry ∧ curve072 r < seventySecondEntry :=
+  carry (bound071 h).1 programs seventySecondJump
+def curve073 (r : Nat) := step Z (curve072 r)
+theorem bound073 {r} (h : 2^r ≤ entry) :
+    fits (curve073 r) seventyThirdEntry ∧ curve073 r < seventyThirdEntry :=
+  carry (bound072 h).1 programs seventyThirdJump
+def curve074 (r : Nat) := step Z (curve073 r)
+theorem bound074 {r} (h : 2^r ≤ entry) :
+    fits (curve074 r) seventyFourthEntry ∧ curve074 r < seventyFourthEntry :=
+  carry (bound073 h).1 programs seventyFourthJump
+def curve075 (r : Nat) := step Y (curve074 r)
+theorem bound075 {r} (h : 2^r ≤ entry) :
+    fits (curve075 r) seventyFifthEntry ∧ curve075 r < seventyFifthEntry :=
+  carry (bound074 h).1 deep seventyFifthJump
+def curve076 (r : Nat) := step Y (curve075 r)
+theorem bound076 {r} (h : 2^r ≤ entry) :
+    fits (curve076 r) seventySixthEntry ∧ curve076 r < seventySixthEntry :=
+  carry (bound075 h).1 deep seventySixthJump
+end
+end TreeColors.ArrowRows
 
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
@@ -389,6 +699,8 @@ theorem link074 : seventyThirdEntry < seventyFourthEntry := seventyFourthWins
 theorem chain074 : entry < seventyFourthEntry := Nat.lt_trans chain073 link074
 theorem link075 : seventyFourthEntry < seventyFifthEntry := seventyFifthWins
 theorem chain075 : entry < seventyFifthEntry := Nat.lt_trans chain074 link075
+theorem link076 : seventyFifthEntry < seventySixthEntry := seventySixthWins
+theorem chain076 : entry < seventySixthEntry := Nat.lt_trans chain075 link076
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1339,4 +1651,325 @@ end TreeColors.Certificate
 #print axioms TreeColors.Echo.deep
 #print axioms TreeColors.Echo.lower
 #print axioms TreeColors.PlotScale.seventyFifthJump
-#print axioms TreeColors.Certificate.chain075
+#print axioms TreeColors.seventySixthEntry
+#print axioms TreeColors.seventySixthWins
+#print axioms TreeColors.ArrowRows.first
+#print axioms TreeColors.ArrowRows.carry
+#print axioms TreeColors.ArrowRows.program
+#print axioms TreeColors.ArrowRows.programs
+#print axioms TreeColors.ArrowRows.long
+#print axioms TreeColors.ArrowRows.deep
+#print axioms TreeColors.ChorusCode.product
+#print axioms TreeColors.ChorusCode.energy
+#print axioms TreeColors.ChorusCode.upper
+#print axioms TreeColors.ChorusCode.pair
+#print axioms TreeColors.ChorusCode.perpendicular
+#print axioms TreeColors.ChorusCode.sharp
+#print axioms TreeColors.ChorusCode.lower
+#print axioms TreeColors.PlotScale.seventySixthJump
+#print axioms TreeColors.ArrowRows.bound001
+#print axioms TreeColors.ArrowRows.bound002
+#print axioms TreeColors.ArrowRows.bound003
+#print axioms TreeColors.ArrowRows.bound004
+#print axioms TreeColors.ArrowRows.bound005
+#print axioms TreeColors.ArrowRows.bound006
+#print axioms TreeColors.ArrowRows.bound007
+#print axioms TreeColors.ArrowRows.bound008
+#print axioms TreeColors.ArrowRows.bound009
+#print axioms TreeColors.ArrowRows.bound010
+#print axioms TreeColors.ArrowRows.bound011
+#print axioms TreeColors.ArrowRows.bound012
+#print axioms TreeColors.ArrowRows.bound013
+#print axioms TreeColors.ArrowRows.bound014
+#print axioms TreeColors.ArrowRows.bound015
+#print axioms TreeColors.ArrowRows.bound016
+#print axioms TreeColors.ArrowRows.bound017
+#print axioms TreeColors.ArrowRows.bound018
+#print axioms TreeColors.ArrowRows.bound019
+#print axioms TreeColors.ArrowRows.bound020
+#print axioms TreeColors.ArrowRows.bound021
+#print axioms TreeColors.ArrowRows.bound022
+#print axioms TreeColors.ArrowRows.bound023
+#print axioms TreeColors.ArrowRows.bound024
+#print axioms TreeColors.ArrowRows.bound025
+#print axioms TreeColors.ArrowRows.bound026
+#print axioms TreeColors.ArrowRows.bound027
+#print axioms TreeColors.ArrowRows.bound028
+#print axioms TreeColors.ArrowRows.bound029
+#print axioms TreeColors.ArrowRows.bound030
+#print axioms TreeColors.ArrowRows.bound031
+#print axioms TreeColors.ArrowRows.bound032
+#print axioms TreeColors.ArrowRows.bound033
+#print axioms TreeColors.ArrowRows.bound034
+#print axioms TreeColors.ArrowRows.bound035
+#print axioms TreeColors.ArrowRows.bound036
+#print axioms TreeColors.ArrowRows.bound037
+#print axioms TreeColors.ArrowRows.bound038
+#print axioms TreeColors.ArrowRows.bound039
+#print axioms TreeColors.ArrowRows.bound040
+#print axioms TreeColors.ArrowRows.bound041
+#print axioms TreeColors.ArrowRows.bound042
+#print axioms TreeColors.ArrowRows.bound043
+#print axioms TreeColors.ArrowRows.bound044
+#print axioms TreeColors.ArrowRows.bound045
+#print axioms TreeColors.ArrowRows.bound046
+#print axioms TreeColors.ArrowRows.bound047
+#print axioms TreeColors.ArrowRows.bound048
+#print axioms TreeColors.ArrowRows.bound049
+#print axioms TreeColors.ArrowRows.bound050
+#print axioms TreeColors.ArrowRows.bound051
+#print axioms TreeColors.ArrowRows.bound052
+#print axioms TreeColors.ArrowRows.bound053
+#print axioms TreeColors.ArrowRows.bound054
+#print axioms TreeColors.ArrowRows.bound055
+#print axioms TreeColors.ArrowRows.bound056
+#print axioms TreeColors.ArrowRows.bound057
+#print axioms TreeColors.ArrowRows.bound058
+#print axioms TreeColors.ArrowRows.bound059
+#print axioms TreeColors.ArrowRows.bound060
+#print axioms TreeColors.ArrowRows.bound061
+#print axioms TreeColors.ArrowRows.bound062
+#print axioms TreeColors.ArrowRows.bound063
+#print axioms TreeColors.ArrowRows.bound064
+#print axioms TreeColors.ArrowRows.bound065
+#print axioms TreeColors.ArrowRows.bound066
+#print axioms TreeColors.ArrowRows.bound067
+#print axioms TreeColors.ArrowRows.bound068
+#print axioms TreeColors.ArrowRows.bound069
+#print axioms TreeColors.ArrowRows.bound070
+#print axioms TreeColors.ArrowRows.bound071
+#print axioms TreeColors.ArrowRows.bound072
+#print axioms TreeColors.ArrowRows.bound073
+#print axioms TreeColors.ArrowRows.bound074
+#print axioms TreeColors.ArrowRows.bound075
+#print axioms TreeColors.ArrowRows.bound076
+#print axioms TreeColors.Certificate.chain076
+namespace TreeColors.ArrowRows
+theorem measured001 : curve001 rayoBits ≤ entry := (bound001 GameComparison.exponential).2
+theorem measured002 : curve002 rayoBits < secondEntry :=
+  (bound002 GameComparison.exponential).2
+theorem measured003 : curve003 rayoBits < thirdEntry :=
+  (bound003 GameComparison.exponential).2
+theorem measured004 : curve004 rayoBits < fourthEntry :=
+  (bound004 GameComparison.exponential).2
+theorem measured005 : curve005 rayoBits < fifthEntry :=
+  (bound005 GameComparison.exponential).2
+theorem measured006 : curve006 rayoBits < sixthEntry :=
+  (bound006 GameComparison.exponential).2
+theorem measured007 : curve007 rayoBits < seventhEntry :=
+  (bound007 GameComparison.exponential).2
+theorem measured008 : curve008 rayoBits < eighthEntry :=
+  (bound008 GameComparison.exponential).2
+theorem measured009 : curve009 rayoBits < ninthEntry :=
+  (bound009 GameComparison.exponential).2
+theorem measured010 : curve010 rayoBits < tenthEntry :=
+  (bound010 GameComparison.exponential).2
+theorem measured011 : curve011 rayoBits < eleventhEntry :=
+  (bound011 GameComparison.exponential).2
+theorem measured012 : curve012 rayoBits < twelfthEntry :=
+  (bound012 GameComparison.exponential).2
+theorem measured013 : curve013 rayoBits < thirteenthEntry :=
+  (bound013 GameComparison.exponential).2
+theorem measured014 : curve014 rayoBits < fourteenthEntry :=
+  (bound014 GameComparison.exponential).2
+theorem measured015 : curve015 rayoBits < fifteenthEntry :=
+  (bound015 GameComparison.exponential).2
+theorem measured016 : curve016 rayoBits < sixteenthEntry :=
+  (bound016 GameComparison.exponential).2
+theorem measured017 : curve017 rayoBits < seventeenthEntry :=
+  (bound017 GameComparison.exponential).2
+theorem measured018 : curve018 rayoBits < eighteenthEntry :=
+  (bound018 GameComparison.exponential).2
+theorem measured019 : curve019 rayoBits < nineteenthEntry :=
+  (bound019 GameComparison.exponential).2
+theorem measured020 : curve020 rayoBits < twentiethEntry :=
+  (bound020 GameComparison.exponential).2
+theorem measured021 : curve021 rayoBits < twentyFirstEntry :=
+  (bound021 GameComparison.exponential).2
+theorem measured022 : curve022 rayoBits < twentySecondEntry :=
+  (bound022 GameComparison.exponential).2
+theorem measured023 : curve023 rayoBits < twentyThirdEntry :=
+  (bound023 GameComparison.exponential).2
+theorem measured024 : curve024 rayoBits < twentyFourthEntry :=
+  (bound024 GameComparison.exponential).2
+theorem measured025 : curve025 rayoBits < twentyFifthEntry :=
+  (bound025 GameComparison.exponential).2
+theorem measured026 : curve026 rayoBits < twentySixthEntry :=
+  (bound026 GameComparison.exponential).2
+theorem measured027 : curve027 rayoBits < twentySeventhEntry :=
+  (bound027 GameComparison.exponential).2
+theorem measured028 : curve028 rayoBits < twentyEighthEntry :=
+  (bound028 GameComparison.exponential).2
+theorem measured029 : curve029 rayoBits < twentyNinthEntry :=
+  (bound029 GameComparison.exponential).2
+theorem measured030 : curve030 rayoBits < thirtiethEntry :=
+  (bound030 GameComparison.exponential).2
+theorem measured031 : curve031 rayoBits < thirtyFirstEntry :=
+  (bound031 GameComparison.exponential).2
+theorem measured032 : curve032 rayoBits < thirtySecondEntry :=
+  (bound032 GameComparison.exponential).2
+theorem measured033 : curve033 rayoBits < thirtyThirdEntry :=
+  (bound033 GameComparison.exponential).2
+theorem measured034 : curve034 rayoBits < thirtyFourthEntry :=
+  (bound034 GameComparison.exponential).2
+theorem measured035 : curve035 rayoBits < thirtyFifthEntry :=
+  (bound035 GameComparison.exponential).2
+theorem measured036 : curve036 rayoBits < thirtySixthEntry :=
+  (bound036 GameComparison.exponential).2
+theorem measured037 : curve037 rayoBits < thirtySeventhEntry :=
+  (bound037 GameComparison.exponential).2
+theorem measured038 : curve038 rayoBits < thirtyEighthEntry :=
+  (bound038 GameComparison.exponential).2
+theorem measured039 : curve039 rayoBits < thirtyNinthEntry :=
+  (bound039 GameComparison.exponential).2
+theorem measured040 : curve040 rayoBits < fortiethEntry :=
+  (bound040 GameComparison.exponential).2
+theorem measured041 : curve041 rayoBits < fortyFirstEntry :=
+  (bound041 GameComparison.exponential).2
+theorem measured042 : curve042 rayoBits < fortySecondEntry :=
+  (bound042 GameComparison.exponential).2
+theorem measured043 : curve043 rayoBits < fortyThirdEntry :=
+  (bound043 GameComparison.exponential).2
+theorem measured044 : curve044 rayoBits < fortyFourthEntry :=
+  (bound044 GameComparison.exponential).2
+theorem measured045 : curve045 rayoBits < fortyFifthEntry :=
+  (bound045 GameComparison.exponential).2
+theorem measured046 : curve046 rayoBits < fortySixthEntry :=
+  (bound046 GameComparison.exponential).2
+theorem measured047 : curve047 rayoBits < fortySeventhEntry :=
+  (bound047 GameComparison.exponential).2
+theorem measured048 : curve048 rayoBits < fortyEighthEntry :=
+  (bound048 GameComparison.exponential).2
+theorem measured049 : curve049 rayoBits < fortyNinthEntry :=
+  (bound049 GameComparison.exponential).2
+theorem measured050 : curve050 rayoBits < fiftiethEntry :=
+  (bound050 GameComparison.exponential).2
+theorem measured051 : curve051 rayoBits < fiftyFirstEntry :=
+  (bound051 GameComparison.exponential).2
+theorem measured052 : curve052 rayoBits < fiftySecondEntry :=
+  (bound052 GameComparison.exponential).2
+theorem measured053 : curve053 rayoBits < fiftyThirdEntry :=
+  (bound053 GameComparison.exponential).2
+theorem measured054 : curve054 rayoBits < fiftyFourthEntry :=
+  (bound054 GameComparison.exponential).2
+theorem measured055 : curve055 rayoBits < fiftyFifthEntry :=
+  (bound055 GameComparison.exponential).2
+theorem measured056 : curve056 rayoBits < fiftySixthEntry :=
+  (bound056 GameComparison.exponential).2
+theorem measured057 : curve057 rayoBits < fiftySeventhEntry :=
+  (bound057 GameComparison.exponential).2
+theorem measured058 : curve058 rayoBits < fiftyEighthEntry :=
+  (bound058 GameComparison.exponential).2
+theorem measured059 : curve059 rayoBits < fiftyNinthEntry :=
+  (bound059 GameComparison.exponential).2
+theorem measured060 : curve060 rayoBits < sixtiethEntry :=
+  (bound060 GameComparison.exponential).2
+theorem measured061 : curve061 rayoBits < sixtyFirstEntry :=
+  (bound061 GameComparison.exponential).2
+theorem measured062 : curve062 rayoBits < sixtySecondEntry :=
+  (bound062 GameComparison.exponential).2
+theorem measured063 : curve063 rayoBits < sixtyThirdEntry :=
+  (bound063 GameComparison.exponential).2
+theorem measured064 : curve064 rayoBits < sixtyFourthEntry :=
+  (bound064 GameComparison.exponential).2
+theorem measured065 : curve065 rayoBits < sixtyFifthEntry :=
+  (bound065 GameComparison.exponential).2
+theorem measured066 : curve066 rayoBits < sixtySixthEntry :=
+  (bound066 GameComparison.exponential).2
+theorem measured067 : curve067 rayoBits < sixtySeventhEntry :=
+  (bound067 GameComparison.exponential).2
+theorem measured068 : curve068 rayoBits < sixtyEighthEntry :=
+  (bound068 GameComparison.exponential).2
+theorem measured069 : curve069 rayoBits < sixtyNinthEntry :=
+  (bound069 GameComparison.exponential).2
+theorem measured070 : curve070 rayoBits < seventiethEntry :=
+  (bound070 GameComparison.exponential).2
+theorem measured071 : curve071 rayoBits < seventyFirstEntry :=
+  (bound071 GameComparison.exponential).2
+theorem measured072 : curve072 rayoBits < seventySecondEntry :=
+  (bound072 GameComparison.exponential).2
+theorem measured073 : curve073 rayoBits < seventyThirdEntry :=
+  (bound073 GameComparison.exponential).2
+theorem measured074 : curve074 rayoBits < seventyFourthEntry :=
+  (bound074 GameComparison.exponential).2
+theorem measured075 : curve075 rayoBits < seventyFifthEntry :=
+  (bound075 GameComparison.exponential).2
+theorem measured076 : curve076 rayoBits < seventySixthEntry :=
+  (bound076 GameComparison.exponential).2
+end TreeColors.ArrowRows
+#print axioms TreeColors.ArrowRows.measured001
+#print axioms TreeColors.ArrowRows.measured002
+#print axioms TreeColors.ArrowRows.measured003
+#print axioms TreeColors.ArrowRows.measured004
+#print axioms TreeColors.ArrowRows.measured005
+#print axioms TreeColors.ArrowRows.measured006
+#print axioms TreeColors.ArrowRows.measured007
+#print axioms TreeColors.ArrowRows.measured008
+#print axioms TreeColors.ArrowRows.measured009
+#print axioms TreeColors.ArrowRows.measured010
+#print axioms TreeColors.ArrowRows.measured011
+#print axioms TreeColors.ArrowRows.measured012
+#print axioms TreeColors.ArrowRows.measured013
+#print axioms TreeColors.ArrowRows.measured014
+#print axioms TreeColors.ArrowRows.measured015
+#print axioms TreeColors.ArrowRows.measured016
+#print axioms TreeColors.ArrowRows.measured017
+#print axioms TreeColors.ArrowRows.measured018
+#print axioms TreeColors.ArrowRows.measured019
+#print axioms TreeColors.ArrowRows.measured020
+#print axioms TreeColors.ArrowRows.measured021
+#print axioms TreeColors.ArrowRows.measured022
+#print axioms TreeColors.ArrowRows.measured023
+#print axioms TreeColors.ArrowRows.measured024
+#print axioms TreeColors.ArrowRows.measured025
+#print axioms TreeColors.ArrowRows.measured026
+#print axioms TreeColors.ArrowRows.measured027
+#print axioms TreeColors.ArrowRows.measured028
+#print axioms TreeColors.ArrowRows.measured029
+#print axioms TreeColors.ArrowRows.measured030
+#print axioms TreeColors.ArrowRows.measured031
+#print axioms TreeColors.ArrowRows.measured032
+#print axioms TreeColors.ArrowRows.measured033
+#print axioms TreeColors.ArrowRows.measured034
+#print axioms TreeColors.ArrowRows.measured035
+#print axioms TreeColors.ArrowRows.measured036
+#print axioms TreeColors.ArrowRows.measured037
+#print axioms TreeColors.ArrowRows.measured038
+#print axioms TreeColors.ArrowRows.measured039
+#print axioms TreeColors.ArrowRows.measured040
+#print axioms TreeColors.ArrowRows.measured041
+#print axioms TreeColors.ArrowRows.measured042
+#print axioms TreeColors.ArrowRows.measured043
+#print axioms TreeColors.ArrowRows.measured044
+#print axioms TreeColors.ArrowRows.measured045
+#print axioms TreeColors.ArrowRows.measured046
+#print axioms TreeColors.ArrowRows.measured047
+#print axioms TreeColors.ArrowRows.measured048
+#print axioms TreeColors.ArrowRows.measured049
+#print axioms TreeColors.ArrowRows.measured050
+#print axioms TreeColors.ArrowRows.measured051
+#print axioms TreeColors.ArrowRows.measured052
+#print axioms TreeColors.ArrowRows.measured053
+#print axioms TreeColors.ArrowRows.measured054
+#print axioms TreeColors.ArrowRows.measured055
+#print axioms TreeColors.ArrowRows.measured056
+#print axioms TreeColors.ArrowRows.measured057
+#print axioms TreeColors.ArrowRows.measured058
+#print axioms TreeColors.ArrowRows.measured059
+#print axioms TreeColors.ArrowRows.measured060
+#print axioms TreeColors.ArrowRows.measured061
+#print axioms TreeColors.ArrowRows.measured062
+#print axioms TreeColors.ArrowRows.measured063
+#print axioms TreeColors.ArrowRows.measured064
+#print axioms TreeColors.ArrowRows.measured065
+#print axioms TreeColors.ArrowRows.measured066
+#print axioms TreeColors.ArrowRows.measured067
+#print axioms TreeColors.ArrowRows.measured068
+#print axioms TreeColors.ArrowRows.measured069
+#print axioms TreeColors.ArrowRows.measured070
+#print axioms TreeColors.ArrowRows.measured071
+#print axioms TreeColors.ArrowRows.measured072
+#print axioms TreeColors.ArrowRows.measured073
+#print axioms TreeColors.ArrowRows.measured074
+#print axioms TreeColors.ArrowRows.measured075
+#print axioms TreeColors.ArrowRows.measured076

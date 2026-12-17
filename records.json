@@ -1815,5 +1815,32 @@
       "Echo.lower",
       "PlotScale.seventyFifthJump"
     ]
+  },
+  {
+    "title": "How many signals can disagree by half?",
+    "entry": "seventySixthEntry",
+    "win": "seventySixthWins",
+    "modules": [
+      "ColorArrowRows",
+      "ColorAntipodes"
+    ],
+    "idea": "Every signal starts with a positive sign and each pair differs in at least half its positions. For power-of-two lengths compute the maximum number of signals. Use the nested recurrence problem of Section 75 to set the logarithm of the length.",
+    "proof": "The squared length of the sum of k signals is at least k squared from their common first position. Nonpositive pairwise dot products bound the same squared length by k times the signal length. Recursively adjoining equal and opposite halves attains the resulting bound. The separate ArrowRows comparisons translate every earlier plotted threshold to an arrow-only lower bound from any certified seed.",
+    "audit": [
+      "ArrowRows.first",
+      "ArrowRows.carry",
+      "ArrowRows.program",
+      "ArrowRows.programs",
+      "ArrowRows.long",
+      "ArrowRows.deep",
+      "ChorusCode.product",
+      "ChorusCode.energy",
+      "ChorusCode.upper",
+      "ChorusCode.pair",
+      "ChorusCode.perpendicular",
+      "ChorusCode.sharp",
+      "ChorusCode.lower",
+      "PlotScale.seventySixthJump"
+    ]
   }
 ]

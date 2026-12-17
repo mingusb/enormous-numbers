@@ -28761,6 +28761,602 @@ theorem seventyFifthWins : seventyFourthEntry < seventyFifthEntry := by
 end
 end TreeColors
 
+/- ColorArrowRows.lean -/
+namespace TreeColors
+noncomputable section
+namespace ArrowRows
+open PlotScale
+
+def seed (r : Nat) := max 256 (2^r)
+def F (x) := repeatOp unit x x
+def Q (x) := repeatOp unit (unit x) x
+def V (x) := repeatOp F (x-1) (Q x)
+def Z (x) := repeatOp Q (x+1) x
+def Y (x) := repeatOp F x (Z x)
+def step (k : Rate) (x : Nat) := repeatOp unit (k x) x
+
+def fits (x n : Nat) := 256 ≤ x ∧ x ≤ n
+def shadows (g a : Rate) :=
+  ∀ {x n}, fits x n → g x ≤ a n
+
+theorem huge {d} (h : 256 ≤ d) : 256 ≤ mask d :=
+  Nat.le_trans h (Nat.le_trans (Nat.le_of_lt Nat.lt_two_pow_self) (maskGrowth _))
+
+set_option exponentiation.threshold 600 in
+theorem first {r} (b : 2^r ≤ entry) : fits (seed r) entry := by
+  have l : 256 ≤ entry :=
+    huge (d:=2^512) (Nat.le_trans (by decide : 256 ≤ 512) (Nat.le_of_lt Nat.lt_two_pow_self))
+  exact ⟨Nat.le_max_left _ _,Nat.max_le.mpr ⟨l,b⟩⟩
+
+theorem reps {x n j k} (w : fits x n) (l : j ≤ k) :
+    repeatOp unit j x ≤ repeatOp unit k n :=
+  Calculus.repeatBound (Stair.mono 0) (fun _ h => Nat.le_of_lt (rise h))
+    (Nat.le_trans (by decide) w.1) w.2 l
+
+theorem carry {x n m} {k a : Rate} (w : fits x n) (v : shadows k a)
+    (z : repeatOp unit (a n) n < m) :
+    fits (step k x) m ∧ step k x < m := by
+  have d := Nat.lt_of_le_of_lt (reps w (v w)) z
+  have g : x+(k x) ≤ step k x :=
+    Stair.iterUp (Stair.grows 0) (Nat.le_trans (by decide) w.1) _
+  exact ⟨⟨Nat.le_trans w.1 (Nat.le_trans (Nat.le_add_right _ _) g),Nat.le_of_lt d⟩,d⟩
+
+theorem arrow : shadows unit unit :=
+  fun h => monotone (Nat.le_trans (by decide) h.1) h.2
+
+theorem program : shadows Q Machine.best := by
+  intro x n w
+  have h := Nat.le_trans w.1 w.2
+  exact Nat.le_of_lt (Nat.lt_of_le_of_lt (reps w (arrow w)) (Machine.lower (by omega)))
+
+theorem folds {g a : Rate} (w : shadows g a) (p : ∀ x, 256 ≤ x → x ≤ g x)
+    {x y} (h : fits x y) (i : Nat) :
+    fits (repeatOp g i x) (repeatOp a i y) := by
+  induction i with
+  | zero => exact h
+  | succ i ih => exact ⟨Nat.le_trans ih.1 (p _ ih.1), w ih⟩
+
+theorem towards (x) (h : 256 ≤ x) : x ≤ Q x :=
+  Nat.le_trans (Nat.le_add_right _ _)
+    (Stair.iterUp (Stair.grows 0) (by omega : 4 ≤ x) (unit x))
+
+theorem programs : shadows Z Signals.depth := by
+  intro x n h
+  have g := folds program towards h (x+1)
+  have a (j : Nat) : 256 ≤ repeatOp Machine.best j n :=
+    Nat.le_trans (Nat.le_trans h.1 h.2) (Signals.enough (Nat.le_trans h.1 h.2) _)
+  have e : x+1 ≤ n+1 := Nat.succ_le_succ h.2
+  unfold Z Signals.depth
+  apply Nat.le_trans g.2
+  generalize n+1 = b at e ⊢
+  induction e with
+  | refl => exact Nat.le_refl _
+  | @step i _ ih => exact Nat.le_trans ih (Nat.le_of_lt (Beacons.base (a i)))
+
+theorem long : shadows V Beacons.chain := by
+  intro x n h
+  have w := h.1
+  have t := h.2
+  exact Calculus.repeatBound (Stair.mono 1) (fun _ l => Nat.le_of_lt (Stair.grows 1 _ l))
+    (Nat.le_trans (by omega : 4 ≤ x) (towards x w)) (program h) (by omega : x-1 ≤ n-1)
+
+theorem deep : shadows Y Echo.depthMax := by
+  intro x n h
+  have z := folds program towards h (x+1)
+  exact Calculus.repeatBound (Stair.mono 1) (fun _ l => Nat.le_of_lt (Stair.grows 1 _ l))
+    (Nat.le_trans (by decide) z.1) (programs h) h.2
+
+theorem simple : shadows (fun _ => 1) (fun _ => 1) := fun _ => Nat.le_refl _
+theorem count : shadows id id := fun h => h.2
+theorem tower : shadows id (fun n => stack n n) :=
+  fun w => Nat.le_trans w.2 (group (Nat.le_trans (by decide) (Nat.le_trans w.1 w.2))).1
+
+theorem useFloor {a : Rate} (h : ∀ n, 4 ≤ n → unit n ≤ a n) : shadows unit a :=
+  fun w => Nat.le_trans (arrow w) (h _ (Nat.le_trans (by decide) (Nat.le_trans w.1 w.2)))
+
+theorem window : shadows unit Radix.window :=
+  useFloor (fun _ h => (group h).2.1)
+theorem layers : shadows unit Stair.height :=
+  useFloor (fun _ h => (group h).2.2.1)
+theorem block : shadows unit Front.gain :=
+  useFloor (fun _ h => (group h).2.2.2.1)
+theorem stackBound : shadows unit (fun n => Front.speed (Front.gain n)) :=
+  useFloor (fun _ h => (group h).2.2.2.2.1)
+theorem branching : shadows unit Plans.haul :=
+  useFloor (fun _ h => (group h).2.2.2.2.2)
+
+end ArrowRows
+
+end
+end TreeColors
+
+/- ColorAntipodes.lean -/
+namespace TreeColors
+noncomputable section
+namespace ChorusCode
+open Wave
+
+abbrev Book := Nat → Seq
+def dot (m : Nat) (x y : Seq) := sum (fun j => x j*y j) m
+def admits (m k : Nat) (a : Book) :=
+  (∀ i, i < k → a i 0 = 1) ∧
+  (∀ i j, i < k → j < m → a i j = 1 ∨ a i j = -1) ∧
+  ∀ i l, i < l → l < k → dot m (a i) (a l) ≤ 0
+def pack (m) := peak (fun k => ∃ a, admits m k a)
+def room (n) := pack (2^Echo.result n)
+end ChorusCode
+
+def seventySixthEntry := ChorusCode.room seventyFifthEntry
+
+namespace ChorusCode
+open Wave
+
+def col (a : Book) (k : Nat) (j : Nat) := sum (fun i => a i j) k
+
+theorem switch (g : Nat → Seq) (m k : Nat) :
+    sum (fun i => sum (g i) m) k = sum (fun j => sum (fun i => g i j) k) m := by
+  induction k with
+  | zero => simp [sum,constant]
+  | succ k ih =>
+    rw [sum,ih]
+    simpa only [Int.one_mul,sum] using (linear (fun j => sum (fun i => g i j) k) (g k) 1 1 m).symm
+
+theorem product (a : Book) (m k : Nat) (y : Seq) :
+    dot m (col a k) y = sum (fun i => dot m (a i) y) k := by
+  unfold dot
+  rw [switch (fun i j => a i j*y j) m k]
+  apply Wave.congr
+  intro j _
+  unfold col
+  induction k with
+  | zero => simp [sum]
+  | succ k ih => rw [sum,sum,Int.add_mul,ih]
+
+theorem energy {m k a} (h : admits m k a) (r) (e : r ≤ k) :
+    dot m (col a r) (col a r) ≤ (r:Int)*m := by
+  induction r with
+  | zero => simp [dot,col,sum,constant]
+  | succ r ih =>
+    have q : dot m (col a r) (a r) ≤ 0 := by
+      rw [product]
+      have z := sumLe (f:=fun i => dot m (a i) (a r)) (g:=fun _ => 0) (a:=r)
+        (fun i g => h.2.2 i r g e)
+      simpa only [constant,Int.mul_zero] using z
+    have w : dot m (col a (r+1)) (col a (r+1)) =
+        dot m (col a r) (col a r) + 2*dot m (col a r) (a r) + m := by
+      unfold dot
+      let A := fun j => col a r j * col a r j
+      let B := fun j => col a r j * a r j
+      have t := linear A B 1 2 m
+      have u := linear (fun j => 1*A j + 2*B j) (fun _ => 1) 1 1 m
+      rw [t,constant] at u
+      simp only [Int.one_mul,Int.mul_one] at u
+      refine Eq.trans (Wave.congr ?_) u
+      intro j l
+      have y : col a (r+1) j = col a r j + a r j := rfl
+      dsimp [A,B]
+      rw [y]
+      rcases h.2.1 r j e l with b|b <;> rw [b] <;> grind
+    specialize ih (by omega)
+    rw [w,Int.natCast_succ,Int.add_mul,Int.one_mul]
+    omega
+
+theorem upper {m k a} (p : 0 < m) (h : admits m k a) : k ≤ m := by
+  have u : col a k 0 = k := by
+    have t := Wave.congr (f:=fun i => a i 0) (g:=fun _ => 1) (a:=k) (fun i l => h.1 i l)
+    simpa [constant,col] using t
+  have v (j) (l : 0 < j) : (k:Int)*k ≤ dot j (col a k) (col a k) := by
+    unfold dot
+    induction j with
+    | zero => omega
+    | succ j ih =>
+      rw [sum]
+      by_cases z : j=0
+      · subst j;simp [sum,u]
+      have q := Modes.square (col a k j)
+      specialize ih (by omega)
+      omega
+  have c := Int.le_trans (v m p) (energy h k (Nat.le_refl _))
+  by_cases l : k=0
+  · omega
+  have := Int.le_of_mul_le_mul_left c (by omega : (0:Int)<k)
+  omega
+
+def sign (i : Nat) : Int := if i%2=0 then 1 else -1
+def row : Nat → Book
+  | 0,_,_ => 1
+  | d+1,i,j =>
+    if j < 2^d then row d (i/2) j
+    else sign i * row d (i/2) (j-2^d)
+
+theorem head (d i) : row d i 0 = 1 := by
+  induction d generalizing i with
+  | zero => rfl
+  | succ d ih => rw [row,ite_eq_left (Nat.two_pow_pos _),ih]
+
+theorem binary (d i j) : row d i j = 1 ∨ row d i j = -1 := by
+  induction d generalizing i j with
+  | zero => exact Or.inl rfl
+  | succ d ih =>
+    rw [row]
+    split
+    · exact ih _ _
+    rcases ih (i/2) (j-2^d) with u|u <;> rw [u] <;> unfold sign <;> split <;> decide
+
+theorem pair (d i l) :
+    dot (2^(d+1)) (row (d+1) i) (row (d+1) l) =
+      (1+sign i*sign l)*dot (2^d) (row d (i/2)) (row d (l/2)) := by
+  let f := fun j => row d (i/2) j * row d (l/2) j
+  let g := fun j => row (d+1) i j * row (d+1) l j
+  have p : sum g (2^d) = sum f (2^d) := by
+    apply Wave.congr
+    intro j h
+    simp only [g,f,row,ite_eq_left h]
+  have q : sum (fun j => g (2^d+j)) (2^d) = sign i*sign l * sum f (2^d) := by
+    have u := linear f (fun _ => 0) (sign i*sign l) 0 (2^d)
+    simp only [Int.zero_mul,Int.add_zero] at u
+    refine Eq.trans (Wave.congr ?_) u
+    intro j _
+    have a : ¬2^d+j < 2^d := by omega
+    simp only [g,f,row,ite_eq_right a,Nat.add_sub_cancel_left]
+    grind
+  change sum g (2^(d+1)) = _ * sum f (2^d)
+  rw [Nat.pow_succ,Nat.mul_two,Wave.split,p,q,Int.add_mul,Int.one_mul]
+
+theorem perpendicular {d i j : Nat} (a : i < j) (b : j < 2^d) :
+    dot (2^d) (row d i) (row d j) = 0 := by
+  induction d generalizing i j with
+  | zero => simp at b;omega
+  | succ d ih =>
+    rw [pair]
+    rw [Nat.pow_succ] at b
+    by_cases e : i/2 < j/2
+    · rw [ih e (by omega),Int.mul_zero]
+    have z : 1+sign i*sign j = 0 := by
+      unfold sign;split <;> split <;> first | decide | omega
+    rw [z,Int.zero_mul]
+
+theorem sharp (d) : pack (2^d) = 2^d := by
+  have t : admits (2^d) (2^d) (row d) :=
+    ⟨fun i _ => head d i,fun i j _ _ => binary d i j,fun _ _ a b => Int.le_of_eq (perpendicular a b)⟩
+  have u : ∀ k, (∃ a, admits (2^d) k a) → k ≤ 2^d :=
+    fun _ h => upper (Nat.two_pow_pos d) h.choose_spec
+  have g := hasPeak u ⟨_,_,t⟩
+  exact Nat.le_antisymm (u _ g.1) (g.2 _ ⟨_,t⟩)
+
+theorem lower {n} (h : 256 ≤ n) :
+    repeatOp PlotScale.unit (Echo.depthMax n) n < room n := by
+  rw [room,sharp]
+  exact Nat.lt_trans (Echo.lower h) Nat.lt_two_pow_self
+end ChorusCode
+
+theorem seventyFifthLarge : 256 ≤ seventyFifthEntry :=
+  Nat.le_trans seventyFourthLarge (Nat.le_of_lt seventyFifthWins)
+
+namespace PlotScale
+theorem seventySixthJump :
+    repeatOp unit (Echo.depthMax seventyFifthEntry) seventyFifthEntry < seventySixthEntry :=
+  ChorusCode.lower seventyFifthLarge
+end PlotScale
+
+theorem seventySixthWins : seventyFifthEntry < seventySixthEntry := by
+  have h := seventyFifthLarge
+  have a : seventyFifthEntry ≤ Signals.depth seventyFifthEntry := Signals.enough h _
+  have b := Echo.deep h
+  exact Nat.lt_trans (PlotScale.steps (by omega) (by omega : 0 < Echo.depthMax seventyFifthEntry))
+    PlotScale.seventySixthJump
+
+end
+end TreeColors
+
+namespace TreeColors.ArrowRows
+open PlotScale
+noncomputable section
+def curve001 := seed
+theorem bound001 {r} (h : 2^r ≤ entry) : fits (curve001 r) entry := first h
+def curve002 (r : Nat) := step id (curve001 r)
+theorem bound002 {r} (h : 2^r ≤ entry) :
+    fits (curve002 r) secondEntry ∧ curve002 r < secondEntry :=
+  carry (bound001 h) count secondJump
+def curve003 (r : Nat) := step id (curve002 r)
+theorem bound003 {r} (h : 2^r ≤ entry) :
+    fits (curve003 r) thirdEntry ∧ curve003 r < thirdEntry :=
+  carry (bound002 h).1 tower thirdJump
+def curve004 (r : Nat) := step (fun _ => 1) (curve003 r)
+theorem bound004 {r} (h : 2^r ≤ entry) :
+    fits (curve004 r) fourthEntry ∧ curve004 r < fourthEntry :=
+  carry (bound003 h).1 simple fourthJump
+def curve005 (r : Nat) := step (fun _ => 1) (curve004 r)
+theorem bound005 {r} (h : 2^r ≤ entry) :
+    fits (curve005 r) fifthEntry ∧ curve005 r < fifthEntry :=
+  carry (bound004 h).1 simple fifthJump
+def curve006 (r : Nat) := step id (curve005 r)
+theorem bound006 {r} (h : 2^r ≤ entry) :
+    fits (curve006 r) sixthEntry ∧ curve006 r < sixthEntry :=
+  carry (bound005 h).1 count sixthJump
+def curve007 (r : Nat) := step (fun _ => 1) (curve006 r)
+theorem bound007 {r} (h : 2^r ≤ entry) :
+    fits (curve007 r) seventhEntry ∧ curve007 r < seventhEntry :=
+  carry (bound006 h).1 simple seventhJump
+def curve008 (r : Nat) := step unit (curve007 r)
+theorem bound008 {r} (h : 2^r ≤ entry) :
+    fits (curve008 r) eighthEntry ∧ curve008 r < eighthEntry :=
+  carry (bound007 h).1 arrow eighthJump
+def curve009 (r : Nat) := step Q (curve008 r)
+theorem bound009 {r} (h : 2^r ≤ entry) :
+    fits (curve009 r) ninthEntry ∧ curve009 r < ninthEntry :=
+  carry (bound008 h).1 program ninthJump
+def curve010 (r : Nat) := step id (curve009 r)
+theorem bound010 {r} (h : 2^r ≤ entry) :
+    fits (curve010 r) tenthEntry ∧ curve010 r < tenthEntry :=
+  carry (bound009 h).1 count tenthJump
+def curve011 (r : Nat) := step id (curve010 r)
+theorem bound011 {r} (h : 2^r ≤ entry) :
+    fits (curve011 r) eleventhEntry ∧ curve011 r < eleventhEntry :=
+  carry (bound010 h).1 count eleventhJump
+def curve012 (r : Nat) := step unit (curve011 r)
+theorem bound012 {r} (h : 2^r ≤ entry) :
+    fits (curve012 r) twelfthEntry ∧ curve012 r < twelfthEntry :=
+  carry (bound011 h).1 arrow twelfthJump
+def curve013 (r : Nat) := step (fun _ => 1) (curve012 r)
+theorem bound013 {r} (h : 2^r ≤ entry) :
+    fits (curve013 r) thirteenthEntry ∧ curve013 r < thirteenthEntry :=
+  carry (bound012 h).1 simple thirteenthJump
+def curve014 (r : Nat) := step (fun _ => 1) (curve013 r)
+theorem bound014 {r} (h : 2^r ≤ entry) :
+    fits (curve014 r) fourteenthEntry ∧ curve014 r < fourteenthEntry :=
+  carry (bound013 h).1 simple fourteenthJump
+def curve015 (r : Nat) := step unit (curve014 r)
+theorem bound015 {r} (h : 2^r ≤ entry) :
+    fits (curve015 r) fifteenthEntry ∧ curve015 r < fifteenthEntry :=
+  carry (bound014 h).1 window fifteenthJump
+def curve016 (r : Nat) := step unit (curve015 r)
+theorem bound016 {r} (h : 2^r ≤ entry) :
+    fits (curve016 r) sixteenthEntry ∧ curve016 r < sixteenthEntry :=
+  carry (bound015 h).1 window sixteenthJump
+def curve017 (r : Nat) := step (fun _ => 1) (curve016 r)
+theorem bound017 {r} (h : 2^r ≤ entry) :
+    fits (curve017 r) seventeenthEntry ∧ curve017 r < seventeenthEntry :=
+  carry (bound016 h).1 simple seventeenthJump
+def curve018 (r : Nat) := step (fun _ => 1) (curve017 r)
+theorem bound018 {r} (h : 2^r ≤ entry) :
+    fits (curve018 r) eighteenthEntry ∧ curve018 r < eighteenthEntry :=
+  carry (bound017 h).1 simple eighteenthJump
+def curve019 (r : Nat) := step Q (curve018 r)
+theorem bound019 {r} (h : 2^r ≤ entry) :
+    fits (curve019 r) nineteenthEntry ∧ curve019 r < nineteenthEntry :=
+  carry (bound018 h).1 program nineteenthJump
+def curve020 (r : Nat) := step (fun _ => 1) (curve019 r)
+theorem bound020 {r} (h : 2^r ≤ entry) :
+    fits (curve020 r) twentiethEntry ∧ curve020 r < twentiethEntry :=
+  carry (bound019 h).1 simple twentiethJump
+def curve021 (r : Nat) := step Q (curve020 r)
+theorem bound021 {r} (h : 2^r ≤ entry) :
+    fits (curve021 r) twentyFirstEntry ∧ curve021 r < twentyFirstEntry :=
+  carry (bound020 h).1 program twentyFirstJump
+def curve022 (r : Nat) := step unit (curve021 r)
+theorem bound022 {r} (h : 2^r ≤ entry) :
+    fits (curve022 r) twentySecondEntry ∧ curve022 r < twentySecondEntry :=
+  carry (bound021 h).1 layers twentySecondJump
+def curve023 (r : Nat) := step (fun _ => 1) (curve022 r)
+theorem bound023 {r} (h : 2^r ≤ entry) :
+    fits (curve023 r) twentyThirdEntry ∧ curve023 r < twentyThirdEntry :=
+  carry (bound022 h).1 simple twentyThirdJump
+def curve024 (r : Nat) := step (fun _ => 1) (curve023 r)
+theorem bound024 {r} (h : 2^r ≤ entry) :
+    fits (curve024 r) twentyFourthEntry ∧ curve024 r < twentyFourthEntry :=
+  carry (bound023 h).1 simple twentyFourthJump
+def curve025 (r : Nat) := step (fun _ => 1) (curve024 r)
+theorem bound025 {r} (h : 2^r ≤ entry) :
+    fits (curve025 r) twentyFifthEntry ∧ curve025 r < twentyFifthEntry :=
+  carry (bound024 h).1 simple twentyFifthJump
+def curve026 (r : Nat) := step id (curve025 r)
+theorem bound026 {r} (h : 2^r ≤ entry) :
+    fits (curve026 r) twentySixthEntry ∧ curve026 r < twentySixthEntry :=
+  carry (bound025 h).1 count twentySixthJump
+def curve027 (r : Nat) := step (fun _ => 1) (curve026 r)
+theorem bound027 {r} (h : 2^r ≤ entry) :
+    fits (curve027 r) twentySeventhEntry ∧ curve027 r < twentySeventhEntry :=
+  carry (bound026 h).1 simple twentySeventhJump
+def curve028 (r : Nat) := step unit (curve027 r)
+theorem bound028 {r} (h : 2^r ≤ entry) :
+    fits (curve028 r) twentyEighthEntry ∧ curve028 r < twentyEighthEntry :=
+  carry (bound027 h).1 block twentyEighthJump
+def curve029 (r : Nat) := step (fun _ => 1) (curve028 r)
+theorem bound029 {r} (h : 2^r ≤ entry) :
+    fits (curve029 r) twentyNinthEntry ∧ curve029 r < twentyNinthEntry :=
+  carry (bound028 h).1 simple twentyNinthJump
+def curve030 (r : Nat) := step (fun _ => 1) (curve029 r)
+theorem bound030 {r} (h : 2^r ≤ entry) :
+    fits (curve030 r) thirtiethEntry ∧ curve030 r < thirtiethEntry :=
+  carry (bound029 h).1 simple thirtiethJump
+def curve031 (r : Nat) := step (fun _ => 1) (curve030 r)
+theorem bound031 {r} (h : 2^r ≤ entry) :
+    fits (curve031 r) thirtyFirstEntry ∧ curve031 r < thirtyFirstEntry :=
+  carry (bound030 h).1 simple thirtyFirstJump
+def curve032 (r : Nat) := step unit (curve031 r)
+theorem bound032 {r} (h : 2^r ≤ entry) :
+    fits (curve032 r) thirtySecondEntry ∧ curve032 r < thirtySecondEntry :=
+  carry (bound031 h).1 block thirtySecondJump
+def curve033 (r : Nat) := step (fun _ => 1) (curve032 r)
+theorem bound033 {r} (h : 2^r ≤ entry) :
+    fits (curve033 r) thirtyThirdEntry ∧ curve033 r < thirtyThirdEntry :=
+  carry (bound032 h).1 simple thirtyThirdJump
+def curve034 (r : Nat) := step (fun _ => 1) (curve033 r)
+theorem bound034 {r} (h : 2^r ≤ entry) :
+    fits (curve034 r) thirtyFourthEntry ∧ curve034 r < thirtyFourthEntry :=
+  carry (bound033 h).1 simple thirtyFourthJump
+def curve035 (r : Nat) := step Q (curve034 r)
+theorem bound035 {r} (h : 2^r ≤ entry) :
+    fits (curve035 r) thirtyFifthEntry ∧ curve035 r < thirtyFifthEntry :=
+  carry (bound034 h).1 program thirtyFifthJump
+def curve036 (r : Nat) := step Q (curve035 r)
+theorem bound036 {r} (h : 2^r ≤ entry) :
+    fits (curve036 r) thirtySixthEntry ∧ curve036 r < thirtySixthEntry :=
+  carry (bound035 h).1 program thirtySixthJump
+def curve037 (r : Nat) := step (fun _ => 1) (curve036 r)
+theorem bound037 {r} (h : 2^r ≤ entry) :
+    fits (curve037 r) thirtySeventhEntry ∧ curve037 r < thirtySeventhEntry :=
+  carry (bound036 h).1 simple thirtySeventhJump
+def curve038 (r : Nat) := step (fun _ => 1) (curve037 r)
+theorem bound038 {r} (h : 2^r ≤ entry) :
+    fits (curve038 r) thirtyEighthEntry ∧ curve038 r < thirtyEighthEntry :=
+  carry (bound037 h).1 simple thirtyEighthJump
+def curve039 (r : Nat) := step (fun _ => 1) (curve038 r)
+theorem bound039 {r} (h : 2^r ≤ entry) :
+    fits (curve039 r) thirtyNinthEntry ∧ curve039 r < thirtyNinthEntry :=
+  carry (bound038 h).1 simple thirtyNinthJump
+def curve040 (r : Nat) := step Q (curve039 r)
+theorem bound040 {r} (h : 2^r ≤ entry) :
+    fits (curve040 r) fortiethEntry ∧ curve040 r < fortiethEntry :=
+  carry (bound039 h).1 program fortiethJump
+def curve041 (r : Nat) := step unit (curve040 r)
+theorem bound041 {r} (h : 2^r ≤ entry) :
+    fits (curve041 r) fortyFirstEntry ∧ curve041 r < fortyFirstEntry :=
+  carry (bound040 h).1 stackBound fortyFirstJump
+def curve042 (r : Nat) := step (fun _ => 1) (curve041 r)
+theorem bound042 {r} (h : 2^r ≤ entry) :
+    fits (curve042 r) fortySecondEntry ∧ curve042 r < fortySecondEntry :=
+  carry (bound041 h).1 simple fortySecondJump
+def curve043 (r : Nat) := step (fun _ => 1) (curve042 r)
+theorem bound043 {r} (h : 2^r ≤ entry) :
+    fits (curve043 r) fortyThirdEntry ∧ curve043 r < fortyThirdEntry :=
+  carry (bound042 h).1 simple fortyThirdJump
+def curve044 (r : Nat) := step Q (curve043 r)
+theorem bound044 {r} (h : 2^r ≤ entry) :
+    fits (curve044 r) fortyFourthEntry ∧ curve044 r < fortyFourthEntry :=
+  carry (bound043 h).1 program fortyFourthJump
+def curve045 (r : Nat) := step (fun _ => 1) (curve044 r)
+theorem bound045 {r} (h : 2^r ≤ entry) :
+    fits (curve045 r) fortyFifthEntry ∧ curve045 r < fortyFifthEntry :=
+  carry (bound044 h).1 simple fortyFifthJump
+def curve046 (r : Nat) := step (fun _ => 1) (curve045 r)
+theorem bound046 {r} (h : 2^r ≤ entry) :
+    fits (curve046 r) fortySixthEntry ∧ curve046 r < fortySixthEntry :=
+  carry (bound045 h).1 simple fortySixthJump
+def curve047 (r : Nat) := step Q (curve046 r)
+theorem bound047 {r} (h : 2^r ≤ entry) :
+    fits (curve047 r) fortySeventhEntry ∧ curve047 r < fortySeventhEntry :=
+  carry (bound046 h).1 program fortySeventhJump
+def curve048 (r : Nat) := step (fun _ => 1) (curve047 r)
+theorem bound048 {r} (h : 2^r ≤ entry) :
+    fits (curve048 r) fortyEighthEntry ∧ curve048 r < fortyEighthEntry :=
+  carry (bound047 h).1 simple fortyEighthJump
+def curve049 (r : Nat) := step (fun _ => 1) (curve048 r)
+theorem bound049 {r} (h : 2^r ≤ entry) :
+    fits (curve049 r) fortyNinthEntry ∧ curve049 r < fortyNinthEntry :=
+  carry (bound048 h).1 simple fortyNinthJump
+def curve050 (r : Nat) := step (fun _ => 1) (curve049 r)
+theorem bound050 {r} (h : 2^r ≤ entry) :
+    fits (curve050 r) fiftiethEntry ∧ curve050 r < fiftiethEntry :=
+  carry (bound049 h).1 simple fiftiethJump
+def curve051 (r : Nat) := step Q (curve050 r)
+theorem bound051 {r} (h : 2^r ≤ entry) :
+    fits (curve051 r) fiftyFirstEntry ∧ curve051 r < fiftyFirstEntry :=
+  carry (bound050 h).1 program fiftyFirstJump
+def curve052 (r : Nat) := step unit (curve051 r)
+theorem bound052 {r} (h : 2^r ≤ entry) :
+    fits (curve052 r) fiftySecondEntry ∧ curve052 r < fiftySecondEntry :=
+  carry (bound051 h).1 branching fiftySecondJump
+def curve053 (r : Nat) := step (fun _ => 1) (curve052 r)
+theorem bound053 {r} (h : 2^r ≤ entry) :
+    fits (curve053 r) fiftyThirdEntry ∧ curve053 r < fiftyThirdEntry :=
+  carry (bound052 h).1 simple fiftyThirdJump
+def curve054 (r : Nat) := step unit (curve053 r)
+theorem bound054 {r} (h : 2^r ≤ entry) :
+    fits (curve054 r) fiftyFourthEntry ∧ curve054 r < fiftyFourthEntry :=
+  carry (bound053 h).1 arrow fiftyFourthJump
+def curve055 (r : Nat) := step Q (curve054 r)
+theorem bound055 {r} (h : 2^r ≤ entry) :
+    fits (curve055 r) fiftyFifthEntry ∧ curve055 r < fiftyFifthEntry :=
+  carry (bound054 h).1 program fiftyFifthJump
+def curve056 (r : Nat) := step (fun _ => 1) (curve055 r)
+theorem bound056 {r} (h : 2^r ≤ entry) :
+    fits (curve056 r) fiftySixthEntry ∧ curve056 r < fiftySixthEntry :=
+  carry (bound055 h).1 simple fiftySixthJump
+def curve057 (r : Nat) := step Q (curve056 r)
+theorem bound057 {r} (h : 2^r ≤ entry) :
+    fits (curve057 r) fiftySeventhEntry ∧ curve057 r < fiftySeventhEntry :=
+  carry (bound056 h).1 program fiftySeventhJump
+def curve058 (r : Nat) := step Q (curve057 r)
+theorem bound058 {r} (h : 2^r ≤ entry) :
+    fits (curve058 r) fiftyEighthEntry ∧ curve058 r < fiftyEighthEntry :=
+  carry (bound057 h).1 program fiftyEighthJump
+def curve059 (r : Nat) := step (fun _ => 1) (curve058 r)
+theorem bound059 {r} (h : 2^r ≤ entry) :
+    fits (curve059 r) fiftyNinthEntry ∧ curve059 r < fiftyNinthEntry :=
+  carry (bound058 h).1 simple fiftyNinthJump
+def curve060 (r : Nat) := step V (curve059 r)
+theorem bound060 {r} (h : 2^r ≤ entry) :
+    fits (curve060 r) sixtiethEntry ∧ curve060 r < sixtiethEntry :=
+  carry (bound059 h).1 long sixtiethJump
+def curve061 (r : Nat) := step Q (curve060 r)
+theorem bound061 {r} (h : 2^r ≤ entry) :
+    fits (curve061 r) sixtyFirstEntry ∧ curve061 r < sixtyFirstEntry :=
+  carry (bound060 h).1 program sixtyFirstJump
+def curve062 (r : Nat) := step (fun _ => 1) (curve061 r)
+theorem bound062 {r} (h : 2^r ≤ entry) :
+    fits (curve062 r) sixtySecondEntry ∧ curve062 r < sixtySecondEntry :=
+  carry (bound061 h).1 simple sixtySecondJump
+def curve063 (r : Nat) := step Q (curve062 r)
+theorem bound063 {r} (h : 2^r ≤ entry) :
+    fits (curve063 r) sixtyThirdEntry ∧ curve063 r < sixtyThirdEntry :=
+  carry (bound062 h).1 program sixtyThirdJump
+def curve064 (r : Nat) := step V (curve063 r)
+theorem bound064 {r} (h : 2^r ≤ entry) :
+    fits (curve064 r) sixtyFourthEntry ∧ curve064 r < sixtyFourthEntry :=
+  carry (bound063 h).1 long sixtyFourthJump
+def curve065 (r : Nat) := step Z (curve064 r)
+theorem bound065 {r} (h : 2^r ≤ entry) :
+    fits (curve065 r) sixtyFifthEntry ∧ curve065 r < sixtyFifthEntry :=
+  carry (bound064 h).1 programs sixtyFifthJump
+def curve066 (r : Nat) := step Z (curve065 r)
+theorem bound066 {r} (h : 2^r ≤ entry) :
+    fits (curve066 r) sixtySixthEntry ∧ curve066 r < sixtySixthEntry :=
+  carry (bound065 h).1 programs sixtySixthJump
+def curve067 (r : Nat) := step (fun _ => 1) (curve066 r)
+theorem bound067 {r} (h : 2^r ≤ entry) :
+    fits (curve067 r) sixtySeventhEntry ∧ curve067 r < sixtySeventhEntry :=
+  carry (bound066 h).1 simple sixtySeventhJump
+def curve068 (r : Nat) := step Z (curve067 r)
+theorem bound068 {r} (h : 2^r ≤ entry) :
+    fits (curve068 r) sixtyEighthEntry ∧ curve068 r < sixtyEighthEntry :=
+  carry (bound067 h).1 programs sixtyEighthJump
+def curve069 (r : Nat) := step Z (curve068 r)
+theorem bound069 {r} (h : 2^r ≤ entry) :
+    fits (curve069 r) sixtyNinthEntry ∧ curve069 r < sixtyNinthEntry :=
+  carry (bound068 h).1 programs sixtyNinthJump
+def curve070 (r : Nat) := step unit (curve069 r)
+theorem bound070 {r} (h : 2^r ≤ entry) :
+    fits (curve070 r) seventiethEntry ∧ curve070 r < seventiethEntry :=
+  carry (bound069 h).1 branching seventiethJump
+def curve071 (r : Nat) := step unit (curve070 r)
+theorem bound071 {r} (h : 2^r ≤ entry) :
+    fits (curve071 r) seventyFirstEntry ∧ curve071 r < seventyFirstEntry :=
+  carry (bound070 h).1 branching seventyFirstJump
+def curve072 (r : Nat) := step Z (curve071 r)
+theorem bound072 {r} (h : 2^r ≤ entry) :
+    fits (curve072 r) seventySecondEntry ∧ curve072 r < seventySecondEntry :=
+  carry (bound071 h).1 programs seventySecondJump
+def curve073 (r : Nat) := step Z (curve072 r)
+theorem bound073 {r} (h : 2^r ≤ entry) :
+    fits (curve073 r) seventyThirdEntry ∧ curve073 r < seventyThirdEntry :=
+  carry (bound072 h).1 programs seventyThirdJump
+def curve074 (r : Nat) := step Z (curve073 r)
+theorem bound074 {r} (h : 2^r ≤ entry) :
+    fits (curve074 r) seventyFourthEntry ∧ curve074 r < seventyFourthEntry :=
+  carry (bound073 h).1 programs seventyFourthJump
+def curve075 (r : Nat) := step Y (curve074 r)
+theorem bound075 {r} (h : 2^r ≤ entry) :
+    fits (curve075 r) seventyFifthEntry ∧ curve075 r < seventyFifthEntry :=
+  carry (bound074 h).1 deep seventyFifthJump
+def curve076 (r : Nat) := step Y (curve075 r)
+theorem bound076 {r} (h : 2^r ≤ entry) :
+    fits (curve076 r) seventySixthEntry ∧ curve076 r < seventySixthEntry :=
+  carry (bound075 h).1 deep seventySixthJump
+end
+end TreeColors.ArrowRows
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -28910,6 +29506,8 @@ theorem link074 : seventyThirdEntry < seventyFourthEntry := seventyFourthWins
 theorem chain074 : entry < seventyFourthEntry := Nat.lt_trans chain073 link074
 theorem link075 : seventyFourthEntry < seventyFifthEntry := seventyFifthWins
 theorem chain075 : entry < seventyFifthEntry := Nat.lt_trans chain074 link075
+theorem link076 : seventyFifthEntry < seventySixthEntry := seventySixthWins
+theorem chain076 : entry < seventySixthEntry := Nat.lt_trans chain075 link076
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -29860,4 +30458,96 @@ end TreeColors.Certificate
 #print axioms TreeColors.Echo.deep
 #print axioms TreeColors.Echo.lower
 #print axioms TreeColors.PlotScale.seventyFifthJump
-#print axioms TreeColors.Certificate.chain075
+#print axioms TreeColors.seventySixthEntry
+#print axioms TreeColors.seventySixthWins
+#print axioms TreeColors.ArrowRows.first
+#print axioms TreeColors.ArrowRows.carry
+#print axioms TreeColors.ArrowRows.program
+#print axioms TreeColors.ArrowRows.programs
+#print axioms TreeColors.ArrowRows.long
+#print axioms TreeColors.ArrowRows.deep
+#print axioms TreeColors.ChorusCode.product
+#print axioms TreeColors.ChorusCode.energy
+#print axioms TreeColors.ChorusCode.upper
+#print axioms TreeColors.ChorusCode.pair
+#print axioms TreeColors.ChorusCode.perpendicular
+#print axioms TreeColors.ChorusCode.sharp
+#print axioms TreeColors.ChorusCode.lower
+#print axioms TreeColors.PlotScale.seventySixthJump
+#print axioms TreeColors.ArrowRows.bound001
+#print axioms TreeColors.ArrowRows.bound002
+#print axioms TreeColors.ArrowRows.bound003
+#print axioms TreeColors.ArrowRows.bound004
+#print axioms TreeColors.ArrowRows.bound005
+#print axioms TreeColors.ArrowRows.bound006
+#print axioms TreeColors.ArrowRows.bound007
+#print axioms TreeColors.ArrowRows.bound008
+#print axioms TreeColors.ArrowRows.bound009
+#print axioms TreeColors.ArrowRows.bound010
+#print axioms TreeColors.ArrowRows.bound011
+#print axioms TreeColors.ArrowRows.bound012
+#print axioms TreeColors.ArrowRows.bound013
+#print axioms TreeColors.ArrowRows.bound014
+#print axioms TreeColors.ArrowRows.bound015
+#print axioms TreeColors.ArrowRows.bound016
+#print axioms TreeColors.ArrowRows.bound017
+#print axioms TreeColors.ArrowRows.bound018
+#print axioms TreeColors.ArrowRows.bound019
+#print axioms TreeColors.ArrowRows.bound020
+#print axioms TreeColors.ArrowRows.bound021
+#print axioms TreeColors.ArrowRows.bound022
+#print axioms TreeColors.ArrowRows.bound023
+#print axioms TreeColors.ArrowRows.bound024
+#print axioms TreeColors.ArrowRows.bound025
+#print axioms TreeColors.ArrowRows.bound026
+#print axioms TreeColors.ArrowRows.bound027
+#print axioms TreeColors.ArrowRows.bound028
+#print axioms TreeColors.ArrowRows.bound029
+#print axioms TreeColors.ArrowRows.bound030
+#print axioms TreeColors.ArrowRows.bound031
+#print axioms TreeColors.ArrowRows.bound032
+#print axioms TreeColors.ArrowRows.bound033
+#print axioms TreeColors.ArrowRows.bound034
+#print axioms TreeColors.ArrowRows.bound035
+#print axioms TreeColors.ArrowRows.bound036
+#print axioms TreeColors.ArrowRows.bound037
+#print axioms TreeColors.ArrowRows.bound038
+#print axioms TreeColors.ArrowRows.bound039
+#print axioms TreeColors.ArrowRows.bound040
+#print axioms TreeColors.ArrowRows.bound041
+#print axioms TreeColors.ArrowRows.bound042
+#print axioms TreeColors.ArrowRows.bound043
+#print axioms TreeColors.ArrowRows.bound044
+#print axioms TreeColors.ArrowRows.bound045
+#print axioms TreeColors.ArrowRows.bound046
+#print axioms TreeColors.ArrowRows.bound047
+#print axioms TreeColors.ArrowRows.bound048
+#print axioms TreeColors.ArrowRows.bound049
+#print axioms TreeColors.ArrowRows.bound050
+#print axioms TreeColors.ArrowRows.bound051
+#print axioms TreeColors.ArrowRows.bound052
+#print axioms TreeColors.ArrowRows.bound053
+#print axioms TreeColors.ArrowRows.bound054
+#print axioms TreeColors.ArrowRows.bound055
+#print axioms TreeColors.ArrowRows.bound056
+#print axioms TreeColors.ArrowRows.bound057
+#print axioms TreeColors.ArrowRows.bound058
+#print axioms TreeColors.ArrowRows.bound059
+#print axioms TreeColors.ArrowRows.bound060
+#print axioms TreeColors.ArrowRows.bound061
+#print axioms TreeColors.ArrowRows.bound062
+#print axioms TreeColors.ArrowRows.bound063
+#print axioms TreeColors.ArrowRows.bound064
+#print axioms TreeColors.ArrowRows.bound065
+#print axioms TreeColors.ArrowRows.bound066
+#print axioms TreeColors.ArrowRows.bound067
+#print axioms TreeColors.ArrowRows.bound068
+#print axioms TreeColors.ArrowRows.bound069
+#print axioms TreeColors.ArrowRows.bound070
+#print axioms TreeColors.ArrowRows.bound071
+#print axioms TreeColors.ArrowRows.bound072
+#print axioms TreeColors.ArrowRows.bound073
+#print axioms TreeColors.ArrowRows.bound074
+#print axioms TreeColors.ArrowRows.bound075
+#print axioms TreeColors.ArrowRows.bound076
+#print axioms TreeColors.Certificate.chain076

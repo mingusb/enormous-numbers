@@ -120,7 +120,13 @@ def render():
             path = path.with_stem(path.stem+' - current')
             if path.exists() and not any(path.read_bytes()==p.read_bytes() for p in (HERE/'history').glob('*.pdf')):
                 raise
-            os.replace(tmp,path)
+            try:
+                os.replace(tmp,path)
+            except PermissionError:
+                path = path.with_name(f'{Path(PDF).stem} - {n}.pdf')
+                if path.exists() and path.read_bytes()!=pdf.read_bytes():
+                    raise
+                os.replace(tmp,path)
             print(f'Open copy locked. Saved {path.name}')
         if path.read_bytes()!=pdf.read_bytes():
             raise ValueError(f'Copy mismatch for {path}')
