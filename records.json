@@ -1700,5 +1700,24 @@
       "Quotes.lower",
       "PlotScale.seventiethJump"
     ]
+  },
+  {
+    "title": "The shortest closed tour of all binary windows",
+    "entry": "seventyFirstEntry",
+    "win": "seventyFirstWins",
+    "modules": [
+      "ColorEdgeTour"
+    ],
+    "idea": "A ticket t connects its residue modulo m to the integer part of t/2. Start and finish at zero. Find the shortest walk that spends every ticket at least once. For a power of two these are all the overlapping binary windows of a given width.",
+    "proof": "Use the larger ticket first at each vertex. The running balance of arrivals and departures forces a stop to occur at zero. When the smaller ticket at any vertex has gone, both incoming tickets there must have gone at the end. Induction by halving proves that nothing was missed. Thus the minimum is exactly twice the modulus for every positive modulus.",
+    "audit": [
+      "Loops.take",
+      "Loops.size",
+      "Loops.finish",
+      "Loops.full",
+      "Loops.sharp",
+      "Loops.lower",
+      "PlotScale.seventyFirstJump"
+    ]
   }
 ]

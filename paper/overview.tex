@@ -35,14 +35,10 @@ Click a point for its construction. Exact ratios remain unknown.
 \hyperref[entry:\totalrecords]{\nameref*{entry:\totalrecords}, p.~\pageref*{entry:\totalrecords}}}\par
 \fi
 \fi
-\subsection*{How to read the algorithms}
-$\iter{f}{k}(x)$ applies $f$ to $x$ successively $k$ times. One arrow denotes
-exponentiation and two a power tower~\cite{knuth}, as in
-$\ar{2}{2}{4}=2^{2^{2^2}}=65\,536$. In general,
-\[
-  \ar{a}{0}{b}=ab,\qquad
-  \ar{a}{r+1}{b}=\iter{(\ar{a}{r}{\cdot})}{b}(1).
-\]
+\noindent\textbf{Notation.}\enspace
+$\iter{f}{k}(x)$ applies $f$ successively $k$ times to $x$.
+Knuth's arrows~\cite{knuth} satisfy
+$\ar{a}{0}{b}=ab$ and $\ar{a}{r+1}{b}=\iter{(\ar{a}{r}{\cdot})}{b}(1)$.
 Infinite searches are symbolic. Listings quote the verified Lean source.
 \cert{Theorems in \lean{TreeColors.PlotScale} prove the labels in Figure~1.
 \lean{Certificate.chain\recordid} proves the overall comparison. Records refer to this sequence alone.}

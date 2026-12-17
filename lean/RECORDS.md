@@ -1,4 +1,4 @@
-# 70 finite records
+# 71 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -74,6 +74,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 68 | Approaching one with unit fractions | `sixtyEighthEntry` | `sixtyEighthWins` |
 | 69 | How long can averaging keep removing energy? | `sixtyNinthEntry` | `sixtyNinthWins` |
 | 70 | Let the first answer schedule the second call | `seventiethEntry` | `seventiethWins` |
+| 71 | The shortest closed tour of all binary windows | `seventyFirstEntry` | `seventyFirstWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -612,3 +613,11 @@ At each request evaluate the zero child first. Use its price both to select a se
 Both calls evaluate strict subtrees. Even an arbitrarily large first answer cannot prevent termination. Ordinary repeated requests already majorize the vector recursion from Section 4. Higher levels convert a bound on an entire continuation into an iterated stronger bound. The first three outer requests suffice for the plotted jump and all further requests strictly increase the price.
 
 Lean verifies `sixtyNinthEntry < seventiethEntry` by `seventiethWins`. The proof bundle includes `ColorQuotes.lean`.
+
+## 71. The shortest closed tour of all binary windows
+
+A ticket t connects its residue modulo m to the integer part of t/2. Start and finish at zero. Find the shortest walk that spends every ticket at least once. For a power of two these are all the overlapping binary windows of a given width.
+
+Use the larger ticket first at each vertex. The running balance of arrivals and departures forces a stop to occur at zero. When the smaller ticket at any vertex has gone, both incoming tickets there must have gone at the end. Induction by halving proves that nothing was missed. Thus the minimum is exactly twice the modulus for every positive modulus.
+
+Lean verifies `seventiethEntry < seventyFirstEntry` by `seventyFirstWins`. The proof bundle includes `ColorEdgeTour.lean`.

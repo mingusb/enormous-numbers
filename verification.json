@@ -1,14 +1,14 @@
 {
-  "record": 70,
-  "entry": "seventiethEntry",
-  "checked_utc": "2026-12-17T14:17:28+00:00",
+  "record": 71,
+  "entry": "seventyFirstEntry",
+  "checked_utc": "2026-12-17T14:23:50+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "dd4da638a8e5a3f100d1e72e4bbd8e1318573562c5e486113a966682da1dd630",
-  "standalone_sha256": "474764aa53a6f70469aea25ee193bf1c7a56c28f4ea9ef7f1c301ce2cdc0fc62",
+  "bundle_sha256": "622f2485659922665837d3779cd157a6582fb060bacbc398b0e60efe9be2329d",
+  "standalone_sha256": "b489fbddde59ef2830ae5a2254c3ea1a3be324b4ec8abb4b071a582540bf24f0",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 887,
+  "standalone_reports": 896,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -4174,7 +4174,52 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain070": [
+    "TreeColors.seventyFirstEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.seventyFirstWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Loops.take": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Loops.size": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Loops.finish": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Loops.full": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Loops.sharp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Loops.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.seventyFirstJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain071": [
       "Classical.choice",
       "Quot.sound",
       "propext"

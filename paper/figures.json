@@ -558,5 +558,13 @@
       "ColorQuotes:Request value",
       "ColorQuotes:level schedule cost seventiethEntry"
     ]
+  ],
+  [
+    "Ticket tour",
+    "U(n)",
+    [
+      "ColorEdgeTour:Walk",
+      "ColorEdgeTour:covers length windows seventyFirstEntry"
+    ]
   ]
 ]
