@@ -28284,6 +28284,483 @@ theorem seventyFourthWins : seventyThirdEntry < seventyFourthEntry := by
 end
 end TreeColors
 
+/- ColorBorel.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Borels
+open Blocks OpenSet
+
+inductive Code : Event → Prop
+  | basic {P} : openEvent P → Code P
+  | neg {P} : Code P → Code (fun x => ¬ P x)
+  | union {F : Nat → Event} : (∀ i, Code (F i)) → Code (fun x => ∃ i, F i x)
+
+variable {U : Collection}
+
+def join (a : Nat) (x : Rate) : Rate
+  | 0 => a
+  | i+1 => x i
+def drop (k : Nat) (x : Rate) := fun i => x (k+i)
+def cut (k : Nat) (x : Rate) (P : Event) : Event :=
+  fun y => P (fun i => if i < k then x i else y (i-k))
+
+theorem recover (k x P) : cut k x P (drop k x) = P x := by
+  unfold cut
+  congr 1
+  funext i
+  unfold drop
+  split
+  · rfl
+  congr 1;omega
+
+theorem start (x P) : cut 0 x P = P := by rfl
+
+theorem next (k x P) : cut (k+1) x P = sectionAt (cut k x P) (x k) := by
+  funext y
+  change cut (k+1) x P y = cut k x P (join (x k) y)
+  unfold cut
+  congr 1
+  funext i
+  by_cases a : i < k
+  · rw [ite_eq_left a,ite_eq_left (by omega : i < k+1)]
+  by_cases b : i=k
+  · subst i;simp [join]
+  rw [ite_eq_right a,ite_eq_right (by omega : ¬i < k+1)]
+  rw [show i-k = i-(k+1)+1 by omega]; rfl
+
+theorem fix {k x y} (a : Agree k x y) (P) : cut k x P = cut k y P := by
+  funext z
+  unfold cut
+  congr 1
+  funext i
+  split
+  · exact a _ (by assumption)
+  rfl
+
+structure Rule (U : Collection) where
+  menu : Nat → Rate → SetN
+  wide : ∀ k x, U (menu k x)
+  localAt : ∀ k x y, Agree k x y → menu k x = menu k y
+
+def follows (s : Rule U) (x : Rate) := ∀ k, s.menu k x (x k)
+def forces (U : Collection) (P : Event) :=
+  ∃ s : Rule U, ∀ x, follows s x → P x
+
+def idle (u : Ultra U) : Rule U where
+  menu _ _ _ := True
+  wide _ _ := u.all (fun _ => trivial)
+  localAt _ _ _ _ := rfl
+
+def guide (u : Ultra U) (P : Event) :=
+  if a : forces U P then choose a else idle u
+
+theorem wins (u : Ultra U) {P} (h : forces U P) {x} (a : follows (guide u P) x) :
+    P x := by
+  unfold guide at a
+  rw [dite_eq_left h] at a
+  exact choose_spec h _ a
+
+theorem keep (u : Ultra U) (P : Event) (h : ¬forces U P) :
+    U (fun a => ¬ forces U (sectionAt P a)) := by
+  apply u.compl
+  intro hit
+  let s : Rule U := {
+    menu := fun k x => match k with
+      | 0 => fun a => forces U (sectionAt P a)
+      | j+1 => (guide u (sectionAt P (x 0))).menu j (tail x)
+    wide := by rintro (_|j) x;exact hit;exact Rule.wide _ _ _
+    localAt := by
+      rintro (_|j) x y e
+      · rfl
+      change (guide u (sectionAt P (x 0))).menu j (tail x) =
+        (guide u (sectionAt P (y 0))).menu j (tail y)
+      rw [e 0 (Nat.succ_pos _)]
+      exact Rule.localAt _ _ _ _ (fun i a => e (i+1) (Nat.succ_lt_succ a)) }
+  apply h
+  refine ⟨s,fun x a => ?_⟩
+  rw [← composePrefix P x]
+  exact wins u (a 0 : forces U (sectionAt P (x 0))) (fun i => a (i+1))
+
+def stay (u : Ultra U) (P : Event) : Rule U where
+  menu k x a := ¬ forces U (cut k x P) → ¬ forces U (sectionAt (cut k x P) a)
+  wide k x := by
+    by_cases h : forces U (cut k x P)
+    · exact u.all (fun _ v => False.elim (v h))
+    exact u.up (keep u _ h) (fun _ v _ => v)
+  localAt k x y h := by rw [fix h]
+
+theorem avoid (u : Ultra U) {P x} (h : ¬ forces U P) (a : follows (stay u P) x)
+    (k) : ¬ forces U (cut k x P) := by
+  induction k with
+  | zero => rwa [start]
+  | succ k ih => rw [next];exact a k ih
+
+def flip (P : Event) := fun x => ¬ P x
+def many (F : Nat → Event) := fun x => ∃ i, F i x
+def settled (U : Collection) (P : Event) := forces U P ∨ forces U (flip P)
+
+theorem basic (u : Ultra U) {P} (v : openEvent P) : settled U P := by
+  by_cases t : forces U P
+  · exact Or.inl t
+  refine Or.inr ⟨stay u P,?_⟩
+  intro x a p
+  obtain ⟨k,d⟩ := v _ p
+  apply avoid u t a k
+  exact ⟨idle u,fun y _ => d _ (fun _ h => (ite_eq_left h).symm)⟩
+
+def demands (u : Ultra U) (F : Nat → Event) (k : Nat) (x : Rate) :=
+  (List.range (k+1)).map fun j => (guide u (cut j x (flip (F j)))).menu (k-j) (drop j x)
+
+def combine (u : Ultra U) (F : Nat → Event) : Rule U where
+  menu k x := both ((stay u (many F)).menu k x) (Hit (demands u F k x))
+  wide k x := by
+    apply u.meet (Rule.wide _ _ _)
+    apply u.hit
+    intro p h
+    obtain ⟨j,_,rfl⟩ := List.mem_map.mp h
+    exact Rule.wide _ _ _
+  localAt k x y h := by
+    rw [Rule.localAt _ _ _ _ h]
+    suffices a : demands u F k x = demands u F k y by rw [a]
+    apply List.map_inj_left.mpr
+    intro j e
+    have := List.mem_range.mp e
+    rw [fix (show Agree j x y from fun i l => h i (by omega))]
+    exact Rule.localAt _ _ _ _ (fun i l => h (j+i) (by omega))
+
+theorem union (u : Ultra U) {F : Nat → Event}
+    (d : ∀ j k x, settled U (cut k x (F j))) : settled U (many F) := by
+  by_cases q : forces U (many F)
+  · exact Or.inl q
+  refine Or.inr ⟨combine u F,?_⟩
+  rintro x a ⟨j,p⟩
+  have e : ¬ forces U (cut j x (F j)) := by
+    rintro ⟨s,t⟩
+    exact avoid u q (fun i => (a i).1) j ⟨s,fun y h => ⟨j,t y h⟩⟩
+  have z : forces U (cut j x (flip (F j))) := (d j j x).resolve_left e
+  have r : follows (guide u (cut j x (flip (F j)))) (drop j x) := by
+    intro i
+    have g := (a (j+i)).2
+    have b := g _ (List.mem_map.mpr ⟨j,List.mem_range.mpr (by omega),rfl⟩)
+    rw [Nat.add_sub_cancel_left] at b
+    exact b
+  have h := wins u z r
+  rw [recover] at h
+  exact h p
+
+def preserves (f : Rate → Rate) := ∀ k x y, Agree k x y → Agree k (f x) (f y)
+
+theorem allCodes (u : Ultra U) {P} (v : Code P) (f) (h : preserves f) :
+    settled U (fun x => P (f x)) := by
+  induction v generalizing f with
+  | basic a =>
+    apply basic u
+    intro x w
+    obtain ⟨k,b⟩ := a (f x) w
+    exact ⟨k,fun y r => b _ (h _ _ _ r)⟩
+  | neg _ ih =>
+    rcases ih f h with q|q
+    · obtain ⟨s,t⟩ := q
+      exact Or.inr ⟨s,fun x a p => p (t x a)⟩
+    exact Or.inl q
+  | @union F _ ih =>
+    apply union u (F:=fun j x => F j (f x))
+    intro j k x
+    apply ih j (fun y => f (fun i => if i < k then x i else y (i-k)))
+    intro l y z a
+    apply h
+    intro i g
+    dsimp only
+    split
+    · rfl
+    exact a _ (by omega)
+
+def offer (s : Rule U) := s.menu 0 id
+def advance (s : Rule U) (a : Nat) : Rule U where
+  menu k x := s.menu (k+1) (join a x)
+  wide _ _ := s.wide _ _
+  localAt k x y h := by
+    apply s.localAt
+    rintro (_|j) l
+    · rfl
+    exact h _ (by omega)
+
+theorem respects {x s} (z : ∀ k, obey (offer (U:=U)) advance k s x) :
+    follows s x := by
+  intro k
+  induction k generalizing s x with
+  | zero =>
+    rw [s.localAt 0 x id (by intro i a;omega)]
+    exact (z 1).1
+  | succ k ih =>
+    have t := ih (x:=tail x) (s:=advance s (x 0)) (fun l => (z (l+1)).2)
+    change s.menu (k+1) (join (x 0) (tail x)) (x (k+1)) at t
+    rw [show join (x 0) (tail x) = x by funext i;cases i <;> rfl] at t
+    exact t
+
+theorem ramsey (tests : List Event) (h : ∀ P ∈ tests, Code P) :
+    ∃ f, Increases f ∧ ∀ P ∈ tests, same P f := by
+  obtain ⟨U,u,_⟩ := idempotent
+  let plan (P : Event) := if forces U P then guide u P else guide u (flip P)
+  obtain ⟨f,g,v⟩ := fusion u offer advance (fun a => a.wide _ _) (tests.map plan)
+  refine ⟨f,g,?_⟩
+  intro P p
+  have good (x) (a : Increases x) : follows (plan P) (f ∘ x) :=
+    respects (v x a _ (List.mem_map.mpr ⟨P,p,rfl⟩))
+  have d : settled U P := allCodes u (h P p) id (fun _ _ _ a => a)
+  intro x y a b
+  have l := good x a
+  have r := good y b
+  unfold plan at l r
+  by_cases z : forces U P
+  · rw [ite_eq_left z] at l r
+    exact ⟨fun _ => wins u z r,fun _ => wins u z l⟩
+  rw [ite_eq_right z] at l r
+  have w := d.resolve_left z
+  exact ⟨fun m => False.elim (wins u w l m),fun m => False.elim (wins u w r m)⟩
+
+end Borels
+
+end
+end TreeColors
+
+/- ColorChart.lean -/
+namespace TreeColors
+noncomputable section
+namespace PlotScale
+
+theorem exceedsF {x} (h : 256 ≤ x) : Stair.layer 1 x < Machine.best x := by
+  have p := rise (by omega : 4 ≤ x)
+  exact Nat.lt_of_le_of_lt (Calculus.repeatBound (Stair.mono 0)
+    (fun _ a => Nat.le_of_lt (Stair.grows 0 _ a)) (by omega : 4 ≤ x)
+    (Nat.le_refl x) (Nat.le_of_lt p)) (Machine.lower (by omega))
+
+theorem orderedRows {x} (h : 256 ≤ x) :
+    1 < x ∧ x < unit x ∧ unit x < Machine.best x ∧
+      Machine.best x < Beacons.chain x ∧ Beacons.chain x < Signals.depth x := by
+  have p := Beacons.base h
+  have l : 4 ≤ Machine.best x := by omega
+  have t := Stair.iterUp (Stair.grows 1) l (x-1)
+  have b (i) : repeatOp (Stair.layer 1) i (Machine.best x) ≤
+      repeatOp Machine.best i (Machine.best x) := by
+    induction i with
+    | zero => exact Nat.le_refl _
+    | succ i ih =>
+      have c := Stair.iterUp (Stair.grows 1) l i
+      have d := Signals.enough (by omega : 256 ≤ Machine.best x) i
+      exact Nat.le_of_lt (Nat.lt_of_le_of_lt
+        (Stair.mono 1 _ _ (by omega) ih) (exceedsF (by omega)))
+  have u : unit x < Machine.best x :=
+    Nat.lt_of_le_of_lt (Stair.higher (by omega : 4 ≤ x) (by decide : 0 ≤ 1)) (exceedsF h)
+  refine ⟨by omega,rise (by omega),u,?_,?_⟩
+  · unfold Beacons.chain Beacons.floor
+    omega
+  rw [Signals.depth,Vectors.turn]
+  apply Nat.lt_of_le_of_lt (b (x-1))
+  conv => rhs; arg 2; rw [← Nat.sub_add_cancel (by omega : 1 ≤ x)]
+  exact Beacons.base (Nat.le_trans (by omega : 256 ≤ Machine.best x)
+    (Signals.enough (by omega) _))
+
+theorem group {x} (h : 4 ≤ x) :
+    x ≤ stack x x ∧ unit x ≤ Radix.window x ∧ unit x ≤ Stair.height x ∧
+    unit x ≤ Front.gain x ∧ unit x ≤ Front.speed (Front.gain x) ∧ unit x ≤ Plans.haul x := by
+  have q : unit x ≤ Front.gain x := by
+    rw [Front.gainFormula]
+    have c : 0 < x*x := Nat.mul_pos (by omega) (by omega)
+    obtain ⟨r,e⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt c)
+    rw [e,Vectors.turn]
+    have a : unit x ≤ Front.speed x := Stair.higher h (Nat.zero_le _)
+    have g := rise h
+    exact Nat.le_trans a (Nat.le_trans (Nat.le_add_right _ _)
+      (Stair.iterUp (f:=Front.speed) (fun i u => Stair.grows i i u) (by omega) r))
+  have z := rise h
+  exact ⟨stackBase (by omega) _,Stair.higher h (by decide : 0 ≤ 2),
+    Stair.higher h (Nat.zero_le _),q,
+    Nat.le_trans q (Nat.le_of_lt (Stair.grows _ _ (by omega : 4 ≤ Front.gain x))),
+    Stair.higher h (Nat.zero_le _)⟩
+end PlotScale
+
+end
+end TreeColors
+
+/- ColorEcho.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Echo
+open Machine Scan OpenSet
+
+def visit : Nat → (Nat → Prop) → Rate → Prop
+  | 0,P,_ => P 0
+  | k+1,P,x => ∀ b, ∃ j, b ≤ j ∧ visit k (fun t => P (x (j+2)+t)) x
+
+def test (O : Rate) (n : Nat) (b : Box) (x : Rate) :=
+  visit n (fun t => ∃ r, Eval b.p b.e n (x 0) 0 r ∧
+    Eval b.q b.d (O r) (x 1) t 0) x
+
+def valid (O n) (f : Rate) :=
+  Increases f ∧ ∀ b, Size n b → same (test O n b) f
+def least (O n) := minimum (fun k => ∃ f, valid O n f ∧ f 1 = k)
+def series : Nat → Rate
+  | 0 => id
+  | j+1 => least (series j)
+def result (n : Nat) := series (n+1) n
+
+end Echo
+
+def seventyFifthEntry := Echo.result seventyFourthEntry
+
+namespace Echo
+open Machine Scan OpenSet Borels
+
+theorem every {F : Nat → Event} (u : ∀ i, Code (F i)) : Code (fun x => ∀ i, F i x) := by
+  have a := Code.neg (Code.union (F:=fun i x => ¬F i x) (fun i => Code.neg (u i)))
+  simpa using a
+
+theorem measurable (k : Nat) (P : Rate → Nat → Prop)
+    (h : ∃ r, ∀ x y, Agree r x y → ∀ t, P x t = P y t) :
+    Code (fun x => visit k (P x) x) := by
+  induction k generalizing P with
+  | zero =>
+    obtain ⟨r,u⟩ := h
+    exact Code.basic (fun x a => ⟨r,fun y g => Eq.mp (u x y g 0) a⟩)
+  | succ k ih =>
+    obtain ⟨r,u⟩ := h
+    simp only [visit]
+    apply every
+    intro b
+    apply Code.union
+    intro j
+    by_cases e : b ≤ j
+    · simp only [e,true_and]
+      apply ih (fun x t => P x (x (j+2)+t))
+      refine ⟨r+j+3,?_⟩
+      intro x y a t
+      rw [a (j+2) (by omega),u x y (fun i w => a i (by omega))]
+    simp only [e,false_and]
+    exact Code.basic (fun _ z => False.elim z)
+
+theorem coded (O n b) : Code (test O n b) := by
+  unfold test
+  apply measurable
+  refine ⟨2,?_⟩
+  intro x y p t
+  rw [p 0 (by decide),p 1 (by decide)]
+
+theorem chosen (O n) : ∃ f, valid O n f ∧ f 1 = least O n := by
+  let l := pool n
+  let boxes := l.flatMap (fun p => l.flatMap (fun e =>
+    l.flatMap (fun q => l.map (Box.mk p e q))))
+  have tests (b) (s : Size n b) : test O n b ∈ boxes.map (test O n) := by
+    obtain ⟨u,v⟩ := s
+    refine List.mem_map.mpr ⟨b,?_,rfl⟩
+    exact List.mem_flatMap.mpr ⟨b.p,cover n _ (by omega),List.mem_flatMap.mpr
+      ⟨b.e,cover n _ (by omega),List.mem_flatMap.mpr
+        ⟨b.q,cover n _ (by omega),List.mem_map.mpr ⟨b.d,cover n _ (by omega),rfl⟩⟩⟩⟩
+  obtain ⟨x,p,t⟩ := Borels.ramsey (boxes.map (test O n)) (by
+    intro P q
+    obtain ⟨b,_,rfl⟩ := List.mem_map.mp q
+    exact coded O n b)
+  have u : valid O n x := ⟨p,fun b s => t _ (tests b s)⟩
+  exact (minimumSpec (P:=fun k => ∃ f, valid O n f ∧ f 1=k) ⟨_,x,u,rfl⟩).1
+
+theorem always (k x P) (q : Prop) (h : ∀ t, P t ↔ q) : visit k P x ↔ q := by
+  induction k generalizing P with
+  | zero => exact h 0
+  | succ k ih =>
+    constructor
+    · intro a
+      obtain ⟨j,_,b⟩ := a 0
+      exact (ih _ (fun t => h (x (j+2)+t))).mp b
+    exact fun a b => ⟨b,Nat.le_refl _,(ih _ (fun t => h (x (b+2)+t))).mpr a⟩
+
+open Expr Signals PlotScale
+
+theorem jump {n} (h : 256 ≤ n) (O : Rate) (a : 4 ≤ O (Machine.best n)) :
+    Stair.layer 1 (O (Machine.best n)) < least O n := by
+  obtain ⟨p,e,l,s⟩ := (bestSpec (by omega : 2 ≤ n)).1
+  obtain ⟨f,v,w⟩ := chosen O n
+  have z : Size n (Beacons.tall p (replace zero e) x) := by
+    constructor
+    · simpa only [Beacons.tall,freeze] using l
+    · exact Nat.le_trans (by decide +kernel : cost Bid.proc + cost (Beacons.probe x) ≤ 256) h
+  have q := v.2 _ z
+  have r : test O n (Beacons.tall p (replace zero e) x) =
+      fun y => y 1 ≤ Stair.layer 1 (O (Machine.best n)) := by
+    funext y
+    apply propext
+    unfold test
+    apply always
+    intro t
+    have u : Eval p (replace zero e) n (y 0) 0 (Machine.best n) := (replaceRun .lit e _).mpr s
+    have g : Eval Bid.proc (Beacons.probe x) (O (Machine.best n)) (y 1) t
+        (y 1-Stair.layer 1 (O (Machine.best n))) :=
+      .run .lit (.up .vy) (.run .vx .lit .vx (Bid.outer a _)) (Bid.sub _ _)
+    constructor
+    · rintro ⟨b,c,d⟩
+      obtain rfl := Machine.unique c u
+      exact Nat.le_of_sub_eq_zero (Machine.unique g d)
+    intro m
+    rw [Nat.sub_eq_zero_of_le m] at g
+    exact ⟨_,u,g⟩
+  rw [r] at q
+  rw [← w]
+  exact Beacons.forced v.1 (fun _ => Stair.layer 1 (O (Machine.best n))) q 0
+
+theorem dominating {n} (h : 256 ≤ n) (j) :
+    repeatOp (Stair.layer 1) j (repeatOp Machine.best j n) ≤ series j n := by
+  induction j generalizing n with
+  | zero => exact Nat.le_refl _
+  | succ j ih =>
+    have b := Beacons.base h
+    have z : 256 ≤ Machine.best n := by omega
+    have k := ih z
+    have g := enough z j
+    have e := Stair.iterUp (Stair.grows 1) (Nat.le_trans (by omega : 4 ≤ Machine.best n) g) j
+    have v : 4 ≤ series j (Machine.best n) := by omega
+    rw [Vectors.turn Machine.best,repeatOp]
+    exact Nat.le_trans (Stair.mono 1 _ _ (by omega) k) (Nat.le_of_lt (jump h (series j) v))
+
+def depthMax (n) := repeatOp (Stair.layer 1) n (Signals.depth n)
+
+theorem deep {n} (h : 256 ≤ n) : Signals.depth n < depthMax n := by
+  have a : n ≤ Signals.depth n := enough h _
+  have b := Stair.iterUp (Stair.grows 1) (by omega : 4 ≤ Signals.depth n) n
+  unfold depthMax;omega
+
+theorem lower {n} (h : 256 ≤ n) : repeatOp unit (depthMax n) n < result n := by
+  have b := Beacons.base h
+  have z : 256 ≤ Machine.best n := by omega
+  have a : n ≤ Signals.depth n := enough h _
+  have g := deep h
+  have l : depthMax n ≤ series n (Machine.best n) := by
+    rw [depthMax,Signals.depth,Vectors.turn]
+    exact dominating z n
+  exact Nat.lt_of_le_of_lt (iterMono (by omega) (by omega) _)
+    (Nat.lt_of_le_of_lt (Stair.mono 1 (depthMax n) _ (by omega) l)
+      (jump h (series n) (by omega)))
+end Echo
+
+theorem seventyFourthLarge : 256 ≤ seventyFourthEntry :=
+  Nat.le_trans seventyThirdLarge (Nat.le_of_lt seventyFourthWins)
+
+namespace PlotScale
+theorem seventyFifthJump :
+    repeatOp unit (Echo.depthMax seventyFourthEntry) seventyFourthEntry < seventyFifthEntry :=
+  Echo.lower seventyFourthLarge
+end PlotScale
+
+theorem seventyFifthWins : seventyFourthEntry < seventyFifthEntry := by
+  have h := seventyFourthLarge
+  have a : seventyFourthEntry ≤ Signals.depth seventyFourthEntry := Signals.enough h _
+  have b := Echo.deep h
+  exact Nat.lt_trans (PlotScale.steps (by omega) (by omega : 0 < Echo.depthMax seventyFourthEntry))
+    PlotScale.seventyFifthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -28431,6 +28908,8 @@ theorem link073 : seventySecondEntry < seventyThirdEntry := seventyThirdWins
 theorem chain073 : entry < seventyThirdEntry := Nat.lt_trans chain072 link073
 theorem link074 : seventyThirdEntry < seventyFourthEntry := seventyFourthWins
 theorem chain074 : entry < seventyFourthEntry := Nat.lt_trans chain073 link074
+theorem link075 : seventyFourthEntry < seventyFifthEntry := seventyFifthWins
+theorem chain075 : entry < seventyFifthEntry := Nat.lt_trans chain074 link075
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -29364,4 +29843,21 @@ end TreeColors.Certificate
 #print axioms TreeColors.Lattice.sharp
 #print axioms TreeColors.Lattice.lower
 #print axioms TreeColors.PlotScale.seventyFourthJump
-#print axioms TreeColors.Certificate.chain074
+#print axioms TreeColors.seventyFifthEntry
+#print axioms TreeColors.seventyFifthWins
+#print axioms TreeColors.Borels.keep
+#print axioms TreeColors.Borels.avoid
+#print axioms TreeColors.Borels.union
+#print axioms TreeColors.Borels.allCodes
+#print axioms TreeColors.Borels.ramsey
+#print axioms TreeColors.PlotScale.exceedsF
+#print axioms TreeColors.PlotScale.orderedRows
+#print axioms TreeColors.PlotScale.group
+#print axioms TreeColors.Echo.measurable
+#print axioms TreeColors.Echo.chosen
+#print axioms TreeColors.Echo.jump
+#print axioms TreeColors.Echo.dominating
+#print axioms TreeColors.Echo.deep
+#print axioms TreeColors.Echo.lower
+#print axioms TreeColors.PlotScale.seventyFifthJump
+#print axioms TreeColors.Certificate.chain075

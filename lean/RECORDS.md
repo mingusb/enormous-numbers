@@ -1,4 +1,4 @@
-# 74 finite records
+# 75 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -78,6 +78,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 72 | When is it safe to reserve a seat? | `seventySecondEntry` | `seventySecondWins` |
 | 73 | Colouring windows that overlap | `seventyThirdEntry` | `seventyThirdWins` |
 | 74 | How large a grid does a drawing require? | `seventyFourthEntry` | `seventyFourthWins` |
+| 75 | Tests that must succeed infinitely often | `seventyFifthEntry` | `seventyFifthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -648,3 +649,11 @@ Choose two noncollinear integer vectors at the origin. Place marks on both axes 
 Comparing determinants in the chosen frame fixes the two coefficients at each stage. One family copies a coefficient onto the other axis and the other forces the next coefficient to be its square. A nonzero integer axis has a coordinate of magnitude at least one. The coordinate axes attain the resulting double-exponential bound exactly.
 
 Lean verifies `seventyThirdEntry < seventyFourthEntry` by `seventyFourthWins`. The proof bundle includes `ColorRulers.lean`.
+
+## 75. Tests that must succeed infinitely often
+
+A detector demands arbitrarily late successful choices of an index. At every chosen index the detector can repeat this demand, adding the value there to the sum it will test. Find the earliest second term of a sequence on which each affordable detector gives the same verdict on every infinite subsequence. Use that minimum as the next table.
+
+We prove simultaneous Ramsey homogeneity for all events generated from open events by complement and countable union. A free ultrafilter supplies strategies. When no strategy forces a union, each new step preserves this failure and starts another strategy against a member of the union. Finite intersections allow all active requirements to coexist. The machine witness yields an extra layer of repeated growth at every stage. The module ColorChart also verifies the ordered thresholds of Figure 1.
+
+Lean verifies `seventyFourthEntry < seventyFifthEntry` by `seventyFifthWins`. The proof bundle includes `ColorBorel.lean`, `ColorChart.lean`, `ColorEcho.lean`.

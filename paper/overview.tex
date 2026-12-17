@@ -31,12 +31,12 @@ The open circle is the starting number.
 \noindent\textbf{Reading the upper rows.}\enspace
 $M(n)$ is the largest output of a halting program within the size budget
 $n$ (Section~8). Write $\iter{f}{r}$ for $r$ applications of $f$ and
-$F(x)=\iter{J}{x}(x)$. The two highest rows use
+$F(x)=\iter{J}{x}(x)$. The three highest rows use
 \[
- V(n)=\iter{F}{n-1}\bigl(M(n)\bigr),\qquad Z(n)=\iter{M}{n+1}(n).
+ V(n)=\iter{F}{n-1}\bigl(M(n)\bigr),\qquad Z(n)=\iter{M}{n+1}(n),\qquad Y(n)=\iter{F}{n}(Z(n)).
 \]
 Letters mark stronger formulas grouped at a common floor.
 $T$ is a tower of $n+1$ copies of $n$. Sections~15, 22, 28, 41 and 52
 give $G,H,B,K,U$. Exact ratios remain unknown.
 \cert{Theorems in \lean{TreeColors.PlotScale} certify $A_j>\iter{J}{k}(n)$.
-\lean{Certificate.chain\recordid} proves the full chain. Records refer to this sequence alone.}
+\lean{orderedRows}, \lean{group} and \lean{Echo.deep} justify the scale. Records refer to this sequence alone.}

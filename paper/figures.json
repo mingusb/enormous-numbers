@@ -590,5 +590,13 @@
       "ColorRulers:Frame#1-8",
       "ColorRulers:Frame#9-11 radius grid seventyFourthEntry"
     ]
+  ],
+  [
+    "Recurrent hits",
+    "Y(n)",
+    [
+      "ColorEcho:visit test",
+      "ColorEcho:valid least series result seventyFifthEntry"
+    ]
   ]
 ]

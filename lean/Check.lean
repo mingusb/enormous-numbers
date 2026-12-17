@@ -224,6 +224,9 @@ import ColorEdgeTour
 import ColorQueue
 import ColorArcDual
 import ColorRulers
+import ColorBorel
+import ColorChart
+import ColorEcho
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -384,6 +387,8 @@ theorem link073 : seventySecondEntry < seventyThirdEntry := seventyThirdWins
 theorem chain073 : entry < seventyThirdEntry := Nat.lt_trans chain072 link073
 theorem link074 : seventyThirdEntry < seventyFourthEntry := seventyFourthWins
 theorem chain074 : entry < seventyFourthEntry := Nat.lt_trans chain073 link074
+theorem link075 : seventyFourthEntry < seventyFifthEntry := seventyFifthWins
+theorem chain075 : entry < seventyFifthEntry := Nat.lt_trans chain074 link075
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1317,4 +1322,21 @@ end TreeColors.Certificate
 #print axioms TreeColors.Lattice.sharp
 #print axioms TreeColors.Lattice.lower
 #print axioms TreeColors.PlotScale.seventyFourthJump
-#print axioms TreeColors.Certificate.chain074
+#print axioms TreeColors.seventyFifthEntry
+#print axioms TreeColors.seventyFifthWins
+#print axioms TreeColors.Borels.keep
+#print axioms TreeColors.Borels.avoid
+#print axioms TreeColors.Borels.union
+#print axioms TreeColors.Borels.allCodes
+#print axioms TreeColors.Borels.ramsey
+#print axioms TreeColors.PlotScale.exceedsF
+#print axioms TreeColors.PlotScale.orderedRows
+#print axioms TreeColors.PlotScale.group
+#print axioms TreeColors.Echo.measurable
+#print axioms TreeColors.Echo.chosen
+#print axioms TreeColors.Echo.jump
+#print axioms TreeColors.Echo.dominating
+#print axioms TreeColors.Echo.deep
+#print axioms TreeColors.Echo.lower
+#print axioms TreeColors.PlotScale.seventyFifthJump
+#print axioms TreeColors.Certificate.chain075

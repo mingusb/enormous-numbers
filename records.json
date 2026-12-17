@@ -1786,5 +1786,34 @@
       "Lattice.lower",
       "PlotScale.seventyFourthJump"
     ]
+  },
+  {
+    "title": "Tests that must succeed infinitely often",
+    "entry": "seventyFifthEntry",
+    "win": "seventyFifthWins",
+    "modules": [
+      "ColorBorel",
+      "ColorChart",
+      "ColorEcho"
+    ],
+    "idea": "A detector demands arbitrarily late successful choices of an index. At every chosen index the detector can repeat this demand, adding the value there to the sum it will test. Find the earliest second term of a sequence on which each affordable detector gives the same verdict on every infinite subsequence. Use that minimum as the next table.",
+    "proof": "We prove simultaneous Ramsey homogeneity for all events generated from open events by complement and countable union. A free ultrafilter supplies strategies. When no strategy forces a union, each new step preserves this failure and starts another strategy against a member of the union. Finite intersections allow all active requirements to coexist. The machine witness yields an extra layer of repeated growth at every stage. The module ColorChart also verifies the ordered thresholds of Figure 1.",
+    "audit": [
+      "Borels.keep",
+      "Borels.avoid",
+      "Borels.union",
+      "Borels.allCodes",
+      "Borels.ramsey",
+      "PlotScale.exceedsF",
+      "PlotScale.orderedRows",
+      "PlotScale.group",
+      "Echo.measurable",
+      "Echo.chosen",
+      "Echo.jump",
+      "Echo.dominating",
+      "Echo.deep",
+      "Echo.lower",
+      "PlotScale.seventyFifthJump"
+    ]
   }
 ]

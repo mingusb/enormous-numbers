@@ -31,9 +31,9 @@ def extract(archive, part):
 def folded(data):
     """Each dot is a proved floor on the number of iterations at that input."""
     levels = {'':0,'1':0,'n':1,'T(n)':1,'J(n)':2,'G(n)':2,'H(n)':2,'B(n)':2,
-              'K(n)':2,'U(n)':2,'M(n)':3,'V(n)':4,'Z(n)':5}
-    labels = ['1','n','J(n)','M(n)','V(n)','Z(n)']
-    colours = ['456078','11847D','166085','734190','BB5811','A02A4A']
+              'K(n)':2,'U(n)':2,'M(n)':3,'V(n)':4,'Z(n)':5,'Y(n)':6}
+    labels = ['1','n','J(n)','M(n)','V(n)','Z(n)','Y(n)']
+    colours = ['456078','11847D','166085','734190','BB5811','A02A4A','932055']
     tex = [r'\begin{tikzpicture}[x=1pt,y=1pt,baseline]',
            r'\definecolor{spine}{HTML}{658094}', r'\definecolor{light}{HTML}{D8E1E7}']
     for k,c in enumerate(colours):
@@ -46,9 +46,9 @@ def folded(data):
         base = 130*(1-part)
         n = len(items)
         def p(j):
-            return j*step,base+levels[items[j][1]]*17
+            return j*step,base+levels[items[j][1]]*15
         for i,lab in enumerate(labels):
-            y = base+i*17
+            y = base+i*15
             tex.append(rf'\draw[light,line width=.47pt] (-3,{y})--({(n-1)*step+3:.2f},{y});')
             tex.append(rf'\node[anchor=east,text=lev{i},inner sep=0,font=\small] at (-7,{y})' +
                        r'{\(\boldsymbol{'+lab+r'}\)};')
@@ -56,7 +56,7 @@ def folded(data):
             rec = part*split+i+1
             x,y = p(i)
             if rec%5==0:
-                tex.append(rf'\draw[light,densely dotted] ({x:.2f},{base-4})--({x:.2f},{base+88});')
+                tex.append(rf'\draw[light,densely dotted] ({x:.2f},{base-4})--({x:.2f},{base+92});')
             f = r'\bfseries' if rec%5==0 else ''
             tex.append(rf'\node[font=\sffamily\fontsize{{8.4}}{{9}}\selectfont{f},inner sep=0pt] at ({x:.2f},{base-12})' +
                        rf'{{\hyperref[entry:{rec}]{{{rec}}}}};')
@@ -73,19 +73,19 @@ def folded(data):
                 tex.append(rf'\node[font=\small,inner sep=.4pt,fill=white] at ({x:.2f},{y+9.4})' +
                            rf'{{\hyperref[entry:{rec}]{{\({bound[0]}\)}}}};')
         for rec,txt in ([(9,'9. Bit queries'),(21,'21. One message'),(35,'35. Program outputs')]
-                         if not part else [(51,'51. Sensors'),(60,'60. Detectors'),(65,'65. Last change')]):
+                         if not part else [(51,'51. Sensors'),(60,'60. Detectors'),(65,'65. Last change'),(75,'75. Nested tests')]):
             j = rec-part*split-1
             if j<0 or j>=n:
                 continue
             x,y = p(j)
-            h = base+98
+            h = base+101
             dx = -13 if rec==60 else 12 if rec==65 else 0
             tex.append(rf'\draw[lev{levels[items[j][1]]},line width=.65pt] ({x:.2f},{y+4.8})--({x:.2f},{h-6});')
             tex.append(rf'\node[font=\sffamily\bfseries\fontsize{{8.6}}{{10}}\selectfont,inner sep=0pt] at ({x+dx:.2f},{h})' +
                        rf'{{\hyperref[entry:{rec}]{{{txt}}}}};')
     tex.append(r'\end{tikzpicture}')
     big = sum(levels[b]>=3 for _,b,_ in data)
-    hard = sum(b=='Z(n)' for _,b,_ in data)
+    hard = sum(levels[b]>=5 for _,b,_ in data)
     return (rf'\gdef\bigjumps{{{big}}}\gdef\hardjumps{{{hard}}}\gdef\jumpcount{{{len(data)-1}}}' + '\n' +
             '\n'.join(tex)+'\n')
 
@@ -153,6 +153,7 @@ def make(paper,out,here,n):
                        'U(n)':f'repeatOp unit (Plans.haul {x}) {x}',
                        'V(n)':f'repeatOp unit (Beacons.chain {x}) {x}',
                        'Z(n)':f'repeatOp unit (Signals.depth {x}) {x}',
+                       'Y(n)':f'repeatOp unit (Echo.depthMax {x}) {x}',
                        'B(n)':f'repeatOp unit (Front.gain {x}) {x}',
                        'K(n)':f'repeatOp unit (Front.speed (Front.gain {x})) {x}'}
                 expected = f'theorem {gap} : {rhs[bound]} < {y} :='
