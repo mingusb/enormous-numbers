@@ -15,7 +15,15 @@ STANDALONE
 'TreeColors.Vectors.exactRun' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Vectors.strategy' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.fourthScale' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain004' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fifthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fifthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.shortestBad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.childrenGood' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Embeds.higman' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Words.exactRun' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Words.cascadeBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Words.extendsVector' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain005' depends on axioms: [propext, Classical.choice, Quot.sound]
 MODULES
 BENCHMARK
 Completion.Protection.Direct.Compact.Certification.GameComparison.comparison (b d : ℕ) (big : 10 < b) (room : b ≤ d) :
@@ -53,5 +61,13 @@ TreeColors.thirdScale :
 'TreeColors.Vectors.exactRun' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Vectors.strategy' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.fourthScale' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain004' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fifthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fifthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.shortestBad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.childrenGood' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Embeds.higman' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Words.exactRun' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Words.cascadeBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Words.extendsVector' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain005' depends on axioms: [propext, Classical.choice, Quot.sound]
 VERIFIED

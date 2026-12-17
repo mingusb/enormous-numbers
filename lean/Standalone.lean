@@ -1043,6 +1043,358 @@ theorem fourthScale :
 end
 end TreeColors
 
+/- ColorMinimal.lean -/
+/-! Infinite increasing subsequences, minimal bad sequences, and their
+proper subobjects. These lemmas also work for non-transitive relations. -/
+namespace TreeColors
+open Classical
+noncomputable section
+
+def Bad {A : Type} (R : A → A → Prop) (x : Nat → A) :=
+  ∀ i j, i < j → ¬R (x i) (x j)
+
+theorem inevitableOf {A : Type} {R : A → A → Prop}
+    (h : ∀ x, Bad R x → False) : Inevitable R := by
+  intro x
+  apply Classical.byContradiction
+  exact fun no => h x (fun i j a b => no ⟨i,j,a,b⟩)
+
+def CofinalSet (S : Nat → Prop) := ∀ k, ∃ i ≥ k, S i
+
+def after (R : Nat → Nat → Prop) (S : Nat → Prop) (i j : Nat) :=
+  S j ∧ i < j ∧ R i j
+
+theorem pivot {R : Nat → Nat → Prop} (h : Inevitable R)
+    {S : Nat → Prop} (s : CofinalSet S) :
+    ∃ i, S i ∧ CofinalSet (after R S i) := by
+  apply Classical.byContradiction
+  intro no
+  have step (i : Subtype S) : ∃ j : Subtype S, i.val < j.val ∧
+      ∀ k : Subtype S, j.val ≤ k.val → ¬R i.val k.val := by
+    have d : ¬CofinalSet (after R S i.val) := fun v => no ⟨_,i.property,v⟩
+    obtain ⟨u,p⟩ := Classical.not_forall.mp d
+    obtain ⟨j,l,b⟩ := s (u+i.val+1)
+    exact ⟨⟨j,b⟩,show i.val < j by omega,
+      fun k r e => p ⟨k.val,by change j ≤ k.val at r; omega,k.property,
+        by change j ≤ k.val at r; omega,e⟩⟩
+  obtain ⟨t,_,v⟩ := s 0
+  let f : Nat → Subtype S := Nat.rec ⟨t,v⟩ (fun _ i => choose (step i))
+  have inc : Increases (fun i => (f i).val) :=
+    increasesOfStep (fun i => (choose_spec (step (f i))).1)
+  obtain ⟨i,j,w,p⟩ := h (fun i => (f i).val)
+  have w' : (f (i+1)).val ≤ (f j).val := by
+    rcases Nat.eq_or_lt_of_le (show i+1 ≤ j by omega) with e|e
+    · rw [e]; exact Nat.le_refl _
+    exact Nat.le_of_lt (inc e)
+  exact (choose_spec (step (f i))).2 (f j) w' p
+
+theorem goodPart {A : Type} {R : A → A → Prop} (h : Inevitable R)
+    (x : Nat → A) : ∃ f, Increases f ∧ ∀ ⦃i j⦄, i < j → R (x (f i)) (x (f j)) := by
+  let Q := fun i j => R (x i) (x j)
+  have hh : Inevitable Q := fun g => h (fun i => x (g i))
+  let sel := fun t : Subtype CofinalSet => choose (pivot hh t.property)
+  let next := fun t : Subtype CofinalSet =>
+    (⟨after Q t.val (sel t),(choose_spec (pivot hh t.property)).2⟩ : Subtype CofinalSet)
+  let z : Nat → Subtype CofinalSet :=
+    Nat.rec ⟨fun _ => True,fun k => ⟨k,Nat.le_refl _,trivial⟩⟩ (fun _ s => next s)
+  let f := fun i => sel (z i)
+  have down (j k a : Nat) (l : k ≤ j) : (z j).val a → (z k).val a := by
+    induction l with
+    | refl => exact id
+    | step _ ih => exact fun p => ih p.1
+  have stay (j k : Nat) (l : k ≤ j) : after Q (z k).val (f k) (f (j+1)) :=
+    down (j+1) (k+1) _ (Nat.succ_le_succ l) (choose_spec (pivot hh (z (j+1)).property)).1
+  have later (i j) (l : i < j) : after Q (z i).val (f i) (f j) := by
+    cases j with
+    | zero => omega
+    | succ j => exact stay j i (by omega)
+  exact ⟨f,fun i j l => (later i j l).2.1,fun i j l => (later i j l).2.2⟩
+
+def MinimalBad {A : Type} (R : A → A → Prop) (size : A → Nat) (x : Nat → A) :=
+  Bad R x ∧ ∀ k y, Bad R y → Agree k y x → size (x k) ≤ size (y k)
+
+theorem shortestBad {A : Type} {R : A → A → Prop} (size : A → Nat) {x}
+    (b : Bad R x) : ∃ y, MinimalBad R size y := by
+  let B := {y // Bad R y}
+  have step (k : Nat) (t : B) : ∃ u : B, Agree k u.val t.val ∧
+      ∀ v : B, Agree k v.val t.val → size (u.val k) ≤ size (v.val k) := by
+    let P := fun m => ∃ u : B, Agree k u.val t.val ∧ size (u.val k) = m
+    obtain ⟨_,⟨u,h,rfl⟩,s⟩ := naturalsLeast P ⟨_,t,fun _ _ => rfl,rfl⟩
+    exact ⟨u,h,fun v e => s _ ⟨v,e,rfl⟩⟩
+  let z : Nat → B := Nat.rec ⟨x,b⟩ (fun k t => choose (step k t))
+  let f := fun i => (z (i+1)).val i
+  have e (i k : Nat) (l : i < k) : (z k).val i = f i := by
+    change i+1 ≤ k at l
+    induction l with
+    | refl => rfl
+    | @step k l ih => exact ((choose_spec (step k (z k))).1 i l).trans ih
+  refine ⟨f,?_,?_⟩
+  · intro i j l p
+    rw [← e i (j+1) (by omega),← e j (j+1) (by omega)] at p
+    exact (z (j+1)).property i j l p
+  intro k y h a
+  exact (choose_spec (step k (z k))).2 ⟨y,h⟩ (fun i l => (a i l).trans (e i k l).symm)
+
+theorem inevitableMinimal {A : Type} {R : A → A → Prop} (size : A → Nat)
+    (p : ∀ x, MinimalBad R size x → False) : Inevitable R := by
+  apply inevitableOf
+  intro x h
+  obtain ⟨y,m⟩ := shortestBad size h
+  exact p y m
+
+def Under {A : Type} (sub : A → A → Prop) (x : Nat → A) :=
+  {a // ∃ i, sub a (x i)}
+
+/-- The collection of all proper children in a minimal bad sequence
+cannot itself admit a bad sequence. Splice such a sequence into the
+original one at the first parent, contradicting minimality there. -/
+theorem childrenGood {A : Type} {R sub : A → A → Prop} {size : A → Nat} {x}
+    (b : MinimalBad R size x)
+    (shrinks : ∀ {a c}, sub a c → size a < size c)
+    (liftR : ∀ {a c d}, R a c → sub c d → R a d) :
+    Inevitable (fun a c : Under sub x => R a.val c.val) := by
+  apply inevitableOf
+  intro y bad
+  let p := fun i => choose (y i).property
+  have child (i : Nat) : sub (y i).val (x (p i)) := choose_spec (y i).property
+  obtain ⟨f,inc,mono⟩ := risingPart p
+  let k := p (f 0)
+  let z := fun i => if i < k then x i else (y (f (i-k))).val
+  have old : Agree k z x := fun _ l => ite_eq_left l
+  have ab : Bad R z := by
+    intro i j l e
+    by_cases hj : j < k
+    · rw [old i (by omega),old j hj] at e
+      exact b.1 i j l e
+    have right : z j = (y (f (j-k))).val := ite_eq_right hj
+    rw [right] at e
+    by_cases hi : i < k
+    · rw [old i hi] at e
+      have u : k ≤ p (f (j-k)) := by
+        rcases Nat.eq_zero_or_pos (j-k) with eq|pos
+        · rw [eq]; exact Nat.le_refl _
+        exact mono pos
+      exact b.1 i _ (Nat.lt_of_lt_of_le hi u) (liftR e (child _))
+    have left : z i = (y (f (i-k))).val := ite_eq_right hi
+    rw [left] at e
+    exact bad _ _ (inc (show i-k < j-k by omega)) e
+  have low := b.2 k z ab old
+  have eq : z k = (y (f 0)).val := by simp [z]
+  rw [eq] at low
+  exact Nat.not_le_of_lt (shrinks (child _)) low
+
+end
+end TreeColors
+
+/- ColorHigman.lean -/
+/-! Higman's lemma over any relation that forces an increasing pair. -/
+namespace TreeColors
+open Classical
+noncomputable section
+
+inductive Embeds {A : Type} (R : A → A → Prop) : List A → List A → Prop
+  | nil : Embeds R [] []
+  | drop {a u v} : Embeds R u v → Embeds R u (a::v)
+  | keep {a b u v} : R a b → Embeds R u v → Embeds R (a::u) (b::v)
+
+namespace Embeds
+variable {A : Type} {R : A → A → Prop}
+
+theorem empty (w : List A) : Embeds R [] w := by
+  induction w with
+  | nil => exact .nil
+  | cons _ _ ih => exact .drop ih
+
+theorem short {u v} (h : Embeds R u v) : u.length ≤ v.length := by
+  induction h with
+  | nil => exact Nat.le_refl _
+  | drop _ ih => exact Nat.le.step ih
+  | keep _ _ ih => exact Nat.succ_le_succ ih
+
+def Tail (u v : List A) := ∃ a, v = a :: u
+
+theorem higman (r : Inevitable R) : Inevitable (Embeds R) := by
+  apply inevitableMinimal List.length
+  intro x b
+  have pos (i : Nat) : ∃ a w, x i = a::w := by
+    cases e : x i with
+    | nil => exact False.elim (b.1 i (i+1) (by omega) (e.symm ▸ empty _))
+    | cons a w => exact ⟨a,w,rfl⟩
+  have u : Inevitable (fun a c : Under Tail x => Embeds R a.val c.val) := by
+    apply childrenGood b
+    · rintro _ _ ⟨_,rfl⟩
+      exact Nat.lt_succ_self _
+    rintro _ _ _ p ⟨_,rfl⟩
+    exact .drop p
+  let a := fun i => choose (pos i)
+  let w := fun i => choose (choose_spec (pos i))
+  have e (i) : x i = a i :: w i := choose_spec (choose_spec (pos i))
+  obtain ⟨f,inc,ok⟩ := goodPart r a
+  obtain ⟨i,j,l,g⟩ := u (fun k => ⟨w (f k),f k,a (f k),e _⟩)
+  apply b.1 _ _ (inc l)
+  rw [e,e (f j)]
+  exact .keep (ok l) g
+
+end Embeds
+
+theorem naturalOrder : Inevitable (fun a b : Nat => a ≤ b) := by
+  intro x
+  obtain ⟨f,inc,ok⟩ := risingPart x
+  exact ⟨_,_,inc (Nat.lt_succ_self 0),ok (Nat.lt_succ_self 0)⟩
+
+/-- All words of length at most k over a finite menu. -/
+def words {A : Type} (l : List A) : Nat → List (List A)
+  | 0 => [[]]
+  | k+1 => [] :: l.flatMap (fun a => (words l k).map (List.cons a))
+
+theorem wordsMem {A : Type} {l v : List A} {k : Nat} (b : v.length ≤ k)
+    (h : ∀ i ∈ v, i ∈ l) : v ∈ words l k := by
+  induction k generalizing v with
+  | zero =>
+    have e := List.eq_nil_of_length_eq_zero (Nat.eq_zero_of_le_zero b)
+    simp [words,e]
+  | succ k ih =>
+    rw [words]
+    cases v with
+    | nil => exact List.mem_cons_self
+    | cons a v =>
+      apply List.mem_cons_of_mem
+      exact List.mem_flatMap.mpr ⟨a,h _ List.mem_cons_self,List.mem_map.mpr
+        ⟨v,ih (Nat.le_of_succ_le_succ b) (fun _ p => h _ (List.mem_cons_of_mem _ p)),rfl⟩⟩
+
+end
+end TreeColors
+
+/- ColorWords.lean -/
+/-! Words with bounded length and bounded letters, both growing with time. -/
+namespace TreeColors
+noncomputable section
+namespace Words
+
+abbrev Fits := Embeds (fun a b : Nat => a ≤ b)
+def Small (k : Nat) (w : List Nat) := w.length ≤ k ∧ ∀ a ∈ w, a ≤ k
+def run (n : Nat) := record Fits (fun i => Small (n+i))
+
+end Words
+
+def fifthEntry := Words.run fourthEntry
+
+namespace Words
+
+theorem options (k : Nat) : ∃ l, ∀ w, Small k w → w ∈ (l : List (List Nat)) :=
+  ⟨words (List.range (k+1)) k,fun _ b => wordsMem b.1
+    (fun i hi => List.mem_range.mpr (Nat.lt_succ_of_le (b.2 i hi)))⟩
+
+theorem exactRun (n : Nat) :
+    Peak (fun k => ∃ x, Avoid Fits (fun i => Small (n+i)) k x) (run n) :=
+  recordExact (Embeds.higman naturalOrder) (fun i => options (n+i))
+
+theorem equalWidth {d : Nat} (x y : Vectors.Vec d)
+    (h : Fits (List.ofFn x) (List.ofFn y)) : Vectors.Fits x y := by
+  induction d with
+  | zero => exact fun i => Fin.elim0 i
+  | succ d ih =>
+    rw [List.ofFn_succ,List.ofFn_succ] at h
+    cases h with
+    | drop p =>
+      have bad := p.short
+      simp only [List.length_cons,List.length_ofFn] at bad
+      omega
+    | keep a p =>
+      intro i
+      induction i using Fin.cases with
+      | zero => exact a
+      | succ i => exact ih _ _ p i
+
+/-- Use optimal vector plays in successively smaller dimensions.
+The budget of a block includes every turn spent on wider words. -/
+def cascade : Nat → Rate
+  | 0 => fun _ => 1
+  | d+1 => fun n =>
+    let k := Vectors.run (d+1) n
+    k + cascade d (n+k)
+
+theorem cascadePos (d n : Nat) : 0 < cascade d n := by
+  cases d with
+  | zero => exact Nat.lt_succ_self _
+  | succ d =>
+    rw [cascade]
+    exact Nat.lt_of_lt_of_le (Nat.lt_of_le_of_lt (Nat.zero_le n) (Vectors.rectangular d n))
+      (Nat.le_add_right ..)
+
+theorem play (d n : Nat) (v : d ≤ n) :
+    ∃ z, Avoid Fits (fun i => Small (n+i)) (cascade d n) z ∧
+      ∀ i, i < cascade d n → (z i).length ≤ d := by
+  induction d generalizing n with
+  | zero =>
+    rw [cascade]
+    exact ⟨fun _ => [],⟨fun _ _ => ⟨Nat.zero_le _,by simp⟩,
+      fun i j l u => by change j < 1 at u;omega⟩,fun _ _ => Nat.le_refl _⟩
+  | succ d ih =>
+    obtain ⟨x,b,h⟩ := (Vectors.exactRun (d+1) n).1
+    let k := Vectors.run (d+1) n
+    obtain ⟨y,⟨c,g⟩,e⟩ := ih (n+k) (by omega)
+    let z := fun i => if i < k then List.ofFn (x i) else y (i-k)
+    have left (i : Nat) (l : i < k) : z i = List.ofFn (x i) := ite_eq_left l
+    have right (i : Nat) (l : k ≤ i) : z i = y (i-k) := ite_eq_right (Nat.not_lt_of_le l)
+    rw [cascade]
+    change ∃ z, Avoid Fits (fun i => Small (n+i)) (k + cascade d (n+k)) z ∧
+      ∀ i, i < k + cascade d (n+k) → (z i).length ≤ d+1
+    refine ⟨z,⟨?_,?_⟩,?_⟩
+    · intro i l
+      by_cases w : i < k
+      · rw [left _ w]
+        refine ⟨by rw [List.length_ofFn]; omega,?_⟩
+        intro a ha
+        obtain ⟨j,rfl⟩ := List.mem_ofFn.mp ha
+        exact b i w j
+      rw [right i (by omega),show n+i = n+k+(i-k) by omega]
+      exact c _ (by omega)
+    · intro i j l u
+      by_cases a : j < k
+      · rw [left j a,left i (by omega)]
+        exact fun p => h i j l a (equalWidth _ _ p)
+      rw [right j (by omega)]
+      by_cases o : i < k
+      · rw [left i o]
+        intro p
+        have low := p.short
+        rw [List.length_ofFn] at low
+        have high := e (j-k) (by omega)
+        omega
+      rw [right i (by omega)]
+      exact g _ _ (by omega) (by omega)
+    intro i l
+    by_cases o : i < k
+    · rw [left _ o,List.length_ofFn]
+      exact Nat.le_refl _
+    rw [right i (by omega)]
+    exact Nat.le.step (e _ (by omega))
+
+theorem cascadeBound {d n} (v : d ≤ n) : cascade d n ≤ run n := by
+  obtain ⟨z,p,_⟩ := play d n v
+  exact (exactRun n).2 _ ⟨z,p⟩
+
+theorem extendsVector {d n : Nat} (u : 0 < d) (v : d ≤ n) :
+    Vectors.run d n < run n := by
+  cases d with
+  | zero => omega
+  | succ d =>
+    apply Nat.lt_of_lt_of_le _ (cascadeBound v)
+    exact Nat.lt_add_of_pos_right (cascadePos d _)
+
+end Words
+
+theorem fourthLarge : 4 ≤ fourthEntry :=
+  Nat.le_trans thirdLarge (Nat.le_of_lt fourthWins)
+
+theorem fifthWins : fourthEntry < fifthEntry :=
+  let h := Nat.lt_of_lt_of_le (show 0 < 4 by decide) fourthLarge
+  Nat.lt_trans (Vectors.square _ h) (Words.extendsVector h (Nat.le_refl _))
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -1050,6 +1402,8 @@ theorem link003 : secondEntry < thirdEntry := thirdWins
 theorem chain003 : entry < thirdEntry := Nat.lt_trans link002 link003
 theorem link004 : thirdEntry < fourthEntry := fourthWins
 theorem chain004 : entry < fourthEntry := Nat.lt_trans chain003 link004
+theorem link005 : fourthEntry < fifthEntry := fifthWins
+theorem chain005 : entry < fifthEntry := Nat.lt_trans chain004 link005
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1066,4 +1420,12 @@ end TreeColors.Certificate
 #print axioms TreeColors.Vectors.exactRun
 #print axioms TreeColors.Vectors.strategy
 #print axioms TreeColors.fourthScale
-#print axioms TreeColors.Certificate.chain004
+#print axioms TreeColors.fifthEntry
+#print axioms TreeColors.fifthWins
+#print axioms TreeColors.shortestBad
+#print axioms TreeColors.childrenGood
+#print axioms TreeColors.Embeds.higman
+#print axioms TreeColors.Words.exactRun
+#print axioms TreeColors.Words.cascadeBound
+#print axioms TreeColors.Words.extendsVector
+#print axioms TreeColors.Certificate.chain005
