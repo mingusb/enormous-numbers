@@ -1,14 +1,14 @@
 {
-  "record": 9,
-  "entry": "ninthEntry",
-  "checked_utc": "2026-12-17T08:10:36+00:00",
+  "record": 10,
+  "entry": "tenthEntry",
+  "checked_utc": "2026-12-17T08:16:46+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "4addddff791496e59fa28f1fe5ea457b67b0887f701bad96a0cabbca7cb2e9e7",
-  "standalone_sha256": "39a26c4df3a1229204dcd1c5067e91144335bdca2c39da532d960d7511969604",
+  "bundle_sha256": "ab58a3f648e3d14ef4f4f2612c1b85bc13d6f921b1ed99e6eb07b3cf5b056975",
+  "standalone_sha256": "e12ad4f0e1818119c95153e04732b27e900afe1e0906688738204093afff66b4",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 65,
+  "standalone_reports": 73,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -324,7 +324,42 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain009": [
+    "TreeColors.tenthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.tenthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Hydra.termination": [
+      "propext"
+    ],
+    "TreeColors.Hydra.exactStop": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Hydra.strategy": [
+      "propext"
+    ],
+    "TreeColors.Hydra.atSummit": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Hydra.longBattle": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.tenthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain010": [
       "Classical.choice",
       "Quot.sound",
       "propext"

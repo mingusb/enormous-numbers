@@ -1,4 +1,4 @@
-# 9 finite records
+# 10 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -13,6 +13,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 7 | Delaying a single-color set | `seventhEntry` | `seventhWins` |
 | 8 | The largest halting output | `eighthEntry` | `eighthWins` |
 | 9 | Optimal bit queries on infinite streams | `ninthEntry` | `ninthWins` |
+| 10 | A hydra with infinitely many branches | `tenthEntry` | `tenthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -63,3 +64,11 @@ A starter and a transition program each have budget n equal to the eighth record
 Finite dependence at each stream has a uniform finite bound by compactness. Let m = M(n) be the previous program extremum evaluated at n. Iterate the growth step J exactly m times from m and add two. An explicit controller computes OR on that many input bits. Every query tree must inspect all those positions on the zero input. Lean proves the exact minimum for that witness, and a lower bound on the maximum over all controllers.
 
 Lean verifies `eighthEntry < ninthEntry` by `ninthWins`. The proof bundle includes `ColorQuery.lean`, `ColorStream.lean`.
+
+## 10. A hydra with infinitely many branches
+
+Start with n copies of a well-founded head, with n the ninth entry. At clock t cut any head. A tip vanishes, a growth head releases t+1 copies of its child, and a fan releases child t. Add one to the clock and repeat. The record is the greatest possible number of cuts starting at clock n.
+
+Lean proves termination for arbitrary attack orders, even when the clock used at a cut may be chosen freely. At actual clock t there are only finitely many moves. The maximum is attained. A leftmost-first schedule processes all descendants of one head before the next. A comparison with the finite-dimensional vector strategy shows that cutting n starting heads covers more than n successive applications of J.
+
+Lean verifies `ninthEntry < tenthEntry` by `tenthWins`. The proof bundle includes `ColorHydra.lean`, `ColorHydraScale.lean`.

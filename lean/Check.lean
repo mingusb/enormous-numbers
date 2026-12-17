@@ -15,6 +15,8 @@ import ColorMachine
 import ColorMachineScale
 import ColorQuery
 import ColorStream
+import ColorHydra
+import ColorHydraScale
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -45,6 +47,8 @@ theorem link008 : seventhEntry < eighthEntry := eighthWins
 theorem chain008 : entry < eighthEntry := Nat.lt_trans chain007 link008
 theorem link009 : eighthEntry < ninthEntry := ninthWins
 theorem chain009 : entry < ninthEntry := Nat.lt_trans chain008 link009
+theorem link010 : ninthEntry < tenthEntry := tenthWins
+theorem chain010 : entry < tenthEntry := Nat.lt_trans chain009 link010
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -110,4 +114,12 @@ end TreeColors.Certificate
 #print axioms TreeColors.Scan.optimalOR
 #print axioms TreeColors.Scan.lower
 #print axioms TreeColors.PlotScale.ninthJump
-#print axioms TreeColors.Certificate.chain009
+#print axioms TreeColors.tenthEntry
+#print axioms TreeColors.tenthWins
+#print axioms TreeColors.Hydra.termination
+#print axioms TreeColors.Hydra.exactStop
+#print axioms TreeColors.Hydra.strategy
+#print axioms TreeColors.Hydra.atSummit
+#print axioms TreeColors.Hydra.longBattle
+#print axioms TreeColors.PlotScale.tenthJump
+#print axioms TreeColors.Certificate.chain010

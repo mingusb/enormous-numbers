@@ -1,0 +1,48 @@
+\recpage{A hydra with infinitely many branches}
+One head vanishes when cut. Another might replace itself with a million
+smaller heads. In this variant of the hydra game~\cite{hydra}, a head can
+even have a different replacement for every possible time of attack.
+The player chooses the attack order to prolong the battle.
+
+\begin{method}{Maximum number of cuts}
+\inputline{Initial clock $n$ and $n$ copies of the head $\Sigma$ defined below}
+\outputline{The maximum duration $Y(n)$}
+\Function{Fight}{$S,t$}
+  \If{$S$ is empty}
+    \State \Return $0$
+  \EndIf
+  \ForAll{occurrences $h$ in $S$}
+    \State $S_h\gets S$ with that occurrence replaced by $\named{Spawn}(t,h)$
+  \EndFor
+  \State \Return $1+\max_{h\in S}\named{Fight}(S_h,t+1)$
+\EndFunction
+\State \Return $\named{Fight}([\Sigma,\ldots,\Sigma],n)$
+\end{method}
+
+\subsection*{What a head contains}
+A tip vanishes. A growth head releases $t+1$ copies of its child. A fan
+stores a sequence $f$ of heads and releases $f(t)$. To build $\Sigma$,
+let $L_p$ be the operation \lean{lift} in the listing. For a tip, $L_p$
+adds one growth head. For a growth head with child $q$, $L_p(a)$ is a fan
+whose branch $t$ is $\iter{L_q}{t+1}(a)$. For a fan $p$, branch $t$ of
+$L_p(a)$ is $L_{p(t)}(a)$. Starting at a tip, repeat $p\mapsto L_p(\text{tip})$
+exactly $k$ times to get crown $k$. Finally $\Sigma$ is the fan of all crowns.
+
+\subsection*{Finiteness and growth}
+Two terminating groups of heads remain terminating when interleaved.
+An infinite battle would cut one of those groups infinitely often.
+Induct on the structure of a head, allowing the clock at each cut to be
+arbitrary. Each cut produces a finite list of smaller terminating heads.
+With the actual clock fixed by the play, each position also has finitely many
+moves. Thus there is a longest battle.
+
+Finish one head and all its descendants at a time. A growth head repeats
+the entire child strategy $t+1$ times. This reproduces the recurrence
+$E_{d+1}$ of Section~4, starting one tick later. Each application of $L_p$
+gains at least one level. Two nested lifts supply the diagonal $E_t(t)$.
+One $\Sigma$ head consequently costs more than $J(t)$ cuts for $t\ge4$.
+
+\bclaim{Tenth record.} At $n=A_9$, $A_{10}=Y(n)>\iter{J}{n}(n)$.
+\cert{$A_{10}$ is \lean{tenthEntry}. See \lean{Hydra.termination},
+\lean{Hydra.exactStop}, \lean{Hydra.atSummit}, \lean{Hydra.longBattle}
+and \lean{tenthWins}.}

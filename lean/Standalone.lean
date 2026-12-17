@@ -2858,6 +2858,357 @@ theorem ninthWins : eighthEntry < ninthEntry := by
 end
 end TreeColors
 
+/- ColorHydra.lean -/
+/-! A hydra battle indexed by well-founded trees with countable fans.
+The clock controls both the number of copies and the branch of a fan.
+The score takes a maximum over every attack order. -/
+namespace TreeColors
+noncomputable section
+namespace Hydra
+
+inductive Head where
+  | tip
+  | grow (h : Head)
+  | fan (f : Nat → Head)
+
+open Head
+
+def spawn (t : Nat) : Head → List Head
+  | tip => []
+  | grow h => List.replicate (t+1) h
+  | fan f => [f t]
+
+inductive Move (t : Nat) : List Head → List Head → Prop
+  | cut {h s} : Move t (h::s) (spawn t h ++ s)
+  | pass {h s u} : Move t s u → Move t (h::s) (h::u)
+
+inductive Battle : List Head → Nat → Nat → Prop
+  | done {t} : Battle [] t t
+  | step {s u t m} : Move t s u → Battle u (t+1) m → Battle s t m
+
+/-- The operation on the left determines the shape of the fan and
+the operation on the right gives the initial head in every branch. -/
+def lift : Head → Head → Head
+  | tip => grow
+  | grow h => fun a => fan (fun t => repeatOp (lift h) (t+1) a)
+  | fan f => fun a => fan (fun t => lift (f t) a)
+
+def crown (k : Nat) := repeatOp (fun h => lift h tip) k tip
+def summit := fan crown
+
+def run (n : Nat) :=
+  peak (fun m => Battle (List.replicate n summit) n m) - n
+
+end Hydra
+
+def tenthEntry := Hydra.run ninthEntry
+
+namespace Hydra
+open Head
+
+/-- Forget the clock and permit arbitrary choices of time. -/
+def Next (u s : List Head) := ∃ t, Move t s u
+
+theorem split {t u} (a b : List Head) (r : Move t (a ++ b) u) :
+    (∃ a', Move t a a' ∧ u = a' ++ b) ∨ (∃ b', Move t b b' ∧ u = a ++ b') := by
+  induction a generalizing u with
+  | nil => exact .inr ⟨_,r,rfl⟩
+  | cons h s ih =>
+    rw [List.cons_append] at r
+    cases r with
+    | cut =>
+      exact .inl ⟨_,.cut,(List.append_assoc ..).symm⟩
+    | pass p =>
+      rcases ih p with ⟨w,q,rfl⟩ | ⟨w,q,rfl⟩
+      · exact .inl ⟨_,.pass q,rfl⟩
+      exact .inr ⟨_,q,rfl⟩
+
+theorem emptyAcc : Acc Next [] := by
+  constructor
+  rintro _ ⟨_,r⟩
+  cases r
+
+theorem joined {a b : List Head} (p : Acc Next a) (q : Acc Next b) : Acc Next (a ++ b) := by
+  induction p generalizing b with
+  | intro a _ left =>
+    induction q with
+    | intro b sub right =>
+      constructor
+      rintro u ⟨t,r⟩
+      rcases split a b r with ⟨w,e,rfl⟩ | ⟨w,e,rfl⟩
+      · exact left w ⟨t,e⟩ (.intro b sub)
+      exact right w ⟨t,e⟩
+
+theorem copies {h : Head} (a : Acc Next [h]) (k : Nat) :
+    Acc Next (List.replicate k h) := by
+  induction k with
+  | zero => exact emptyAcc
+  | succ k ih => rw [List.replicate_succ]; exact joined a ih
+
+theorem oneHead (h : Head) : Acc Next [h] := by
+  induction h with
+  | tip =>
+    constructor
+    rintro _ ⟨t,r⟩
+    cases r with
+    | cut => exact emptyAcc
+    | pass p => cases p
+  | grow h ih =>
+    constructor
+    rintro _ ⟨t,r⟩
+    cases r with
+    | cut => rw [List.append_nil]; exact copies ih (t+1)
+    | pass p => cases p
+  | fan f ih =>
+    constructor
+    rintro _ ⟨t,r⟩
+    cases r with
+    | cut => exact ih t
+    | pass p => cases p
+
+theorem termination : WellFounded Next := by
+  constructor
+  intro s
+  induction s with
+  | nil => exact emptyAcc
+  | cons h _ ih => exact joined (oneHead h) ih
+
+def choices (t : Nat) : List Head → List (List Head)
+  | [] => []
+  | h::s => (spawn t h ++ s) :: (choices t s).map (List.cons h)
+
+theorem choicesExact (t : Nat) (s u : List Head) :
+    u ∈ choices t s ↔ Move t s u := by
+  induction s generalizing u with
+  | nil => exact ⟨fun r => (by cases r),fun r => (by cases r)⟩
+  | cons h s ih =>
+    rw [choices,List.mem_cons,List.mem_map]
+    constructor
+    · rintro (rfl|⟨v,p,rfl⟩)
+      · exact .cut
+      exact .pass ((ih v).mp p)
+    intro p
+    cases p with
+    | cut => exact .inl rfl
+    | pass q => exact .inr ⟨_,(ih _).mpr q,rfl⟩
+
+/-- Turn a list of local bounds into one uniform numerical bound. -/
+theorem common {A : Type} (l : List A) (P : A → Nat → Prop)
+    (h : ∀ a ∈ l, ∃ b, ∀ i, P a i → i ≤ b) :
+    ∃ b, ∀ a ∈ l, ∀ i, P a i → i ≤ b := by
+  induction l with
+  | nil => exact ⟨0,by simp⟩
+  | cons a l ih =>
+    obtain ⟨b,u⟩ := h a List.mem_cons_self
+    obtain ⟨c,v⟩ := ih (fun _ m => h _ (List.mem_cons_of_mem _ m))
+    refine ⟨b+c,?_⟩
+    intro x m i p
+    rcases List.mem_cons.mp m with e|e
+    · subst x
+      exact Nat.le_trans (u i p) (Nat.le_add_right ..)
+    exact Nat.le_trans (v x e i p) (Nat.le_add_left ..)
+
+theorem exactStop (s : List Head) (t : Nat) : Peak (Battle s t) (peak (Battle s t)) := by
+  induction s using termination.induction generalizing t with
+  | h s ih =>
+    cases s with
+    | nil =>
+      exact hasPeak (b:=t) (fun _ p => by cases p with
+        | done => exact Nat.le_refl _
+        | step r _ => cases r) ⟨_,.done⟩
+    | cons a s =>
+      have localBound (u) (m : u ∈ choices t (a::s)) :
+          ∃ b, ∀ i, Battle u (t+1) i → i ≤ b :=
+        ⟨_,(ih u ⟨t,(choicesExact _ _ _).mp m⟩ (t+1)).2⟩
+      obtain ⟨b,v⟩ := common (choices t (a::s)) (fun u => Battle u (t+1)) localBound
+      apply hasPeak (b:=b)
+      · intro i p
+        cases p with
+        | step r q => exact v _ ((choicesExact _ _ _).mpr r) i q
+      exact ⟨_,.step .cut (ih _ ⟨t,.cut⟩ (t+1)).1⟩
+
+/-- Finish every offspring of the leftmost head before attacking the
+remaining heads. -/
+def clock : Head → Rate
+  | tip => fun t => t+1
+  | grow h => fun t => repeatOp (clock h) (t+1) (t+1)
+  | fan f => fun t => clock (f t) (t+1)
+
+theorem laterTime (h : Head) (t : Nat) : t < clock h t := by
+  induction h generalizing t with
+  | tip => exact Nat.lt_succ_self _
+  | grow h ih =>
+    exact Nat.le_trans (Nat.le_add_right (t+1) (t+1))
+      (Vectors.iterGE ih (t+1) (t+1))
+  | fan f ih => exact Nat.lt_trans (Nat.lt_succ_self _) (ih _ _)
+
+theorem appendMove {s u t} (p : Move t s u) (v : List Head) :
+    Move t (s ++ v) (u ++ v) := by
+  induction p with
+  | cut => rw [List.append_assoc]; exact .cut
+  | pass _ ih => exact .pass ih
+
+theorem appendBattle {s u t m n} (p : Battle s t m) (q : Battle u m n) :
+    Battle (s ++ u) t n := by
+  induction p with
+  | done => exact q
+  | step r _ ih => exact .step (appendMove r _) (ih q)
+
+theorem repeatBattle {h : Head} (p : ∀ t, Battle [h] t (clock h t)) (k t : Nat) :
+    Battle (List.replicate k h) t (repeatOp (clock h) k t) := by
+  induction k generalizing t with
+  | zero => exact .done
+  | succ k ih =>
+    rw [List.replicate_succ,Vectors.turn]
+    exact appendBattle (p t) (ih _)
+
+theorem strategy (h : Head) (t : Nat) : Battle [h] t (clock h t) := by
+  induction h generalizing t with
+  | tip => exact .step .cut .done
+  | grow h ih =>
+    apply Battle.step Move.cut
+    rw [List.append_nil]
+    exact repeatBattle ih (t+1) (t+1)
+  | fan f ih => exact .step .cut (ih t (t+1))
+
+theorem lower (n : Nat) : repeatOp (clock summit) n n - n ≤ run n :=
+  Nat.sub_le_sub_right ((exactStop (List.replicate n summit) n).2 _
+    (repeatBattle (strategy summit) n n)) n
+
+end Hydra
+
+end
+end TreeColors
+
+/- ColorHydraScale.lean -/
+/-! A uniform lower bound for the hydra clock. -/
+namespace TreeColors
+noncomputable section
+namespace Hydra
+open Head Vectors
+
+def AtLeast (h : Head) (d : Nat) :=
+  ∀ n t, n ≤ t → finish d n ≤ clock h t
+
+theorem starts (h : Head) : AtLeast h 0 :=
+  fun _ t l => Nat.lt_of_le_of_lt l (laterTime h t)
+
+theorem growLevel {h d} (a : AtLeast h d) : AtLeast (grow h) (d+1) := by
+  intro n t l
+  have it (i : Nat) : repeatOp (finish d) i n ≤ repeatOp (clock h) i (t+1) := by
+    induction i with
+    | zero => exact Nat.le.step l
+    | succ i ih => exact a _ _ ih
+  have room (i j : Nat) (e : i ≤ j) :
+      repeatOp (clock h) i (t+1) ≤ repeatOp (clock h) j (t+1) := by
+    induction e with
+    | refl => exact Nat.le_refl _
+    | step _ ih => exact Nat.le_trans ih (Nat.le_of_lt (laterTime h _))
+  exact Nat.le_trans (it (n+1)) (room _ _ (Nat.succ_le_succ l))
+
+theorem dimension {m k} (l : m ≤ k) (n : Nat) : finish m n ≤ finish k n := by
+  induction l with
+  | refl => exact Nat.le_refl _
+  | @step d e ih =>
+    have u := iterGE (further d) n (finish d n)
+    apply Nat.le_trans ih
+    change finish d n ≤ repeatOp (finish d) (n+1) n
+    rw [turn]
+    exact Nat.le_trans (Nat.le_add_right _ _) u
+
+theorem weaker {h m k} (l : m ≤ k) (p : AtLeast h k) : AtLeast h m :=
+  fun n t u => Nat.le_trans (dimension l n) (p n t u)
+
+theorem elevate (b : Head) {h d} (a : AtLeast h d) : AtLeast (lift b h) (d+1) := by
+  induction b generalizing h d with
+  | tip => exact growLevel a
+  | grow b ih =>
+    intro n t l
+    have iter (k : Nat) : AtLeast (repeatOp (lift b) k h) (d+k) := by
+      induction k with
+      | zero => exact a
+      | succ k u => exact ih u
+    exact weaker (by omega : d+1 ≤ d+(t+1)) (iter (t+1)) n (t+1) (by omega)
+  | fan f ih =>
+    intro n t l
+    exact ih t a n (t+1) (by omega)
+
+theorem levels (b h : Head) (k : Nat) : AtLeast (repeatOp (lift b) k h) k := by
+  induction k with
+  | zero => exact starts h
+  | succ k ih => exact elevate b ih
+
+/-- Two nested ordinal constructors already contain an unbounded
+diagonal of the finite-dimensional strategies. -/
+theorem big (p b h : Head) (n t : Nat) (l : n ≤ t) :
+    finish n n ≤ clock (lift (lift p b) h) t := by
+  induction p generalizing b n t with
+  | tip =>
+    exact weaker (by omega : n ≤ t+1) (levels b h (t+1)) n (t+1) (by omega)
+  | grow p ih => exact ih (repeatOp (lift p) t b) n (t+1) (by omega)
+  | fan f ih => exact ih t b n (t+1) (by omega)
+
+theorem atSummit {n : Nat} (h : 2 ≤ n) : finish n n ≤ clock summit n := by
+  obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le h
+  rw [Nat.add_comm] at hk
+  subst n
+  exact big (crown k) tip tip (k+2) (k+3) (Nat.le.step (Nat.le_refl _))
+
+theorem extra (r n : Nat) (h : 4 ≤ n) :
+    arrows n (r+1) n < finish (r+3) n - n := by
+  let t := repeatOp (finish (r+2)) n n
+  have g := grows r
+  have a : arrows n (r+1) n ≤ t := by
+    have u := compareRepeats (grows (0+r)) (Vectors.scale h r 0)
+      (by omega : 1 ≤ n) (Nat.le_refl _) n
+    rw [Nat.zero_add] at u
+    exact u
+  have b : n ≤ t := longer g n (Nat.zero_le n)
+  have c : t+t+1 ≤ finish (r+3) n := by
+    rw [finish]
+    exact double (r+1) t
+  omega
+
+theorem beats {n} (h : 4 ≤ n) : PlotScale.unit n < clock summit n - n := by
+  have d := extra (n-3) n h
+  rw [show n-3+3 = n by omega,show n-3+1 = n-2 by omega] at d
+  exact Nat.lt_of_lt_of_le d (Nat.sub_le_sub_right (atSummit (by omega)) n)
+
+theorem duration (k n : Nat) :
+    bank (fun t => clock summit t - t) k n = repeatOp (clock summit) k n := by
+  induction k generalizing n with
+  | zero => rfl
+  | succ k ih =>
+    rw [bank,turn]
+    dsimp only
+    rw [Nat.add_sub_of_le (Nat.le_of_lt (laterTime _ _))]
+    exact ih _
+
+theorem longBattle {n} (h : 4 ≤ n) : repeatOp PlotScale.unit n n < run n := by
+  have b := PlotScale.manyBlocks (f:=fun t => clock summit t - t)
+    (fun _ l => beats l) h (by omega : 0 < n)
+  rw [duration] at b
+  exact Nat.lt_of_lt_of_le b (lower _)
+
+end Hydra
+
+theorem ninthLarge : 64 ≤ ninthEntry :=
+  Nat.le_trans eighthLarge (Nat.le_of_lt ninthWins)
+
+namespace PlotScale
+
+theorem tenthJump : repeatOp unit ninthEntry ninthEntry < tenthEntry :=
+  Hydra.longBattle (Nat.le_trans (by decide : 4 ≤ 64) ninthLarge)
+
+end PlotScale
+
+theorem tenthWins : ninthEntry < tenthEntry :=
+  Nat.lt_trans (PlotScale.steps (Nat.le_trans (by decide : 4 ≤ 64) ninthLarge)
+    (Nat.lt_of_lt_of_le (by decide : 0 < 64) ninthLarge)) PlotScale.tenthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -2875,6 +3226,8 @@ theorem link008 : seventhEntry < eighthEntry := eighthWins
 theorem chain008 : entry < eighthEntry := Nat.lt_trans chain007 link008
 theorem link009 : eighthEntry < ninthEntry := ninthWins
 theorem chain009 : entry < ninthEntry := Nat.lt_trans chain008 link009
+theorem link010 : ninthEntry < tenthEntry := tenthWins
+theorem chain010 : entry < tenthEntry := Nat.lt_trans chain009 link010
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -2940,4 +3293,12 @@ end TreeColors.Certificate
 #print axioms TreeColors.Scan.optimalOR
 #print axioms TreeColors.Scan.lower
 #print axioms TreeColors.PlotScale.ninthJump
-#print axioms TreeColors.Certificate.chain009
+#print axioms TreeColors.tenthEntry
+#print axioms TreeColors.tenthWins
+#print axioms TreeColors.Hydra.termination
+#print axioms TreeColors.Hydra.exactStop
+#print axioms TreeColors.Hydra.strategy
+#print axioms TreeColors.Hydra.atSummit
+#print axioms TreeColors.Hydra.longBattle
+#print axioms TreeColors.PlotScale.tenthJump
+#print axioms TreeColors.Certificate.chain010

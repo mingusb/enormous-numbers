@@ -124,5 +124,24 @@
       "Scan.lower",
       "PlotScale.ninthJump"
     ]
+  },
+  {
+    "title": "A hydra with infinitely many branches",
+    "entry": "tenthEntry",
+    "win": "tenthWins",
+    "modules": [
+      "ColorHydra",
+      "ColorHydraScale"
+    ],
+    "idea": "Start with n copies of a well-founded head, with n the ninth entry. At clock t cut any head. A tip vanishes, a growth head releases t+1 copies of its child, and a fan releases child t. Add one to the clock and repeat. The record is the greatest possible number of cuts starting at clock n.",
+    "proof": "Lean proves termination for arbitrary attack orders, even when the clock used at a cut may be chosen freely. At actual clock t there are only finitely many moves. The maximum is attained. A leftmost-first schedule processes all descendants of one head before the next. A comparison with the finite-dimensional vector strategy shows that cutting n starting heads covers more than n successive applications of J.",
+    "audit": [
+      "Hydra.termination",
+      "Hydra.exactStop",
+      "Hydra.strategy",
+      "Hydra.atSummit",
+      "Hydra.longBattle",
+      "PlotScale.tenthJump"
+    ]
   }
 ]

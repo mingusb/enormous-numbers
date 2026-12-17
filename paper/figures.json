@@ -70,5 +70,13 @@
       "ColorStream:Walk",
       "ColorStream:Computes Score best ninthEntry"
     ]
+  ],
+  [
+    "Hydra",
+    "n",
+    [
+      "ColorHydra:Head spawn",
+      "ColorHydra:lift crown summit run tenthEntry"
+    ]
   ]
 ]
