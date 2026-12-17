@@ -154,6 +154,9 @@ import ColorCapacity
 import ColorMassive
 import ColorSand
 import ColorOdometer
+import ColorDial
+import ColorPisano
+import ColorReturn
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -258,6 +261,8 @@ theorem link045 : fortyFourthEntry < fortyFifthEntry := fortyFifthWins
 theorem chain045 : entry < fortyFifthEntry := Nat.lt_trans chain044 link045
 theorem link046 : fortyFifthEntry < fortySixthEntry := fortySixthWins
 theorem chain046 : entry < fortySixthEntry := Nat.lt_trans chain045 link046
+theorem link047 : fortySixthEntry < fortySeventhEntry := fortySeventhWins
+theorem chain047 : entry < fortySeventhEntry := Nat.lt_trans chain046 link047
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -777,4 +782,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Sand.guarantee
 #print axioms TreeColors.Sand.lower
 #print axioms TreeColors.PlotScale.fortySixthJump
-#print axioms TreeColors.Certificate.chain046
+#print axioms TreeColors.fortySeventhEntry
+#print axioms TreeColors.fortySeventhWins
+#print axioms TreeColors.Dial.packed
+#print axioms TreeColors.Dial.half
+#print axioms TreeColors.Dial.smaller
+#print axioms TreeColors.Dial.silence
+#print axioms TreeColors.Dial.addition
+#print axioms TreeColors.Dial.doubled
+#print axioms TreeColors.Dial.lift
+#print axioms TreeColors.Dial.sharp
+#print axioms TreeColors.Dial.cancel
+#print axioms TreeColors.Dial.first
+#print axioms TreeColors.Dial.formula
+#print axioms TreeColors.Dial.span
+#print axioms TreeColors.Dial.great
+#print axioms TreeColors.PlotScale.fortySeventhJump
+#print axioms TreeColors.Certificate.chain047

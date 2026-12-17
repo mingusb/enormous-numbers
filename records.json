@@ -1050,5 +1050,33 @@
       "Sand.lower",
       "PlotScale.fortySixthJump"
     ]
+  },
+  {
+    "title": "When do the Fibonacci dials appear to reset?",
+    "entry": "fortySeventhEntry",
+    "win": "fortySeventhWins",
+    "modules": [
+      "ColorDial",
+      "ColorPisano",
+      "ColorReturn"
+    ],
+    "idea": "Two dials advance by the changes in consecutive Fibonacci numbers. Observers are all total controllers from record 9 within the current size limit. Ask for the first positive time at which each observer reports its original answer on each dial, for every initial reading.",
+    "proof": "Every undetectable shift is divisible by two to the shortest common prefix length. Otherwise a multiple would flip the last necessary bit without touching the others. Fibonacci doubling gives a return at three times half this power of two. At the previous precision the last digit is wrong, and subtracting a smaller period excludes all earlier returns. Thus the minimum is known exactly in terms of the controllers' common horizon.",
+    "audit": [
+      "Dial.packed",
+      "Dial.half",
+      "Dial.smaller",
+      "Dial.silence",
+      "Dial.addition",
+      "Dial.doubled",
+      "Dial.lift",
+      "Dial.sharp",
+      "Dial.cancel",
+      "Dial.first",
+      "Dial.formula",
+      "Dial.span",
+      "Dial.great",
+      "PlotScale.fortySeventhJump"
+    ]
   }
 ]

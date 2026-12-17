@@ -1,4 +1,4 @@
-# 46 finite records
+# 47 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -50,6 +50,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 44 | Pointing to a difference in two strings | `fortyFourthEntry` | `fortyFourthWins` |
 | 45 | Certificates for disjoint sets | `fortyFifthEntry` | `fortyFifthWins` |
 | 46 | Sandpiles that trigger other sandpiles | `fortySixthEntry` | `fortySixthWins` |
+| 47 | When do the Fibonacci dials appear to reset? | `fortySeventhEntry` | `fortySeventhWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -396,3 +397,11 @@ Each spill on the integer line triggers a new sandpile. Its depth depends on how
 An explicit triangular bound on site counts leaves finitely many available spills. In a stable pile, the slope of the counts along one of the two rays forces the exact central count. Every central spill invokes the full remaining depth. Even in the least productive order the cascade dominates the vector hierarchy.
 
 Lean verifies `fortyFifthEntry < fortySixthEntry` by `fortySixthWins`. The proof bundle includes `ColorSand.lean`, `ColorOdometer.lean`.
+
+## 47. When do the Fibonacci dials appear to reset?
+
+Two dials advance by the changes in consecutive Fibonacci numbers. Observers are all total controllers from record 9 within the current size limit. Ask for the first positive time at which each observer reports its original answer on each dial, for every initial reading.
+
+Every undetectable shift is divisible by two to the shortest common prefix length. Otherwise a multiple would flip the last necessary bit without touching the others. Fibonacci doubling gives a return at three times half this power of two. At the previous precision the last digit is wrong, and subtracting a smaller period excludes all earlier returns. Thus the minimum is known exactly in terms of the controllers' common horizon.
+
+Lean verifies `fortySixthEntry < fortySeventhEntry` by `fortySeventhWins`. The proof bundle includes `ColorDial.lean`, `ColorPisano.lean`, `ColorReturn.lean`.

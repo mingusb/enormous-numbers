@@ -18946,6 +18946,312 @@ theorem fortySixthWins : fortyFifthEntry < fortySixthEntry :=
 end
 end TreeColors
 
+/- ColorDial.lean -/
+namespace TreeColors
+noncomputable section
+namespace Dial
+open Suite Query
+
+def pair : Nat → Nat × Nat
+  | 0 => (0,1)
+  | t+1 => ((pair t).2, (pair t).1 + (pair t).2)
+
+def invisible (n d : Nat) :=
+  ∀ f, Allowed n f → ∀ x : Nat, f (x+d).testBit = f x.testBit
+def reset (n t : Nat) :=
+  0 < t ∧ invisible n (pair t).1 ∧ invisible n ((pair t).2 - 1)
+def wait (n : Nat) := minimum (reset n)
+
+end Dial
+
+def fortySeventhEntry := Dial.wait fortySixthEntry
+
+namespace Dial
+open Suite Query
+
+theorem packed (k) (a : Tape) : ∃ x : Nat, Agree k a x.testBit := by
+  induction k generalizing a with
+  | zero => exact ⟨0,fun i h => False.elim (Nat.not_lt_zero i h)⟩
+  | succ k ih =>
+    obtain ⟨x,h⟩ := ih (fun i => a (i+1))
+    refine ⟨2*x+(a 0).toNat,?_⟩
+    rintro (_|i) p
+    · rw [Nat.testBit_zero]
+      cases a 0 <;> simp <;> omega
+    rw [Nat.testBit_succ,show (2*x+(a 0).toNat)/2=x by cases a 0 <;> simp <;> omega]
+    exact h i (by omega)
+
+theorem equalMod {k x y : Nat} : Agree k x.testBit y.testBit ↔ x%2^k = y%2^k := by
+  constructor
+  · intro h
+    apply Nat.eq_of_testBit_eq
+    intro i
+    rw [Nat.testBit_mod_two_pow,Nat.testBit_mod_two_pow]
+    by_cases e : i < k
+    · rw [h _ e]
+    simp [e]
+  intro h i e
+  have v := congrArg (fun a : Nat => a.testBit i) h
+  simpa [Nat.testBit_mod_two_pow,e] using v
+
+theorem quiet {n d} (h : 2^horizon n ∣ d) : invisible n d := by
+  obtain ⟨u,rfl⟩ := h
+  intro f e x
+  exact universal n _ e _ _ (equalMod.mpr (Nat.add_mul_mod_self_left ..))
+
+theorem times {n d} (h : invisible n d) (k) : invisible n (d*k) := by
+  induction k with
+  | zero => simp [invisible]
+  | succ k ih =>
+    intro f p x
+    rw [Nat.mul_succ,← Nat.add_assoc,h f p,ih f p]
+
+theorem half {k d : Nat} (v : ¬2^(k+1) ∣ d) :
+    ∃ a b, d*a = 2^k + 2^(k+1)*b := by
+  induction k with
+  | zero =>
+    exact ⟨1,d/2,by simp only [Nat.pow_zero,Nat.mul_one] at *;omega⟩
+  | succ k ih =>
+    by_cases h : 2^(k+1) ∣ d
+    · obtain ⟨a,rfl⟩ := h
+      have e : ¬2 ∣ a := by
+        intro t
+        apply v
+        rw [Nat.pow_succ]
+        exact Nat.mul_dvd_mul_left _ t
+      refine ⟨1,a/2,?_⟩
+      rw [Nat.mul_one, Nat.pow_succ _ (k+1)]
+      conv => lhs; rhs; rw [show a = 1+2*(a/2) by omega]
+      grind
+    obtain ⟨a,b,s⟩ := ih h
+    exact ⟨a*2,b,by rw [← Nat.mul_assoc,s,Nat.pow_succ _ (k+1),Nat.pow_succ _ k];grind⟩
+
+theorem smaller {n k} (u : EnoughBits n (k+1)) (p : invisible n (2^k)) : EnoughBits n k := by
+  intro f h x y t
+  obtain ⟨a,w⟩ := packed (k+1) x
+  obtain ⟨b,v⟩ := packed (k+1) y
+  rw [u _ h _ _ w,u _ h _ _ v]
+  have r : a%2^k = b%2^k := equalMod.mp (fun i l =>
+    (w i (by omega)).symm.trans ((t i l).trans (v i (by omega))))
+  have fromRes (z : Nat) : f z.testBit = f (z%2^k).testBit := by
+    have e := times p (z/2^k) _ h (z%2^k)
+    rwa [Nat.mod_add_div] at e
+  exact (fromRes a).trans (r ▸ (fromRes b).symm)
+
+theorem silence (n d) : invisible n d ↔ 2^horizon n ∣ d := by
+  refine ⟨fun h => ?_,quiet⟩
+  cases e : horizon n with
+  | zero => simp
+  | succ k =>
+    apply Classical.byContradiction
+    intro v
+    obtain ⟨a,b,g⟩ := half v
+    have w := times h a
+    rw [g] at w
+    have z : invisible n (2^(k+1)*b) := quiet (by rw [e];exact Nat.dvd_mul_right _ _)
+    have p : invisible n (2^k) := by
+      intro f t x
+      have s := w _ t x
+      rwa [← Nat.add_assoc,z _ t] at s
+    have q := smaller (n:=n) (e ▸ universal n) p
+    have l : horizon n ≤ k := (minimumSpec (P:=EnoughBits n) ⟨_,q⟩).2 _ q
+    omega
+
+end Dial
+
+end
+end TreeColors
+
+/- ColorPisano.lean -/
+namespace TreeColors
+noncomputable section
+namespace Dial
+
+def returns (m t : Nat) := ∃ a b, pair t = (m*a,1+m*b)
+def period (k : Nat) := 3*2^k
+
+theorem order (t) : (pair t).1 ≤ (pair t).2 ∧ 0 < (pair t).2 := by
+  induction t with
+  | zero => decide
+  | succ t ih => rw [pair]; simp only;omega
+
+theorem addition (t s : Nat) :
+    (pair (t+s)).1 + (pair t).1 * (pair s).1 =
+      (pair t).2 * (pair s).1 + (pair t).1 * (pair s).2 ∧
+    (pair (t+s)).2 = (pair t).1 * (pair s).1 + (pair t).2 * (pair s).2 := by
+  induction s with
+  | zero => simp [pair]
+  | succ s ih =>
+    rw [Nat.add_succ,pair,pair]
+    simp only
+    grind
+
+theorem shift {m t} (h : returns m t) (s) :
+    ∃ a b, pair (t+s) = ((pair s).1+m*a,(pair s).2+m*b) := by
+  induction s with
+  | zero => simpa [pair,returns] using h
+  | succ s ih =>
+    obtain ⟨a,b,e⟩ := ih
+    refine ⟨b,a+b,?_⟩
+    rw [Nat.add_succ,pair,pair,e]
+    simp only
+    grind
+
+theorem doubled {k t a b} (h : pair t = (2^(k+1)*a,1+2^(k+1)*b)) :
+    ∃ c, pair (t+t) = (2^(k+2)*c,1+2^(k+2)*(b+2^k*(a*a+b*b))) := by
+  obtain ⟨s,w⟩ := addition t t
+  rw [h] at s w
+  simp only at s w
+  have l := (order t).1
+  rw [h] at l
+  simp only at l
+  have g : a ≤ b := by
+    apply Nat.le_of_not_gt
+    intro e
+    have y := Nat.mul_le_mul_left (2^(k+1)) e
+    rw [Nat.mul_succ] at y
+    have j := Nat.pow_le_pow_right (by decide : 0 < 2) (show 1 ≤ k+1 by omega)
+    omega
+  obtain ⟨v,r⟩ := Nat.exists_eq_add_of_le g
+  subst b
+  refine ⟨a+2^k*a*(a+2*v),?_⟩
+  rw [Nat.pow_succ _ (k+1),Nat.pow_succ _ k]
+  rw [Nat.pow_succ _ k] at s w
+  apply Prod.ext <;> simp only <;> grind
+
+theorem lift (k) : ∃ a b, pair (period k) = (2^(k+1)*a,1+2^(k+1)*b) ∧ b%2=1 := by
+  induction k with
+  | zero => exact ⟨1,1,rfl,rfl⟩
+  | succ k ih =>
+    cases k with
+    | zero => exact ⟨2,3,rfl,rfl⟩
+    | succ k =>
+      obtain ⟨a,b,e,h⟩ := ih
+      obtain ⟨c,q⟩ := doubled e
+      rw [show period (k+1+1)=period (k+1)+period (k+1) by
+        unfold period; rw [Nat.pow_succ _ (k+1),← Nat.mul_assoc];omega]
+      refine ⟨c,_,q,?_⟩
+      rw [Nat.pow_succ _ k,show 2^k*2*(a*a+b*b)=2*(2^k*(a*a+b*b)) by ac_rfl]
+      omega
+
+theorem arrives (k) : returns (2^(k+1)) (period k) := by
+  obtain ⟨a,b,e,_⟩ := lift k
+  exact ⟨a,b,e⟩
+
+theorem sharp (k) : ¬returns (2^(k+2)) (period k) := by
+  obtain ⟨a,b,e,w⟩ := lift k
+  rintro ⟨c,d,q⟩
+  rw [e,Nat.pow_succ _ (k+1),Nat.mul_assoc _ 2 d] at q
+  have t : b = 2*d := Nat.eq_of_mul_eq_mul_left (Nat.pow_pos (by decide : 0 < 2))
+    (Nat.add_left_cancel (congrArg Prod.snd q))
+  omega
+
+theorem divides {m t} :
+    returns m t ↔ m ∣ (pair t).1 ∧ m ∣ (pair t).2-1 := by
+  constructor
+  · rintro ⟨a,b,e⟩
+    rw [e]
+    exact ⟨⟨a,rfl⟩,⟨b,by simp⟩⟩
+  rintro ⟨⟨a,e⟩,⟨b,g⟩⟩
+  have q := (order t).2
+  exact ⟨a,b,Prod.ext e (by simp only;omega)⟩
+
+theorem cancel {m t s} (h : returns m t) (v : returns m (t+s)) : returns m s := by
+  obtain ⟨a,b,e⟩ := shift h s
+  rw [divides,e] at v
+  simp only at v
+  have g := (order s).2
+  rw [show (pair s).2 + m*b - 1=(pair s).2-1+m*b by omega] at v
+  exact divides.mpr ⟨(Nat.dvd_add_iff_left (Nat.dvd_mul_right m a)).mpr v.1,
+    (Nat.dvd_add_iff_left (Nat.dvd_mul_right m b)).mpr v.2⟩
+
+theorem first (k t) (p : 0 < t) (h : returns (2^(k+1)) t) : period k ≤ t := by
+  induction k generalizing t with
+  | zero =>
+    apply Nat.le_of_not_gt
+    intro g
+    have u : t=1 ∨ t=2 := by change t < 3 at g;omega
+    rw [divides] at h
+    rcases u with rfl|rfl <;> revert h <;> decide
+  | succ k ih =>
+    have d := Nat.pow_dvd_pow 2 (Nat.le_succ (k+1))
+    have r := divides.mp h
+    have v := divides.mpr ⟨Nat.dvd_trans d r.1,Nat.dvd_trans d r.2⟩
+    obtain ⟨s,rfl⟩ := Nat.exists_eq_add_of_le (ih _ p v)
+    have y : 0 < s := Nat.pos_of_ne_zero fun w => sharp k (by simpa [w] using h)
+    have u := ih s y (cancel (arrives k) v)
+    rw [show period (k+1)=period k+period k by
+      unfold period; rw [Nat.pow_succ,← Nat.mul_assoc];omega]
+    omega
+
+end Dial
+
+end
+end TreeColors
+
+/- ColorReturn.lean -/
+namespace TreeColors
+noncomputable section
+namespace Dial
+open PlotScale Scan Query Suite
+
+theorem formula {n k} (h : horizon n = k+1) : reset n (wait n) ∧ wait n = period k := by
+  have same (t) : reset n t ↔ 0 < t ∧ returns (2^(k+1)) t := by
+    rw [reset,silence,silence,h,divides]
+  have v : reset n (period k) := (same _).mpr
+    ⟨Nat.mul_pos (by decide) (Nat.pow_pos (by decide)),arrives _⟩
+  obtain ⟨e,g⟩ := minimumSpec (P:=reset n) ⟨_,v⟩
+  have u := (same _).mp e
+  exact ⟨e,Nat.le_antisymm (g _ v) (first _ _ u.1 u.2)⟩
+
+theorem span {n} (h : 64 ≤ n) :
+    repeatOp unit (Machine.best n) (Machine.best n) + 2 ≤ horizon n := by
+  obtain ⟨p,e,l,b⟩ := (Machine.bestSpec (by omega : 2 ≤ n)).1
+  have g : n < Machine.best n := Machine.exceed (p:=.zero) (e:=.x)
+    (show 1+1 < n by omega) .vx
+  have f : Allowed n (fun x => seen x 0 (repeatOp unit (Machine.best n) (Machine.best n)+2)) :=
+    ⟨device p e,⟨l,Nat.le_trans overhead h⟩,window (by omega) b⟩
+  exact (optimalOR _).2 _ ⟨_,tableOK (universal n _ f),tableHeight _ _⟩
+
+theorem great {n} (h : 64 ≤ n) : 2^(2^repeatOp unit (Machine.best n) n) < wait n := by
+  have g : n < Machine.best n := Machine.exceed (p:=.zero) (e:=.x)
+    (show 1+1 < n by omega) .vx
+  have q := span h
+  have v := Intervals.exponential (by omega : 4 ≤ n) g (Machine.best n-1)
+  rw [show Machine.best n-1+1 = Machine.best n by omega] at v
+  cases e : horizon n with
+  | zero => omega
+  | succ k =>
+    rw [(formula e).2,period]
+    have u := Nat.pow_le_pow_right (by decide : 0 < 2)
+      (show 2^repeatOp unit (Machine.best n) n ≤ k by omega)
+    have p : 0 < 2^k := Nat.pow_pos (by decide)
+    omega
+
+theorem lower {n} (h : 64 ≤ n) : repeatOp unit (Machine.best n) n < wait n :=
+  Nat.lt_trans Nat.lt_two_pow_self (Nat.lt_trans Nat.lt_two_pow_self (great h))
+
+end Dial
+
+theorem fortySixthLarge : 256 ≤ fortySixthEntry :=
+  Nat.le_trans fortyFifthLarge (Nat.le_of_lt fortySixthWins)
+
+namespace PlotScale
+theorem fortySeventhJump :
+    repeatOp unit (Machine.best fortySixthEntry) fortySixthEntry < fortySeventhEntry :=
+  Dial.lower (Nat.le_trans (by decide) fortySixthLarge)
+end PlotScale
+
+theorem fortySeventhWins : fortySixthEntry < fortySeventhEntry := by
+  have h := fortySixthLarge
+  have b : fortySixthEntry < Machine.best fortySixthEntry :=
+    Machine.exceed (p:=.zero) (e:=.x) (show 1+1 < fortySixthEntry by omega) .vx
+  exact Nat.lt_trans (PlotScale.steps (by omega) (by omega : 0 < Machine.best fortySixthEntry))
+    PlotScale.fortySeventhJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -19037,6 +19343,8 @@ theorem link045 : fortyFourthEntry < fortyFifthEntry := fortyFifthWins
 theorem chain045 : entry < fortyFifthEntry := Nat.lt_trans chain044 link045
 theorem link046 : fortyFifthEntry < fortySixthEntry := fortySixthWins
 theorem chain046 : entry < fortySixthEntry := Nat.lt_trans chain045 link046
+theorem link047 : fortySixthEntry < fortySeventhEntry := fortySeventhWins
+theorem chain047 : entry < fortySeventhEntry := Nat.lt_trans chain046 link047
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -19556,4 +19864,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Sand.guarantee
 #print axioms TreeColors.Sand.lower
 #print axioms TreeColors.PlotScale.fortySixthJump
-#print axioms TreeColors.Certificate.chain046
+#print axioms TreeColors.fortySeventhEntry
+#print axioms TreeColors.fortySeventhWins
+#print axioms TreeColors.Dial.packed
+#print axioms TreeColors.Dial.half
+#print axioms TreeColors.Dial.smaller
+#print axioms TreeColors.Dial.silence
+#print axioms TreeColors.Dial.addition
+#print axioms TreeColors.Dial.doubled
+#print axioms TreeColors.Dial.lift
+#print axioms TreeColors.Dial.sharp
+#print axioms TreeColors.Dial.cancel
+#print axioms TreeColors.Dial.first
+#print axioms TreeColors.Dial.formula
+#print axioms TreeColors.Dial.span
+#print axioms TreeColors.Dial.great
+#print axioms TreeColors.PlotScale.fortySeventhJump
+#print axioms TreeColors.Certificate.chain047

@@ -1,14 +1,14 @@
 {
-  "record": 46,
-  "entry": "fortySixthEntry",
-  "checked_utc": "2026-12-17T12:00:43+00:00",
+  "record": 47,
+  "entry": "fortySeventhEntry",
+  "checked_utc": "2026-12-17T12:05:29+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "83e3abbc9e9017847e445b33f2b9453a783999b3708706d10d363f3e284e9ee3",
-  "standalone_sha256": "805808fd839f2966c3387d8f615df9ca40d64fdc3d9b5c19fe47496379135ee7",
+  "bundle_sha256": "9bc1b7cfec5c104b652be8d3490d7c732928114e95daa467c996db84495f4b88",
+  "standalone_sha256": "1b019300a51946dc4f16a3a2658e5f23c1a020b91cbe53f3e6469045ab2acaa8",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 519,
+  "standalone_reports": 535,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -2463,7 +2463,85 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain046": [
+    "TreeColors.fortySeventhEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fortySeventhWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dial.packed": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dial.half": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dial.smaller": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dial.silence": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dial.addition": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dial.doubled": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dial.lift": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dial.sharp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dial.cancel": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dial.first": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dial.formula": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dial.span": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dial.great": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.fortySeventhJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain047": [
       "Classical.choice",
       "Quot.sound",
       "propext"

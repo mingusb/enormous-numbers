@@ -366,5 +366,13 @@
       "ColorSand:Log add hot quiet Move",
       "ColorSand:Play runs floor fortySixthEntry"
     ]
+  ],
+  [
+    "Dial",
+    "M(n)",
+    [
+      "ColorDial:pair invisible",
+      "ColorDial:reset wait fortySeventhEntry"
+    ]
   ]
 ]
