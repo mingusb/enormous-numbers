@@ -30110,6 +30110,421 @@ theorem eightiethLarge : 256 ≤ eightiethEntry :=
 end
 end TreeColors
 
+/- ColorPorts.lean -/
+/-! Edge colouring of finite bipartite multigraphs. Packet identities
+distinguish parallel edges, even if their two ports coincide. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Ports
+variable {E V : Type} {L R : E → V} {s : List E} {k a b : Nat} {c : E → Nat}
+
+def valid (L R : E → V) (s : List E) (k : Nat) (c : E → Nat) :=
+  (∀ e ∈ s, c e < k) ∧
+  ∀ e ∈ s, ∀ d ∈ s, c e = c d → (L e = L d ∨ R e = R d) → e = d
+
+def free (L : E → V) (s : List E) (c : E → Nat) (x : V) (a : Nat) :=
+  ∀ e ∈ s, L e = x → c e ≠ a
+
+def atPort (L : E → V) (s : List E) (x : V) :=
+  s.filter (fun e => decide (L e = x))
+
+def bound (L : E → V) (s : List E) (k : Nat) :=
+  ∀ x, (atPort L s x).length ≤ k
+
+theorem inside {e x} : e ∈ atPort L s x ↔ e ∈ s ∧ L e=x := by
+  simp [atPort]
+
+theorem necessary (h : s.Nodup) (w : valid L R s k c) : bound L s k := by
+  intro x
+  have p : ((atPort L s x).map c).Nodup := by
+    apply List.pairwise_map.mpr
+    have d : (atPort L s x).Nodup := h.sublist (List.filter_sublist)
+    apply d.imp_of_mem
+    intro e d t u m q
+    obtain ⟨te,ve⟩ := inside.mp t
+    obtain ⟨td,vd⟩ := inside.mp u
+    exact m (w.2 e te d td q (.inl (ve.trans vd.symm)))
+  have sub : (atPort L s x).map c ⊆ List.range k := by
+    intro i j
+    obtain ⟨e,u,rfl⟩ := List.mem_map.mp j
+    exact List.mem_range.mpr (w.1 e (inside.mp u).1)
+  simpa using p.length_le_of_subset sub
+
+theorem tail {e} (w : bound L (e::s) k) : bound L s k := by
+  intro x
+  have b := w x
+  unfold atPort at *
+  rw [List.filter_cons] at b
+  split at b
+  · rw [List.length_cons] at b;omega
+  exact b
+
+theorem vacant {e} (w : bound L (e::s) k) (c : E → Nat) :
+    ∃ a, a < k ∧ free L s c (L e) a := by
+  apply Classical.byContradiction
+  intro h
+  have sub : List.range k ⊆ (atPort L s (L e)).map c := by
+    intro a q
+    apply Classical.byContradiction
+    intro r
+    refine h ⟨a,List.mem_range.mp q,?_⟩
+    intro d t l v
+    exact r (List.mem_map.mpr ⟨d,inside.mpr ⟨t,l⟩,v⟩)
+  have p := List.nodup_range.length_le_of_subset sub
+  have b := w (L e)
+  simp only [List.length_map,List.length_range,atPort,List.filter_cons,decide_true,
+    ite_true,List.length_cons] at p b
+  omega
+
+inductive Mark (L R : E → V) (s : List E) (c : E → Nat) (a b : Nat) (x : V) :
+    Sum V V → Prop where
+  | start : Mark L R s c a b x (.inl x)
+  | go {e} : e ∈ s → c e = b → Mark L R s c a b x (.inl (L e)) →
+      Mark L R s c a b x (.inr (R e))
+  | back {e} : e ∈ s → c e = a → Mark L R s c a b x (.inr (R e)) →
+      Mark L R s c a b x (.inl (L e))
+
+def switch (a b z : Nat) := if z=a then b else if z=b then a else z
+
+theorem flip (a b z : Nat) : switch a b (switch a b z) = z := by
+  unfold switch
+  repeat' first | split | omega
+
+def paint (L R : E → V) (s : List E) (c : E → Nat) (a b : Nat) (x : V)
+    (u : Sum V V) (z : Nat) :=
+  if Mark L R s c a b x u then switch a b z else z
+
+variable {x y : V}
+
+theorem sameEnds (w : valid L R s k c) (p : free L s c x a)
+    {e} (i : e ∈ s) : paint L R s c a b x (.inl (L e)) (c e) =
+      paint L R s c a b x (.inr (R e)) (c e) := by
+  unfold paint
+  by_cases u : c e = a
+  · have t : Mark L R s c a b x (.inl (L e)) ↔ Mark L R s c a b x (.inr (R e)) := by
+      constructor
+      · intro m
+        generalize h : Sum.inl (β:=V) (L e) = z at m
+        cases m with
+        | start => exact False.elim (p _ i (Sum.inl.inj h) u)
+        | go => cases h
+        | @back d j v r =>
+          have l := w.2 _ i _ j (u.trans v.symm) (.inl (Sum.inl.inj h))
+          exact l.symm ▸ r
+      exact Mark.back i u
+    simp only [t]
+  by_cases z : c e = b
+  · have t : Mark L R s c a b x (.inl (L e)) ↔ Mark L R s c a b x (.inr (R e)) := by
+      refine ⟨Mark.go i z,?_⟩
+      intro m
+      generalize h : Sum.inr (α:=V) (R e) = t at m
+      cases m with
+      | @go d j v r =>
+        have l := w.2 _ i _ j (z.trans v.symm) (.inr (Sum.inr.inj h))
+        exact l.symm ▸ r
+      | _ => cases h
+    simp only [t]
+  simp [switch,u,z]
+
+def fresh (L R : E → V) (s : List E) (c : E → Nat) (a b : Nat) (x : V) (e : E) :=
+  paint L R s c a b x (.inl (L e)) (c e)
+
+theorem injectPaint {u v z} (h : paint L R s c a b x u v = paint L R s c a b x u z) :
+    v = z := by
+  unfold paint at h
+  split at h
+  · rw [← flip a b v,← flip a b z,h]
+  exact h
+
+theorem recolor (w : valid L R s k c) (p : free L s c x a) (q : free R s c y b)
+    (i : a < k) (j : b < k) :
+    let t := fresh L R s c a b x
+    valid L R s k t ∧ free L s t x b ∧ free R s t y b := by
+  refine ⟨⟨?_,?_⟩,?_,?_⟩
+  · intro e u
+    have l := w.1 e u
+    simp only [fresh,paint,switch]
+    repeat' first | split | omega
+  · intro e u d v z h
+    refine w.2 _ u _ v ?_ h
+    unfold fresh at z
+    rcases h with l|l
+    · rw [l] at z
+      exact injectPaint z
+    rw [sameEnds w p u,sameEnds w p v,l] at z
+    exact injectPaint z
+  · intro e u z
+    have t := p e u z
+    unfold fresh paint
+    rw [z,ite_eq_left Mark.start]
+    unfold switch
+    split <;> try split
+    all_goals omega
+  intro e u z
+  have l : ¬Mark L R s c a b x (.inr y) := by
+    intro h
+    generalize w : Sum.inr (α:=V) y = v at h
+    cases h with
+    | go i t _ => exact q _ i (Sum.inr.inj w).symm t
+    | _ => cases w
+  unfold fresh
+  rw [sameEnds w p u,z,paint,ite_eq_right l]
+  exact q _ u z
+
+theorem konig (h : s.Nodup) (l : bound L s k) (r : bound R s k) :
+    ∃ c, valid L R s k c := by
+  induction s with
+  | nil => exact ⟨fun _ => 0,by simp [valid]⟩
+  | cons e s ih =>
+    obtain ⟨ne,ns⟩ := List.nodup_cons.mp h
+    obtain ⟨c,v⟩ := ih ns (tail l) (tail r)
+    obtain ⟨a,i,p⟩ := vacant l c
+    obtain ⟨b,j,q⟩ := vacant r c
+    let t := fresh L R s c a b (L e)
+    obtain ⟨w,m,u⟩ := recolor v p q i j
+    let y := fun d => if d=e then b else t d
+    have z : y e=b := by simp [y]
+    have same (d) (s' : d ∈ s) : y d = t d := by
+      have h : d ≠ e := fun k => ne (k ▸ s')
+      exact ite_eq_right h
+    refine ⟨y,?_,?_⟩
+    · intro d v'
+      rcases List.mem_cons.mp v' with rfl|v'
+      · rwa [z]
+      rw [same _ v']
+      exact w.1 _ v'
+    intro i hi j hj a g
+    rcases List.mem_cons.mp hi with he|he <;>
+      rcases List.mem_cons.mp hj with hf|hf
+    · exact he.trans hf.symm
+    · subst i
+      rw [z,same _ hf] at a
+      rcases g with d|d
+      · exact False.elim (m _ hf d.symm a.symm)
+      exact False.elim (u _ hf d.symm a.symm)
+    · subst j
+      rw [z,same _ he] at a
+      rcases g with d|d
+      · exact False.elim (m _ he d a)
+      exact False.elim (u _ he d a)
+    rw [same _ he,same _ hf] at a
+    exact w.2 _ he _ hf a g
+
+end Ports
+
+end
+end TreeColors
+
+/- ColorTraffic.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Ports
+open Desk
+
+def once {A : Type} : List A → List A
+  | [] => []
+  | x::xs => if x ∈ xs then once xs else x::once xs
+
+theorem onceSpec {A : Type} (l : List A) :
+    (once l).Nodup ∧ ∀ x, x ∈ once l ↔ x ∈ l := by
+  induction l with
+  | nil => simp [once]
+  | cons a l ih =>
+    rw [once]
+    split
+    · rename_i e
+      refine ⟨ih.1,?_⟩
+      intro x
+      rw [ih.2,List.mem_cons]
+      exact ⟨fun t => .inr t,fun t => t.elim (fun eq => eq.symm ▸ e) id⟩
+    rename_i e
+    refine ⟨List.nodup_cons.mpr ⟨fun t => e ((ih.2 _).mp t),ih.1⟩,?_⟩
+    intro x
+    rw [List.mem_cons,List.mem_cons,ih.2]
+
+abbrev Packet := Cmd × Cmd × Nat
+def leftPort (e : Packet) := e.1
+def rightPort (e : Packet) := e.2.1
+
+def load (f n p q) := minimum (Solves f (Cmd.seq p q) n)
+def traffic (f : Rate) (n : Nat) : List Packet :=
+  once ((pool n).flatMap fun p =>
+    (pool n).flatMap fun q =>
+      (List.range (load f n p q)).map (fun j => (p,q,j)))
+def cost (s : List Packet) :=
+  minimum (fun k => ∃ c, valid leftPort rightPort s k c)
+def switchTime (f n) := cost (traffic f n)
+
+theorem legal {f n p q i} (u : depth p ≤ n) (v : depth q ≤ n) (l : i < load f n p q) :
+    (p,q,i) ∈ traffic f n := by
+  apply ((onceSpec _).2 _).mpr
+  exact List.mem_flatMap.mpr ⟨_,covers u,List.mem_flatMap.mpr
+    ⟨_,covers v,List.mem_map.mpr ⟨i,List.mem_range.mpr l,rfl⟩⟩⟩
+
+theorem exactCost {s : List Packet} (h : s.Nodup) :
+    (∃ c, valid leftPort rightPort s (cost s) c) ∧
+      ∀ k, cost s ≤ k ↔ bound leftPort s k ∧ bound rightPort s k := by
+  have b (L : Packet → Cmd) : bound L s s.length := fun _ => List.length_filter_le _ _
+  obtain ⟨⟨c,w⟩,l⟩ := minimumSpec (P:=fun k => ∃ c, valid leftPort rightPort s k c)
+    ⟨_,konig h (b _) (b _)⟩
+  have u : valid rightPort leftPort s (cost s) c :=
+    ⟨w.1,fun e i d j v t => w.2 e i d j v t.symm⟩
+  refine ⟨⟨_,w⟩,fun k => ⟨fun q => ⟨fun x => Nat.le_trans (necessary h w x) q,
+    fun x => Nat.le_trans (necessary h u x) q⟩,fun t => l _ (konig h t.1 t.2)⟩⟩
+
+theorem block {p q f n} (u : depth p ≤ n) (v : depth q ≤ n) :
+    load f n p q ≤ switchTime f n := by
+  let s := traffic f n
+  have b : s.Nodup := (onceSpec _).1
+  have l := ((exactCost b).2 (cost s)).mp (Nat.le_refl _)
+  let tag := fun i : Nat => (p,q,i)
+  have a : ((List.range (load f n p q)).map tag).Nodup := by
+    apply List.pairwise_map.mpr
+    apply List.pairwise_lt_range.imp
+    intro i j h e
+    exact (Nat.ne_of_lt h) (Prod.mk.inj (Prod.mk.inj e).2).2
+  have sub : (List.range (load f n p q)).map tag ⊆ atPort leftPort s p := by
+    intro e t
+    obtain ⟨i,w,rfl⟩ := List.mem_map.mp t
+    exact inside.mpr ⟨legal u v (List.mem_range.mp w),rfl⟩
+  have t := Nat.le_trans (a.length_le_of_subset sub) (l.1 p)
+  rw [List.length_map,List.length_range] at t
+  exact t
+
+theorem strict : Summit.Lift switchTime := by
+  intro f n h p v a w
+  have s : Solves f (.seq p .inc) n (v+1) := .seq w .inc
+  have l : load f n p .inc = v+1 :=
+    (List.cons.inj (unique (minimumSpec (P:=Solves f (.seq p .inc) n) ⟨_,s⟩).1 s)).1
+  exact Nat.le_trans (Nat.le_of_eq l.symm) (block a (by change 1 ≤ n;omega))
+
+end Ports
+
+end
+end TreeColors
+
+/- ColorCorridor.lean -/
+namespace TreeColors
+noncomputable section
+namespace Levels
+open Summit ArrowRows Altitude
+
+/-- Room zero and all further rooms through the incoming answer are used. -/
+def corridor (U : Operator) (f : Rate) (n : Nat) :=
+  repeatOp U (f n+1) f n
+
+end Levels
+
+namespace Ports
+def run := Levels.corridor switchTime Breakup.run
+end Ports
+
+namespace Levels
+open Summit ArrowRows Altitude
+
+abbrev Index := Nat → Rate
+
+def span (x d) := step (scale d) x + 1
+def one : Index := fun _ d => d+1
+def sweep (B : Index) : Index := fun x d => repeatOp (B x) (span x d) d
+
+def Gaining (B : Index) := ∀ x, 256 ≤ x → ∀ d, d < B x d
+
+structure Measures (U : Operator) (B : Index) : Prop where
+  lifts : Lift U
+  grows : Gaining B
+  tracks : ∀ {x d f}, 256 ≤ x → At x d f → At x (B x d) (U f)
+
+theorem basic {U} (e : Lift U) : Measures U one :=
+  ⟨e,fun _ _ d => Nat.lt_succ_self d,fun h a => Summit.next h a (e _)⟩
+
+theorem height {x} (h : 256 ≤ x) (d) : x+d ≤ scale d x := by
+  induction d with
+  | zero => exact Nat.le_of_lt ((regular 0).1 x (by omega))
+  | succ d ih => exact Nat.lt_of_le_of_lt ih (scaleRises d h)
+
+theorem spanBound {x} (h : 256 ≤ x) (d) : x+(x+d) < span x d := by
+  have v := Stair.iterUp (Stair.grows 0) (by omega : 4 ≤ x) (scale d x)
+  exact Nat.lt_succ_of_le (Nat.le_trans (Nat.add_le_add_left (height h d) x) v)
+
+theorem growsBy {P : Rate} (h : ∀ i, i < P i) (i j) :
+    i + j ≤ repeatOp P j i := by
+  induction j with
+  | zero => exact Nat.le_refl _
+  | succ k ih => exact Nat.lt_of_le_of_lt ih (h _)
+
+theorem sweepGain {B} (u : Gaining B) {x} (h : 256 ≤ x) (d) :
+    2*d < sweep B x d := by
+  have v := spanBound h d
+  exact Nat.lt_of_lt_of_le (by omega : 2*d < d + span x d) (growsBy (u x h) d (span x d))
+
+theorem beyondValue {B} (u : Gaining B) {x} (h : 256 ≤ x) (d) :
+    step (scale d) x < sweep B x d :=
+  Nat.le_trans (Nat.le_add_left (span x d) d) (growsBy (u x h) d (span x d))
+
+theorem block {U B} (e : Measures U B) {x d f} (h : 256 ≤ x)
+    (a : At x d f) (k : Nat) :
+    At x (repeatOp (B x) k d) (repeatOp U k f) := by
+  induction k with
+  | zero => exact a
+  | succ k ih => exact e.tracks h ih
+
+theorem unfoldRoom {U B} (e : Measures U B) :
+    Measures (corridor U) (sweep B) := by
+  refine ⟨fun f => many (b:=fun i => f i+1) e.lifts (fun _ _ => Nat.succ_le_succ (Nat.zero_le _)),
+    fun _ h d => Nat.lt_of_le_of_lt (by omega : d ≤ 2*d) (sweepGain e.grows h d),?_⟩
+  intro x d f h a y l
+  have z : span x d ≤ f y+1 := Nat.le_trans (limitVal h a l) (Nat.le_succ _)
+  exact Nat.lt_of_lt_of_le (block e h a (span x d) y l) (climbing e.lifts (by omega) f z)
+
+theorem track {U B} (e : Measures U B) {a f} (h : Track a f) :
+    Track (fun x => B x (a x)) (U f) := fun _ s => e.tracks s (h _ s)
+
+theorem forward {U B} (e : Measures U B) (a) :
+    Higher a (fun x => sweep B x (a x)) := fun _ h => sweepGain e.grows h _
+
+theorem first : Measures (corridor Ports.switchTime) (sweep one) :=
+  unfoldRoom (basic Ports.strict)
+
+end Levels
+
+namespace Summit
+open Levels
+
+def rank81 : Rate := fun x => sweep one x (rank80 x)
+theorem floor81 : Track rank81 Ports.run := track first floor80
+theorem higher81 : Higher rank80 rank81 := forward (basic Ports.strict) _
+theorem beyond81 {x} (h : 256 ≤ x) :
+    ArrowRows.step (count rank80) x < rank81 x :=
+  beyondValue (basic Ports.strict).grows h (rank80 x)
+theorem escape81 : Desk.Escapes Ports.run Breakup.run := first.lifts _
+end Summit
+
+def eightyFirstEntry := Ports.run eightiethEntry
+
+theorem Altitude.stage81 : Altitude.Clears 4 Ports.run :=
+  Altitude.advance Altitude.stage80 (Summit.escape81)
+
+namespace PlotScale
+theorem eightyFirstJump :
+    repeatOp unit (Summit.count Summit.rank81 eightiethEntry) eightiethEntry < eightyFirstEntry :=
+  Summit.floor81 _ eightiethLarge _ (Nat.le_refl _)
+end PlotScale
+
+theorem eightyFirstWins : eightiethEntry < eightyFirstEntry :=
+  Altitude.wins Altitude.stage81 eightiethLarge
+
+theorem eightyFirstWider : Altitude.Wider seventyNinthEntry eightiethEntry eightyFirstEntry :=
+  Altitude.wider Altitude.stage81 seventyNinthLarge eightiethWins
+
+theorem eightyFirstLarge : 256 ≤ eightyFirstEntry :=
+  Nat.le_trans eightiethLarge (Nat.le_of_lt eightyFirstWins)
+
+end
+end TreeColors
+
 namespace TreeColors.ArrowRows
 open PlotScale
 noncomputable section
@@ -30431,6 +30846,10 @@ def curve080 (r : Nat) := step (Summit.count Summit.rank80) (curve079 r)
 theorem bound080 {r} (h : 2^r ≤ entry) :
     fits (curve080 r) eightiethEntry ∧ curve080 r < eightiethEntry :=
   Summit.transfer Summit.floor80 (bound079 h).1
+def curve081 (r : Nat) := step (Summit.count Summit.rank81) (curve080 r)
+theorem bound081 {r} (h : 2^r ≤ entry) :
+    fits (curve081 r) eightyFirstEntry ∧ curve081 r < eightyFirstEntry :=
+  Summit.transfer Summit.floor81 (bound080 h).1
 end
 end TreeColors.ArrowRows
 
@@ -30622,10 +31041,28 @@ theorem increase080 : Summit.Higher Summit.rank79 Summit.rank80 := Summit.higher
 theorem more080 {x} (h : 256 ≤ x) :
     Summit.count Summit.rank79 x < Summit.count Summit.rank80 x :=
   Summit.strictCount increase080 h
-noncomputable def previousValue := seventyNinthEntry
-noncomputable def latestValue := eightiethEntry
+theorem link081 : eightiethEntry < eightyFirstEntry := eightyFirstWins
+theorem chain081 : entry < eightyFirstEntry := Nat.lt_trans chain080 link081
+theorem oracle081 : Desk.Escapes Ports.run Breakup.run := Summit.escape81
+theorem value081 : eightyFirstEntry = Ports.run eightiethEntry := rfl
+theorem faster081 : Altitude.Wider seventyNinthEntry eightiethEntry eightyFirstEntry := eightyFirstWider
+theorem growth081 : Altitude.Clears 4 Ports.run := Altitude.stage81
+theorem comparison081 {x} (h : 256 ≤ x) :
+    repeatOp Breakup.run (Breakup.run x) x < Ports.run x :=
+  Desk.iteratePrevious oracle081 h
+theorem beyond081 : seventySixthEntry < eightyFirstEntry := Nat.lt_trans beyond080 link081
+theorem track081 : Summit.Track Summit.rank81 Ports.run := Summit.floor81
+theorem increase081 : Summit.Higher Summit.rank80 Summit.rank81 := Summit.higher81
+theorem more081 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank80 x < Summit.count Summit.rank81 x :=
+  Summit.strictCount increase081 h
+theorem leap081 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank80) x < Summit.rank81 x :=
+  Summit.beyond81 h
+noncomputable def previousValue := eightiethEntry
+noncomputable def latestValue := eightyFirstEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond079,link080⟩
+  ⟨beyond080,link081⟩
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -31656,6 +32093,22 @@ end TreeColors.Certificate
 #print axioms TreeColors.Summit.strictCount
 #print axioms TreeColors.PlotScale.eightiethJump
 #print axioms TreeColors.eightiethWider
+#print axioms TreeColors.eightyFirstEntry
+#print axioms TreeColors.eightyFirstWins
+#print axioms TreeColors.Ports.necessary
+#print axioms TreeColors.Ports.sameEnds
+#print axioms TreeColors.Ports.recolor
+#print axioms TreeColors.Ports.konig
+#print axioms TreeColors.Ports.exactCost
+#print axioms TreeColors.Ports.strict
+#print axioms TreeColors.Levels.spanBound
+#print axioms TreeColors.Levels.sweepGain
+#print axioms TreeColors.Levels.beyondValue
+#print axioms TreeColors.Levels.unfoldRoom
+#print axioms TreeColors.Levels.first
+#print axioms TreeColors.Summit.escape81
+#print axioms TreeColors.PlotScale.eightyFirstJump
+#print axioms TreeColors.eightyFirstWider
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -31736,6 +32189,7 @@ end TreeColors.Certificate
 #print axioms TreeColors.ArrowRows.bound078
 #print axioms TreeColors.ArrowRows.bound079
 #print axioms TreeColors.ArrowRows.bound080
+#print axioms TreeColors.ArrowRows.bound081
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -31754,8 +32208,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Certificate.growth080
 #print axioms TreeColors.Certificate.comparison080
 #print axioms TreeColors.Certificate.beyond080
+#print axioms TreeColors.Certificate.oracle081
+#print axioms TreeColors.Certificate.value081
+#print axioms TreeColors.Certificate.faster081
+#print axioms TreeColors.Certificate.growth081
+#print axioms TreeColors.Certificate.comparison081
+#print axioms TreeColors.Certificate.beyond081
 #print axioms TreeColors.Certificate.track080
 #print axioms TreeColors.Certificate.increase080
 #print axioms TreeColors.Certificate.more080
+#print axioms TreeColors.Certificate.track081
+#print axioms TreeColors.Certificate.increase081
+#print axioms TreeColors.Certificate.more081
+#print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain080
+#print axioms TreeColors.Certificate.chain081

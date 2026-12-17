@@ -1961,5 +1961,36 @@
       "PlotScale.eightiethJump",
       "eightiethWider"
     ]
+  },
+  {
+    "title": "The busiest port sets the entire schedule",
+    "entry": "eightyFirstEntry",
+    "win": "eightyFirstWins",
+    "rule": "Ports.run",
+    "escape": "Summit.escape81",
+    "clears": "Altitude.stage81",
+    "modules": [
+      "ColorPorts",
+      "ColorTraffic",
+      "ColorCorridor"
+    ],
+    "idea": "A packet takes a time slot at one input and one output. Every pair of ports is labelled by two stack programs. Running the programs in sequence determines how many packets must cross between those ports. A switch uses the minimum scheduling time of its predecessor as an oracle, starting with the game of Section 80.",
+    "proof": "We prove the bipartite multigraph edge colouring theorem by swapping two slots along a directed alternating component. Thus arbitrary parallel requests can always be served in the time required by the busiest port. A program followed by an increment forces the scheduling time past its output. The incoming game answer itself controls the number of successive switches. At every common input the new level index exceeds the entire preceding numerical lower bound.",
+    "audit": [
+      "Ports.necessary",
+      "Ports.sameEnds",
+      "Ports.recolor",
+      "Ports.konig",
+      "Ports.exactCost",
+      "Ports.strict",
+      "Levels.spanBound",
+      "Levels.sweepGain",
+      "Levels.beyondValue",
+      "Levels.unfoldRoom",
+      "Levels.first",
+      "Summit.escape81",
+      "PlotScale.eightyFirstJump",
+      "eightyFirstWider"
+    ]
   }
 ]

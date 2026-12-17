@@ -150,6 +150,8 @@ def make(paper,out,here,n):
                        'Y(n)':f'repeatOp unit (Echo.depthMax {x}) {x}',
                        'B(n)':f'repeatOp unit (Front.gain {x}) {x}',
                        'K(n)':f'repeatOp unit (Front.speed (Front.gain {x})) {x}'}
+                if i >= 81 and f'TreeColors.Certificate.leap{i:03}"' not in proof:
+                    raise ValueError(f'Missing stronger rank comparison for {i}')
                 if i >= 80:
                     if bound != f'R{i}(n)' or not all(f'TreeColors.Certificate.{k}{i:03}"' in proof
                             for k in ('oracle','comparison','growth','value','faster','increase','track','more')):

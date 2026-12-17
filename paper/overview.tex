@@ -51,8 +51,8 @@ The upper rows use
 \[
  \widehat Z(x)=\iter{Q}{x+1}(x),\qquad \widehat Y(x)=\iter{F}{x}(\widehat Z(x)).
 \]
-The green row uses $d=1,2,x+2$ for records 78, 79 and 80.
-From record 80 on, the guaranteed level more than doubles at the same
-input. Page~\pageref{acceleration} explains the gain in each jump.
+The green row starts at $d=1,2,x+2$ for records 78 through 80.
+From 81 on, at the same input, the new \emph{level index} exceeds the
+preceding \emph{numerical lower bound}. See page~\pageref{acceleration}.
 \cert{In \lean{TreeColors.ArrowRows}, \lean{measured001} proves $L_1\le A_1$ and
 \lean{measured\recordid} proves $L_{\totalrecords}<A_{\totalrecords}$. The definitions are independent of $R$.}

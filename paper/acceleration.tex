@@ -1,16 +1,12 @@
 \clearpage
 \section*{How to compare two growth rules}\label{acceleration}
 \pdfbookmark[1]{How to compare two growth rules}{faster}
-The first 77 records increase, but several adjacent records share a
-lower bound. From record 78 on, the comparison also holds when we give
-both rules \emph{the same starting integer}. Write $f$ for the preceding
-rule and $g$ for the new one. For every $n\ge256$, Lean checks
+From record 78 on, the new rule $g$ beats the old rule $f$ even if both
+start at \emph{the same integer}. For every $n\ge256$, Lean checks
 \[
  \boxed{\quad g(n)>\iter{f}{f(n)}(n).\quad}
 \]
-The right side means to start at $n$ and apply the old rule as many
-times as the old rule itself prescribes. The proof covers far more
-than this one competitor.
+Start at $n$ and apply $f$ as many times as $f(n)$ prescribes. A single use of $g$ still wins.
 
 \subsection*{Which competitors are covered?}
 Give a program the initial stack $[n]$. It may consult $f$ at any
@@ -49,13 +45,21 @@ the claimed number of $J$ steps. The new rule beats the whole program.
 \subsection*{How to earn many levels at once}
 Fix any $x\ge256$. A level $d$ for $f$ means that
 $f(y)>\iter{J}{D_d(y)}(y)$ for \emph{every} $y\ge x$.
-All inputs to the nested loops in the comparison stay above this
-threshold. Replacing $f$ by a rule that beats all its programs therefore
-takes level $d$ to $d+1$, uniformly for $y\ge x$. In Section~80,
-the game at input $y$ uses $y$ such replacements. The first $x$
-suffice to raise the level from 2 to $x+2$. Further replacements
-only increase the answer. Each later section supplies its own rank
-$d_j(x)$ and proves $d_j(x)>2d_{j-1}(x)$.
+The loops stay above $x$, so beating all the programs raises $d$ to $d+1$
+uniformly for $y\ge x$. Section~80 makes $y$ such replacements. The
+first $x$ raise the level from 2 to $x+2$.
+
+\subsection*{When the answer becomes a level index}
+Let $B_j(x)=\iter{J}{D_{d_j(x)}(x)}(x)$ denote the numerical lower bound.
+From Section~81 on, the count of replacements can depend on the answer
+of the preceding rule. For example, at level $d$ the incoming answer
+at any $y\ge x$ exceeds $\iter{J}{D_d(x)}(x)$. Section~81 can therefore
+spend that many replacements. For all $j\ge81$ in this paper, Lean checks
+\[
+  d_j(x)>B_{j-1}(x),\qquad d_j(x)>2d_{j-1}(x).
+\]
+These comparisons concern lower bounds. They do not estimate the digits
+of the records.
 
 \subsection*{What changes at the actual record values?}
 For consecutive records $a,b,c$ with $c$ at index 78 or later,

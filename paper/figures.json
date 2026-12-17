@@ -638,5 +638,13 @@
       "ColorHeaps:Move loses",
       "ColorBreakup:breaks cold balance run"
     ]
+  ],
+  [
+    "Routing",
+    "R81(n)",
+    [
+      "ColorTraffic:load traffic switchTime",
+      "ColorTraffic:cost;ColorCorridor:corridor;ColorCorridor:run"
+    ]
   ]
 ]

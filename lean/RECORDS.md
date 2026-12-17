@@ -1,4 +1,4 @@
-# 80 finite records
+# 81 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -84,6 +84,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 78 | A test set that distinguishes every pair | `seventyEighthEntry` | `seventyEighthWins` |
 | 79 | One clock for many periods | `seventyNinthEntry` | `seventyNinthWins` |
 | 80 | A losing heap for a game of splits | `eightiethEntry` | `eightiethWins` |
+| 81 | The busiest port sets the entire schedule | `eightyFirstEntry` | `eightyFirstWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -702,3 +703,11 @@ Start with one ordinary heap and an unopened game. Reduce the ordinary heap or o
 We prove the XOR criterion for any list of heaps. A split of v cancels a heap of size h exactly when h is no larger than v and has its parity. Every depth-n program output and its successor are available at depth 2n. Iterating the resulting change of oracle n times gives a lower bound at diagonal level n+2, uniformly beyond each fixed threshold.
 
 Lean verifies `seventyNinthEntry < eightiethEntry` by `eightiethWins`. The proof bundle includes `ColorHeaps.lean`, `ColorBreakup.lean`, `ColorSummit.lean`.
+
+## 81. The busiest port sets the entire schedule
+
+A packet takes a time slot at one input and one output. Every pair of ports is labelled by two stack programs. Running the programs in sequence determines how many packets must cross between those ports. A switch uses the minimum scheduling time of its predecessor as an oracle, starting with the game of Section 80.
+
+We prove the bipartite multigraph edge colouring theorem by swapping two slots along a directed alternating component. Thus arbitrary parallel requests can always be served in the time required by the busiest port. A program followed by an increment forces the scheduling time past its output. The incoming game answer itself controls the number of successive switches. At every common input the new level index exceeds the entire preceding numerical lower bound.
+
+Lean verifies `eightiethEntry < eightyFirstEntry` by `eightyFirstWins`. The proof bundle includes `ColorPorts.lean`, `ColorTraffic.lean`, `ColorCorridor.lean`.
