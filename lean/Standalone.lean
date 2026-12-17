@@ -72488,6 +72488,1599 @@ theorem ninetyNinthLarge : 256 ≤ ninetyNinthEntry :=
 end
 end TreeColors
 
+/- CaucusSeats.lean -/
+/-! A conflict graph lists the pairs that cannot share a committee.
+Include the diagonal so a candidate in the committee is already covered.
+A committee is full when every outsider conflicts with a member. -/
+namespace Caucus
+open Classical
+noncomputable section
+
+abbrev Roster := List Nat
+abbrev Conflict := Nat → Nat → Prop
+abbrev Committee := Nat → Prop
+
+def graph (r : Conflict) := (∀ x, r x x) ∧ ∀ x y, r x y → r y x
+
+def full (r : Conflict) (v : Roster) (s : Committee) :=
+  (∀ x ∈ v, ∀ y ∈ v, s x → s y → r x y → x = y) ∧
+  ∀ x ∈ v, ∃ y ∈ v, r x y ∧ s y
+
+def distinct (v : Roster) (s t : Committee) := ¬ ∀ i ∈ v, s i ↔ t i
+
+def family (r : Conflict) (v : Roster) (l : List Committee) :=
+  (∀ s ∈ l, full r v s) ∧ l.Pairwise (distinct v)
+
+def possible (n k : Nat) :=
+  ∃ v : Roster, ∃ r l, v.length = n ∧ v.Nodup ∧ graph r ∧ family r v l ∧ l.length = k
+
+def maximum (n : Nat) :=
+  if h : ∃ k, possible n k ∧ ∀ j, possible n j → j ≤ k then choose h else 0
+
+end
+end Caucus
+
+/- CaucusPaths.lean -/
+/-! A dossier is read by asking for the value at a binary path.
+Its occupied paths form a finite complete prefix code. -/
+namespace Caucus
+open Classical
+noncomputable section
+
+abbrev Gift.{i} := (A : Type i) × A
+abbrev Token := Nat × Gift.{4}
+abbrev Index := List Bool → Option Token
+
+def atRoot (a : Token) : Index
+  | [] => some a
+  | _::_ => none
+
+def divide (x y : Index) : Index
+  | [] => none
+  | false::s => x s
+  | true::s => y s
+
+inductive valid : Index → Prop where
+  | one (a) : valid (atRoot a)
+  | two {p q} : valid p → valid q → valid (divide p q)
+
+abbrev Dossier := {x // valid x}
+
+def code (a : Token) : Dossier := ⟨_,.one a⟩
+def bond (p q : Dossier) : Dossier := ⟨_,.two p.property q.property⟩
+
+abbrev gift.{i} {A : Type i} (x : A) : Gift.{i} := ⟨A,x⟩
+
+def base (v : Gift.{0}) := code (0,gift (ULift.up.{4} v))
+def next (v : Gift.{1}) := code (1,gift (ULift.up.{4} v))
+def high (v : Gift.{2}) := code (2,gift (ULift.up.{4} v))
+def top (v : Gift.{3}) := code (3,gift (ULift.up.{4} v))
+def apex {A : Type 4} (a : A) := code (4,gift a)
+def mark (i : Nat) := base (gift i)
+
+abbrev Role := Option (Bool × Bool)
+def roles : List Role := [none,some (false,false),some (false,true),some (true,false),some (true,true)]
+abbrev Profile := Role → Dossier
+abbrev Vote := Profile → Prop
+
+end
+end Caucus
+
+/- CaucusFields.lean -/
+/-! Eligibility is tested against a single form. A form has two
+identifiers, a numerical account and a page in each of four universes.
+Fields include the type as well as the value of each observation. -/
+namespace Caucus
+open Classical
+noncomputable section
+
+structure Page.{i} where
+  owner : Gift.{i}
+  other : Gift.{i}
+  target : Type i
+  send : owner.1 → target
+  archive : List owner.1
+  keys : Bool → Type i
+
+structure Form where
+  name : Bool → Dossier
+  balance : Bool → Nat
+  a : Page.{0}
+  b : Page.{1}
+  c : Page.{2}
+  d : Page.{3}
+
+abbrev Field := Form → Dossier
+
+def column.{i} (z : Page.{i}) : List Gift.{i} :=
+  [z.owner,z.other,gift (z.send z.owner.2),gift z.send,gift (z.owner.2,z.other.2),
+    gift (fun _ : z.owner.1 => z.owner.2),gift z.archive,gift (z.owner.2::z.archive),
+    gift ([] : List (z.keys false)),gift ([] : List (z.keys true))]
+
+def row.{i} (v : Page.{i}) : List (Type i) :=
+  let a := v.keys false
+  let b := v.keys true
+  [a,b,List a,List b,a → b,b → a,a × b,b × a,v.owner.1,v.other.1,v.target]
+
+def lens {A : Type u} (read : A → List Dossier) (atMost : Nat) (k : Form → A) : List Field :=
+  (List.range atMost).map fun pos z => ((read (k z))[pos]?).getD (mark 0)
+
+def printed.{i} (id : Gift.{i} → Dossier) (ty : Type i → Dossier)
+    (tag : Gift.{i} → Dossier) (v : Page.{i}) : List Dossier :=
+  (column v).map id ++ (row v).map ty ++ (column v).map tag
+
+def printHigh.{i,j} (id : Gift.{max i j} → Dossier) (ty : Type (max i j) → Dossier)
+    (v : Page.{i}) : List Dossier :=
+  (column v).map (fun x => id (gift (ULift.up.{j} x.2))) ++
+    (row v).map (fun a => ty (ULift.{j} a))
+
+def aType (A : Type) := next (gift A)
+def bType (A : Type 1) := high (gift A)
+def cType (A : Type 2) := top (gift A)
+def dType (A : Type 3) := apex A
+
+def catalogA :=
+  lens (printed base aType (fun x => next (gift x))) 31 Form.a ++
+  lens (printHigh.{0,0} base aType) 21 Form.a ++
+  lens (printHigh.{0,1} next bType) 21 Form.a ++
+  lens (printHigh.{0,2} high cType) 21 Form.a ++
+  lens (printHigh.{0,3} top dType) 21 Form.a
+
+def catalogB :=
+  lens (printed next bType (fun x => high (gift x))) 31 Form.b ++
+  lens (printHigh.{1,1} next bType) 21 Form.b ++
+  lens (printHigh.{1,2} high cType) 21 Form.b ++
+  lens (printHigh.{1,3} top dType) 21 Form.b
+
+def catalogC :=
+  lens (printed high cType (fun x => top (gift x))) 31 Form.c ++
+  lens (printHigh.{2,2} high cType) 21 Form.c ++
+  lens (printHigh.{2,3} top dType) 21 Form.c
+
+def catalogD :=
+  lens (printed top dType apex) 31 Form.d ++
+  lens (printHigh.{3,3} top dType) 21 Form.d
+
+def account (x : Form) : List Dossier :=
+  let m := x.balance false
+  let n := x.balance true
+  [x.name false,x.name true] ++ [m,n,m+n,m*n,m-n,n-m,m+1,n+1,m^n,n^m].map mark
+
+def publicFields : List Dossier :=
+  [mark 0,mark 1,base (gift True),base (gift False),base (gift true),base (gift false),
+   base (gift ()),aType Unit,aType Bool,aType Prop,aType Nat,
+   bType Type,cType (Type 1),dType (Type 2),bType Gift.{0},cType Gift.{1},dType Gift.{2}]
+
+def fields := lens account 12 (fun x => x) ++ publicFields.map (fun x _ => x) ++
+  catalogA ++ catalogB ++ catalogC ++ catalogD
+
+end
+end Caucus
+
+/- CaucusElection.lean -/
+/-! An initial ballot can request many fields of a single witness
+at once. A later ballot carries a conflict graph. Its yes votes at
+each completion of the open roles must themselves be a full committee. -/
+namespace Caucus
+open Classical
+noncomputable section
+
+def dictionary : Nat → List Field
+  | 0 => fields
+  | n+1 =>
+    let l := dictionary n
+    fields ++ l.flatMap fun a => l.map fun b z => bond (a z) (b z)
+
+def requests := roles.flatMap fun j => (dictionary roles.length).map fun f => (j,f)
+
+def filed (w : List (Role × Field)) (s : Profile) :=
+  ∃ z, ∀ a ∈ w, s a.1 = a.2 z
+
+def district (u : List Role) (s t : Profile) :=
+  ∀ j, j ∉ u → s j = t j
+
+def session (v : Roster) (r : Conflict) (u : List Role) (a : Nat → Vote)
+    (s : Profile) :=
+  ∀ t, district u s t → full r v (fun i => a i t)
+
+def ballot : Nat → Vote → Prop
+  | 0, p => ∃ w, (∀ x ∈ w, x ∈ requests) ∧ p = filed w
+  | k+1, p =>
+    ∃ v r u a, graph r ∧ (∀ i ∈ v, ballot k (a i)) ∧ p = session v r u a
+
+/-- One round for each simple conflict graph on the fields. -/
+def rounds := 2^(fields.length * (fields.length-1) / 2)
+def delegate (n : Nat) : Profile := fun _ => mark n
+def electorate (p : Vote) (l : Roster) :=
+  l.Nodup ∧ ∀ i, i ∈ l ↔ p (delegate i)
+def size (k : Nat) := ∃ p l, ballot rounds p ∧ electorate p l ∧ l.length = k
+
+def population :=
+  if h : ∃ m, size m ∧ ∀ k, size k → k ≤ m then choose h else 0
+
+def total := maximum (3*population)
+
+end
+end Caucus
+
+/- ColorCaucus.lean -/
+namespace TreeColors
+
+noncomputable def hundredthEntry := Caucus.total
+
+end TreeColors
+
+/- CaucusDelete.lean -/
+namespace Caucus
+open Classical
+noncomputable section
+
+def circle (r : Conflict) (v : Roster) (i : Nat) := v.filter fun x => decide (r i x)
+def rest (r : Conflict) (v : Roster) (i : Nat) := v.filter fun x => !decide (r i x)
+def seated (l : List Committee) (i : Nat) := l.filter fun s => decide (s i)
+
+variable {r : Conflict} {v : Roster} {s t : Committee} {x i : Nat} {l : List Committee}
+
+theorem inside : x ∈ circle r v i ↔ x ∈ v ∧ r i x := by simp [circle]
+theorem outside : x ∈ rest r v i ↔ x ∈ v ∧ ¬ r i x := by simp [rest]
+theorem picked : s ∈ seated l i ↔ s ∈ l ∧ s i := by simp [seated]
+
+theorem split (r v i) : (circle r v i).length + (rest r v i).length = v.length := by
+  rw [← List.length_append]
+  exact (List.filter_append_perm _ _).length_eq
+
+theorem full.forced (f : full r v s) (p : i ∈ v) (a : s i) (q : x ∈ v) (e : r i x) :
+    s x ↔ i = x := ⟨fun h => f.1 i p x q a h e,fun h => h ▸ a⟩
+
+theorem full.reduce (f : full r v s) (sym : graph r) (p : i ∈ v) (a : s i) : full r (rest r v i) s := by
+  refine ⟨fun x u y b => f.1 x (outside.mp u).1 y (outside.mp b).1,?_⟩
+  intro x u
+  obtain ⟨w,z⟩ := outside.mp u
+  obtain ⟨y,c,d,g⟩ := f.2 x w
+  have no : ¬ r i y := by
+    intro h
+    have e := (f.forced p a c h).mp g
+    subst y
+    exact z (sym.2 _ _ d)
+  exact ⟨y,outside.mpr ⟨c,no⟩,d,g⟩
+
+theorem family.reduce (u : family r v l) (sym : graph r) (p : i ∈ v) :
+    family r (rest r v i) (seated l i) := by
+  constructor
+  · intro s e
+    exact (u.1 s (picked.mp e).1).reduce sym p (picked.mp e).2
+  have q : (seated l i).Pairwise (distinct v) := u.2.filter _
+  apply q.imp_of_mem
+  intro s t a b d e
+  apply d
+  intro x h
+  by_cases g : r i x
+  · have c := picked.mp a
+    have w := picked.mp b
+    exact ((u.1 s c.1).forced p c.2 h g).trans ((u.1 t w.1).forced p w.2 h g).symm
+  exact e x (outside.mpr ⟨h,g⟩)
+
+end
+end Caucus
+
+/- CaucusCount.lean -/
+namespace Caucus
+open Classical
+noncomputable section
+
+theorem extremum (l : List Nat) (f : Nat → Nat) (h : l ≠ []) :
+    ∃ i ∈ l, ∀ j ∈ l, f i ≤ f j := by
+  induction l with
+  | nil => contradiction
+  | cons a l ih =>
+    by_cases e : l = []
+    · subst l
+      exact ⟨a,by simp,by simp⟩
+    obtain ⟨i,b,c⟩ := ih e
+    by_cases d : f a ≤ f i
+    · refine ⟨a,by simp,?_⟩
+      intro j z
+      rcases List.mem_cons.mp z with rfl | y
+      · exact Nat.le_refl _
+      exact Nat.le_trans d (c j y)
+    refine ⟨i,List.mem_cons_of_mem _ b,?_⟩
+    intro j z
+    rcases List.mem_cons.mp z with rfl | y
+    · omega
+    exact c j y
+
+theorem frequent (b : Roster) (l : List Committee) (h : b ≠ []) :
+    ∃ i ∈ b, ∀ j ∈ b, (seated l j).length ≤ (seated l i).length := by
+  obtain ⟨i,a,v⟩ := extremum b (fun j => l.length - (seated l j).length) h
+  refine ⟨i,a,?_⟩
+  intro j c
+  have u := v j c
+  have t : (seated l j).length ≤ l.length := List.length_filter_le _ _
+  omega
+
+theorem cover (b : Roster) (l : List Committee) (k : Nat)
+    (h : ∀ s ∈ l, ∃ i ∈ b, s i)
+    (u : ∀ j ∈ b, (seated l j).length ≤ k) :
+    l.length ≤ b.length * k := by
+  induction b generalizing l with
+  | nil =>
+    cases l with
+    | nil => exact Nat.zero_le _
+    | cons s l => simpa using h s (by simp)
+  | cons i b ih =>
+    let t := l.filter fun s => !decide (s i)
+    have w : t.length ≤ b.length * k := by
+      apply ih
+      · intro s c
+        have e : s ∈ l ∧ ¬ s i := by simpa [t] using c
+        obtain ⟨j,d,a⟩ := h s e.1
+        rcases List.mem_cons.mp d with rfl | y
+        · exact (e.2 a).elim
+        exact ⟨j,y,a⟩
+      intro j c
+      have m : t.Sublist l := List.filter_sublist
+      exact Nat.le_trans (m.filter (fun s => decide (s j))).length_le
+        (u j (List.mem_cons_of_mem _ c))
+    have z : (seated l i ++ t).length = l.length := (List.filter_append_perm _ _).length_eq
+    rw [List.length_append] at z
+    rw [List.length_cons,Nat.succ_mul]
+    have := u i (by simp)
+    omega
+
+theorem cube (t : Nat) : t^3 ≤ 3^t := by
+  induction t with
+  | zero => decide
+  | succ n ih =>
+    match n with
+    | 0 => decide
+    | 1 => decide
+    | 2 => decide
+    | n+3 =>
+      have h := Nat.pow_le_pow_left (show 3*(n+3+1) ≤ 4*(n+3) by omega) 3
+      rw [Nat.mul_pow,Nat.mul_pow] at h
+      rw [Nat.pow_succ 3 (n+3)]
+      omega
+
+end
+end Caucus
+
+/- CaucusUpper.lean -/
+/-! The minimum closed neighbourhood argument of Wood, in cubed form.
+Committees need only be distinguished on the roster that is left. -/
+namespace Caucus
+open Classical
+noncomputable section
+
+theorem noNames {l : List Committee} (h : l.Pairwise (distinct [])) : l.length ≤ 1 := by
+  match l with
+  | [] => decide
+  | [_] => exact Nat.le_refl _
+  | a::b::l => exact ((List.pairwise_cons.mp h).1 b (by simp) (by simp)).elim
+
+theorem upper (v : Roster) {r : Conflict} {l : List Committee} (g : graph r)
+    (h : family r v l) : l.length^3 ≤ 3^v.length := by
+  by_cases empty : v = []
+  · subst v
+    exact Nat.le_trans (Nat.pow_le_pow_left (noNames h.2) 3) (by decide)
+  obtain ⟨x,p,small⟩ := extremum v (fun i => (circle r v i).length) empty
+  have e : x ∈ circle r v x := inside.mpr ⟨p,g.1 _⟩
+  have nz : circle r v x ≠ [] := by intro a; rw [a] at e; simp at e
+  obtain ⟨y,q,big⟩ := frequent _ l nz
+  have member := (inside.mp q).1
+  have s := small y member
+  have a := split r v y
+  have b : 0 < (circle r v x).length := List.length_pos_iff.mpr nz
+  have d : (rest r v y).length < v.length := by omega
+  have c := upper (rest r v y) g (h.reduce g member)
+  have t : ∀ z ∈ l, ∃ i ∈ circle r v x, z i := by
+    intro z u
+    obtain ⟨i,j,k,w⟩ := (h.1 z u).2 x p
+    exact ⟨i,inside.mpr ⟨j,k⟩,w⟩
+  apply Nat.le_trans (Nat.pow_le_pow_left (cover _ _ _ t big) 3)
+  rw [Nat.mul_pow]
+  apply Nat.le_trans (Nat.mul_le_mul (cube _) c)
+  rw [← Nat.pow_add]
+  exact Nat.pow_le_pow_right (by decide) (by omega)
+termination_by v.length
+
+end
+end Caucus
+
+/- CaucusBlocks.lean -/
+namespace Caucus
+open Classical
+noncomputable section
+
+def block (i j : Nat) := i/3 = j/3
+def roster (n : Nat) := List.range (3*n)
+def add (n i : Nat) (s : Committee) : Committee :=
+  fun j => if j < 3*n then s j else j = 3*n+i
+def grow (n : Nat) (l : List Committee) :=
+  l.map (add n 0) ++ l.map (add n 1) ++ l.map (add n 2)
+def choices : Nat → List Committee
+  | 0 => [fun _ => False]
+  | n+1 => grow n (choices n)
+
+variable {n i j : Nat} {s t : Committee}
+
+theorem listed : i ∈ roster n ↔ i < 3*n := List.mem_range
+
+theorem full.added (h : full block (roster n) s) (a : i < 3) :
+    full block (roster (n+1)) (add n i s) := by
+  constructor
+  · intro x u y v f g w
+    unfold add at f g
+    unfold block at w
+    split at f <;> split at g
+    · exact h.1 x (listed.mpr (by omega)) y (listed.mpr (by omega)) f g w
+    all_goals omega
+  intro x u
+  have z := listed.mp u
+  by_cases b : x < 3*n
+  · obtain ⟨y,c,d,e⟩ := h.2 x (listed.mpr b)
+    have := listed.mp c
+    exact ⟨y,listed.mpr (by omega),d,by simpa [add,this]⟩
+  exact ⟨3*n+i,listed.mpr (by omega),by unfold block; omega,by simp [add,show ¬3*n+i < 3*n by omega]⟩
+
+theorem inherited (h : distinct (roster n) s t) :
+    distinct (roster (n+1)) (add n i s) (add n i t) := by
+  intro e
+  apply h
+  intro x u
+  have := listed.mp u
+  simpa [add,this] using e x (listed.mpr (by omega))
+
+theorem changed (a : i < 3) (h : i ≠ j) :
+    distinct (roster (n+1)) (add n i s) (add n j t) := by
+  intro e
+  have z := e (3*n+i) (listed.mpr (by omega))
+  simp [add,h,show ¬3*n+i < 3*n by omega] at z
+
+theorem mapped {l : List Committee} (h : l.Pairwise (distinct (roster n))) (i : Nat) :
+    (l.map (add n i)).Pairwise (distinct (roster (n+1))) :=
+  List.pairwise_map.mpr (h.imp fun v => inherited v)
+
+theorem pair (l : List Committee) (a : i < 3) (h : i ≠ j) :
+    ∀ s ∈ l.map (add n i), ∀ t ∈ l.map (add n j), distinct (roster (n+1)) s t := by
+  intro s u t v
+  obtain ⟨p,_,rfl⟩ := List.mem_map.mp u
+  obtain ⟨q,_,rfl⟩ := List.mem_map.mp v
+  exact changed a h
+
+theorem packed (n : Nat) : family block (roster n) (choices n) := by
+  induction n with
+  | zero => simp [choices,family,full,roster]
+  | succ n ih =>
+    rw [choices,grow]
+    constructor
+    · intro s h
+      have ok (i : Nat) (a : i < 3) (b : s ∈ (choices n).map (add n i)) :
+          full block (roster (n+1)) s := by
+        obtain ⟨x,u,rfl⟩ := List.mem_map.mp b
+        exact (ih.1 x u).added a
+      simp only [List.mem_append] at h
+      rcases h with (u|u)|u
+      · exact ok 0 (by decide) u
+      · exact ok 1 (by decide) u
+      exact ok 2 (by decide) u
+    apply List.pairwise_append.mpr
+    refine ⟨List.pairwise_append.mpr ⟨mapped ih.2 _,mapped ih.2 _,pair _ (by decide) (by decide)⟩,
+      mapped ih.2 _,?_⟩
+    intro s h
+    rcases List.mem_append.mp h with u|u
+    · exact pair _ (by decide) (by decide) _ u
+    exact pair _ (by decide) (by decide) _ u
+
+theorem count (n : Nat) : (choices n).length = 3^n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [choices,grow,List.length_append,List.length_map,ih,Nat.pow_succ]
+    omega
+
+theorem exactMaximum (n : Nat) : maximum (3*n) = 3^n := by
+  have a : possible (3*n) (3^n) :=
+    ⟨roster n,block,choices n,List.length_range,List.nodup_range,
+      ⟨fun _ => rfl,fun _ _ h => Eq.symm h⟩,packed n,count n⟩
+  have b : ∀ j, possible (3*n) j → j ≤ 3^n := by
+    rintro _ ⟨v,r,l,p,_,g,h,rfl⟩
+    have z := upper v g h
+    rw [p,Nat.mul_comm 3,Nat.pow_mul] at z
+    exact (Nat.pow_le_pow_iff_left (by decide : 3 ≠ 0)).mp z
+  unfold maximum
+  have e : ∃ k, possible (3*n) k ∧ ∀ j, possible (3*n) j → j ≤ k := ⟨_,a,b⟩
+  rw [dite_eq_left e]
+  exact Nat.le_antisymm (b _ (choose_spec e).1) ((choose_spec e).2 _ a)
+
+end
+end Caucus
+
+/- CaucusFinite.lean -/
+/-! Even a graph of unrestricted finite size can inspect only the
+set of older ballots which pass. There are finitely many such sets. -/
+namespace Caucus
+open Classical
+noncomputable section
+
+def pool {A : Type u} : List A → List (List A)
+  | [] => [[]]
+  | a::s => let b := pool s; b.map (a :: ·) ++ b
+
+def select {A : Type u} (l : List A) (p : A → Prop) := l.filter fun x => decide (p x)
+
+variable {A : Type u} {x : A} {l : List A} {p : A → Prop}
+
+theorem selected : x ∈ select l p ↔ x ∈ l ∧ p x := by simp [select]
+
+theorem choiceIn (l : List A) (p : A → Prop) : select l p ∈ pool l := by
+  induction l with
+  | nil => exact List.mem_cons_self
+  | cons a l ih =>
+    rw [select,List.filter_cons,pool]
+    by_cases h : p a
+    · simp only [h,decide_true,ite_true]
+      exact List.mem_append_left _ (List.mem_map.mpr ⟨_,ih,rfl⟩)
+    simp only [h,decide_false,Bool.false_eq_true,ite_false]
+    exact List.mem_append_right _ ih
+
+theorem rep {s : List A} (h : ∀ a ∈ s, a ∈ l) :
+    ∃ w ∈ pool l, ∀ a, a ∈ w ↔ a ∈ s := by
+  refine ⟨_,choiceIn l (fun x => x ∈ s),?_⟩
+  exact fun a => selected.trans ⟨And.right,fun b => ⟨h _ b,b⟩⟩
+
+theorem allRoles (j : Role) : j ∈ roles := by
+  rcases j with _ | ⟨(_|_),(_|_)⟩ <;> simp [roles]
+
+theorem startFinite : ∃ l : List Vote, ∀ p, ballot 0 p → p ∈ l := by
+  refine ⟨(pool requests).map filed,?_⟩
+  intro p h
+  rw [ballot] at h
+  obtain ⟨w,u,rfl⟩ := h
+  obtain ⟨b,c,d⟩ := rep u
+  refine List.mem_map.mpr ⟨_,c,?_⟩
+  funext s
+  simp only [filed,d]
+
+def profileSet (l : List Vote) (t : Profile) := select l (fun f => f t)
+
+def constantOn (l : List Vote) (p : Vote) :=
+  ∀ s t, profileSet l s = profileSet l t → (p s ↔ p t)
+
+def charts (l : List Vote) : List Vote :=
+  (pool (pool l)).map fun b s => profileSet l s ∈ b
+
+theorem charted {l : List Vote} {p : Vote} (h : constantOn l p) : p ∈ charts l := by
+  refine List.mem_map.mpr ⟨_,choiceIn (pool l) (fun w => ∃ t, profileSet l t = w ∧ p t),?_⟩
+  funext s
+  apply propext
+  rw [selected]
+  exact ⟨fun ⟨_,t,e,u⟩ => (h t s e).mp u,fun v => ⟨choiceIn _ _,s,rfl,v⟩⟩
+
+theorem full.change {r v s t} (e : ∀ i ∈ v, s i ↔ t i) (h : full r v s) : full r v t := by
+  refine ⟨fun x u y a b c => h.1 _ u _ a ((e _ u).mpr b) ((e _ a).mpr c),?_⟩
+  intro x c
+  obtain ⟨i,b,d,f⟩ := h.2 x c
+  exact ⟨i,b,d,(e _ b).mp f⟩
+
+def support (v : Roster) (r : Conflict) (a : Nat → Vote) : Vote :=
+  fun t => full r v (fun i => a i t)
+
+theorem constantSupport {l : List Vote} {v r} {a : Nat → Vote} (h : ∀ i ∈ v, a i ∈ l) :
+    constantOn l (support v r a) := by
+  intro s t e
+  have b : ∀ i ∈ v, a i s ↔ a i t := by
+    intro i g
+    have q : a i ∈ profileSet l s ↔ a i ∈ profileSet l t := by rw [e]
+    simpa [profileSet,selected,h i g] using q
+  exact ⟨full.change b,full.change fun i u => (b _ u).symm⟩
+
+def survey (u : List Role) (p : Vote) : Vote :=
+  fun s => ∀ t, district u s t → p t
+
+theorem finite (k : Nat) : ∃ l : List Vote, ∀ p, ballot k p → p ∈ l := by
+  induction k with
+  | zero => exact startFinite
+  | succ k ih =>
+    obtain ⟨l,d⟩ := ih
+    refine ⟨(pool roles).flatMap (fun u => (charts l).map (survey u)),?_⟩
+    intro p h
+    rw [ballot] at h
+    obtain ⟨v,r,u,a,_,g,rfl⟩ := h
+    obtain ⟨w,c,e⟩ := rep (s:=u) (fun j _ => allRoles j)
+    refine List.mem_flatMap.mpr ⟨w,c,List.mem_map.mpr ⟨support v r a,
+      charted (constantSupport fun i b => d _ (g i b)),?_⟩⟩
+    funext s
+    simp only [survey,support,session,district,e]
+
+end
+end Caucus
+
+/- CaucusVotes.lean -/
+namespace Caucus
+open Classical
+noncomputable section
+
+def solo : Conflict := fun x y => x = y
+
+theorem singleBallot (s : Committee) : full solo [0] s ↔ s 0 := by
+  simp [full,solo]
+
+theorem unchanged {s t : Profile} : district [] s t ↔ s = t :=
+  ⟨fun h => funext fun j => h j (by simp),fun e j _ => congrFun e _⟩
+
+theorem self (u : List Role) (s : Profile) : district u s s := fun _ _ => rfl
+
+variable {n m : Nat} {p q : Vote}
+
+theorem ballot.unanimous (h : ballot n p) (u : List Role) : ballot (n+1) (survey u p) := by
+  rw [ballot]
+  refine ⟨[0],solo,u,fun _ => p,⟨fun _ => rfl,fun _ _ e => Eq.symm e⟩,fun _ _ => h,?_⟩
+  funext s
+  simp only [session,survey,singleBallot]
+
+theorem ballot.same (h : ballot n p) (e : ∀ s, p s ↔ q s) : ballot n q :=
+  (show p = q from funext fun s => propext (e s)) ▸ h
+
+theorem ballot.retain (h : ballot n p) : ballot (n+1) p :=
+  (h.unanimous []).same fun s => ⟨fun b => b s (self _ _),fun b _ d => (unchanged.mp d) ▸ b⟩
+
+theorem ballot.later (h : ballot n p) (e : n ≤ m) : ballot m p := by
+  induction e with
+  | refl => exact h
+  | step _ t => exact t.retain
+
+theorem always (n) : ballot n (fun _ => True) := by
+  induction n with
+  | zero =>
+    rw [ballot]
+    refine ⟨[],by simp,?_⟩
+    funext s
+    apply propext
+    exact ⟨fun _ => ⟨⟨fun _ => mark 0,fun _ => 0,
+      ⟨gift (),gift (),Unit,id,[],fun _ => Unit⟩,
+      ⟨gift Unit,gift Unit,Type,id,[],fun _ => Type⟩,
+      ⟨gift Type,gift Type,Type 1,id,[],fun _ => Type 1⟩,
+      ⟨gift (Type 1),gift (Type 1),Type 2,id,[],fun _ => Type 2⟩⟩,by simp⟩,fun _ => trivial⟩
+  | succ _ h => exact h.retain
+
+def rivals : Conflict := fun _ _ => True
+
+theorem veto {v : Roster} {s : Committee} (e : s 0) :
+    full rivals (0::v.map Nat.succ) s ↔ ∀ i ∈ v, ¬s (i+1) := by
+  constructor
+  · intro b i h f
+    have y := b.1 0 List.mem_cons_self (i+1) (List.mem_cons_of_mem _
+      (List.mem_map.mpr ⟨i,h,rfl⟩)) e f trivial
+    omega
+  intro b
+  have fixed (x) (h : x ∈ 0::v.map Nat.succ) (u : s x) : x = 0 := by
+    rcases List.mem_cons.mp h with f|f
+    · exact f
+    obtain ⟨i,p,rfl⟩ := List.mem_map.mp f
+    exact (b i p u).elim
+  exact ⟨fun x h y g d k _ => (fixed x h d).trans (fixed y g k).symm,
+    fun _ _ => ⟨0,List.mem_cons_self,trivial,e⟩⟩
+
+theorem review (v : Roster) (w : Nat → Vote) (h : ∀ i ∈ v, ballot n (w i)) :
+    ballot (n+1) (fun s => ∀ i ∈ v, ¬ w i s) := by
+  let a : Nat → Vote := fun i => match i with
+    | 0 => fun _ => True
+    | j+1 => w j
+  rw [ballot]
+  refine ⟨0::v.map Nat.succ,rivals,[],a,⟨fun _ => trivial,fun _ _ _ => trivial⟩,?_,?_⟩
+  · intro i b
+    rcases List.mem_cons.mp b with rfl|b
+    · exact always n
+    obtain ⟨j,c,rfl⟩ := List.mem_map.mp b
+    exact h j c
+  funext s
+  apply propext
+  constructor
+  · intro u t d
+    rw [← unchanged.mp d]
+    exact (veto (v:=v) (s:=fun i => a i s) trivial).mpr u
+  intro u
+  exact (veto (s:=fun i => a i s) trivial).mp (u s (self _ _))
+
+theorem ballot.against (h : ballot n p) : ballot (n+1) (fun s => ¬p s) :=
+  (review [0] (fun _ => p) (by simp [h])).same fun _ => by simp
+
+end
+end Caucus
+
+/- CaucusSize.lean -/
+namespace Caucus
+open Classical
+noncomputable section
+
+attribute [local irreducible] rounds
+
+def turnOut (p : Vote) :=
+  if h : ∃ l, electorate p l then (choose h).length else 0
+
+theorem offered : size 0 := by
+  have h : 0 < rounds := by rw [rounds]; exact Nat.pow_pos (by decide)
+  exact ⟨_,[],(always 0).against.later h,⟨List.nodup_nil,by simp⟩,rfl⟩
+
+theorem achieved : size population ∧ ∀ k, size k → k ≤ population := by
+  obtain ⟨b,h⟩ := finite rounds
+  let xs := select (b.map turnOut) size
+  have inList {k} (g : size k) : k ∈ xs := by
+    refine selected.mpr ⟨?_,g⟩
+    obtain ⟨p,l,a,e,rfl⟩ := g
+    refine List.mem_map.mpr ⟨p,h _ a,?_⟩
+    have w : ∃ s, electorate p s := ⟨_,e⟩
+    rw [turnOut,dite_eq_left w]
+    have t := choose_spec w
+    exact (List.perm_ext_iff_of_nodup t.1 e.1 |>.mpr
+      fun i => (t.2 i).trans (e.2 i).symm).length_eq
+  have u : xs ≠ [] := List.ne_nil_of_mem (inList offered)
+  have a : ∃ m, size m ∧ ∀ k, size k → k ≤ m :=
+    ⟨xs.max u,(selected.mp (List.max_mem u)).2,fun _ g => List.le_max_of_mem (inList g)⟩
+  rw [population,dite_eq_left a]
+  exact choose_spec a
+
+theorem interval {p : Vote} {m n : Nat} (b : ballot rounds p)
+    (h : ∀ i, i ≤ m → p (delegate i)) (u : ∀ i, p (delegate i) → i ≤ n) :
+    m < population := by
+  let l := select (List.range (n+1)) (fun i => p (delegate i))
+  have e : electorate p l := by
+    refine ⟨List.Pairwise.filter _ List.nodup_range,?_⟩
+    exact fun i => selected.trans ⟨And.right,fun z => ⟨List.mem_range.mpr (Nat.lt_succ_of_le (u _ z)),z⟩⟩
+  have v : List.range (m+1) ⊆ l := fun i w => (e.2 i).mpr (h i (Nat.le_of_lt_succ (List.mem_range.mp w)))
+  have t := List.nodup_range.length_le_of_subset v
+  rw [List.length_range] at t
+  exact Nat.le_trans t (achieved.2 _ ⟨p,l,b,e,rfl⟩)
+
+end
+end Caucus
+
+/- CaucusBridge.lean -/
+/-! Comparison only. Flatten the complete path code into a word,
+and identify the word uniquely by reading the two branches. -/
+namespace Caucus
+open Classical
+noncomputable section
+
+open Tickets (Address Pattern)
+open Locks (Object)
+
+def path : Object → Dossier
+  | .literal k x => code (k,x)
+  | .pair u v => bond (path u) (path v)
+
+theorem onto (z : Dossier) : ∃ x, path x = z := by
+  obtain ⟨p,h⟩ := z
+  induction h with
+  | one a => exact ⟨.literal a.1 a.2,rfl⟩
+  | two _ _ l r =>
+    obtain ⟨u,a⟩ := l
+    obtain ⟨v,b⟩ := r
+    exact ⟨.pair u v,by rw [path,a,b]; rfl⟩
+
+theorem oneToOne {x y} (e : path x = path y) : x = y := by
+  have value (u) : (path x).val u = (path y).val u := congrArg (fun p : Dossier => p.val u) e
+  clear e
+  induction x generalizing y with
+  | literal i v =>
+    have t := value []
+    cases y <;> simp [path,bond,code,divide,atRoot] at t
+    simp [t]
+  | pair a b ha hb =>
+    cases y with
+    | literal => have := value [];simp [path,bond,code,divide,atRoot] at this
+    | pair c d =>
+      have u : a = c := ha fun s => value (false::s)
+      have v : b = d := hb fun s => value (true::s)
+      rw [u,v]
+
+def convert (s : Address) := path (Tickets.parse s)
+def unfoldPath (p : Dossier) := Tickets.printTree (choose (onto p))
+
+@[simp] theorem inverse (p : Dossier) : convert (unfoldPath p) = p := by
+  rw [convert,unfoldPath,Tickets.original,choose_spec (onto p)]
+
+@[simp] theorem restore (s : Address) : unfoldPath (convert s) = s := by
+  unfold unfoldPath
+  have e := @oneToOne _ (Tickets.parse s) (choose_spec (onto (convert s)))
+  rw [e,Tickets.code]
+
+@[simp] theorem joined (s t : Address) :
+    convert (Tickets.paste s t) = bond (convert s) (convert t) := by
+  have e : Tickets.paste s t =
+      Tickets.printTree (.pair (Tickets.parse s) (Tickets.parse t)) := by
+    rw [Tickets.printTree,Tickets.code,Tickets.code]
+  rw [e,convert,Tickets.original]
+  rfl
+
+@[simp] theorem leaf (i x) : convert (Tickets.ink i x) = code (i,x) := by
+  change path (Tickets.parse (Tickets.printTree (.literal i x))) = _
+  rw [Tickets.original]
+  rfl
+
+@[simp] theorem encodeNumber (i) : convert (Tickets.numeral i) = mark i := leaf _ _
+@[simp] theorem readNumber (i) : unfoldPath (mark i) = Tickets.numeral i := by
+  rw [← encodeNumber,restore]
+
+end
+end Caucus
+
+/- CaucusRegister.lean -/
+namespace Caucus
+open Classical
+noncomputable section
+
+open Tickets (Digits Valuation Display)
+
+def readPage.{i} (p : Page.{i}) : Digits.{i} :=
+  ⟨p.owner,p.other,p.archive,p.target,p.send,p.keys false,p.keys true⟩
+
+def formOf.{i} (d : Digits.{i}) : Page.{i} :=
+  ⟨d.x,d.y,d.output,d.op,d.tail,fun b => if b then d.second else d.first⟩
+
+def project (f : Form) : Valuation :=
+  ⟨unfoldPath (f.name false),unfoldPath (f.name true),f.balance false,f.balance true,
+    readPage f.a,readPage f.b,readPage f.c,readPage f.d⟩
+
+def complete (v : Valuation) : Form :=
+  ⟨fun b => convert (if b then v.r else v.l),fun b => if b then v.n else v.m,
+    formOf v.u,formOf v.v,formOf v.w,formOf v.z⟩
+
+theorem realization (v) : project (complete v) = v := by
+  simp only [project,complete,Bool.false_eq_true,↓reduceIte,restore]
+  rfl
+
+def transcribe (f : Display) : Field := fun z => convert (f (project z))
+
+def contains (a : List Display) (b : List Field) := ∀ f ∈ a, transcribe f ∈ b
+
+theorem contains.add {a b u v} (p : contains a b) (q : contains u v) :
+    contains (a++u) (b++v) := by
+  intro f h
+  rcases List.mem_append.mp h with g|g
+  · exact List.mem_append_left _ (p _ g)
+  exact List.mem_append_right _ (q _ g)
+
+theorem indexed {A : Type u} (read : A → List Dossier) (k : Form → A) {f : Display}
+    {n : Nat} (i : Nat) (h : i < n)
+    (e : ∀ z, convert (f (project z)) = ((read (k z))[i]?).getD (mark 0)) :
+    transcribe f ∈ lens read n k :=
+  List.mem_map.mpr ⟨i,List.mem_range.mpr h,funext fun z => (e z).symm⟩
+
+theorem numerical :
+    contains [Valuation.l,Valuation.r,fun a => Tickets.numeral a.m,fun a => Tickets.numeral a.n,
+        fun a => Tickets.numeral (a.m+1),fun a => Tickets.numeral (a.m+a.n),
+        fun a => Tickets.numeral (a.m*a.n)]
+      (lens account 12 (fun x => x)) := by
+  intro f h
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  · exact indexed _ _ 0 (by decide) fun z => inverse _
+  · exact indexed _ _ 1 (by decide) fun z => inverse _
+  · exact indexed _ _ 2 (by decide) fun z => encodeNumber _
+  · exact indexed _ _ 3 (by decide) fun z => encodeNumber _
+  · exact indexed _ _ 8 (by decide) fun z => encodeNumber _
+  · exact indexed _ _ 4 (by decide) fun z => encodeNumber _
+  exact indexed _ _ 5 (by decide) fun z => encodeNumber _
+
+theorem official : contains (Tickets.fixed.map (fun a _ => a)) (publicFields.map (fun x _ => x)) := by
+  intro f h
+  obtain ⟨x,g,rfl⟩ := List.mem_map.mp h
+  refine List.mem_map.mpr ⟨convert x,?_,rfl⟩
+  simp only [Tickets.fixed,List.mem_cons,List.not_mem_nil,or_false] at g
+  rcases g with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  all_goals
+    simp only [Tickets.numeral,Tickets.kind0,Tickets.kind1,Tickets.kind2,Tickets.kind3,
+      Tickets.glyph0,Tickets.glyph1,Tickets.glyph2,Tickets.glyph3,Tickets.glyph4,leaf]
+    repeat' first | exact List.mem_cons_self | apply List.mem_cons_of_mem
+
+end
+end Caucus
+
+/- CaucusLens.lean -/
+namespace Caucus
+open Classical
+noncomputable section
+
+open Tickets (Address Display Digits Valuation Payload values sky)
+
+theorem table.{i} {g : Valuation → Digits.{i}} {k : Form → Page.{i}}
+    (e : ∀ z, g (project z) = readPage (k z))
+    {u w : Gift.{i} → Address} {t : Type i → Address}
+    {r a : Gift.{i} → Dossier} {q : Type i → Dossier}
+    (f : ∀ x, convert (u x) = r x) (b : ∀ x, convert (t x) = q x)
+    (d : ∀ x, convert (w x) = a x) :
+    contains (values g u t w) (lens (printed r q a) 31 k) := by
+  intro y h
+  simp only [values,List.mem_cons,List.not_mem_nil,or_false] at h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  · apply indexed _ _ 0 (by decide); intro z; rw [e]; exact f _
+  · apply indexed _ _ 1 (by decide); intro z; rw [e]; exact f _
+  · apply indexed _ _ 18 (by decide); intro z; rw [e]; exact b _
+  · apply indexed _ _ 21 (by decide); intro z; rw [e]; exact d _
+  · apply indexed _ _ 3 (by decide); intro z; rw [e]; exact f _
+  · apply indexed _ _ 20 (by decide); intro z; rw [e]; exact b _
+  · apply indexed _ _ 2 (by decide); intro z; rw [e]; exact f _
+  · apply indexed _ _ 5 (by decide); intro z; rw [e]; exact f _
+  · apply indexed _ _ 4 (by decide); intro z; rw [e]; exact f _
+  · apply indexed _ _ 6 (by decide); intro z; rw [e]; exact f _
+  · apply indexed _ _ 7 (by decide); intro z; rw [e]; exact f _
+  · apply indexed _ _ 10 (by decide); intro z; rw [e]; exact b _
+  · apply indexed _ _ 11 (by decide); intro z; rw [e]; exact b _
+  · apply indexed _ _ 16 (by decide); intro z; rw [e]; exact b _
+  · apply indexed _ _ 14 (by decide); intro z; rw [e]; exact b _
+  · apply indexed _ _ 12 (by decide); intro z; rw [e]; exact b _
+  · apply indexed _ _ 8 (by decide); intro z; rw [e]; exact f _
+
+theorem upward.{i,j} {g : Valuation → Digits.{i}} {k : Form → Page.{i}}
+    (e : ∀ z, g (project z) = readPage (k z))
+    {u : Gift.{max i j} → Address} {t : Type (max i j) → Address}
+    {r : Gift.{max i j} → Dossier} {q : Type (max i j) → Dossier}
+    (f : ∀ x, convert (u x) = r x) (b : ∀ x, convert (t x) = q x) :
+    contains (sky.{i,j} g u t) (lens (printHigh.{i,j} r q) 21 k) := by
+  intro y h
+  simp only [sky,List.mem_cons,List.not_mem_nil,or_false] at h
+  rcases h with rfl|rfl
+  · apply indexed _ _ 0 (by decide); intro z; rw [e]; exact f _
+  · apply indexed _ _ 10 (by decide); intro z; rw [e]; exact b _
+
+theorem inventory : contains Tickets.cards fields := by
+  unfold Tickets.cards Tickets.deck0 Tickets.deck1 Tickets.deck2 Tickets.deck3
+    fields catalogA catalogB catalogC catalogD
+  refine ((((numerical.add official).add ?_).add ?_).add ?_).add ?_
+  all_goals
+    repeat' apply contains.add
+    all_goals
+      first
+      | exact table (fun _ => rfl) (fun _ => leaf _ _) (fun _ => leaf _ _) (fun _ => leaf _ _)
+      | exact upward (fun _ => rfl) (fun _ => leaf _ _) (fun _ => leaf _ _)
+
+end
+end Caucus
+
+/- CaucusDesk.lean -/
+/-! The old grid can be placed on any four different roles. -/
+namespace Caucus
+open Classical
+noncomputable section
+
+open Tickets (Axis Address Lamp Cell Display doubles starts panel)
+
+def Layout (e : Axis → Role) := ∀ i j, e i = e j → i = j
+def shrink (e : Axis → Role) (s : Profile) : Cell := fun i => unfoldPath (s (e i))
+
+def represented (n : Nat) (f : Lamp) :=
+  ∀ e, Layout e → ballot n (fun s => f (shrink e s))
+
+theorem nativeField {k : Nat} {f : Field} (h : f ∈ fields) : f ∈ dictionary k := by
+  cases k with
+  | zero => exact h
+  | succ => rw [dictionary.eq_2];exact List.mem_append_left _ h
+
+theorem growIndex {n} {f g : Display} (u : transcribe f ∈ dictionary n)
+    (w : transcribe g ∈ dictionary n) :
+    transcribe (fun t => Tickets.paste (f t) (g t)) ∈ dictionary (n+1) := by
+  rw [dictionary.eq_2]
+  exact List.mem_append_right _ (List.mem_flatMap.mpr
+    ⟨_,u,List.mem_map.mpr ⟨_,w,funext fun _ => (joined _ _).symm⟩⟩)
+
+theorem docket {f} (h : Tickets.enters f) :
+    transcribe f ∈ dictionary roles.length := by
+  have single (p : Display) (u : p ∈ doubles Tickets.cards) : transcribe p ∈ dictionary 4 := by
+    rcases List.mem_append.mp u with a|a
+    · exact nativeField (inventory _ a)
+    obtain ⟨b,x,d⟩ := List.mem_flatMap.mp a
+    obtain ⟨c,y,rfl⟩ := List.mem_map.mp d
+    exact growIndex (n:=3) (nativeField (inventory _ x)) (nativeField (inventory _ y))
+  rcases List.mem_append.mp h with g|g
+  · rcases List.mem_append.mp g with a|a
+    · exact nativeField (inventory _ a)
+    obtain ⟨b,x,d⟩ := List.mem_flatMap.mp a
+    obtain ⟨c,y,rfl⟩ := List.mem_map.mp d
+    exact growIndex (n:=4) (nativeField (inventory _ x)) (nativeField (inventory _ y))
+  obtain ⟨b,x,d⟩ := List.mem_flatMap.mp g
+  obtain ⟨c,y,rfl⟩ := List.mem_map.mp d
+  exact growIndex (single _ x) (single _ y)
+
+theorem request (j : Role) {f} (h : Tickets.enters f) : (j,transcribe f) ∈ requests :=
+  List.mem_flatMap.mpr ⟨j,allRoles _,List.mem_map.mpr ⟨_,docket h,rfl⟩⟩
+
+theorem original {f} (h : f ∈ Tickets.origins) : represented 0 f := by
+  obtain ⟨a,c,p⟩ := List.mem_flatMap.mp h
+  obtain ⟨i,_,p⟩ := List.mem_flatMap.mp p
+  obtain ⟨j,_,p⟩ := List.mem_flatMap.mp p
+  obtain ⟨b,d,rfl⟩ := List.mem_map.mp p
+  intro e _
+  rw [ballot]
+  refine ⟨[(e i,transcribe a),(e j,transcribe b)],?_,?_⟩
+  · intro t u
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at u
+    rcases u with rfl|rfl
+    · exact request _ c
+    exact request _ d
+  funext s
+  apply propext
+  simp only [filed,List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq,
+    transcribe,starts,shrink]
+  constructor
+  · rintro ⟨x,p,q⟩
+    exact ⟨complete x,by rw [realization,← p,inverse],by rw [realization,← q,inverse]⟩
+  rintro ⟨x,p,q⟩
+  exact ⟨project x,by rw [p,restore],by rw [q,restore]⟩
+
+end
+end Caucus
+
+/- CaucusModel.lean -/
+namespace Caucus
+open Classical
+noncomputable section
+
+open Tickets (Axis Lamp Cell masks)
+
+variable {n : Nat} {f : Lamp}
+
+theorem rejection {A : Type u} (l : List A) (F : A → Vote)
+    (h : ∀ a ∈ l, ballot n (F a)) : ballot (n+1) (fun s => ∀ a ∈ l, ¬F a s) := by
+  let w : Nat → Vote := fun i => if u : i < l.length then F l[i] else fun _ => True
+  have e (i) (u : i < l.length) : w i = F l[i] := by simp [w,u]
+  have z : ∀ i ∈ List.range l.length, ballot n (w i) := by
+    intro i d
+    rw [e i (List.mem_range.mp d)]
+    exact h _ (List.getElem_mem _)
+  apply (review _ _ z).same
+  intro s
+  constructor
+  · intro a x b
+    obtain ⟨i,u,rfl⟩ := List.mem_iff_getElem.mp b
+    rw [← e i u]
+    exact a i (List.mem_range.mpr u)
+  intro a i d
+  rw [e i (List.mem_range.mp d)]
+  exact a _ (List.getElem_mem _)
+
+theorem dark {l : List Lamp} (h : ∀ f ∈ l, represented n f) :
+    represented (n+1) (Tickets.dark l) :=
+  fun e a => rejection l (fun f s => f (shrink e s)) (fun f u => h f u e a)
+
+theorem represented.openOne (h : represented n f) (i : Axis) :
+    represented (n+2) (Tickets.along i f) := by
+  intro e a
+  apply ((h e a).against.unanimous [e i]).same
+  intro s
+  constructor
+  · intro u c b
+    let t : Profile := fun j => if j = e i then convert (c i) else s j
+    have z : district [e i] s t := by
+      intro j d
+      simp [t,show j ≠ e i by simpa using d]
+    have r : shrink e t = c := by
+      funext j
+      by_cases w : j = i
+      · subst j; simp [shrink,t]
+      have y : e j ≠ e i := fun q => w (a _ _ q)
+      simpa [shrink,t,y] using (b j w).symm
+    exact r ▸ u t z
+  intro u t d
+  apply u (shrink e t)
+  intro j w
+  have y : e j ≠ e i := fun q => w (a _ _ q)
+  rw [shrink,shrink,← d _ (by simp [y])]
+
+theorem masked {l b : List Lamp} (h : b ∈ masks l) : b ⊆ l := by
+  induction l generalizing b with
+  | nil =>
+    have : b = [] := by simpa [masks] using h
+    rw [this]
+    exact List.Subset.refl _
+  | cons a l ih =>
+    rw [masks] at h
+    rcases List.mem_append.mp h with u|u
+    · exact fun _ w => List.mem_cons_of_mem _ (ih u w)
+    obtain ⟨q,m,rfl⟩ := List.mem_map.mp u
+    intro x w
+    rcases List.mem_cons.mp w with rfl|b
+    · exact List.mem_cons_self
+    exact List.mem_cons_of_mem _ (ih m b)
+
+theorem simulation (h : Tickets.lit f n) : represented (2*n) f := by
+  induction n generalizing f with
+  | zero => exact original h
+  | succ n ih =>
+    rw [Nat.mul_succ]
+    rw [Tickets.lit,Tickets.layers,Tickets.wire] at h
+    rcases List.mem_append.mp h with u|u
+    · rcases List.mem_append.mp u with a|a
+      · exact fun e d => (ih a e d).retain.retain
+      obtain ⟨l,b,rfl⟩ := List.mem_map.mp a
+      exact fun e d => (dark (n:=2*n) (fun _ w => ih (masked b w)) e d).retain
+    obtain ⟨i,_,a⟩ := List.mem_flatMap.mp u
+    obtain ⟨g,w,rfl⟩ := List.mem_map.mp a
+    exact (ih w).openOne i
+
+end
+end Caucus
+
+/- CaucusProfiles.lean -/
+namespace Caucus
+open Classical
+noncomputable section
+
+open Tickets (Axis Cell)
+open Tickets.Axis
+
+def group : Axis → Role
+  | north => some (false,false)
+  | east => some (false,true)
+  | south => some (true,false)
+  | west => some (true,true)
+
+def window : Axis → Role
+  | north => none
+  | east => group north
+  | south => group east
+  | west => group south
+
+theorem groupLayout : Layout group := by
+  intro i j
+  cases i <;> cases j <;> simp [group]
+
+theorem windowLayout : Layout window := by
+  intro i j
+  cases i <;> cases j <;> simp [window,group]
+
+def free := Tickets.axes.map group
+def equal (t : Profile) := ∃ j, ∀ a, t (group a) = mark j
+
+def blank (n : Nat) : Form :=
+  {complete Tickets.blank with balance := fun _ => n}
+
+theorem sameNumber : ballot 0 equal := by
+  let f : Field := fun z => mark (z.balance false)
+  have reg : f ∈ fields := by
+    have g : transcribe (fun v => Tickets.numeral v.m) ∈ fields := by
+      apply inventory
+      unfold Tickets.cards Tickets.initial
+      repeat' first | apply List.mem_append_left
+      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+    have e : transcribe (fun v => Tickets.numeral v.m) = f := funext fun _ => encodeNumber _
+    exact e ▸ g
+  rw [ballot]
+  refine ⟨Tickets.axes.map fun i => (group i,f),?_,?_⟩
+  · intro x b
+    obtain ⟨i,_,rfl⟩ := List.mem_map.mp b
+    exact List.mem_flatMap.mpr ⟨group i,allRoles _,List.mem_map.mpr ⟨_,nativeField reg,rfl⟩⟩
+  funext t
+  apply propext
+  constructor
+  · rintro ⟨j,h⟩
+    refine ⟨blank j,?_⟩
+    intro x u
+    obtain ⟨i,_,rfl⟩ := List.mem_map.mp u
+    exact h i
+  rintro ⟨z,p⟩
+  exact ⟨_,fun i => p _ (List.mem_map.mpr ⟨i,Tickets.axis i,rfl⟩)⟩
+
+theorem fixed {s t} (h : district free s t) : s none = t none :=
+  h none (by simp [free,Tickets.axes,group])
+
+def meeting (i j : Nat) : Profile := fun k => if k = none then mark i else mark j
+
+theorem visit (i j) : district free (delegate i) (meeting i j) ∧
+    ∀ a, meeting i j (group a) = mark j := by
+  constructor
+  · intro k h
+    rcases k with _ | ⟨(_|_),(_|_)⟩ <;> simp_all [free,Tickets.axes,group,delegate,meeting]
+  intro a
+  cases a <;> rfl
+
+theorem sameCell {t : Profile} {j : Nat} (w : ∀ a, t (group a) = mark j) :
+    shrink group t = Tickets.start j := by
+  funext i
+  rw [shrink,w,readNumber]
+  rfl
+
+end
+end Caucus
+
+/- CaucusHouse.lean -/
+namespace Caucus
+open Classical
+noncomputable section
+
+open Tickets.Axis
+open Bindery (file)
+open Tickets (read height)
+attribute [local irreducible] rounds Tickets.height Bindery.depth Locks.budget
+
+theorem fieldCount : fields.length = 363 := by
+  simp only [fields,catalogA,catalogB,catalogC,catalogD,publicFields,lens,List.length_map,
+    List.length_append,List.length_range,List.length_cons,List.length_nil]
+
+theorem sizePower {k m : Nat} (h : 2*k+4 ≤ m) : 2*4^k+4 ≤ 2^m := by
+  have a := Nat.pow_le_pow_right (by decide : 0 < 2) h
+  rw [Nat.pow_add,Nat.pow_mul] at a
+  change 4^k*16 ≤ 2^m at a
+  have b : 0 < 4^k := Nat.pow_pos (by decide)
+  omega
+
+theorem room : 2*height+4 ≤ rounds := by
+  rw [rounds,fieldCount,Tickets.height,Tickets.cardsSize]
+  apply sizePower
+  decide
+
+def affirm (g : Locks.Gate) (s : Profile) :=
+  ∃ i j, read (unfoldPath (s none)) = file i ∧
+    read (unfoldPath (s (group north))) = file j ∧ g i j
+
+theorem matching {g} (h : Spectrum.binary g) : ballot (2*height) (affirm g) := by
+  have q := Tickets.express (Bindery.lookup h .a .b) Tickets.outer Tickets.arrangement
+  have b : 3*(2*Locks.budget+2)+4 ≤ height := by
+    have a := Bindery.room
+    have z := Tickets.space
+    unfold Tickets.work at z
+    omega
+  exact simulation (q.raise b) window windowLayout
+
+theorem result {t : Profile} {g : Locks.Gate} {i j : Nat}
+    (a : t none = mark i) (b : ∀ x, t (group x) = mark j) :
+    affirm g t ↔ g i j := by
+  unfold affirm
+  rw [a,b,readNumber,readNumber,Tickets.readNumber,Tickets.readNumber]
+  constructor
+  · rintro ⟨u,v,e,k,h⟩
+    rw [Bindery.fileOne e,Bindery.fileOne k]
+    exact h
+  exact fun h => ⟨_,_,rfl,rfl,h⟩
+
+theorem ballot.rule {n} {p q r : Vote}
+    (a : ballot n p) (b : ballot n q) (c : ballot n r) :
+    ballot (n+3) (fun s => p s → q s → r s) := by
+  have v : ∀ x ∈ [(fun t => ¬p t),(fun t => ¬q t),r], ballot (n+1) x := by
+    intro x h
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at h
+    rcases h with rfl|rfl|rfl
+    · exact a.against
+    · exact b.against
+    exact c.retain
+  have z := rejection _ (fun f : Vote => f) v
+  exact z.against.same fun _ => by simp
+
+end
+end Caucus
+
+/- CaucusTransfer.lean -/
+/-! Open the four roles used to read the old schedule. The fifth
+role stays fixed at the voter who is being tested. -/
+namespace Caucus
+open Classical
+noncomputable section
+
+open Tickets (Beacon Lamp schedule height start)
+attribute [local irreducible] rounds Tickets.height Tickets.schedule Tickets.supply
+
+theorem quorum {g f} (b : Spectrum.binary g) (h : f ∈ schedule) :
+    ∃ p, ballot rounds p ∧ ∀ i, p (delegate i) ↔ ∀ j, f j → g i j := by
+  rw [Tickets.schedule] at h
+  obtain ⟨x,a,rfl⟩ := List.mem_map.mp h
+  have u : ballot (2*height) (fun s => x (shrink group s)) :=
+    simulation (n:=height) a group groupLayout
+  have z := (ballot.rule (sameNumber.later (Nat.zero_le _)) u (matching b)).unanimous free
+  refine ⟨_,z.later room,?_⟩
+  intro i
+  constructor
+  · intro p j e
+    obtain ⟨d,y⟩ := visit i j
+    exact (result (t:=meeting i j) rfl y).mp
+      (p _ d ⟨j,y⟩ (by rw [sameCell y];exact e))
+  rintro p t d ⟨j,y⟩ e
+  rw [sameCell y] at e
+  exact (result (i:=i) (fixed d).symm y).mpr (p j e)
+
+theorem reach {g m} (b : Spectrum.binary g)
+    (l : ∀ i, i ≤ m → ∀ j, Tickets.supply schedule ≤ j → g i j)
+    (v : ∃ k, ∀ i, g i (Tickets.supply schedule) → i ≤ k) :
+    m < population := by
+  have pos : 0 < Tickets.supply schedule := by
+    obtain ⟨_,_,a⟩ := TreeColors.ninetyNinthTime
+    exact Nat.lt_of_le_of_lt (Nat.zero_le _) a
+  obtain ⟨f,h,a,c⟩ := Tickets.longest pos
+  obtain ⟨p,d,t⟩ := quorum b h
+  obtain ⟨k,w⟩ := v
+  exact interval d (fun i u => (t _).mpr fun j q => l i u j (c j q))
+    (fun i u => w i ((t _).mp u _ a))
+
+end
+end Caucus
+
+/- CrescendoDepth.lean -/
+/-! Only the certificate uses this hierarchy. Its index conducts
+as many rounds of whole-operator substitution as the input allows. -/
+namespace Crescendo
+open Classical
+noncomputable section
+
+open Substitution (Shift cross)
+open Strata (ring)
+
+def variations : Nat → Shift → Shift
+  | 0 => ring
+  | n+1 => cross (variations n)
+
+def part (n : Nat) :=
+  variations n Spectrum.chorus (Spectrum.chorus Cadence.sweep) Cadence.flight
+
+def tune (p : Nat → Nat) (x : Nat) := part (p x) p x
+
+def height (p : Nat → Nat) (x : Nat) := p (tune (Substitution.liftAt p) x + 2)
+
+def condition (Y : Type 2) (i j : Nat) :=
+  ∃ p, Harmonics.traceOf Y p ∧ i ≤ height p (2^j+1)
+
+def limit := height Kinetic.pulse
+
+theorem answers (i j) : (∃ Y, condition Y i j) ↔ i ≤ limit (2^j+1) := by
+  constructor
+  · rintro ⟨Y,p,t,h⟩
+    rw [← (Harmonics.traceExactly _).mp ⟨Y,t⟩] at h
+    exact h
+  intro h
+  obtain ⟨Y,t⟩ := (Harmonics.traceExactly _).mpr rfl
+  exact ⟨Y,_,t,h⟩
+
+end
+end Crescendo
+
+/- HarmonicsCrescendo.lean -/
+namespace Harmonics
+open Classical FlatTables
+noncomputable section
+universe u
+set_option maxHeartbeats 3500000
+set_option synthInstance.maxSize 24000
+set_option synthInstance.maxHeartbeats 800000
+set_option maxRecDepth 4096
+attribute [local irreducible] Gate Form Desk.with Fed
+
+theorem Gate.cr_variations {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires Clock (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))))) e (fun _ _ => @Crescendo.variations) 1650 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := h1.map h1
+    let h3 := h2.map h2
+    let h4 := h3.map h3
+    let h6 := Form.num.map (h4.map h4)
+    let h7 := e.with h6
+    let h8 := h6.here e
+    let h14 := h8.under Form.num
+    let h15 := Form.num.here h7
+    let h22 := Form.num.every ((h14.ap (h15.succ)).test ((Gate.su_cross (h7.with Form.num)).ap (h14.ap h15)))
+    refine h6.solve (((h8.ap (Gate.nat 0 h7)).test (Gate.st_ring h7)).and h22) ?_
+    intro Y i f
+    dsimp only
+    constructor
+    · rintro ⟨a,b⟩
+      funext k
+      induction k with
+      | zero => exact a.symm
+      | succ k h => rw [Crescendo.variations.eq_2,b,← h]
+    rintro rfl
+    exact ⟨Crescendo.variations.eq_1,Crescendo.variations.eq_2⟩
+  decide
+
+theorem Gate.cr_part {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires Clock (wires (wires Clock Clock) (wires Clock Clock)))) e (fun _ _ => @Crescendo.part) 1870 := by
+  apply Gate.grow
+  · let h1 := e.with Form.num
+    let h5 := Gate.sp_chorus h1
+    let h10 := Gate.cad_flight h1
+    let h11 := ((((Gate.cr_variations h1).ap (Form.num.here e)).ap h5).ap (h5.ap (Gate.cad_sweep h1))).ap h10
+    let h12 := Form.num.map Form.num
+    exact (Form.num.abstract (h12.map h12) h11)
+  decide
+
+theorem Gate.cr_tune {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires Clock Clock) (wires Clock Clock))) e (fun _ _ => @Crescendo.tune) 2030 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := e.with h1
+    let h6 := (h1.here e).under Form.num
+    let h7 := Form.num.here h2
+    let h12 := Form.num.abstract Form.num ((((Gate.cr_part (h2.with Form.num)).ap (h6.ap h7)).ap h6).ap h7)
+    exact (h1.abstract h1 h12)
+  decide
+
+theorem Gate.cr_height {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires Clock Clock) (wires Clock Clock))) e (fun _ _ => @Crescendo.height) 2190 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := e.with h1
+    let h3 := h2.with Form.num
+    let h5 := (h1.here e).under Form.num
+    let h14 := Gate.nat 2 h3
+    let h15 := ((Gate.l_add h3).ap (((Gate.cr_tune h3).ap ((Gate.su_liftAt h3).ap h5)).ap (Form.num.here h2))).ap h14
+    exact (h1.abstract h1 (Form.num.abstract Form.num (h5.ap h15)))
+  decide
+
+theorem Gate.cr_condition {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires Clock (wires Clock Flag))) e (fun Y _ => @Crescendo.condition Y) 3100 := by
+  apply Gate.grow
+  · let h1 := e.with Form.num
+    let h2 := h1.with Form.num
+    let h3 := Form.num.map Form.num
+    let h4 := h2.with h3
+    let h6 := h3.here h2
+    let h23 := Gate.nat 1 h4
+    let h24 := ((Gate.l_add h4).ap (((Gate.l_pow h4).ap (Gate.nat 2 h4)).ap ((Form.num.here h1).under h3))).ap h23
+    let h25 := ((Gate.cr_height h4).ap h6).ap h24
+    let h26 := ((Gate.l_le h4).ap (((Form.num.here e).under Form.num).under h3)).ap h25
+    let h30 := Form.num.map Form.truth
+    exact (Form.num.abstract h30 (Form.num.abstract Form.truth (h3.some (((Gate.l_traceOf h4).ap h6).and h26))))
+  decide
+
+end
+end Harmonics
+
+/- CrescendoGrowth.lean -/
+namespace Crescendo
+open Classical
+noncomputable section
+
+open Strata Chime TreeColors Spectrum
+
+theorem authorized : Spectrum.binary (fun i j => i ≤ limit (2^j+1)) :=
+  fromBox condition (Harmonics.Gate.cr_condition Harmonics.desk Harmonics.Form.num) _ answers
+
+theorem each (n : Nat) : Substitution.enlarges (variations n) := by
+  induction n with
+  | zero => exact Substitution.ground
+  | succ _ g => exact g.next
+
+theorem stage (n : Nat) : rising (part n) :=
+  (((each n).again Strata.base).again diagonal.more).rise Cadence.takesOff
+
+theorem transport (n : Nat) : lifts (part n) :=
+  (((each n).again Strata.base).again diagonal.more).carry Cadence.takesOff Cadence.carries
+
+variable {p : Rate} {x n m : Nat}
+
+theorem leap (n) (t : fast p) (h : 256 ≤ x) : 2*part n p x < part (n+1) p x :=
+  (each n).higher Strata.base diagonal.more Cadence.takesOff t h (n:=1) (by have := t x h;omega)
+
+theorem ordered (t : fast p) (h : 256 ≤ x) (a : n ≤ m) : part n p x ≤ part m p x := by
+  induction a with
+  | refl => exact Nat.le_refl _
+  | @step k _ ih =>
+    exact Nat.le_trans ih <| Nat.le_trans (Nat.le_mul_of_pos_left _ (by decide : 0 < 2)) (Nat.le_of_lt (leap k t h))
+
+theorem ahead (t : fast p) (h : 256 ≤ x) (a : n < p x) : 2*part n p x < tune p x :=
+  Nat.lt_of_lt_of_le (leap n t h) (ordered t h a)
+
+theorem swift : rising tune := fun p t x h => stage (p x) p t x h
+
+theorem lift : lifts tune := fun p q s t a x y h b =>
+  Nat.le_trans (transport _ p q s t a x y h b) (ordered t (Nat.le_trans h b) (a x y h b))
+
+theorem measure : Spectrum.pays (tune (ArrowRows.step (Summit.count Summit.rank99))) limit :=
+  Substitution.measure.raise lift swift
+
+
+attribute [local irreducible] Tickets.supply Tickets.schedule Caucus.population ninetyNinthEntry
+
+theorem book {n j a : Nat} (u : a = 2^n+1) (h : n ≤ j) : a ≤ 2^j+1 :=
+  u.symm ▸ Nat.add_le_add_right (Nat.pow_le_pow_right (by decide) h) 1
+
+theorem bump {u i n : Nat} (a : i ≤ u+1) (b : u < n) : i ≤ n := Nat.le_trans a b
+
+theorem enrolled {x} (w : ArrowRows.fits x ninetyNinthEntry) :
+    2^(ArrowRows.step (Summit.count (tune (ArrowRows.step (Summit.count Summit.rank99)))) x)
+      + 1 < Caucus.population := by
+  apply Caucus.reach authorized
+  · intro i u j b
+    have v := book ninetyNinthReader b
+    exact bump u (measure ⟨w.1,Nat.le_trans w.2 v⟩)
+  exact ⟨_,fun _ d => d⟩
+
+end
+end Crescendo
+
+/- CrescendoVictory.lean -/
+namespace TreeColors
+noncomputable section
+open ArrowRows
+set_option autoImplicit false
+
+theorem hundredthUpper {v r l} (g : Caucus.graph r) (h : Caucus.family r v l) :
+    l.length^3 ≤ 3^v.length :=
+  Caucus.upper v g h
+
+theorem hundredthExact (n) : Caucus.maximum (3*n) = 3^n := Caucus.exactMaximum n
+
+theorem hundredthFinite (k) : ∃ l : List Caucus.Vote, ∀ p, Caucus.ballot k p → p ∈ l :=
+  Caucus.finite k
+
+theorem hundredthAttained :
+    Caucus.size Caucus.population ∧ ∀ k, Caucus.size k → k ≤ Caucus.population :=
+  Caucus.achieved
+
+theorem hundredthFields : Caucus.fields.length = 363 := Caucus.fieldCount
+
+theorem hundredthTranslation {n f} (h : Tickets.lit f n) : Caucus.represented (2*n) f :=
+  Caucus.simulation h
+
+theorem hundredthCommittees : hundredthEntry = 3^Caucus.population := hundredthExact _
+
+attribute [local irreducible] Caucus.rounds Caucus.population ninetyNinthEntry hundredthEntry
+
+namespace Summit
+
+def rank100 := Crescendo.tune (step (count rank99))
+
+theorem doubleRow100 {x} (h : 256 ≤ x) : 2*step (count rank99) x < rank100 x :=
+  Crescendo.swift _ (Chime.rowSpeed rank99) _ h
+
+theorem beyond100 {x} (h : 256 ≤ x) : step (count rank99) x < rank100 x := by
+  have := doubleRow100 h
+  omega
+
+theorem higher100 : Higher rank99 rank100 := by
+  intro x h
+  have := doubleRow100 h
+  have := indexUnder rank99 h
+  omega
+
+theorem extra100 {x i} (h : 256 ≤ x) (u : i < step (count rank99) x) :
+    2 * Crescendo.part i (step (count rank99)) x < rank100 x :=
+  Crescendo.ahead (Chime.rowSpeed rank99) h u
+
+theorem voters100 {x} (w : fits x ninetyNinthEntry) :
+    2^(step (count rank100) x) + 1 < Caucus.population := Crescendo.enrolled w
+
+theorem voterBound {a m d : Nat} (h : a = 3^m) (u : d+1 < m) : 3^(d+1) < a := by
+  rw [h]
+  exact Nat.pow_lt_pow_right (by decide) u
+
+theorem tally100 {x} (w : fits x ninetyNinthEntry) :
+    3^(2^(step (count rank100) x) + 1) < hundredthEntry :=
+  voterBound hundredthCommittees (voters100 w)
+
+theorem countUnder (d : Nat) : d < 3^(d+1) :=
+  Nat.lt_of_le_of_lt (Nat.le_succ d) (Nat.lt_of_lt_of_le Nat.lt_two_pow_self
+    (Nat.pow_le_pow_left (by decide) _))
+
+theorem measured100 {x} (w : fits x ninetyNinthEntry) :
+    2^(step (count rank100) x) < hundredthEntry :=
+  Nat.lt_trans (countUnder _) (tally100 w)
+
+theorem transfer100 {x} (w : fits x ninetyNinthEntry) :
+    fits (step (count rank100) x) hundredthEntry ∧
+    step (count rank100) x < hundredthEntry := by
+  have u := Nat.lt_trans Nat.lt_two_pow_self (measured100 w)
+  have z := Nat.lt_of_le_of_lt (Nat.le_trans w.1 (Nat.le_mul_of_pos_left x (by decide : 0 < 2)))
+    (rowDoubles rank100 w.1)
+  exact ⟨⟨Nat.le_of_lt z,Nat.le_of_lt u⟩,u⟩
+
+end Summit
+
+namespace PlotScale
+theorem hundredthJump :
+    repeatOp unit (Summit.count Summit.rank100 ninetyNinthEntry) ninetyNinthEntry < hundredthEntry :=
+  (Summit.transfer100 ⟨ninetyNinthLarge,Nat.le_refl _⟩).2
+end PlotScale
+
+theorem hundredthWins : ninetyNinthEntry < hundredthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) ninetyNinthLarge))
+    (Fresh.single ninetyNinthLarge PlotScale.hundredthJump)
+
+theorem hundredthWider : Altitude.Wider ninetyEighthEntry ninetyNinthEntry hundredthEntry :=
+  Fresh.shift ninetyEighthLarge ninetyNinthWins (Fresh.single ninetyNinthLarge PlotScale.hundredthJump)
+
+theorem hundredthLarge : 256 ≤ hundredthEntry :=
+  Nat.le_trans ninetyNinthLarge (Nat.le_of_lt hundredthWins)
+
+end
+end TreeColors
+
 namespace TreeColors.ArrowRows
 open PlotScale
 noncomputable section
@@ -72885,6 +74478,10 @@ def curve099 (r : Nat) := step (Summit.count Summit.rank99) (curve098 r)
 theorem bound099 {r} (h : 2^r ≤ entry) :
     fits (curve099 r) ninetyNinthEntry ∧ curve099 r < ninetyNinthEntry :=
   Summit.transfer99 (bound098 h).1
+def curve100 (r : Nat) := step (Summit.count Summit.rank100) (curve099 r)
+theorem bound100 {r} (h : 2^r ≤ entry) :
+    fits (curve100 r) hundredthEntry ∧ curve100 r < hundredthEntry :=
+  Summit.transfer100 (bound099 h).1
 end
 end TreeColors.ArrowRows
 
@@ -73514,10 +75111,22 @@ theorem more099 {x} (h : 256 ≤ x) :
 theorem leap099 {x} (h : 256 ≤ x) :
     ArrowRows.step (Summit.count Summit.rank98) x < Summit.rank99 x :=
   Summit.beyond99 h
-noncomputable def previousValue := ninetyEighthEntry
-noncomputable def latestValue := ninetyNinthEntry
+theorem link100 : ninetyNinthEntry < hundredthEntry := hundredthWins
+theorem chain100 : entry < hundredthEntry := Nat.lt_trans chain099 link100
+theorem value100 : hundredthEntry = Caucus.total := rfl
+theorem faster100 : Altitude.Wider ninetyEighthEntry ninetyNinthEntry hundredthEntry := hundredthWider
+theorem beyond100 : seventySixthEntry < hundredthEntry := Nat.lt_trans beyond099 link100
+theorem increase100 : Summit.Higher Summit.rank99 Summit.rank100 := Summit.higher100
+theorem more100 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank99 x < Summit.count Summit.rank100 x :=
+  Summit.strictCount increase100 h
+theorem leap100 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank99) x < Summit.rank100 x :=
+  Summit.beyond100 h
+noncomputable def previousValue := ninetyNinthEntry
+noncomputable def latestValue := hundredthEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond098,link099⟩
+  ⟨beyond099,link100⟩
 end TreeColors.Certificate
 
 namespace TreeColors.StrictOrder
@@ -73640,9 +75249,10 @@ noncomputable def values : List Nat :=
    ninetySixthEntry,
    ninetySeventhEntry,
    ninetyEighthEntry,
-   ninetyNinthEntry]
+   ninetyNinthEntry,
+   hundredthEntry]
 
-theorem count : values.length = 99 := rfl
+theorem count : values.length = 100 := rfl
 
 set_option maxRecDepth 8192 in
 theorem increasing : List.Pairwise Nat.lt values :=
@@ -73744,6 +75354,7 @@ theorem increasing : List.Pairwise Nat.lt values :=
   prepend Certificate.link097 <|
   prepend Certificate.link098 <|
   prepend Certificate.link099 <|
+  prepend Certificate.link100 <|
   List.pairwise_singleton _ _
 
 theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
@@ -74115,6 +75726,8 @@ theorem margin098 : Clears ninetySeventhEntry ninetyEighthEntry :=
   iterate margin097.base (scaleUp Summit.rank98 _ margin097.base) PlotScale.ninetyEighthJump
 theorem margin099 : Clears ninetyEighthEntry ninetyNinthEntry :=
   iterate margin098.base (scaleUp Summit.rank99 _ margin098.base) PlotScale.ninetyNinthJump
+theorem margin100 : Clears ninetyNinthEntry hundredthEntry :=
+  iterate margin099.base (scaleUp Summit.rank100 _ margin099.base) PlotScale.hundredthJump
 
 open StrictOrder
 set_option maxRecDepth 8192 in
@@ -74217,6 +75830,7 @@ theorem allMargins : List.Pairwise Clears values :=
   prepend margin097 <|
   prepend margin098 <|
   prepend margin099 <|
+  prepend margin100 <|
   List.pairwise_singleton _ _
 
 theorem gapHeights : Separated (gaps values) := layered (taller allMargins).1
@@ -74231,7 +75845,7 @@ theorem allRatios : List.Pairwise (fun a b => 2^a < b) (ratios values) :=
 theorem increasingGaps : List.Pairwise Nat.lt (gaps values) := increase allGaps
 theorem increasingRatios : List.Pairwise Nat.lt (ratios values) := increase allRatios
 
-theorem gapCount : (gaps values).length = 98 := by
+theorem gapCount : (gaps values).length = 99 := by
   rw [(sizes _).1,StrictOrder.count]
 
 end TreeColors.Acceleration
@@ -74356,6 +75970,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Acceleration.margin097
 #print axioms TreeColors.Acceleration.margin098
 #print axioms TreeColors.Acceleration.margin099
+#print axioms TreeColors.Acceleration.margin100
 #print axioms TreeColors.StrictOrder.literal
 #print axioms TreeColors.StrictOrder.ordinary
 #print axioms TreeColors.StrictOrder.check
@@ -75763,6 +77378,24 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Summit.measured99
 #print axioms TreeColors.Summit.transfer99
 #print axioms TreeColors.PlotScale.ninetyNinthJump
+#print axioms TreeColors.hundredthEntry
+#print axioms TreeColors.hundredthWins
+#print axioms TreeColors.hundredthUpper
+#print axioms TreeColors.hundredthExact
+#print axioms TreeColors.hundredthFinite
+#print axioms TreeColors.hundredthAttained
+#print axioms TreeColors.hundredthFields
+#print axioms TreeColors.hundredthTranslation
+#print axioms TreeColors.hundredthCommittees
+#print axioms TreeColors.hundredthWider
+#print axioms TreeColors.hundredthLarge
+#print axioms TreeColors.Summit.doubleRow100
+#print axioms TreeColors.Summit.extra100
+#print axioms TreeColors.Summit.voters100
+#print axioms TreeColors.Summit.tally100
+#print axioms TreeColors.Summit.measured100
+#print axioms TreeColors.Summit.transfer100
+#print axioms TreeColors.PlotScale.hundredthJump
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -75862,6 +77495,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.ArrowRows.bound097
 #print axioms TreeColors.ArrowRows.bound098
 #print axioms TreeColors.ArrowRows.bound099
+#print axioms TreeColors.ArrowRows.bound100
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -76064,6 +77698,11 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.beyond099
 #print axioms TreeColors.Certificate.increase099
 #print axioms TreeColors.Certificate.more099
+#print axioms TreeColors.Certificate.value100
+#print axioms TreeColors.Certificate.faster100
+#print axioms TreeColors.Certificate.beyond100
+#print axioms TreeColors.Certificate.increase100
+#print axioms TreeColors.Certificate.more100
 #print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.leap082
 #print axioms TreeColors.Certificate.leap083
@@ -76083,6 +77722,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.leap097
 #print axioms TreeColors.Certificate.leap098
 #print axioms TreeColors.Certificate.leap099
+#print axioms TreeColors.Certificate.leap100
 #print axioms TreeColors.Certificate.method082
 #print axioms TreeColors.Certificate.common082
 #print axioms TreeColors.Certificate.equalStart082
@@ -76114,4 +77754,4 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.common091
 #print axioms TreeColors.Certificate.equalStart091
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain099
+#print axioms TreeColors.Certificate.chain100

@@ -118,7 +118,7 @@ def graph(data, counts):
     count, last = n-1, n-2
     w, h = 392, 135
     step = w/count
-    bottom, top = 45, 55000
+    bottom, top = 40, 80000
     while min(counts) <= bottom:
         bottom /= 10
     while max(counts) >= top:
@@ -168,20 +168,27 @@ def graph(data, counts):
     pts = [(xx(i),right(c)) for i,c in enumerate(counts,1)]
     path = ' -- '.join(f'({x:.2f},{y:.2f})' for x,y in pts)
     tex.append(rf'\draw[trace,line width=.75pt,line join=round] {path};')
-    for i,(x,y) in enumerate(pts,1):
+    # For collisions, put the square inside the circular marker. Do
+    # not move either observation or change either scale to clear it.
+    def square(i,x,y):
         r = min(1.4,step*.36)
         if i>=2 and abs(y-(i-2)*h/last)<3.65:
             r = min(r,1.06)
         tex.append(rf'\filldraw[fill=trace,draw=white,line width=.24pt] ({x-r:.2f},{y-r:.2f}) rectangle ({x+r:.2f},{y+r:.2f});')
         node(x,y,link(i,r'\phantom{\rule{2.4pt}{2.6pt}}'))
+    for i,(x,y) in enumerate(pts,1):
+        if i==1 or abs(y-(i-2)*h/last)>=2.76:
+            square(i,x,y)
     for i,(_,b,_) in enumerate(data[1:],2):
         x, y = xx(i), (i-2)*h/last
         rad=min(2.43,step*.48)
-        if abs(y-pts[i-1][1])<3.65:
+        if 2.76<=abs(y-pts[i-1][1])<3.65:
             rad=min(rad,1.45)
         c = levels[b]
         tex.append(rf'\filldraw[fill=lev{c},draw=white,line width=.5pt] ({x:.2f},{y:.2f}) circle ({rad:.2f}pt);')
         node(x,y,link(i,r'\phantom{\rule{3.35pt}{6.8pt}}'))
+        if abs(y-pts[i-1][1])<2.76:
+            square(i,*pts[i-1])
     peak = counts.index(max(counts))+1
     x,y = pts[peak-1]
     side = 1 if x<w*.56 else -1

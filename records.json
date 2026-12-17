@@ -3014,5 +3014,66 @@
       "Summit.transfer99",
       "PlotScale.ninetyNinthJump"
     ]
+  },
+  {
+    "entry": "hundredthEntry",
+    "win": "hundredthWins",
+    "modules": [
+      "CaucusSeats",
+      "CaucusPaths",
+      "CaucusFields",
+      "CaucusElection",
+      "ColorCaucus",
+      "CaucusDelete",
+      "CaucusCount",
+      "CaucusUpper",
+      "CaucusBlocks",
+      "CaucusFinite",
+      "CaucusVotes",
+      "CaucusSize",
+      "CaucusBridge",
+      "CaucusRegister",
+      "CaucusLens",
+      "CaucusDesk",
+      "CaucusModel",
+      "CaucusProfiles",
+      "CaucusHouse",
+      "CaucusTransfer",
+      "CrescendoDepth",
+      "HarmonicsCrescendo",
+      "CrescendoGrowth",
+      "CrescendoVictory"
+    ],
+    "title": "How many full committees can one roster support?",
+    "idea": "List the pairs of candidates who cannot serve together. A committee is full if its members can serve together and no other candidate can join. What is the largest possible number of full committees on a given roster? To set its length, start with ballots that compare five dossiers with fields of a common form. A later ballot passes when the yes votes on earlier ballots form a full committee for every completion of the open dossiers. Take three candidates for each voter in the largest finite electorate that accepts one ballot.",
+    "proof": "On 3m candidates the sharp answer is 3^m. In a minimum closed neighbourhood of size t every full committee must choose someone. Choosing that person removes at least t candidates. Since t^3 is at most 3^t, induction gives the upper bound. Separate conflicting triples attain it. This is the Moon–Moser bound at multiples of three, proved using Wood's argument. There are only finitely many voting rules at each round. A unanimous candidate in conflict with every other candidate forces all the others to vote no. Two rounds suffice for one layer of record 99. A fifth dossier holds the voter number while the other four test every flash time.",
+    "independent": "ColorCaucus",
+    "source_modules": [
+      "CaucusSeats",
+      "CaucusPaths",
+      "CaucusFields",
+      "CaucusElection",
+      "ColorCaucus"
+    ],
+    "implementation": "Caucus.total",
+    "clearance": "iterate margin099.base (scaleUp Summit.rank100 _ margin099.base) PlotScale.hundredthJump",
+    "audit": [
+      "hundredthUpper",
+      "hundredthExact",
+      "hundredthFinite",
+      "hundredthAttained",
+      "hundredthFields",
+      "hundredthTranslation",
+      "hundredthCommittees",
+      "hundredthWider",
+      "hundredthLarge",
+      "Summit.doubleRow100",
+      "Summit.extra100",
+      "Summit.voters100",
+      "Summit.tally100",
+      "Summit.measured100",
+      "Summit.transfer100",
+      "PlotScale.hundredthJump"
+    ]
   }
 ]

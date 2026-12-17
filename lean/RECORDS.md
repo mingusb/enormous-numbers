@@ -1,4 +1,4 @@
-# 99 finite records
+# 100 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -103,6 +103,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 97 | How many arrangements can the swaps produce? | `ninetySeventhEntry` | `ninetySeventhWins` |
 | 98 | The least copying needed to merge a collection | `ninetyEighthEntry` | `ninetyEighthWins` |
 | 99 | How much memory catches every reused ticket? | `ninetyNinthEntry` | `ninetyNinthWins` |
+| 100 | How many full committees can one roster support? | `hundredthEntry` | `hundredthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -873,3 +874,11 @@ A ticket reader must reject any out-of-range ticket and any repeated ticket. Two
 For n valid tickets exactly 2^n + 1 states are necessary. Each subset gives a different future, and all rejected words have the same future. One-site minimization from record 98 can be simulated in three lamp layers. A pair of cells indistinguishable after these layers admit matching moves along any axis. A finite catalogue with a large file name forces a long wait for a flash, then a flash really does occur. The comparison iterates a transformation of the hierarchy from record 98.
 
 Lean verifies `ninetyEighthEntry < ninetyNinthEntry` by `ninetyNinthWins`. The definition uses `TicketsWords.lean`, `TicketsNetwork.lean`, `TicketsCards.lean`, `ColorTurnstile.lean`. The final comparison appears in `SubstitutionVictory.lean`.
+
+## 100. How many full committees can one roster support?
+
+List the pairs of candidates who cannot serve together. A committee is full if its members can serve together and no other candidate can join. What is the largest possible number of full committees on a given roster? To set its length, start with ballots that compare five dossiers with fields of a common form. A later ballot passes when the yes votes on earlier ballots form a full committee for every completion of the open dossiers. Take three candidates for each voter in the largest finite electorate that accepts one ballot.
+
+On 3m candidates the sharp answer is 3^m. In a minimum closed neighbourhood of size t every full committee must choose someone. Choosing that person removes at least t candidates. Since t^3 is at most 3^t, induction gives the upper bound. Separate conflicting triples attain it. This is the Moon–Moser bound at multiples of three, proved using Wood's argument. There are only finitely many voting rules at each round. A unanimous candidate in conflict with every other candidate forces all the others to vote no. Two rounds suffice for one layer of record 99. A fifth dossier holds the voter number while the other four test every flash time.
+
+Lean verifies `ninetyNinthEntry < hundredthEntry` by `hundredthWins`. The definition uses `CaucusSeats.lean`, `CaucusPaths.lean`, `CaucusFields.lean`, `CaucusElection.lean`, `ColorCaucus.lean`. The final comparison appears in `CrescendoVictory.lean`.
