@@ -1,4 +1,4 @@
-# 55 finite records
+# 56 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -59,6 +59,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 53 | Waiting for a simultaneous reset | `fiftyThirdEntry` | `fiftyThirdWins` |
 | 54 | When a chorus must fall silent | `fiftyFourthEntry` | `fiftyFourthWins` |
 | 55 | How often must a learner change its mind? | `fiftyFifthEntry` | `fiftyFifthWins` |
+| 56 | An arithmetic certificate in a single integer | `fiftySixthEntry` | `fiftySixthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -477,3 +478,11 @@ A controller reads an infinite stream, displaying one bit after each step. A riv
 A witness decrements a counter only on seeing a one and displays its parity. A rival can follow the countdown, but an adversary can postpone each one until the rival has settled on the current all-zero continuation. Causality preserves the guesses already made. The resulting stream forces as many revisions as the starting count, even for rivals with unbounded computation.
 
 Lean verifies `fiftyFourthEntry < fiftyFifthEntry` by `fiftyFifthWins`. The proof bundle includes `ColorRevision.lean`, `ColorWaiting.lean`, `ColorRevisionsBound.lean`.
+
+## 56. An arithmetic certificate in a single integer
+
+Use successive remainders of one integer to store rows of a numerical ledger. A local check on each row allows reuse of any earlier result and arbitrary overestimates. How many bits does the smallest integer need to certify one operation at the requested level? The stride and final row index can be recovered by bounded search.
+
+An induction extends a valid table until the requested row appears. A Chinese remainder construction encodes every finite table using a common stride. Soundness charges an exponential factor for the progress in the controlled vector recursion that every row must certify. Even unrestricted sharing cannot lower the final bit count below the displayed bound.
+
+Lean verifies `fiftyFifthEntry < fiftySixthEntry` by `fiftySixthWins`. The proof bundle includes `ColorRegister.lean`, `ColorLedger.lean`, `ColorRegisterSize.lean`.

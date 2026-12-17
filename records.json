@@ -1300,5 +1300,29 @@
       "Revision.lower",
       "PlotScale.fiftyFifthJump"
     ]
+  },
+  {
+    "title": "An arithmetic certificate in a single integer",
+    "entry": "fiftySixthEntry",
+    "win": "fiftySixthWins",
+    "modules": [
+      "ColorRegister",
+      "ColorLedger",
+      "ColorRegisterSize"
+    ],
+    "idea": "Use successive remainders of one integer to store rows of a numerical ledger. A local check on each row allows reuse of any earlier result and arbitrary overestimates. How many bits does the smallest integer need to certify one operation at the requested level? The stride and final row index can be recovered by bounded search.",
+    "proof": "An induction extends a valid table until the requested row appears. A Chinese remainder construction encodes every finite table using a common stride. Soundness charges an exponential factor for the progress in the controlled vector recursion that every row must certify. Even unrestricted sharing cannot lower the final bit count below the displayed bound.",
+    "audit": [
+      "Register.translate",
+      "Register.chinese",
+      "Register.encode",
+      "Register.capture",
+      "Register.localRule",
+      "Register.build",
+      "Register.existsCode",
+      "Register.inspect",
+      "Register.lower",
+      "PlotScale.fiftySixthJump"
+    ]
   }
 ]

@@ -1,0 +1,47 @@
+\recpage{An arithmetic certificate in a single integer}
+Read field $j$ of $z$ as its remainder modulo $1+(j+1)b$.
+Four consecutive fields, starting at $4i$, give row $i$ with
+level $d$, starting value $s$, repetition count $k$ and reported
+output $u$. Rows may reuse earlier answers and overestimate a result.
+How short can a valid record be?
+
+\begin{method}{Least bit length of a certificate}
+\inputline{Level and initial value $n$}
+\outputline{Minimum number of bits for $z$}
+\For{$h=0,1,\ldots$}
+  \ForAll{$z<2^h$ and stride and final row indices $b,i\le z$}
+    \State Require row $i$ to begin with $(n,n,1)$
+    \ForAll{rows $(d,s,k,u)$ through $i$}
+      \State For $k=0$ require $u\ge s$ and continue
+      \State Find an earlier $(d,s,k-1,v)$
+      \State For $d=0$ require $u\ge 2v$
+      \State For $d>0$ require an earlier $(d-1,v,v+1,w)$ with $u\ge w$
+    \EndFor
+    \State \Return $h$ if every row has suitable witnesses
+  \EndFor
+\EndFor
+\end{method}
+
+\subsection*{Encoding and the cost of sharing}
+The requested row can always be appended to a finite ledger after
+building its prerequisites. Order requests first by level, then by
+repetition count. Both dependencies go down in this order.
+
+Use G\"odel's $\beta$-function~\cite{beta}. A sufficiently large
+factorial stride makes all the divisors pairwise coprime and larger
+than the required fields. The Chinese remainder theorem supplies $z$.
+Adding a common multiple ensures $b,i\le z$.
+
+Write $E_d$ for Section~4's recursion. Induction over rows proves, for
+every $1\le x\le s$,
+\[
+  u\ge s\,2^{\iter{E_d}{k}(x)-x}.
+\]
+At level zero each step doubles the bound. At higher levels the two
+earlier rows multiply their factors, so the exponents add even when
+the rows share dependencies.
+
+\bclaim{Fifty-sixth record.} At $n=A_{55}$, $z\ge n2^{E_n(n)-n}$.
+Since $E_n(n)>n+J(n)$, $A_{56}>J(n)$.
+\cert{$A_{56}$ is \lean{fiftySixthEntry}. See \lean{Register.existsCode},
+\lean{Register.inspect} and \lean{fiftySixthWins}.}

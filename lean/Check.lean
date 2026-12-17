@@ -182,6 +182,9 @@ import ColorBaton
 import ColorRevision
 import ColorWaiting
 import ColorRevisionsBound
+import ColorRegister
+import ColorLedger
+import ColorRegisterSize
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -304,6 +307,8 @@ theorem link054 : fiftyThirdEntry < fiftyFourthEntry := fiftyFourthWins
 theorem chain054 : entry < fiftyFourthEntry := Nat.lt_trans chain053 link054
 theorem link055 : fiftyFourthEntry < fiftyFifthEntry := fiftyFifthWins
 theorem chain055 : entry < fiftyFifthEntry := Nat.lt_trans chain054 link055
+theorem link056 : fiftyFifthEntry < fiftySixthEntry := fiftySixthWins
+theorem chain056 : entry < fiftySixthEntry := Nat.lt_trans chain055 link056
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -964,4 +969,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Revision.optimal
 #print axioms TreeColors.Revision.lower
 #print axioms TreeColors.PlotScale.fiftyFifthJump
-#print axioms TreeColors.Certificate.chain055
+#print axioms TreeColors.fiftySixthEntry
+#print axioms TreeColors.fiftySixthWins
+#print axioms TreeColors.Register.translate
+#print axioms TreeColors.Register.chinese
+#print axioms TreeColors.Register.encode
+#print axioms TreeColors.Register.capture
+#print axioms TreeColors.Register.localRule
+#print axioms TreeColors.Register.build
+#print axioms TreeColors.Register.existsCode
+#print axioms TreeColors.Register.inspect
+#print axioms TreeColors.Register.lower
+#print axioms TreeColors.PlotScale.fiftySixthJump
+#print axioms TreeColors.Certificate.chain056

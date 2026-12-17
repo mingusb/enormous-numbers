@@ -659,7 +659,19 @@ STANDALONE
 'TreeColors.Revision.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Revision.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.fiftyFifthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain055' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fiftySixthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fiftySixthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Register.translate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Register.chinese' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Register.encode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Register.capture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Register.localRule' does not depend on any axioms
+'TreeColors.Register.build' depends on axioms: [propext, Quot.sound]
+'TreeColors.Register.existsCode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Register.inspect' depends on axioms: [propext, Quot.sound]
+'TreeColors.Register.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.fiftySixthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain056' depends on axioms: [propext, Classical.choice, Quot.sound]
 MODULES
 BENCHMARK
 Completion.Protection.Direct.Compact.Certification.GameComparison.comparison (b d : ℕ) (big : 10 < b) (room : b ≤ d) :
@@ -1341,5 +1353,17 @@ TreeColors.thirdScale :
 'TreeColors.Revision.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Revision.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.fiftyFifthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain055' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fiftySixthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fiftySixthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Register.translate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Register.chinese' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Register.encode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Register.capture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Register.localRule' does not depend on any axioms
+'TreeColors.Register.build' depends on axioms: [propext, Quot.sound]
+'TreeColors.Register.existsCode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Register.inspect' depends on axioms: [propext, Quot.sound]
+'TreeColors.Register.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.fiftySixthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain056' depends on axioms: [propext, Classical.choice, Quot.sound]
 VERIFIED

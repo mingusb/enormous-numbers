@@ -438,5 +438,13 @@
       "ColorRevision:Policy causal flips bit runs learns",
       "ColorRevision:enough score worst fiftyFifthEntry;ColorRevisionsBound:rule counter"
     ]
+  ],
+  [
+    "Ledger",
+    "1",
+    [
+      "ColorRegister:atSlot Row Table decode",
+      "ColorRegister:legal sound certifies bits fiftySixthEntry"
+    ]
   ]
 ]

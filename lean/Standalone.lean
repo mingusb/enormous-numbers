@@ -22366,6 +22366,319 @@ theorem fiftyFifthWins : fiftyFourthEntry < fiftyFifthEntry := by
 end
 end TreeColors
 
+/- ColorRegister.lean -/
+namespace TreeColors
+noncomputable section
+namespace Register
+
+def atSlot (z b i : Nat) := z % (b*(i+1)+1)
+structure Row where
+  level : Nat
+  start : Nat
+  times : Nat
+  out : Nat
+
+abbrev Table := Nat → Row
+def decode (z b : Nat) : Table := fun i =>
+  ⟨atSlot z b (4*i),atSlot z b (4*i+1),
+   atSlot z b (4*i+2),atSlot z b (4*i+3)⟩
+
+def legal (T : Table) (i : Nat) : Row → Prop
+  | ⟨_,s,0,u⟩ => s ≤ u
+  | ⟨0,s,k+1,u⟩ => ∃ j < i, ∃ v, T j = ⟨0,s,k,v⟩ ∧ v+v ≤ u
+  | ⟨d+1,s,k+1,u⟩ => ∃ j < i, ∃ l < i, ∃ v w,
+      T j = ⟨d+1,s,k,v⟩ ∧ T l = ⟨d,v,v+1,w⟩ ∧ w ≤ u
+def sound (T : Table) (m : Nat) := ∀ i, i < m → legal T i (T i)
+def certifies (n z : Nat) := ∃ b ≤ z, ∃ i ≤ z,
+  sound (decode z b) (i+1) ∧ ∃ u, decode z b i = ⟨n,n,1,u⟩
+def bits (n) := minimum (fun k => ∃ z, z < 2^k ∧ certifies n z)
+
+end Register
+
+def fiftySixthEntry := Register.bits fiftyFifthEntry
+
+namespace Register
+open Ratio
+
+theorem translate {a m : Nat} (cp : Nat.Coprime a m) (p : 0 < m) (x y : Nat) :
+    ∃ t, (x+a*t)%m = y%m := by
+  let f := fun i => (x+a*i)%m
+  have inj : ((List.range m).map f).Nodup := by
+    apply List.pairwise_map.mpr
+    apply List.pairwise_lt_range.imp_of_mem
+    intro i j _ v l e
+    have r : x+a*j = x+a*i+a*(j-i) := by
+      rw [Nat.mul_sub];have := Nat.mul_le_mul_left a (Nat.le_of_lt l);omega
+    change (x+a*i)%m = (x+a*j)%m at e
+    rw [r] at e
+    have q : m ∣ a*(j-i) := by
+      obtain ⟨u,v,h⟩ := Nat.mod_eq_mod_iff.mp e
+      have w : a*(j-i) = u*m-v*m := by omega
+      rw [w]
+      exact Nat.dvd_sub (Nat.dvd_mul_left ..) (Nat.dvd_mul_left ..)
+    have g := Nat.le_of_dvd (show 0 < j-i by omega) (cp.symm.dvd_of_dvd_mul_left q)
+    have := List.mem_range.mp v
+    omega
+  apply Classical.byContradiction
+  intro h
+  have dis : y%m ∉ (List.range m).map f := by
+    intro v
+    obtain ⟨t,_,e⟩ := List.mem_map.mp v
+    exact h ⟨t,e⟩
+  have e := List.nodup_cons.mpr ⟨dis,inj⟩
+  have u : (y%m :: (List.range m).map f).length ≤ (List.range m).length := by
+    apply e.length_le_of_subset
+    intro v t
+    rcases List.mem_cons.mp t with rfl|s
+    · exact List.mem_range.mpr (Nat.mod_lt _ p)
+    obtain ⟨w,_,rfl⟩ := List.mem_map.mp s
+    exact List.mem_range.mpr (Nat.mod_lt _ p)
+  simp at u;omega
+
+theorem chinese {N k : Nat} (l : k ≤ slots N) (f : Rate) (u : ∀ i, i < k → f i < reg N i) :
+    ∃ x a, 0 < a ∧ (∀ i, i < k → x % reg N i = f i ∧ reg N i ∣ a) ∧
+      ∀ j, k ≤ j → j < slots N → Nat.Coprime a (reg N j) := by
+  induction k with
+  | zero => exact ⟨0,1,by decide,by simp,fun _ _ _ => by simp⟩
+  | succ k ih =>
+    obtain ⟨x,a,p,h,v⟩ := ih (by omega) (fun i t => u i (by omega))
+    have g := big N k
+    obtain ⟨t,e⟩ := translate (v k (Nat.le_refl _) l) (by omega) x (f k)
+    rw [Nat.mod_eq_of_lt (u k (by omega))] at e
+    refine ⟨x+a*t,a*reg N k,Nat.mul_pos p (by omega),?_,?_⟩
+    · intro i r
+      by_cases b : i=k
+      · subst i;exact ⟨e,Nat.dvd_mul_left ..⟩
+      obtain ⟨s,q⟩ := h i (by omega)
+      refine ⟨?_,Nat.dvd_trans q (Nat.dvd_mul_right ..)⟩
+      rw [← s]
+      obtain ⟨d,w⟩ := Nat.dvd_trans q (Nat.dvd_mul_right a t)
+      rw [w,Nat.add_mul_mod_self_left]
+    exact fun j r w => (v j (by omega) w).mul_left (relativelyPrime (by omega) w)
+
+theorem encode (f : Rate) (k : Nat) :
+    ∃ z b, k ≤ z ∧ b ≤ z ∧ ∀ i, i < k → atSlot z b i = f i := by
+  obtain ⟨m,v⟩ := Machine.boundOn (List.range k) (fun i j => j = f i)
+    (fun _ _ _ a b => a.trans b.symm)
+  let N := k+m
+  let b := fact (slots N)
+  have l : k ≤ slots N := by unfold slots N;omega
+  have p : 0 < slots N := by unfold slots;omega
+  have q : slots N ≤ b := Nat.le_of_dvd (factPos _) (divides p (Nat.le_refl _))
+  have u (i) (r : i < k) : f i < reg N i := by
+    have a := v i (List.mem_range.mpr r) _ rfl
+    have s : m ≤ b := Nat.le_trans (show m ≤ slots N by unfold slots N;omega) q
+    exact Nat.lt_succ_of_le (Nat.le_trans a (Nat.le_trans s (Nat.le_mul_of_pos_right _ (Nat.succ_pos _))))
+  obtain ⟨x,a,r,h,_⟩ := chinese l f u
+  have w : b ≤ x+a*b := Nat.le_trans (Nat.le_mul_of_pos_left _ r) (Nat.le_add_left ..)
+  refine ⟨_,b,Nat.le_trans l (Nat.le_trans q w),w,?_⟩
+  intro i s
+  change (x+a*b)%reg N i = f i
+  obtain ⟨g,d⟩ := h i s
+  obtain ⟨t,o⟩ := Nat.dvd_trans d (Nat.dvd_mul_right a b)
+  rw [o,Nat.add_mul_mod_self_left,g]
+
+def flatten (T : Table) (i : Nat) :=
+  let r := T (i/4)
+  if i%4 = 0 then r.level else if i%4 = 1 then r.start else if i%4 = 2 then r.times else r.out
+
+theorem capture (T : Table) (m : Nat) :
+    ∃ z b, m ≤ z ∧ b ≤ z ∧ Agree m (decode z b) T := by
+  obtain ⟨z,b,p,q,u⟩ := encode (flatten T) (4*m)
+  refine ⟨z,b,by omega,q,?_⟩
+  intro i h
+  rw [decode,u _ (by omega),u _ (by omega),u _ (by omega),u _ (by omega)]
+  simp [flatten,show (4*i+1)/4=i by omega,show (4*i+2)/4=i by omega,
+    show (4*i+3)/4=i by omega,show (4*i+1)%4=1 by omega,show (4*i+2)%4=2 by omega,
+    show (4*i+3)%4=3 by omega]
+
+end Register
+
+end
+end TreeColors
+
+/- ColorLedger.lean -/
+namespace TreeColors
+noncomputable section
+namespace Register
+
+variable {T U : Table} {i m : Nat} {r : Row}
+
+theorem localRule (h : Agree i T U) (a : legal T i r) : legal U i r := by
+  obtain ⟨d,s,k,u⟩ := r
+  cases k with
+  | zero => exact a
+  | succ k =>
+    cases d with
+    | zero =>
+      obtain ⟨j,v,w,l,g⟩ := a
+      exact ⟨j,v,w,(h j v).symm.trans l,g⟩
+    | succ d =>
+      obtain ⟨j,v,y,p,q,b,c,e,f⟩ := a
+      exact ⟨j,v,y,p,q,b,(h j v).symm.trans c,(h y p).symm.trans e,f⟩
+
+theorem copy (h : Agree m T U) (a : sound T m) : sound U m := by
+  intro i l
+  rw [← h i l]
+  exact localRule (fun j v => h j (by omega)) (a i l)
+
+theorem append (a : sound T m) (p : legal T m r) :
+    ∃ U, sound U (m+1) ∧ Agree m T U ∧ U m = r := by
+  let f := fun i => if i=m then r else T i
+  have e : Agree m T f := fun i l => (ite_eq_right (Nat.ne_of_lt l)).symm
+  have g : f m = r := ite_eq_left rfl
+  refine ⟨f,?_,e,g⟩
+  intro i l
+  rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ l) with b|b
+  · exact copy e a i b
+  subst i
+  rw [g]
+  exact localRule e p
+
+theorem build (d s k) (a : sound T m) :
+    ∃ U j u, m ≤ j ∧ sound U (j+1) ∧ Agree m T U ∧ U j = ⟨d,s,k,u⟩ := by
+  have base (d s) {T : Table} {m} (p : sound T m) :
+      ∃ U j u, m ≤ j ∧ sound U (j+1) ∧ Agree m T U ∧ U j = ⟨d,s,0,u⟩ := by
+    obtain ⟨U,v,w,z⟩ := append (r:=⟨d,s,0,s⟩) p (Nat.le_refl _)
+    exact ⟨U,m,s,Nat.le_refl _,v,w,z⟩
+  induction d generalizing s k m T with
+  | zero =>
+    induction k generalizing m T with
+    | zero => exact base _ _ a
+    | succ k ih =>
+      obtain ⟨U,j,u,r,h,b,e⟩ := ih a
+      have y : legal U (j+1) ⟨0,s,k+1,u+u⟩ := ⟨j,by omega,u,e,Nat.le_refl _⟩
+      obtain ⟨V,l,c,z⟩ := append h y
+      exact ⟨V,j+1,_,by omega,l,fun i w => (b i w).trans (c _ (by omega)),z⟩
+  | succ d ih =>
+    induction k generalizing m T with
+    | zero => exact base _ _ a
+    | succ k loop =>
+      obtain ⟨U,j,u,r,h,b,e⟩ := loop a
+      obtain ⟨V,l,v,p,q,f,t⟩ := ih u (u+1) h
+      have y : legal V (l+1) ⟨d+1,s,k+1,v⟩ :=
+        ⟨j,by omega,l,by omega,u,v,(f j (by omega)).symm.trans e,t,Nat.le_refl _⟩
+      obtain ⟨W,c,g,z⟩ := append q y
+      exact ⟨W,l+1,_,by omega,c,
+        fun i w => (b i w).trans ((f _ (by omega)).trans (g _ (by omega))),z⟩
+
+theorem existsCode (n) : ∃ z, certifies n z := by
+  let T : Table := fun _ => ⟨0,0,0,0⟩
+  obtain ⟨U,j,u,_,h,_,e⟩ := build n n 1 (T:=T) (m:=0) (fun i l => False.elim (by omega))
+  obtain ⟨z,b,v,r,w⟩ := capture U (j+1)
+  exact ⟨z,b,r,j,by omega,copy (fun i p => (w i p).symm) h,u,(w _ (by omega)).trans e⟩
+
+end Register
+
+end
+end TreeColors
+
+/- ColorRegisterSize.lean -/
+namespace TreeColors
+noncomputable section
+namespace Register
+open Vectors
+
+def lowerRow (r : Row) := ∀ x, 0 < x → x ≤ r.start →
+  2^(repeatOp (finish r.level) r.times x - x) * r.start ≤ r.out
+
+theorem advanced (d k x : Nat) : x ≤ repeatOp (finish d) k x :=
+  Nat.le_trans (Nat.le_add_right ..) (iterGE (further d) k x)
+
+theorem more (d x) {j k : Nat} (p : j ≤ k) :
+    repeatOp (finish d) j x ≤ repeatOp (finish d) k x := by
+  induction p with
+  | refl => exact Nat.le_refl _
+  | step _ ih => exact Nat.le_trans ih (Nat.le_of_lt (further d _))
+
+theorem inspect {T : Table} {m} (a : sound T m) (i) (l : i < m) : lowerRow (T i) := by
+  induction i using Nat.strongRecOn with
+  | ind i ih =>
+    have e := a i l
+    generalize g : T i = r at e ⊢
+    obtain ⟨d,s,k,u⟩ := r
+    intro x p q
+    change x ≤ s at q
+    change 2^(repeatOp (finish d) k x - x) * s ≤ u
+    cases k with
+    | zero =>
+      rw [repeatOp,Nat.sub_self,Nat.pow_zero,Nat.one_mul]
+      exact e
+    | succ k =>
+      let b := repeatOp (finish d) k x
+      have y : x ≤ b := advanced d k x
+      cases d with
+      | zero =>
+        obtain ⟨j,r,v,h,t⟩ := e
+        have f := ih j r (by omega)
+        rw [h] at f
+        have h' := f x p q
+        change 2^(b-x) * s ≤ v at h'
+        change 2^(b+1-x) * s ≤ u
+        rw [show b+1-x=b-x+1 by omega,Nat.pow_succ,Nat.mul_comm _ 2,Nat.mul_assoc,Nat.two_mul]
+        omega
+      | succ d =>
+        obtain ⟨j,r,z,o,v,w,h,t,c⟩ := e
+        have f := ih j r (by omega)
+        have g' := ih z o (by omega)
+        rw [h] at f
+        rw [t] at g'
+        have a' := f x p q
+        change 2^(b-x) * s ≤ v at a'
+        have hv : b ≤ v := by
+          have w' := Nat.mul_le_mul_right s (Nat.lt_two_pow_self (n:=b-x))
+          change (b-x+1)*s ≤ 2^(b-x) * s at w'
+          have h0 : s+(b-x) ≤ (b-x+1)*s := by
+            rw [Nat.succ_mul]
+            have := Nat.le_mul_of_pos_right (b-x) (Nat.lt_of_lt_of_le p q)
+            omega
+          omega
+        have f' := g' b (by omega) hv
+        change 2^(repeatOp (finish d) (v+1) b - b) * v ≤ w at f'
+        have z' := more d b (Nat.succ_le_succ hv)
+        have z0 : b ≤ repeatOp (finish d) (b+1) b := advanced _ _ _
+        change 2^(repeatOp (finish d) (b+1) b-x) * s ≤ u
+        rw [show repeatOp (finish d) (b+1) b-x =
+            (repeatOp (finish d) (b+1) b-b)+(b-x) by omega,Nat.pow_add,Nat.mul_assoc]
+        exact Nat.le_trans (Nat.mul_le_mul (Nat.pow_le_pow_right (by decide : 0 < 2)
+          (Nat.sub_le_sub_right z' _)) a') (Nat.le_trans f' c)
+
+theorem lower {n} (h : 4 ≤ n) : PlotScale.unit n < bits n := by
+  obtain ⟨z,q⟩ := existsCode n
+  have b := (minimumSpec (P:=fun k => ∃ y, y < 2^k ∧ certifies n y)
+    ⟨z,z,Nat.lt_two_pow_self,q⟩).1
+  obtain ⟨y,t,u,_,i,_,a,v,g⟩ := b
+  have r := inspect a i (Nat.lt_succ_self _)
+  rw [g] at r
+  have p := r n (by omega) (Nat.le_refl _)
+  change 2^(finish n n - n) * n ≤ v at p
+  have w : v ≤ y := by
+    rw [← show (decode y u i).out = v from congrArg Row.out g]
+    exact Nat.mod_le _ _
+  have j := Reactor.payoff h
+  apply Nat.lt_of_not_ge
+  intro no
+  have b' := Nat.pow_le_pow_right (by decide : 0 < 2)
+    (Nat.le_trans no (by omega : PlotScale.unit n ≤ finish n n - n))
+  have e := Nat.le_mul_of_pos_right (2^(finish n n-n)) (show 0 < n by omega)
+  exact Nat.not_lt_of_ge (Nat.le_trans b' (Nat.le_trans e (Nat.le_trans p w))) t
+
+end Register
+
+theorem fiftyFifthLarge : 256 ≤ fiftyFifthEntry :=
+  Nat.le_trans fiftyFourthLarge (Nat.le_of_lt fiftyFifthWins)
+
+namespace PlotScale
+theorem fiftySixthJump : unit fiftyFifthEntry < fiftySixthEntry :=
+  Register.lower (Nat.le_trans (by decide) fiftyFifthLarge)
+end PlotScale
+
+theorem fiftySixthWins : fiftyFifthEntry < fiftySixthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) fiftyFifthLarge)) PlotScale.fiftySixthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -22475,6 +22788,8 @@ theorem link054 : fiftyThirdEntry < fiftyFourthEntry := fiftyFourthWins
 theorem chain054 : entry < fiftyFourthEntry := Nat.lt_trans chain053 link054
 theorem link055 : fiftyFourthEntry < fiftyFifthEntry := fiftyFifthWins
 theorem chain055 : entry < fiftyFifthEntry := Nat.lt_trans chain054 link055
+theorem link056 : fiftyFifthEntry < fiftySixthEntry := fiftySixthWins
+theorem chain056 : entry < fiftySixthEntry := Nat.lt_trans chain055 link056
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -23135,4 +23450,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Revision.optimal
 #print axioms TreeColors.Revision.lower
 #print axioms TreeColors.PlotScale.fiftyFifthJump
-#print axioms TreeColors.Certificate.chain055
+#print axioms TreeColors.fiftySixthEntry
+#print axioms TreeColors.fiftySixthWins
+#print axioms TreeColors.Register.translate
+#print axioms TreeColors.Register.chinese
+#print axioms TreeColors.Register.encode
+#print axioms TreeColors.Register.capture
+#print axioms TreeColors.Register.localRule
+#print axioms TreeColors.Register.build
+#print axioms TreeColors.Register.existsCode
+#print axioms TreeColors.Register.inspect
+#print axioms TreeColors.Register.lower
+#print axioms TreeColors.PlotScale.fiftySixthJump
+#print axioms TreeColors.Certificate.chain056
