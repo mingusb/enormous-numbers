@@ -1,0 +1,33 @@
+# Three finite numbers from a tree game
+
+The entries are natural numbers defined in Lean 4.36.0. All three definitions and the comparisons between them use only Lean's built-in library. Their proofs are symbolic. The game allows arbitrary well-founded trees with small branching, so there is no claim that a computer can evaluate the entries.
+
+| Entry | Lean name | Verified comparison |
+|---|---|---|
+| $N$ | `TreeColors.entry` | $N\ge 2^R>R$ for the specified model |
+| $M$ | `TreeColors.secondEntry` | $M>N\uparrow^{N}N$ |
+| $P$ | `TreeColors.thirdEntry` | $P>M\uparrow^{M}M$ |
+
+Here $a\uparrow^k b$ means $k$ Knuth arrows. One arrow gives exponentiation, two give a power tower, and each new arrow repeats the preceding operation. The arrows occur only in the comparison files.
+
+## First appearances
+
+Mark a tuple of trees with a color recording which trees match and which appear directly under others. Ignore the order and multiplicity of branches. A move adds any tree to the tuple. At each round the new color records the original comparisons and the set of colors reachable in one move. Every fixed depth has a finite palette.
+
+Start at the staircase with no branches. Staircase $n$ has one branch to each earlier staircase. With $d$ moves available, write a one at binary position $n$ exactly when staircase $n$ has a color that has never appeared earlier. This integer is $f(d)$. For example, first appearances at positions 0, 1 and 4 alone would give 19. Since there are finitely many colors, there are finitely many ones. Set $D=2^{512}$ and $N=f(D)$.
+
+For the external comparison, $R$ is the existing formalization of [Rayo's winning entry](https://web.mit.edu/arayo/www/bignums.html) using Mathlib's ZFSet at universe level zero. In this model the game can range over trees representing every set. Matching colors preserve every set formula with enough moves left. One extra move can point to the preceding staircase. If a formula uniquely specifies $n$, this forces a new color at $n+1$. Taking the greatest value named in fewer than a googol symbols proves that bit $R$ is set. This proves the comparison in that model. It makes no claim that every interpretation gives the same $R$ or that there is a largest conceivable integer.
+
+## Diagonal and type jumps
+
+Let $T$ transform growth functions. The jump of $T$ acts on a function $g$ and an input $n$ by applying $T$ to $g$ exactly $g(n)$ times, obtaining $h$, then returning $h(h(n))$. The initial transformation repeats a numeric function $n+2$ times starting at $n$. Applying the jump $g(n)$ times to this transformation gives the operator used at $n$. Write $\Delta(g)$ for the resulting function. Then $M=\Delta(f)(D)$. The theorem `dominatesLevels` proves eventual dominance over every fixed stage and fixed iteration count.
+
+The third construction moves up a hierarchy of types. Level zero consists of functions from naturals to naturals. Each next level consists of functions on the preceding level. Church numerals at successive types act on each other, with a precise effect proved in `controllerCount`. Start with $\Delta(f)$ and apply $\Delta$ an additional $s_M$ times before evaluating at $D$, where $s_0=M$ and $s_{k+1}=M^{s_k}$. The count is a tower of $M+1$ copies of $M$. The result is $P$.
+
+## Check the files
+
+Run `lean -DwarningAsError=true Standalone.lean` with Lean 4.36.0 for the three entries and all comparisons between them. This file combines the proof sources. It needs no Mathlib or other checkout.
+
+For the extra comparison with $R$, unpack `TreeColors.zip` and run `lake update`, `lake exe cache get` and `lake build` there. The lakefile pins Mathlib. The bundle retains the existing benchmark declarations, excluding unrelated project imports and a result about puzzle rows. `Check.lean` displays the statements and prints their axiom dependencies. The two modes can be checked independently.
+
+The study's `tree-colors/assemble.py` regenerates the standalone file and bundle from the proof directory. Edit the source modules there first.
