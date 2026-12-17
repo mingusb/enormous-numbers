@@ -486,5 +486,13 @@
       "ColorDice:Weights point moment faces equal",
       "ColorDice:possible least cost sixtyFirstEntry;ColorDiceWeights:shift grow poly"
     ]
+  ],
+  [
+    "Lamps",
+    "1",
+    [
+      "ColorLamps:Word Point Site inflate up down",
+      "ColorLamps:lamp out back reaches price goal expense sixtySecondEntry"
+    ]
   ]
 ]

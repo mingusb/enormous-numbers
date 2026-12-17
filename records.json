@@ -1460,5 +1460,34 @@
       "Dice.lower",
       "PlotScale.sixtyFirstJump"
     ]
+  },
+  {
+    "title": "The shortest route to one switch",
+    "entry": "sixtySecondEntry",
+    "win": "sixtySecondWins",
+    "modules": [
+      "ColorLamps",
+      "ColorGrowthWord"
+    ],
+    "idea": "Build two sets of reversible moves on the same space. A word in either set must flip a bit at exactly one position and fix everything else. Requiring the surviving letters to reproduce after a deletion changes the minimum cost from a linear function to an entire hierarchy of iterated functions.",
+    "proof": "Extend each injective letter operation to a permutation using extra layers. Count the deletions by tracking the time when each letter and its descendants disappear. A single move changes the remaining count by at most one, even on the extra layers. Visiting the switch, flipping and returning attains the lower bound on every input.",
+    "audit": [
+      "Lamps.inject",
+      "Lamps.undo",
+      "Lamps.redo",
+      "Lamps.cancel",
+      "Lamps.restore",
+      "Lamps.attain",
+      "Lamps.unitCost",
+      "Lamps.trip",
+      "Lamps.optimal",
+      "Lamps.plain",
+      "Lamps.advance",
+      "Lamps.valid",
+      "Lamps.sharp",
+      "Lamps.dominates",
+      "Lamps.lower",
+      "PlotScale.sixtySecondJump"
+    ]
   }
 ]

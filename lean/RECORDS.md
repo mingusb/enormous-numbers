@@ -1,4 +1,4 @@
-# 61 finite records
+# 62 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -65,6 +65,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 59 | Hiding coordinates in unlabelled graphs | `fiftyNinthEntry` | `fiftyNinthWins` |
 | 60 | An infinite sequence that defeats every detector | `sixtiethEntry` | `sixtiethWins` |
 | 61 | Two dice with the same moments | `sixtyFirstEntry` | `sixtyFirstWins` |
+| 62 | The shortest route to one switch | `sixtySecondEntry` | `sixtySecondWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -531,3 +532,11 @@ Two equally sized fair dice pay powers of two. A payout may appear repeatedly on
 Signed face counts are coefficients of a polynomial vanishing at successive powers of two. Eliminating one payout at a time proves uniqueness up to an integer factor. Multiplication by the corresponding linear factors builds the monic solution. Its alternating sum reaches the triangle bound exactly and gives a product formula for the least number of faces.
 
 Lean verifies `sixtiethEntry < sixtyFirstEntry` by `sixtyFirstWins`. The proof bundle includes `ColorDice.lean`, `ColorDiceWeights.lean`.
+
+## 62. The shortest route to one switch
+
+Build two sets of reversible moves on the same space. A word in either set must flip a bit at exactly one position and fix everything else. Requiring the surviving letters to reproduce after a deletion changes the minimum cost from a linear function to an entire hierarchy of iterated functions.
+
+Extend each injective letter operation to a permutation using extra layers. Count the deletions by tracking the time when each letter and its descendants disappear. A single move changes the remaining count by at most one, even on the extra layers. Visiting the switch, flipping and returning attains the lower bound on every input.
+
+Lean verifies `sixtyFirstEntry < sixtySecondEntry` by `sixtySecondWins`. The proof bundle includes `ColorLamps.lean`, `ColorGrowthWord.lean`.

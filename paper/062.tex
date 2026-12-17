@@ -1,0 +1,43 @@
+\recpage{The shortest route to one switch}
+A location consists of a word and a layer numbered from zero.
+A switch flips the bit at the empty word on layer zero. How many
+reversible moves produce a permutation that flips the bit at a given
+word $w$ on layer zero and fixes every other state?
+
+\begin{method}{Move the switch to a word}
+\inputline{A word $w$ of nonnegative integers}
+\outputline{A shortest sequence of moves}
+\State $L\gets$ empty list
+\While{$w$ is nonempty}
+  \State Remove the first letter $i$ of $w$ and append $\mathrm{pop}_i$ to $L$
+  \State Replace every remaining $j>0$ by the pair $(j,j-1)$ simultaneously
+\EndWhile
+\State \Return $L$, then tap the switch, then undo $L$ in reverse order
+\end{method}
+
+\subsection*{Why even a detour costs as much}
+The replacement rule comes from Dison and Riley~\cite{hydragroups}.
+Both replacement and prepending a letter are injections. Extend each
+injection to a permutation by using it on layer zero. Above a word
+missing from its image, shift all positive layers down one. Leave
+other positive layers fixed. A pop undoes prepending and then applies
+replacement. The inverse move is a push.
+
+Let $C_i(t)$ be the time at which a letter $i$ and its descendants
+disappear if they have already undergone $t$ replacements before the
+first deletion of that family. Then
+\[
+ C_0(t)=t+1,\quad C_{i+1}(0)=1,\quad
+ C_{i+1}(t+1)=1+C_i(C_{i+1}(t)).
+\]
+Apply these clocks from left to right starting at zero to count the
+deletions $c(w)$. Any move changes this count by at most one on
+every layer. The bit at the target must reach the switch and return.
+This costs exactly $2c(w)+1$ moves. Omitting replacement gives
+$2|w|+1$.
+
+\bclaim{Sixty-second record.} For $n=A_{61}$ use $n+1$ copies of $n+1$.
+Comparing clocks with the vector recursion in Section~4 gives
+$A_{62}=2\iter{C_{n+1}}{n+1}(0)+1>J(n)$.
+\cert{$A_{62}$ is \lean{sixtySecondEntry}. See \lean{Lamps.optimal},
+\lean{Lamps.sharp} and \lean{sixtySecondWins}.}

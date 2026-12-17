@@ -200,6 +200,8 @@ import ColorBeacons
 import ColorOpenPrice
 import ColorDice
 import ColorDiceWeights
+import ColorLamps
+import ColorGrowthWord
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -334,6 +336,8 @@ theorem link060 : fiftyNinthEntry < sixtiethEntry := sixtiethWins
 theorem chain060 : entry < sixtiethEntry := Nat.lt_trans chain059 link060
 theorem link061 : sixtiethEntry < sixtyFirstEntry := sixtyFirstWins
 theorem chain061 : entry < sixtyFirstEntry := Nat.lt_trans chain060 link061
+theorem link062 : sixtyFirstEntry < sixtySecondEntry := sixtySecondWins
+theorem chain062 : entry < sixtySecondEntry := Nat.lt_trans chain061 link062
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1082,4 +1086,22 @@ end TreeColors.Certificate
 #print axioms TreeColors.Dice.best
 #print axioms TreeColors.Dice.lower
 #print axioms TreeColors.PlotScale.sixtyFirstJump
-#print axioms TreeColors.Certificate.chain061
+#print axioms TreeColors.sixtySecondEntry
+#print axioms TreeColors.sixtySecondWins
+#print axioms TreeColors.Lamps.inject
+#print axioms TreeColors.Lamps.undo
+#print axioms TreeColors.Lamps.redo
+#print axioms TreeColors.Lamps.cancel
+#print axioms TreeColors.Lamps.restore
+#print axioms TreeColors.Lamps.attain
+#print axioms TreeColors.Lamps.unitCost
+#print axioms TreeColors.Lamps.trip
+#print axioms TreeColors.Lamps.optimal
+#print axioms TreeColors.Lamps.plain
+#print axioms TreeColors.Lamps.advance
+#print axioms TreeColors.Lamps.valid
+#print axioms TreeColors.Lamps.sharp
+#print axioms TreeColors.Lamps.dominates
+#print axioms TreeColors.Lamps.lower
+#print axioms TreeColors.PlotScale.sixtySecondJump
+#print axioms TreeColors.Certificate.chain062
