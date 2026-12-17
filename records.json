@@ -420,5 +420,29 @@
       "Stair.lower",
       "PlotScale.twentySecondJump"
     ]
+  },
+  {
+    "title": "The shortest word match",
+    "entry": "twentyThirdEntry",
+    "win": "twentyThirdWins",
+    "modules": [
+      "ColorMatch",
+      "ColorMatchBudget",
+      "ColorPivot",
+      "ColorAlignment",
+      "ColorAssemble"
+    ],
+    "idea": "Let q be the preceding entry plus six. A domino has two nonempty words on q letters. Use at most q squared domino types, each word of length at most q squared. Among all palettes admitting a nonempty sequence spelling the same word above and below, take the greatest shortest match length.",
+    "proof": "Lean translates every paired bracket instance of Section 14 to ordinary Post correspondence. Reversing one stack places the two tops at a pivot. Alternating ticks and line separators force complete moves. Any clearing supplies a match. Every match extracts a clearing with strictly fewer moves than dominoes, so the new maximum exceeds the old bracket function at the same input.",
+    "audit": [
+      "MatchBox.attained",
+      "MatchBox.budget",
+      "MatchBox.simulate",
+      "MatchBox.allLines",
+      "MatchBox.sound",
+      "MatchBox.complete",
+      "MatchBox.reduction",
+      "PlotScale.twentyThirdJump"
+    ]
   }
 ]

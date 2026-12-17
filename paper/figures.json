@@ -174,5 +174,13 @@
       "ColorStair:Basis Contains Small",
       "ColorStair:run twentySecondEntry"
     ]
+  ],
+  [
+    "Dominoes",
+    "1",
+    [
+      "ColorMatch:top bot Legal Match",
+      "ColorMatch:First size twentyThirdEntry"
+    ]
   ]
 ]

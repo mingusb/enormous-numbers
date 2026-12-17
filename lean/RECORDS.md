@@ -1,4 +1,4 @@
-# 22 finite records
+# 23 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -26,6 +26,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 20 | Growing polynomial ideals | `twentiethEntry` | `twentiethWins` |
 | 21 | One message for an unknown mask | `twentyFirstEntry` | `twentyFirstWins` |
 | 22 | Incomparable and growing monomial ideals | `twentySecondEntry` | `twentySecondWins` |
+| 23 | The shortest word match | `twentyThirdEntry` | `twentyThirdWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -180,3 +181,11 @@ In n variables, with n the preceding entry, choose a sequence of monomial ideals
 The exponent vectors outside each ideal form a finite union of possibly unbounded boxes. Higman's lemma on the lists of boxes forces containment of complements in every infinite sequence. Three variables encode vectors of arbitrary lengths via incomparable exponent tags. Each additional variable buys a full diagonal iteration of the preceding lower bound.
 
 Lean verifies `twentyFirstEntry < twentySecondEntry` by `twentySecondWins`. The proof bundle includes `ColorStair.lean`, `ColorMaclagan.lean`, `ColorStairScale.lean`.
+
+## 23. The shortest word match
+
+Let q be the preceding entry plus six. A domino has two nonempty words on q letters. Use at most q squared domino types, each word of length at most q squared. Among all palettes admitting a nonempty sequence spelling the same word above and below, take the greatest shortest match length.
+
+Lean translates every paired bracket instance of Section 14 to ordinary Post correspondence. Reversing one stack places the two tops at a pivot. Alternating ticks and line separators force complete moves. Any clearing supplies a match. Every match extracts a clearing with strictly fewer moves than dominoes, so the new maximum exceeds the old bracket function at the same input.
+
+Lean verifies `twentySecondEntry < twentyThirdEntry` by `twentyThirdWins`. The proof bundle includes `ColorMatch.lean`, `ColorMatchBudget.lean`, `ColorPivot.lean`, `ColorAlignment.lean`, `ColorAssemble.lean`.

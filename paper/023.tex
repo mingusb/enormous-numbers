@@ -1,0 +1,47 @@
+\recpage{The shortest word match}
+A domino carries one word above another. Lay dominoes side by side,
+reusing types freely. The object is to spell the same word in both
+rows. For example, $(a,ab)$ followed by $(ba,a)$ spells $aba$ twice.
+Post studied the existence of such matches~\cite{post}. We ask how many
+dominoes the shortest match can require.
+
+\begin{method}{Longest wait for a first match}
+\inputline{Alphabet of $q=n+6$ letters}
+\outputline{Maximum shortest match length $P(n)$}
+\State $W\gets$ nonempty words of length at most $q^2$
+\State $m\gets0$
+\ForAll{lists $D$ of at most $q^2$ pairs from $W\times W$}
+  \State $S\gets\{x\in D^+\mid\text{the upper and lower concatenations of }x\text{ agree}\}$
+  \If{$S\ne\varnothing$} \State $m\gets\max(m,\min_{x\in S}|x|)$ \EndIf
+\EndFor
+\State \Return $m$ \Comment{Existence of a match is a symbolic test}
+\end{method}
+
+\subsection*{How one row checks the other}
+Translate any bracket problem of Section~14 at the same budget.
+Write the left stack backwards, a pivot, then the right stack. The two
+stack tops meet at the pivot. A move replaces a substring $u$ spanning
+the pivot by a new substring $v$. Copying other letters lets the rest of
+the word pass unchanged.
+
+To force alignment, let $L$ insert a tick before every letter and $R$
+insert one after. Use a separator $\#$ between states. With initial state
+$s$ and lone pivot $p$, the dominoes are
+\[
+\begin{array}{c|ccccc}
+  &\text{start}&\text{move}&\text{copy}&\text{boundary}&\text{finish}\\ \hline
+ \text{upper}&\triangleright\,{\cdot}\,R(s\#)&R(v)&R(a)&R(\#)&\triangleleft\\
+ \text{lower}&\triangleright&L(u)&L(a)&L(\#)&L(p\#)\,{\cdot}\,\triangleleft
+\end{array}
+\]
+Here $\cdot$ is the tick and $a$ ranges over stack letters.
+Only the start domino has equal first letters. The identity
+$\cdot\,R(w)=L(w)\,\cdot$ then lets the lower row read the state
+waiting above while the upper row writes the next one. A match can
+finish only at the lone pivot. Conversely every clearing supplies a match.
+
+\bclaim{Twenty-third record.} Each match uses strictly more dominoes
+than the moves it encodes. Thus $A_{23}=P(n)>D(n)>J(n)$ at $n=A_{22}$.
+\cert{$A_{23}$ is \lean{twentyThirdEntry}. See \lean{MatchBox.budget},
+\lean{MatchBox.sound}, \lean{MatchBox.complete}, \lean{MatchBox.reduction}
+and \lean{twentyThirdWins}.}

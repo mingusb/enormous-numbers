@@ -8551,6 +8551,552 @@ theorem twentySecondWins : twentyFirstEntry < twentySecondEntry := by
 end
 end TreeColors
 
+/- ColorMatch.lean -/
+/-! The Post correspondence problem. The five distinguished letters in
+the alphabet have no special status in the contest rules. -/
+namespace TreeColors
+noncomputable section
+namespace MatchBox
+
+inductive Sign where
+  | ink (a : Option Nat)
+  | bar
+  | tick
+  | start
+  | stop
+  deriving DecidableEq
+
+open Sign
+abbrev Strip := List Sign
+abbrev Pair := Strip × Strip
+
+def alphabet (n : Nat) : Strip :=
+  [bar,tick,start,stop,ink none] ++ (List.range (n+1)).map (fun a => ink (some a))
+
+def Small (n : Nat) (w : Strip) :=
+  w ≠ [] ∧ w.length ≤ (n+6)^2 ∧ ∀ a ∈ w, a ∈ alphabet n
+def Budget (n : Nat) (D : List Pair) :=
+  D.length ≤ (n+6)^2 ∧ ∀ q ∈ D, Small n q.1 ∧ Small n q.2
+
+def top (x : List Pair) := x.flatMap Prod.fst
+def bot (x : List Pair) := x.flatMap Prod.snd
+def Legal (D x : List Pair) := ∀ p ∈ x, p ∈ D
+def Match (D : List Pair) (k : Nat) :=
+  ∃ x, Legal D x ∧ x.length = k ∧ x ≠ [] ∧ top x = bot x
+def First (n : Nat) (D : List Pair) (k : Nat) :=
+  Budget n D ∧ Match D k ∧ ∀ m, Match D m → k ≤ m
+def size (n : Nat) := peak (fun k => ∃ D, First n D k)
+
+end MatchBox
+
+def twentyThirdEntry := MatchBox.size twentySecondEntry
+
+namespace MatchBox
+open Sign
+
+theorem attained (n : Nat) : Peak (fun k => ∃ D, First n D k) (size n) := by
+  let W := words (alphabet n) ((n+6)^2)
+  let L := words (Duet.pairs W) ((n+6)^2)
+  have mem (u) (b : Small n u) : u ∈ W := wordsMem b.2.1 b.2.2
+  have ok (D) (b : Budget n D) : D ∈ L :=
+    wordsMem b.1 (fun p h => Duet.pair (mem _ (b.2 p h).1) (mem _ (b.2 p h).2))
+  obtain ⟨v,e⟩ := Machine.boundOn L (First n)
+    (fun _ _ _ a h => Nat.le_antisymm (a.2.2 _ h.2.1) (h.2.2 _ a.2.1))
+  apply hasPeak (b:=v)
+  · exact fun _ ⟨D,t⟩ => e _ (ok D t.1) _ t
+  let D := [([bar],[bar])]
+  have l : 1 ≤ (n+6)^2 := Nat.pow_pos (by omega)
+  have t : Small n [bar] := ⟨by decide,l,by simp [alphabet]⟩
+  refine ⟨1,D,⟨l,?_⟩,⟨D,fun _ x => x,rfl,by simp [D],rfl⟩,?_⟩
+  · intro q m
+    obtain rfl := List.mem_singleton.mp m
+    exact ⟨t,t⟩
+  rintro _ ⟨x,_,rfl,p,_⟩
+  exact List.length_pos_iff.mpr p
+
+abbrev Text := List (Option Nat)
+
+def left (x : Text) : Strip := x.flatMap (fun a => [tick,ink a])
+def right (x : Text) : Strip := x.flatMap (fun a => [ink a,tick])
+
+def tag (x : Duet.Word) : Text := x.map some
+def state (s : Duet.Board) := tag s.1.reverse ++ none :: tag s.2
+def startAt (s : Duet.Board) : Pair :=
+  (start :: tick :: (right (state s) ++ [bar,tick]),[start])
+def ending : Pair := ([stop],[tick,ink none,tick,bar,tick,stop])
+def border : Pair := ([bar,tick],[tick,bar])
+def tile (u v : Text) : Pair := (right v,left u)
+def copy (a : Nat) := tile [some a] [some a]
+def read (p : Duet.Tile) := state (p.1.1,p.2.1)
+def write (p : Duet.Tile) := state (p.1.2,p.2.2)
+def turn (p : Duet.Tile) := tile (read p) (write p)
+
+def code (n : Nat) (G : Duet.Game) : List Pair :=
+  [startAt G.1,ending,border] ++ ((List.range (n+1)).map copy ++ G.2.map turn)
+
+end MatchBox
+
+end
+end TreeColors
+
+/- ColorMatchBudget.lean -/
+namespace TreeColors
+noncomputable section
+namespace MatchBox
+open Sign
+
+def Good (n : Nat) (x : Text) := ∀ a ∈ x, ink a ∈ alphabet n
+
+theorem data (n a : Nat) : ink (some a) ∈ alphabet n ↔ a ≤ n := by
+  simp [alphabet,Nat.lt_succ_iff]
+
+theorem tagGood {n w} (s : ∀ a ∈ w, a ≤ n) : Good n (tag w) := by
+  intro a h
+  obtain ⟨v,m,rfl⟩ := List.mem_map.mp h
+  exact (data n v).mpr (s _ m)
+
+theorem shape {n x y} (a : Duet.small n x) (b : Duet.small n y) :
+    Good n (state (x,y)) ∧ state (x,y) ≠ [] ∧ (state (x,y)).length ≤ 2*n+3 := by
+  have u := a.1
+  have v := b.1
+  refine ⟨?_,by simp [state],by simp [state,tag]; omega⟩
+  intro i m
+  rcases List.mem_append.mp m with l|r
+  · exact tagGood (n:=n) (w:=x.reverse) (fun _ t => a.2 _ (List.mem_reverse.mp t)) i l
+  rcases List.mem_cons.mp r with rfl|r
+  · simp [alphabet]
+  exact tagGood b.2 _ r
+
+theorem lengths (x : Text) :
+    (right x).length = 2*x.length ∧ (left x).length = 2*x.length := by
+  induction x with
+  | nil => exact ⟨rfl,rfl⟩
+  | cons a t ih =>
+    change (ink a::tick::right t).length = _ ∧ (tick::ink a::left t).length = _
+    simp only [List.length_cons,ih]; omega
+
+theorem valid {n x} (h : Good n x) :
+    (∀ a ∈ right x, a ∈ alphabet n) ∧ (∀ a ∈ left x, a ∈ alphabet n) := by
+  have t : tick ∈ alphabet n := by simp [alphabet]
+  constructor <;> intro a p <;> obtain ⟨i,m,l⟩ := List.mem_flatMap.mp p
+  · simp at l
+    rcases l with rfl|rfl
+    · exact h i m
+    exact t
+  simp at l
+  rcases l with rfl|rfl
+  · exact t
+  exact h i m
+
+theorem space (n) : 4*n+10 ≤ (n+6)^2 := by
+  rw [Nat.pow_two,Nat.add_mul,Nat.mul_add]
+  omega
+
+theorem smallState {n x y} (a : Duet.small n x) (b : Duet.small n y) :
+    Small n (right (state (x,y))) ∧ Small n (left (state (x,y))) := by
+  obtain ⟨u,v,w⟩ := shape a b
+  have l := List.length_pos_iff.mpr v
+  obtain ⟨h,k⟩ := lengths (state (x,y))
+  have e := space n
+  exact ⟨⟨List.length_pos_iff.mp (by omega),by omega,(valid u).1⟩,
+    ⟨List.length_pos_iff.mp (by omega),by omega,(valid u).2⟩⟩
+
+theorem budget {n G} (b : Duet.Small n G) : Budget n (code n G) := by
+  obtain ⟨a,c,d,h⟩ := b
+  have e := space n
+  refine ⟨by simp [code]; omega,?_⟩
+  intro q m
+  simp only [code,List.mem_append,List.mem_cons,List.not_mem_nil,or_false,
+    List.mem_map,List.mem_range] at m
+  rcases m with (rfl|rfl|rfl)|⟨x,l,rfl⟩|⟨p,t,rfl⟩
+  · obtain ⟨u,_,w⟩ := shape a c
+    change (state G.1).length ≤ 2*n+3 at w
+    have i := (lengths (state G.1)).1
+    have r := (valid u).1
+    refine ⟨⟨by simp [startAt],by simp [startAt]; omega,?_⟩,
+      ⟨by simp [startAt],by simp [startAt]; omega,by simp [startAt,alphabet]⟩⟩
+    intro z m
+    simp only [startAt,List.mem_cons,List.mem_append,List.not_mem_nil,or_false] at m
+    rcases m with rfl|rfl|m|rfl|rfl
+    · simp [alphabet]
+    · simp [alphabet]
+    · exact r _ m
+    · simp [alphabet]
+    · simp [alphabet]
+  · simp [Small,ending,alphabet]; omega
+  · simp [Small,border,alphabet]; omega
+  · have v := (data n x).mpr (by omega)
+    simp [copy,tile,Small,left,right,show tick ∈ alphabet n by simp [alphabet],v]
+    omega
+  obtain ⟨r,s,t,u⟩ := h p t
+  exact ⟨(smallState s u).1,(smallState r t).2⟩
+
+end MatchBox
+
+end
+end TreeColors
+
+/- ColorPivot.lean -/
+namespace TreeColors
+noncomputable section
+namespace MatchBox
+open Sign Rewrite
+
+/-- A single replacement in arbitrary left and right contexts. -/
+inductive Replace (D : List Duet.Tile) : Text → Text → Prop
+  | step {p} (m : p ∈ D) (a b : Text) :
+      Replace D (a ++ read p ++ b) (a ++ write p ++ b)
+
+theorem inContext {D i x y} (p : Path (Replace D) i x y) (a b : Text) :
+    Path (Replace D) i (a ++ x ++ b) (a ++ y ++ b) := by
+  induction p with
+  | stay => exact .stay
+  | via h _ ih =>
+    refine .via ?_ ih
+    cases h with
+    | step m u v => simpa only [List.append_assoc] using Replace.step m (a++u) (v++b)
+
+theorem merge {D i j w x y z} (p : Path (Replace D) i w x)
+    (q : Path (Replace D) j y z) : Path (Replace D) (i+j) (w++y) (x++z) := by
+  have h := inContext p [] y
+  have e := inContext q x []
+  simp only [List.append_nil] at e
+  exact chain h e
+
+theorem unpack {a : Text} (h : none ∉ a) : ∃ x, a = tag x := by
+  induction a with
+  | nil => exact ⟨[],rfl⟩
+  | cons b a ih =>
+    obtain ⟨x,e⟩ := ih (fun p => h (List.mem_cons_of_mem _ p))
+    cases b with
+    | none => exact False.elim (h List.mem_cons_self)
+    | some b => exact ⟨b::x,by rw [e]; rfl⟩
+
+theorem splitState {x y : Duet.Board} (e : state x = state y) : x = y := by
+  have cut {u v w z : Duet.Word} (h : tag u ++ none::tag w = tag v ++ none::tag z) :
+      u = v ∧ w = z := by
+    induction u generalizing v with
+    | nil =>
+      cases v with
+      | nil =>
+        have f : tag w = tag z := (List.cons.inj h).2
+        have t := congrArg (List.map (fun a : Option Nat => a.getD 0)) f
+        exact ⟨rfl,by simpa [tag,Function.comp_def] using t⟩
+      | cons => cases h
+    | cons a u ih =>
+      cases v with
+      | nil => cases h
+      | cons b v =>
+        have m : some a :: (tag u ++ none::tag w) = some b :: (tag v ++ none::tag z) := h
+        obtain ⟨p,q⟩ := List.cons.inj m
+        have r := ih q
+        exact ⟨by rw [r.1,Option.some.inj p],r.2⟩
+  have l := cut e
+  exact Prod.ext (by simpa using congrArg List.reverse l.1) l.2
+
+theorem atPivot {p s a b} (h : state s = a ++ read p ++ b) :
+    ∃ u v, a = tag (List.reverse u) ∧ b = tag v := by
+  have one (x) : (state x).count none = 1 := by
+    have c (w) : (tag w).count none = 0 := List.count_eq_zero.mpr (by simp [tag])
+    simp [state,c]
+  have k := one s
+  rw [h,List.count_append,List.count_append,show (read p).count none = 1 from one _] at k
+  obtain ⟨u,e⟩ := unpack (a:=a) (List.count_eq_zero.mp (by omega))
+  obtain ⟨v,f⟩ := unpack (a:=b) (List.count_eq_zero.mp (by omega))
+  exact ⟨u.reverse,v,by rw [List.reverse_reverse];exact e,f⟩
+
+theorem pad (a b u v : Duet.Word) :
+    state (a++u,b++v) = tag u.reverse ++ state (a,b) ++ tag v := by
+  simp [state,tag]
+
+theorem extract {D s y} (e : Replace D (state s) y) :
+    ∃ t, y = state t ∧ Duet.Move D s t := by
+  generalize h : state s = x at e
+  cases e with
+  | @step p m a b =>
+    obtain ⟨u,v,rfl,rfl⟩ := atPivot h
+    have r := splitState (h.trans (pad _ _ _ _).symm)
+    subst s
+    exact ⟨_,(pad _ _ u v).symm,p,m,⟨u,rfl,rfl⟩,⟨v,rfl,rfl⟩⟩
+
+theorem simulate {D s t k} (p : Path (Replace D) k (state s) (state t)) :
+    Path (Duet.Move D) k s t := by
+  generalize hu : state s = u at p
+  generalize hv : state t = v at p
+  induction p generalizing s with
+  | stay =>
+    have h := splitState (hu.trans hv.symm)
+    subst s
+    exact .stay
+  | via h _ ih =>
+    rw [← hu] at h
+    obtain ⟨r,e,w⟩ := extract h
+    exact .via w (ih e.symm hv)
+
+end MatchBox
+
+end
+end TreeColors
+
+/- ColorAlignment.lean -/
+namespace TreeColors
+noncomputable section
+namespace MatchBox
+open Sign Rewrite
+
+/-- Partial equality after some tiles. u remains to be read on this
+line, v has already been printed for the next line. -/
+def Bal (u v : Text) (xs : List Pair) :=
+  tick :: (right u ++ bar :: tick :: (right v ++ top xs)) = bot xs
+
+theorem peel {u v w y xs} (e : Bal u v (tile w y::xs)) :
+    ∃ r, u = w++r ∧ Bal r (v++y) xs := by
+  change tick :: (right u ++ bar :: tick :: (right v ++ (right y ++ top xs))) =
+    left w ++ bot xs at e
+  induction w generalizing u with
+  | nil =>
+    refine ⟨u,rfl,?_⟩
+    simpa [Bal,right,List.flatMap_append,List.append_assoc,left] using e
+  | cons a w ih =>
+    cases u with
+    | nil => cases e
+    | cons b u =>
+      change tick :: ink b :: tick :: (right u ++ bar :: tick ::
+        (right v ++ (right y ++ top xs))) = tick :: ink a :: (left w ++ bot xs) at e
+      obtain ⟨i,t⟩ := List.cons.inj (List.cons.inj e).2
+      obtain ⟨r,d,z⟩ := ih t
+      exact ⟨r,by rw [Sign.ink.inj i,d]; rfl,z⟩
+
+theorem breakLine {u v xs} (e : Bal u v (border::xs)) :
+    u = [] ∧ Bal v [] xs := by
+  cases u with
+  | nil =>
+    have h : tick :: (right v ++ bar::tick::top xs) = bot xs :=
+      (List.cons.inj (List.cons.inj e).2).2
+    exact ⟨rfl,h⟩
+  | cons a u => cases e
+
+theorem lastLine {u v xs} (e : Bal u v (ending::xs)) :
+    u = [none] ∧ v = [] := by
+  cases u with
+  | nil => cases e
+  | cons a u =>
+    cases a with
+    | some => cases e
+    | none =>
+      cases u with
+      | cons => cases e
+      | nil =>
+        cases v with
+        | nil => exact ⟨rfl,rfl⟩
+        | cons => cases e
+
+theorem tailLegal {D q x} (p : Legal D (q::x)) :
+    q ∈ D ∧ Legal D x := List.forall_mem_cons.mp p
+
+theorem kind {q n G} (m : q ∈ code n G) :
+    q = startAt G.1 ∨ q = ending ∨ q = border ∨
+    (∃ a, q = copy a) ∨ ∃ p ∈ G.2, q = turn p := by
+  simp only [code,List.mem_append,List.mem_cons,List.not_mem_nil,or_false,
+    List.mem_map] at m
+  rcases m with (rfl|rfl|rfl)|⟨a,_,rfl⟩|⟨p,l,rfl⟩
+  · exact .inl rfl
+  · exact .inr (.inl rfl)
+  · exact .inr (.inr (.inl rfl))
+  · exact .inr (.inr (.inr (.inl ⟨a,rfl⟩)))
+  exact .inr (.inr (.inr (.inr ⟨p,l,rfl⟩)))
+
+def Advances (D : List Duet.Tile) (q : Pair) :=
+  ∃ w y, q = tile w y ∧ y ≠ [] ∧ ∃ k ≤ 1, Path (Replace D) k w y
+
+theorem choices {q n G} (m : q ∈ code n G) :
+    q = startAt G.1 ∨ q = ending ∨ q = border ∨ Advances G.2 q := by
+  rcases kind m with z|z|z|⟨a,rfl⟩|⟨p,l,rfl⟩
+  · exact .inl z
+  · exact .inr (.inl z)
+  · exact .inr (.inr (.inl z))
+  · exact .inr (.inr (.inr ⟨_,_,rfl,by simp,0,by decide,.stay⟩))
+  have e : Replace G.2 (read p) (write p) := by
+    simpa using Replace.step l [] []
+  exact .inr (.inr (.inr ⟨_,_,rfl,by simp [write,state],1,Nat.le_refl _,.via e .stay⟩))
+
+theorem line {n G xs} (p : Legal (code n G) xs) {u v} (e : Bal u v xs) :
+    (u = [none] ∧ v = []) ∨
+    ∃ y t k, k + t.length < xs.length ∧ Path (Replace G.2) k u y ∧
+      Legal (code n G) t ∧ Bal (v++y) [] t := by
+  induction xs generalizing u v with
+  | nil => cases e
+  | cons q xs ih =>
+    obtain ⟨m,b⟩ := tailLegal p
+    rcases choices m with rfl|rfl|rfl|⟨w,y,rfl,a,k,l,j⟩
+    · cases e
+    · exact .inl (lastLine e)
+    · obtain ⟨rfl,c⟩ := breakLine e
+      exact .inr ⟨[],xs,0,by simp,.stay,b,by rw [List.append_nil]; exact c⟩
+    obtain ⟨r,rfl,z⟩ := peel e
+    rcases ih b z with ⟨_,t⟩|⟨w',t,h,hh,path,g,r⟩
+    · exact False.elim (a (List.append_eq_nil_iff.mp t).2)
+    refine .inr ⟨y++w',t,k+h,by simp only [List.length_cons]; omega,merge j path,g,?_⟩
+    rwa [← List.append_assoc]
+
+theorem allLines {n G xs} (p : Legal (code n G) xs) {u} (e : Bal u [] xs) :
+    ∃ k ≤ xs.length, Path (Replace G.2) k u [none] := by
+  generalize r : xs.length = m
+  induction m using Nat.strongRecOn generalizing xs u with
+  | ind m ih =>
+    rcases line p e with ⟨rfl,_⟩|⟨y,t,k,l,a,b,c⟩
+    · exact ⟨0,Nat.zero_le _,.stay⟩
+    obtain ⟨j,h,d⟩ := ih t.length (by omega) b c rfl
+    exact ⟨k+j,by omega,chain a d⟩
+
+theorem rightHead {s v} (h : v ≠ []) (t b : Strip) :
+    right v ++ t ≠ left s ++ b ∨ s = [] := by
+  cases v with
+  | nil => exact False.elim (h rfl)
+  | cons a v =>
+    cases s with
+    | nil => exact .inr rfl
+    | cons => exact .inl (fun p => by cases p)
+
+theorem sound {n G k} (p : Match (code n G) k) :
+    ∃ i < k, Duet.Clears G i := by
+  obtain ⟨xs,l,rfl,h,e⟩ := p
+  cases xs with
+  | nil => exact False.elim (h rfl)
+  | cons q xs =>
+    obtain ⟨m,b⟩ := tailLegal l
+    rcases kind m with rfl|rfl|rfl|⟨a,rfl⟩|⟨p,_,rfl⟩
+    · change start :: tick :: ((right (state G.1) ++ [bar,tick]) ++ top xs) =
+        start :: bot xs at e
+      have a : Bal (state G.1) [] xs := by
+        simpa [Bal,right,List.append_assoc] using (List.cons.inj e).2
+      obtain ⟨k,c,z⟩ := allLines b a
+      exact ⟨k,Nat.lt_succ_of_le c,simulate (s:=G.1) (t:=([],[])) z⟩
+    · cases e
+    · cases e
+    · cases e
+    have ne : write p ≠ [] := by simp [write,state]
+    have ni : read p ≠ [] := by simp [read,state]
+    exact False.elim ((rightHead (s:=read p) ne (top xs) (bot xs)).elim (fun f => f e) ni)
+
+end MatchBox
+
+end
+end TreeColors
+
+/- ColorAssemble.lean -/
+namespace TreeColors
+noncomputable section
+namespace MatchBox
+open Sign Rewrite
+
+theorem shift (w : Text) (g : Strip) :
+    tick :: (right w ++ g) = left w ++ tick :: g := by
+  induction w with
+  | nil => rfl
+  | cons a w ih =>
+    exact congrArg (fun l => tick::ink a::l) ih
+
+theorem addTile {u v w y xs} (e : Bal u (v++y) xs) :
+    Bal (w++u) v (tile w y::xs) := by
+  change tick :: (right (w++u) ++ bar :: tick :: (right v ++ (right y ++ top xs))) =
+    left w ++ bot xs
+  rw [show right (w++u) = right w ++ right u from List.flatMap_append,
+    List.append_assoc,shift]
+  exact congrArg (List.append (left w)) (by
+    simpa [Bal,right,List.flatMap_append,List.append_assoc] using e)
+
+def Can (n : Nat) (G : Duet.Game) (u v : Text) :=
+  ∃ xs, Legal (code n G) xs ∧ Bal u v xs
+
+theorem addCopy {n G u v} {a : Duet.Word} (h : ∀ i ∈ a, i ≤ n)
+    (p : Can n G u (v ++ tag a)) : Can n G (tag a ++ u) v := by
+  induction a generalizing v with
+  | nil => simpa [tag] using p
+  | cons i a ih =>
+    have l : i < n+1 := Nat.lt_succ_of_le (h _ List.mem_cons_self)
+    have m : copy i ∈ code n G := List.mem_append_right _ (List.mem_append_left _
+      (List.mem_map.mpr ⟨i,List.mem_range.mpr l,rfl⟩))
+    have eq : v++tag (i::a) = (v++[some i])++tag a := by simp [tag]
+    rw [eq] at p
+    obtain ⟨xs,b,e⟩ := ih (fun _ s => h _ (List.mem_cons_of_mem _ s)) p
+    exact ⟨copy i::xs,List.forall_mem_cons.mpr ⟨m,b⟩,addTile (w:=[some i]) e⟩
+
+def allowed (n : Nat) (s : Duet.Board) :=
+  (∀ a ∈ s.1, a ≤ n) ∧ ∀ a ∈ s.2, a ≤ n
+
+theorem move {n G s t} (b : Duet.Small n G) (h : allowed n s)
+    (p : Duet.Move G.2 s t) :
+    allowed n t ∧ (Can n G (state t) [] → Can n G (state s) []) := by
+  obtain ⟨d,m,⟨a,r,e⟩,⟨z,f,g⟩⟩ := p
+  have la : ∀ i ∈ a, i ≤ n := fun i l => h.1 _ (r.symm ▸ List.mem_append_right _ l)
+  have lz : ∀ i ∈ z, i ≤ n := fun i l => h.2 _ (f.symm ▸ List.mem_append_right _ l)
+  obtain ⟨_,c,_,k⟩ := b.2.2.2 _ m
+  constructor
+  · unfold allowed
+    rw [e,g]
+    exact ⟨fun i t => (List.mem_append.mp t).elim (c.2 i) (la i),
+      fun i t => (List.mem_append.mp t).elim (k.2 i) (lz i)⟩
+  have ts : t = (d.1.2++a,d.2.2++z) := Prod.ext e g
+  have ss : s = (d.1.1++a,d.2.1++z) := Prod.ext r f
+  rw [ts,ss,pad,pad]
+  rintro ⟨xs,l,q⟩
+  have v : Can n G [] (tag a.reverse ++ write d ++ tag z) :=
+    ⟨border::xs,List.forall_mem_cons.mpr ⟨by simp [code],l⟩,
+      by simpa [Bal,top,bot,right,border,write,List.append_assoc] using q⟩
+  obtain ⟨ys,w,j⟩ := addCopy lz v
+  rw [List.append_nil] at j
+  have tileMem : turn d ∈ code n G :=
+    List.mem_append_right _ (List.mem_append_right _ (List.mem_map.mpr ⟨_,m,rfl⟩))
+  rw [List.append_assoc]
+  apply addCopy (a:=a.reverse) (fun _ t => la _ (List.mem_reverse.mp t))
+  exact ⟨turn d::ys,List.forall_mem_cons.mpr ⟨tileMem,w⟩,addTile (w:=read d) j⟩
+
+theorem assemble {n G k s} (b : Duet.Small n G) (h : allowed n s)
+    (p : Path (Duet.Move G.2) k s ([],[])) : Can n G (state s) [] := by
+  generalize e : (([],[]) : Duet.Board) = t at p
+  induction p with
+  | stay =>
+    rw [← e]
+    exact ⟨[ending],fun _ t => by simp [code,List.mem_singleton.mp t],rfl⟩
+  | via m _ ih =>
+    obtain ⟨a,v⟩ := move b h m
+    exact v (ih a e)
+
+theorem complete {n G k} (b : Duet.Small n G) (p : Duet.Clears G k) :
+    ∃ m, Match (code n G) m := by
+  obtain ⟨xs,q,e⟩ := assemble b ⟨b.1.2,b.2.1.2⟩ p
+  refine ⟨_,startAt G.1 :: xs,List.forall_mem_cons.mpr ⟨by simp [code],q⟩,rfl,
+    List.cons_ne_nil _ _,?_⟩
+  change start :: tick :: ((right (state G.1) ++ [bar,tick]) ++ top xs) =
+    start :: bot xs
+  simpa [Bal,right,List.append_assoc] using congrArg (List.cons start) e
+
+theorem reduction {n} : Duet.longest n < size n := by
+  obtain ⟨G,b,p,h⟩ := (Duet.attained n).1
+  obtain ⟨q,t⟩ := minimumSpec (complete b p)
+  have l := (attained n).2 _ ⟨code n G,budget b,q,t⟩
+  obtain ⟨i,a,c⟩ := sound q
+  exact Nat.lt_of_le_of_lt (h i c) (Nat.lt_of_lt_of_le a l)
+
+end MatchBox
+
+theorem twentySecondLarge : 256 ≤ twentySecondEntry :=
+  Nat.le_trans twentyFirstLarge (Nat.le_of_lt twentySecondWins)
+
+namespace PlotScale
+theorem twentyThirdJump : unit twentySecondEntry < twentyThirdEntry :=
+  Nat.lt_trans (Duet.Engine.lower (Nat.le_trans (by decide : 4 ≤ 256) twentySecondLarge))
+    MatchBox.reduction
+end PlotScale
+
+theorem twentyThirdWins : twentySecondEntry < twentyThirdEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) twentySecondLarge)) PlotScale.twentyThirdJump
+
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -8594,6 +9140,8 @@ theorem link021 : twentiethEntry < twentyFirstEntry := twentyFirstWins
 theorem chain021 : entry < twentyFirstEntry := Nat.lt_trans chain020 link021
 theorem link022 : twentyFirstEntry < twentySecondEntry := twentySecondWins
 theorem chain022 : entry < twentySecondEntry := Nat.lt_trans chain021 link022
+theorem link023 : twentySecondEntry < twentyThirdEntry := twentyThirdWins
+theorem chain023 : entry < twentyThirdEntry := Nat.lt_trans chain022 link023
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -8797,4 +9345,14 @@ end TreeColors.Certificate
 #print axioms TreeColors.Stair.dominate
 #print axioms TreeColors.Stair.lower
 #print axioms TreeColors.PlotScale.twentySecondJump
-#print axioms TreeColors.Certificate.chain022
+#print axioms TreeColors.twentyThirdEntry
+#print axioms TreeColors.twentyThirdWins
+#print axioms TreeColors.MatchBox.attained
+#print axioms TreeColors.MatchBox.budget
+#print axioms TreeColors.MatchBox.simulate
+#print axioms TreeColors.MatchBox.allLines
+#print axioms TreeColors.MatchBox.sound
+#print axioms TreeColors.MatchBox.complete
+#print axioms TreeColors.MatchBox.reduction
+#print axioms TreeColors.PlotScale.twentyThirdJump
+#print axioms TreeColors.Certificate.chain023

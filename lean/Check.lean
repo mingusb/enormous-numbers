@@ -56,6 +56,11 @@ import ColorIndex
 import ColorStair
 import ColorMaclagan
 import ColorStairScale
+import ColorMatch
+import ColorMatchBudget
+import ColorPivot
+import ColorAlignment
+import ColorAssemble
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -112,6 +117,8 @@ theorem link021 : twentiethEntry < twentyFirstEntry := twentyFirstWins
 theorem chain021 : entry < twentyFirstEntry := Nat.lt_trans chain020 link021
 theorem link022 : twentyFirstEntry < twentySecondEntry := twentySecondWins
 theorem chain022 : entry < twentySecondEntry := Nat.lt_trans chain021 link022
+theorem link023 : twentySecondEntry < twentyThirdEntry := twentyThirdWins
+theorem chain023 : entry < twentyThirdEntry := Nat.lt_trans chain022 link023
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -315,4 +322,14 @@ end TreeColors.Certificate
 #print axioms TreeColors.Stair.dominate
 #print axioms TreeColors.Stair.lower
 #print axioms TreeColors.PlotScale.twentySecondJump
-#print axioms TreeColors.Certificate.chain022
+#print axioms TreeColors.twentyThirdEntry
+#print axioms TreeColors.twentyThirdWins
+#print axioms TreeColors.MatchBox.attained
+#print axioms TreeColors.MatchBox.budget
+#print axioms TreeColors.MatchBox.simulate
+#print axioms TreeColors.MatchBox.allLines
+#print axioms TreeColors.MatchBox.sound
+#print axioms TreeColors.MatchBox.complete
+#print axioms TreeColors.MatchBox.reduction
+#print axioms TreeColors.PlotScale.twentyThirdJump
+#print axioms TreeColors.Certificate.chain023
