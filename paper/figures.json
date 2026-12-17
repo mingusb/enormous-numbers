@@ -94,5 +94,13 @@
       "ColorTable:Base Fixed",
       "ColorTable:Model Score best twelfthEntry"
     ]
+  ],
+  [
+    "Block sums",
+    "1",
+    [
+      "ColorSums:Packet",
+      "ColorPackets:Large Counter run thirteenthEntry"
+    ]
   ]
 ]

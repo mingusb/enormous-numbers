@@ -3793,6 +3793,840 @@ theorem twelfthWins : eleventhEntry < twelfthEntry :=
 end
 end TreeColors
 
+/- ColorMaximal.lean -/
+/-! A maximal-family principle for families closed under unions of chains.
+The proof builds the least collection closed under one chosen enlargement
+and chain unions, and proves that the collection is itself a chain. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Maximal
+
+abbrev Family (X : Type) := X → Prop
+
+def Sub {X} (s t : Family X) := ∀ ⦃a⦄, s a → t a
+def Chain {X} (C : Family (Family X)) :=
+  ∀ ⦃s t⦄, C s → C t → Sub s t ∨ Sub t s
+def union {X} (C : Family (Family X)) : Family X := fun a => ∃ s, C s ∧ s a
+
+variable {X : Type} {s t u : Family X}
+
+theorem refl (s : Family X) : Sub s s := fun _ => id
+theorem trans (l : Sub s t) (r : Sub t u) : Sub s u := fun _ a => r (l a)
+theorem antisym (l : Sub s t) (r : Sub t s) : s = t :=
+  funext fun _ => propext ⟨fun a => l a,fun a => r a⟩
+theorem into {C : Family (Family X)} (p : C s) : Sub s (union C) :=
+  fun _ h => ⟨s,p,h⟩
+theorem outside {C : Family (Family X)} (h : ∀ u, C u → Sub u s) :
+    Sub (union C) s := fun _ ⟨u,p,a⟩ => h u p a
+
+def Closed (f : Family X → Family X) (P : Family (Family X)) :=
+  (∀ a, P a → P (f a)) ∧ (∀ C, Chain C → (∀ a, C a → P a) → P (union C))
+
+def Core (f : Family X → Family X) (a : Family X) :=
+  ∀ P, Closed f P → P a
+
+variable {f : Family X → Family X}
+
+theorem advance (h : Core f s) : Core f (f s) := fun P c => c.1 _ (h P c)
+theorem combine {C : Family (Family X)} (c : Chain C) (h : ∀ a, C a → Core f a) :
+    Core f (union C) := fun P p => p.2 C c (fun a u => h a u P p)
+
+def Safe (f : Family X → Family X) (s : Family X) :=
+  ∀ a, Core f a → ¬ Sub s a → Sub (f a) s
+
+theorem separate (inc : ∀ a, Sub a (f a)) (h : Safe f s) (p : Core f t) :
+    Sub t s ∨ Sub (f s) t := by
+  let P := fun a => Core f a ∧ (Sub a s ∨ Sub (f s) a)
+  have closed : Closed f P := by
+    constructor
+    · rintro a ⟨c,v|v⟩
+      · refine ⟨advance c,?_⟩
+        by_cases w : Sub s a
+        · obtain rfl := antisym v w
+          exact .inr (refl _)
+        exact .inl (h a c w)
+      exact ⟨advance c,.inr (trans v (inc _))⟩
+    intro C c e
+    refine ⟨combine c (fun a w => (e a w).1),?_⟩
+    by_cases d : ∃ a, C a ∧ Sub (f s) a
+    · obtain ⟨a,w,g⟩ := d
+      exact .inr (trans g (into w))
+    exact .inl (outside (fun a w => (e a w).2.resolve_right (fun g => d ⟨_,w,g⟩)))
+  exact (p P closed).2
+
+theorem safe (inc : ∀ a, Sub a (f a)) (h : Core f s) : Safe f s := by
+  apply h (Safe f)
+  constructor
+  · intro a p b e l
+    have bsub := (separate inc p e).resolve_right l
+    by_cases w : Sub a b
+    · obtain rfl := antisym bsub w
+      exact refl _
+    exact trans (p b e w) (inc _)
+  intro C _ p a e d
+  have g : ¬∀ s, C s → Sub s a := fun b => d (outside b)
+  obtain ⟨s,q⟩ := Classical.not_forall.mp g
+  have w : C s := Classical.byContradiction (fun d => q (fun v => False.elim (d v)))
+  exact trans (p s w a e (fun j => q (fun _ => j))) (into w)
+
+theorem maximal (P : Family (Family X))
+    (closed : ∀ C, Chain C → (∀ a, C a → P a) → P (union C)) :
+    ∃ s, P s ∧ ∀ t, P t → Sub s t → Sub t s := by
+  let bigger := fun s t => P t ∧ Sub s t ∧ ¬ Sub t s
+  let g := fun s => if h : ∃ t, bigger s t then choose h else s
+  have inc (s) : Sub s (g s) := by
+    unfold g
+    split
+    · rename_i h; exact (choose_spec h).2.1
+    exact refl _
+  have ok : Closed g P := by
+    refine ⟨?_,closed⟩
+    intro s p
+    unfold g
+    split
+    · rename_i h; exact (choose_spec h).1
+    exact p
+  have chain : Chain (Core g) := by
+    intro a b e h
+    exact Or.symm ((separate inc (safe inc e) h).imp_right (fun l => trans (inc a) l))
+  let z := union (Core g)
+  have mem : Core g z := combine chain (fun _ c => c)
+  have top : Sub (g z) z := into (advance mem)
+  refine ⟨z,mem P ok,?_⟩
+  intro t v e
+  apply Classical.byContradiction
+  intro no
+  have l : ∃ u, bigger z u := ⟨t,v,e,no⟩
+  unfold g at top
+  rw [dite_eq_left l] at top
+  exact (choose_spec l).2.2 top
+
+end Maximal
+
+end
+end TreeColors
+
+/- ColorUltra.lean -/
+/-! Free ultrafilters on the natural numbers, built from finite
+intersection constraints. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Blocks
+open Maximal
+
+abbrev SetN := Nat → Prop
+abbrev Collection := SetN → Prop
+def Hit (l : List SetN) (i : Nat) := ∀ p ∈ l, p i
+def From (F : Collection) (l : List SetN) := ∀ p ∈ l, F p
+def Joint (F : Collection) :=
+  ∀ l, From F l → ∀ k, ∃ i ≥ k, Hit l i
+
+def both (p q : SetN) : SetN := fun i => p i ∧ q i
+def opp (p : SetN) : SetN := fun i => ¬p i
+
+structure Ultra (U : Collection) : Prop where
+  wide : ∀ p, U p → ∀ n, ∃ i ≥ n, p i
+  up : ∀ {p q}, U p → Sub p q → U q
+  meet : ∀ {p q}, U p → U q → U (both p q)
+  either : ∀ p, U p ∨ U (opp p)
+
+variable {F U V : Collection}
+
+theorem gather {X : Type} {C : Family (Family X)} (c : Chain C) (r : ∃ s, C s)
+    (l : List X) (h : ∀ p ∈ l, union C p) : ∃ s, C s ∧ ∀ p ∈ l, s p := by
+  induction l with
+  | nil =>
+    obtain ⟨s,b⟩ := r
+    exact ⟨s,b,by simp⟩
+  | cons a l ih =>
+    obtain ⟨s,b,u⟩ := ih (fun _ p => h _ (List.mem_cons_of_mem _ p))
+    obtain ⟨t,d,v⟩ := h _ List.mem_cons_self
+    rcases c b d with w|w
+    · refine ⟨t,d,?_⟩
+      intro p l
+      rcases List.mem_cons.mp l with rfl|e
+      · exact v
+      exact w (u p e)
+    refine ⟨s,b,?_⟩
+    intro p l
+    rcases List.mem_cons.mp l with rfl|e
+    · exact w v
+    exact u p e
+
+theorem fromJoin {l m : List SetN} (a : From F l) (b : From F m) : From F (l++m) :=
+  fun p h => (List.mem_append.mp h).elim (a p) (b p)
+
+theorem projectLeft {l m : List SetN} {i} (h : Hit (l++m) i) : Hit l i :=
+  fun p e => h p (List.mem_append_left _ e)
+
+theorem projectRight {l m : List SetN} {i} (h : Hit (l++m) i) : Hit m i :=
+  fun p e => h p (List.mem_append_right _ e)
+
+theorem compatible {p : SetN} (h : ∀ l, From U l → ∀ n, ∃ i ≥ n, Hit l i ∧ p i) :
+    Joint (fun q => U q ∨ q = p) := by
+  intro l e n
+  let s := l.filter (fun q => decide (U q))
+  have a : From U s := fun _ b => of_decide_eq_true (List.mem_filter.mp b).2
+  obtain ⟨i,k,t,b⟩ := h s a n
+  refine ⟨i,k,?_⟩
+  intro q w
+  rcases e q w with u|rfl
+  · exact t q (List.mem_filter.mpr ⟨w,decide_eq_true u⟩)
+  exact b
+
+theorem maximalJoint (h : Joint F) :
+    ∃ U, Sub F U ∧ Joint U ∧ ∀ V, Joint V → Sub U V → Sub V U := by
+  let P := fun V : Collection => Joint (fun p => F p ∨ V p)
+  have stable : ∀ C, Chain C → (∀ a, C a → P a) → P (union C) := by
+    intro C c a l e n
+    let s := l.filter (fun q => decide (¬F q))
+    by_cases r : ∃ V, C V
+    · have m : From (union C) s := by
+        intro q w
+        obtain ⟨b,t⟩ := List.mem_filter.mp w
+        exact (e _ b).resolve_left (of_decide_eq_true t)
+      obtain ⟨V,b,u⟩ := gather c r s m
+      apply a V b l _ n
+      intro q w
+      by_cases v : F q
+      · exact .inl v
+      exact .inr (u _ (List.mem_filter.mpr ⟨w,decide_eq_true v⟩))
+    apply h l _ n
+    intro q w
+    exact (e q w).resolve_right (fun ⟨V,b,_⟩ => r ⟨V,b⟩)
+  obtain ⟨U,u,b⟩ := maximal P stable
+  refine ⟨fun p => F p ∨ U p,fun _ v => .inl v,u,?_⟩
+  intro V e sub p v
+  have w : P V := by
+    intro l z n
+    exact e l (fun q r => (z q r).elim (fun t => sub (.inl t)) id) n
+  exact .inr (b V w (fun _ t => sub (.inr t)) v)
+
+theorem extend (h : Joint F) : ∃ U, Ultra U ∧ Sub F U := by
+  obtain ⟨U,sub,w,mx⟩ := maximalJoint h
+  have put (p : SetN) (e : ∀ l, From U l → ∀ n, ∃ i ≥ n, Hit l i ∧ p i) : U p :=
+    mx _ (compatible e) (fun _ v => .inl v) (show U p ∨ p = p from .inr rfl)
+  have cons {p : SetN} {l} (u : U p) (a : From U l) : From U (p::l) := by
+    intro q b
+    rcases List.mem_cons.mp b with rfl|r
+    · exact u
+    exact a q r
+  refine ⟨U,⟨?_,?_,?_,?_⟩,sub⟩
+  · intro p u n
+    obtain ⟨i,t,b⟩ := w [p] (cons u (by simp [From])) n
+    exact ⟨i,t,b _ List.mem_cons_self⟩
+  · intro p q u s
+    apply put
+    intro l a n
+    obtain ⟨i,t,b⟩ := w _ (cons u a) n
+    exact ⟨i,t,fun r h => b r (List.mem_cons_of_mem _ h),s (b _ List.mem_cons_self)⟩
+  · intro p q u v
+    apply put
+    intro l a n
+    obtain ⟨i,t,b⟩ := w _ (cons u (cons v a)) n
+    exact ⟨i,t,fun r h => b r (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)),
+      b _ List.mem_cons_self,b _ (List.mem_cons_of_mem _ List.mem_cons_self)⟩
+  intro p
+  by_cases v : U (opp p)
+  · exact .inr v
+  left
+  apply put
+  intro l a n
+  apply Classical.byContradiction
+  intro e
+  apply v
+  apply put
+  intro m b k
+  obtain ⟨i,t,z⟩ := w _ (fromJoin a b) (n+k)
+  exact ⟨i,by omega,projectRight z,fun s => e ⟨i,by omega,projectLeft z,s⟩⟩
+
+namespace Ultra
+
+theorem clean (u : Ultra U) {p} (a : U p) (b : U (opp p)) : False := by
+  obtain ⟨_,_,e,t⟩ := u.wide _ (u.meet a b) 0
+  exact t e
+
+theorem compl (u : Ultra U) {p} (a : ¬U p) : U (opp p) := (u.either p).resolve_left a
+
+theorem all (u : Ultra U) {p} (a : ∀ i, p i) : U p := by
+  apply Classical.byContradiction
+  intro b
+  obtain ⟨i,_,e⟩ := u.wide _ (u.compl b) 0
+  exact e (a i)
+
+theorem tail (u : Ultra U) (n : Nat) : U (fun i => n ≤ i) := by
+  apply Classical.byContradiction
+  intro b
+  obtain ⟨_,a,e⟩ := u.wide _ (u.compl b) n
+  exact e a
+
+theorem eq (u : Ultra U) (v : Ultra V) (a : Sub U V) : U = V := by
+  funext p
+  apply propext
+  refine ⟨fun e => a e,fun e => ?_⟩
+  apply Classical.byContradiction
+  intro b
+  exact v.clean e (a (u.compl b))
+
+theorem hit (u : Ultra U) {l} (a : From U l) : U (Hit l) := by
+  induction l with
+  | nil => exact u.all (by simp [Hit])
+  | cons p l ih =>
+    have e := ih (fun q b => a q (List.mem_cons_of_mem _ b))
+    apply u.up (u.meet (a p List.mem_cons_self) e)
+    intro i b q t
+    rcases List.mem_cons.mp t with rfl|s
+    · exact b.1
+    exact b.2 q s
+
+theorem joint (u : Ultra U) : Joint U := fun _ h => u.wide _ (u.hit h)
+
+end Ultra
+
+end Blocks
+
+end
+end TreeColors
+
+/- ColorEllis.lean -/
+/-! A free idempotent ultrafilter for positive sums, in zero-based coordinates.
+Finite intersections implement compactness of the right translations. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Blocks
+open Maximal
+
+def plus (i j : Nat) := i + j + 1
+def lift (V : Collection) (p : SetN) : SetN := fun i => V (fun j => p (plus i j))
+def mul (U V : Collection) : Collection := fun p => U (lift V p)
+
+variable {U V W F : Collection}
+
+theorem prod (u : Ultra U) (v : Ultra V) : Ultra (mul U V) := by
+  constructor
+  · intro p b n
+    obtain ⟨i,h,c⟩ := u.wide _ b n
+    obtain ⟨j,_,a⟩ := v.wide _ c 0
+    exact ⟨plus i j,by unfold plus; omega,a⟩
+  · intro p q b e
+    exact u.up b (fun _ a => v.up a (fun _ t => e t))
+  · intro p q b e
+    exact u.up (u.meet b e) (fun _ a => v.meet a.1 a.2)
+  intro p
+  rcases u.either (lift V p) with a|a
+  · exact .inl a
+  exact .inr (u.up a (fun _ b => v.compl b))
+
+theorem assoc (U V W : Collection) : mul (mul U V) W = mul U (mul V W) := by
+  funext p
+  unfold mul lift
+  apply congrArg U
+  funext i
+  apply congrArg V
+  funext j
+  apply congrArg W
+  funext k
+  exact congrArg p (show plus (plus i j) k = plus i (plus j k) by unfold plus; omega)
+
+def Holds (F U : Collection) := Ultra U ∧ Sub F U
+def Stable (F : Collection) :=
+  (∃ U, Holds F U) ∧ ∀ U V, Holds F U → Holds F V → Sub F (mul U V)
+
+theorem close {C : Family Collection} (c : Chain C) (h : ∀ F, C F → Stable F) :
+    Stable (union C) := by
+  constructor
+  · apply extend
+    intro l e k
+    by_cases b : ∃ F, C F
+    · obtain ⟨F,m,t⟩ := gather c b l e
+      obtain ⟨U,u,r⟩ := (h _ m).1
+      exact u.joint l (fun p b => r (t p b)) k
+    refine ⟨k,Nat.le_refl _,?_⟩
+    intro p q
+    obtain ⟨F,u,_⟩ := e p q
+    exact False.elim (b ⟨F,u⟩)
+  intro U V a b p w
+  obtain ⟨F,m,t⟩ := w
+  exact (h _ m).2 _ _ ⟨a.1,trans (into m) a.2⟩ ⟨b.1,trans (into m) b.2⟩ t
+
+def push (F V : Collection) : Collection := fun p => ∀ U, Holds F U → mul U V p
+def pull (F V W : Collection) : Collection :=
+  fun p => F p ∨ ∃ q, W q ∧ p = lift V q
+
+theorem bundle (v : Ultra V) (w : Ultra W) {l} (h : From (pull F V W) l) :
+    ∃ q, W q ∧ ∀ U, Holds F U → mul U V q → U (Hit l) := by
+  induction l with
+  | nil => exact ⟨fun _ => True,w.all (fun _ => trivial),fun _ u _ => u.1.all (by simp [Hit])⟩
+  | cons p l ih =>
+    obtain ⟨q,a,b⟩ := ih (fun _ m => h _ (List.mem_cons_of_mem _ m))
+    have one : ∃ s, W s ∧ ∀ U, Holds F U → mul U V s → U p := by
+      rcases h p List.mem_cons_self with t|⟨s,u,e⟩
+      · exact ⟨fun _ => True,w.all (fun _ => trivial),fun _ r _ => r.2 t⟩
+      rw [e]
+      exact ⟨s,u,fun _ _ t => t⟩
+    obtain ⟨s,m,r⟩ := one
+    refine ⟨both s q,w.meet m a,?_⟩
+    intro U u t
+    have y := prod u.1 v
+    have d := r _ u (y.up t (fun _ x => x.1))
+    have e := b _ u (y.up t (fun _ x => x.2))
+    apply u.1.up (u.1.meet d e)
+    intro i j x z
+    rcases List.mem_cons.mp z with rfl|g
+    · exact j.1
+    exact j.2 x g
+
+theorem image (v : Ultra V) (w : Ultra W) (a : Sub (push F V) W) :
+    ∃ U, Holds F U ∧ mul U V = W := by
+  have h : Joint (pull F V W) := by
+    intro l e n
+    obtain ⟨p,b,r⟩ := bundle v w e
+    have f : ∃ U, Holds F U ∧ mul U V p := by
+      apply Classical.byContradiction
+      intro d
+      apply w.clean b
+      apply a
+      intro U u
+      exact (prod u.1 v).compl (fun t => d ⟨U,u,t⟩)
+    obtain ⟨U,u,t⟩ := f
+    exact u.1.wide _ (r U u t) n
+  obtain ⟨U,u,s⟩ := extend h
+  exact ⟨U,⟨u,fun _ z => s (.inl z)⟩,
+    (w.eq (prod u v) (fun p z => s (.inr ⟨p,z,rfl⟩))).symm⟩
+
+theorem idempotent : ∃ U, Ultra U ∧ mul U U = U := by
+  obtain ⟨F,b,mx⟩ := maximal Stable (fun _ => close)
+  obtain ⟨V,v⟩ := b.1
+  have a : Sub F (push F V) := fun _ t U u => b.2 U V u v t
+  have ps : Stable (push F V) := by
+    constructor
+    · exact ⟨mul V V,prod v.1 v.1,fun _ h => h V v⟩
+    intro W X w x p e
+    obtain ⟨U,u,rfl⟩ := image v.1 x.1 x.2
+    rw [← assoc]
+    exact e _ ⟨prod w.1 u.1,b.2 W U ⟨w.1,trans a w.2⟩ u⟩
+  obtain ⟨M,m,e⟩ := image v.1 v.1 (trans (mx _ ps a) v.2)
+  have key (U) (u : Ultra U) :
+      Sub (pull F V V) U ↔ Sub F U ∧ mul U V = V := by
+    constructor
+    · intro c
+      exact ⟨fun _ t => c (.inl t),
+        (v.1.eq (prod u v.1) (fun p z => c (.inr ⟨p,z,rfl⟩))).symm⟩
+    intro c p z
+    rcases z with t|⟨q,y,rfl⟩
+    · exact c.1 t
+    show mul U V q
+    rwa [c.2]
+  have ks : Stable (pull F V V) := by
+    constructor
+    · exact ⟨M,m.1,(key _ m.1).mpr ⟨m.2,e⟩⟩
+    intro W X w x
+    obtain ⟨g,d⟩ := (key _ w.1).mp w.2
+    obtain ⟨j,k⟩ := (key _ x.1).mp x.2
+    exact (key _ (prod w.1 x.1)).mpr
+      ⟨b.2 _ _ ⟨w.1,g⟩ ⟨x.1,j⟩,by rw [assoc,k,d]⟩
+  exact ⟨V,v.1,((key _ v.1).mp (trans (mx _ ks (fun _ t => .inl t)) v.2)).2⟩
+
+end Blocks
+
+end
+end TreeColors
+
+/- ColorSums.lean -/
+/-! The finite-sums theorem for arbitrary arity. A tuple is read in
+order of the supports of its disjoint blocks. Blocks may omit indices. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Blocks
+open Maximal
+open Ramsey
+
+variable {U : Collection}
+
+abbrev Test := List Nat → Prop
+abbrev Task := Nat × Test
+
+def big (U : Collection) : Nat → Test → Prop
+  | 0,P => P []
+  | k+1,P => U (fun x => big U k (fun w => P (x::w)))
+
+theorem fiber (u : Ultra U) (f : Rate) {d} (b : ∀ i, f i < d) :
+    ∃ c < d, U (fun i => f i = c) := by
+  induction d generalizing f with
+  | zero => exact False.elim (Nat.not_lt_zero _ (b 0))
+  | succ d ih =>
+    by_cases h : U (fun i => f i = d)
+    · exact ⟨d,Nat.lt_succ_self _,h⟩
+    have a := u.compl h
+    obtain ⟨j,_,s⟩ := u.wide _ a 0
+    have l : f j < d := by have := b j; unfold opp at s; omega
+    -- Only the large set on which f avoids d is relevant.
+    let g := fun i => if f i = d then f j else f i
+    have v : ∀ i, g i < d := by
+      intro i
+      unfold g
+      have := b i
+      split <;> omega
+    obtain ⟨c,t,w⟩ := ih g v
+    refine ⟨c,by omega,u.up (u.meet a w) ?_⟩
+    intro i r
+    exact (ite_eq_right (show f i ≠ d from r.1) : g i = f i).symm.trans r.2
+
+theorem uniform (u : Ultra U) (r d : Nat) (C : Paint) (h : ∀ w, C w < d) :
+    ∃ c < d, big U r (fun w => C w = c) := by
+  induction r generalizing C with
+  | zero => exact ⟨C [],h _,rfl⟩
+  | succ r ih =>
+    have k (x) := ih (fun w => C (x::w)) (fun _ => h _)
+    let f := fun i => choose (k i)
+    obtain ⟨c,a,e⟩ := fiber u f (fun i => (choose_spec (k i)).1)
+    refine ⟨c,a,?_⟩
+    rw [big]
+    apply u.up e
+    intro i b
+    rw [← b]
+    exact (choose_spec (k i)).2
+
+def consTest (x : Nat) (P : Test) : Test := fun w => P (x::w)
+def mergeTest (x : Nat) (P : Test) : Test
+  | [] => False
+  | y::w => P (plus x y :: w)
+
+def branch (x : Nat) : Task → List Task
+  | (0,_) => []
+  | (k+1,P) => [(k,consTest x P),(k+1,mergeTest x P)]
+
+def valid (U : Collection) (p : Task) := big U p.1 p.2
+def ready (U : Collection) (l : List Task) := ∀ p ∈ l, valid U p
+
+theorem splitLarge (u : Ultra U) (e : mul U U = U) (p : Task) (v : valid U p) :
+    U (fun x => ready U (branch x p)) := by
+  rcases p with ⟨_|k,P⟩
+  · exact u.all (by simp [ready,branch])
+  let q := fun x => big U k (consTest x P)
+  have a : U q := v
+  have b : mul U U q := by rw [e]; exact a
+  apply u.up (u.meet a b)
+  intro i t p h
+  simp only [branch,List.mem_cons,List.not_mem_nil,or_false] at h
+  rcases h with rfl|rfl
+  · exact t.1
+  exact t.2
+
+def grow (l : List Task) (x : Nat) := l ++ l.flatMap (branch x)
+
+theorem canGrow (u : Ultra U) (e : mul U U = U) (l : List Task) (v : ready U l)
+    (m : Nat) : ∃ x ≥ m, ready U (grow l x) := by
+  let tests := l.map (fun p x => ready U (branch x p))
+  have a : From U tests := by
+    intro q h
+    obtain ⟨p,b,rfl⟩ := List.mem_map.mp h
+    exact splitLarge u e p (v p b)
+  obtain ⟨x,t,r⟩ := u.joint tests a m
+  refine ⟨x,t,?_⟩
+  intro p h
+  rcases List.mem_append.mp h with b|b
+  · exact v p b
+  obtain ⟨s,j,k⟩ := List.mem_flatMap.mp b
+  exact r _ (List.mem_map.mpr ⟨s,j,rfl⟩) p k
+
+inductive Packet (f : Rate) (N : Nat) : Nat → List Nat → Prop
+  | done {i} : Packet f N i []
+  | fresh {i j w} : i ≤ j → j < N → Packet f N (j+1) w → Packet f N i (f j :: w)
+  | merge {i j y w} : i ≤ j → j < N → Packet f N (j+1) (y::w) →
+      Packet f N i (plus (f j) y :: w)
+
+theorem serves {f : Rate} {B : Nat → List Task}
+    (ok : ∀ i, ready U (B i)) (step : ∀ i, B (i+1) = grow (B i) (f i))
+    {N i w} (a : Packet f N i w) :
+    ∀ P, (w.length,P) ∈ B i → P w := by
+  have keep {i j} (h : i ≤ j) {p} (b : p ∈ B i) : p ∈ B j := by
+    induction h with
+    | refl => exact b
+    | @step k _ ih => rw [step k]; exact List.mem_append_left _ ih
+  have child {i j} (h : i ≤ j) {p} (b : p ∈ B i) {q} (r : q ∈ branch (f j) p) :
+      q ∈ B (j+1) := by
+    rw [step j]
+    exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨p,keep h b,r⟩)
+  induction a with
+  | @done i =>
+    intro P r
+    exact ok i _ r
+  | @fresh i j w h _ _ ih =>
+    intro P b
+    exact ih (consTest (f j) P) (child h b (by simp [branch]))
+  | @merge i j y w h _ _ ih =>
+    intro P b
+    exact ih (mergeTest (f j) P) (child h b (by simp [branch]))
+
+def cost (f : Rate) : Nat → Nat
+  | 0 => 0
+  | k+1 => cost f k + f k + 1
+
+/-- One increasing sequence works for all finite prefixes and all
+ordered choices of separated nonempty blocks within each prefix. -/
+theorem infinite (r d : Nat) (C : Paint) (b : ∀ w, C w < d) :
+    ∃ f, Increases f ∧ (∀ i, cost f i ≤ f i) ∧
+      ∃ c, ∀ N w, Packet f N 0 w → w.length = r → C w = c := by
+  obtain ⟨U,u,e⟩ := idempotent
+  obtain ⟨c,_,a⟩ := uniform u r d C b
+  let P : Test := fun w => C w = c
+  let State := Nat × Subtype (ready U)
+  let init : State := (0,⟨[(r,P)],by
+    intro p h
+    rw [List.mem_singleton.mp h]
+    exact a⟩)
+  let next := fun s : State => canGrow u e s.2.val s.2.property s.1
+  let x := fun s : State => choose (next s)
+  let tr : State → State := fun s : State =>
+    (s.1 + x s + 1,⟨grow s.2.val (x s),(choose_spec (next s)).2⟩)
+  let z : Nat → State := Nat.rec init (fun _ s => tr s)
+  let f := fun i => x (z i)
+  let B := fun i => (z i).2.val
+  have bound (i) : cost f i ≤ f i := by
+    have t : cost f i = (z i).1 := by
+      induction i with
+      | zero => rfl
+      | succ i ih => rw [cost,ih]
+    rw [t]
+    exact (choose_spec (next (z i))).1
+  have inc : Increases f := by
+    apply increasesOfStep
+    intro i
+    have h := bound (i+1)
+    rw [cost] at h
+    omega
+  refine ⟨f,inc,bound,c,?_⟩
+  intro N w l t
+  apply serves (B:=B) (fun i => (z i).2.property) (fun _ => rfl) l P
+  rw [t]
+  exact List.mem_cons_self
+
+end Blocks
+
+end
+end TreeColors
+
+/- ColorPackets.lean -/
+/-! A relatively large finite block sums problem. A coordinate x represents
+the positive integer x+1, so the cost of all terms is the sum of their
+positive representatives. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Blocks
+open Ramsey
+
+def Large (n r N : Nat) (C : Paint) :=
+  ∃ f, Increases f ∧ cost f (demand n r f) ≤ N ∧
+    ∃ c, ∀ w, Packet f (demand n r f) 0 w → w.length = r → C w = c
+
+def Counter (n r d N : Nat) := ∃ C, (∀ w, C w < d) ∧ ¬Large n r N C
+
+def run (n r d : Nat) := peak (Counter n r d)
+
+end Blocks
+
+def thirteenthEntry := Blocks.run twelfthEntry twelfthEntry twelfthEntry
+
+namespace Blocks
+open Ramsey
+
+def weight : List Nat → Nat
+  | [] => 0
+  | x::w => x+1 + weight w
+
+theorem costMono (f : Rate) {i j} (e : i ≤ j) : cost f i ≤ cost f j := by
+  induction e with
+  | refl => exact Nat.le_refl _
+  | @step j _ ih => rw [cost]; omega
+
+theorem costBase (f : Rate) (i) : i ≤ cost f i := by
+  induction i with
+  | zero => exact Nat.zero_le _
+  | succ i ih => rw [cost]; omega
+
+theorem paid {f N i w} (a : Packet f N i w) (h : i ≤ N) :
+    cost f i + weight w ≤ cost f N := by
+  induction a with
+  | done => exact costMono f h
+  | @fresh i j w b e _ ih =>
+    have z := ih e
+    have t := costMono f b
+    rw [cost] at z
+    rw [weight]
+    omega
+  | @merge i j y w b e _ ih =>
+    have z := ih e
+    have t := costMono f b
+    rw [cost,weight] at z
+    rw [weight,plus]
+    omega
+
+theorem height {x : Nat} {w} (h : x ∈ w) : x < weight w := by
+  induction w with
+  | nil => cases h
+  | cons y w ih =>
+    rw [weight]
+    rcases List.mem_cons.mp h with rfl|e
+    · omega
+    have := ih e
+    omega
+
+def index (w : List Nat) := weight w - 1
+def see (X : Nat → Paint) : Paint := fun w => X (index w) w
+
+def Legal (n r d N : Nat) (X : Nat → Paint) :=
+  (∀ i, i < N → ∃ C, (∀ w, C w < d) ∧ X i = clip (tuples r i) C) ∧
+    ¬Large n r N (see X)
+
+theorem menus {r : Nat} (h : 0 < r) (n d : Nat) : Menus (Legal n r d) := by
+  constructor
+  · intro k m x y le e p
+    constructor
+    · intro i l
+      rw [← e i l]
+      exact p.1 i (by omega)
+    rintro ⟨f,a,l,c,g⟩
+    apply p.2
+    refine ⟨f,a,Nat.le_trans l le,c,?_⟩
+    intro w t u
+    have z := paid t (Nat.zero_le _)
+    have s := costBase f (demand n r f)
+    have pos : 0 < demand n r f := by unfold demand; omega
+    have j : index w < k := by unfold index; omega
+    unfold see
+    rw [e _ j]
+    exact g w t u
+  intro i
+  obtain ⟨L,b⟩ := tables (tuples r i) d
+  refine ⟨L,?_⟩
+  intro m x l p
+  obtain ⟨C,c,w⟩ := p.1 i l
+  rw [w]
+  exact b C c
+
+theorem project {n r d N : Nat} (p : Counter n r d N) :
+    ∃ X, Legal n r d N X := by
+  obtain ⟨C,b,e⟩ := p
+  let X := fun i => clip (tuples r i) C
+  refine ⟨X,fun _ _ => ⟨C,b,rfl⟩,?_⟩
+  rintro ⟨f,a,l,c,g⟩
+  apply e
+  refine ⟨f,a,l,c,?_⟩
+  intro w t u
+  have m : w ∈ tuples r (index w) := by
+    apply wordsMem (Nat.le_of_eq u)
+    intro i j
+    apply List.mem_range.mpr
+    have := height j
+    unfold index
+    omega
+  exact (ite_eq_left m).symm.trans (g w t u)
+
+theorem exactRun {n r d : Nat} (h : 0 < r) (l : 0 < d) :
+    Peak (Counter n r d) (run n r d) := by
+  have stop : ¬∀ j, ∃ N ≥ j, Counter n r d N := by
+    intro u
+    have many (j : Nat) : ∃ m ≥ j, ∃ X, Legal n r d m X := by
+      obtain ⟨m,e,p⟩ := u j
+      exact ⟨m,e,project p⟩
+    obtain ⟨X,p⟩ := compactPlay (menus h n d) many
+    have small (w : List Nat) : see X w < d := by
+      obtain ⟨C,c,e⟩ := (p (index w + 1)).1 (index w) (Nat.lt_succ_self _)
+      unfold see
+      rw [e]
+      unfold clip
+      split
+      · exact c w
+      exact l
+    obtain ⟨f,a,_,c,g⟩ := Blocks.infinite r d (see X) small
+    exact (p (cost f (demand n r f))).2 ⟨f,a,Nat.le_refl _,c,g _⟩
+  obtain ⟨m,b⟩ := Classical.not_forall.mp stop
+  apply hasPeak (b:=m)
+  · exact fun j v => Nat.le_of_not_ge (fun e => b ⟨j,e,v⟩)
+  refine ⟨0,fun _ => 0,fun _ => l,?_⟩
+  rintro ⟨f,_,w,_⟩
+  have s := costBase f (demand n r f)
+  unfold demand at *
+  omega
+
+theorem singles {N i : Nat} {f g : Rate} (r : Nat)
+    (a : Increases g) (z : i ≤ g 0) (b : g (r-1) < N) :
+    Packet f N i (chunk r (f ∘ g)) := by
+  induction r generalizing i g with
+  | zero => exact .done
+  | succ r ih =>
+    have t := Nat.lt_of_le_of_lt (weak a (Nat.zero_le _)) b
+    rw [chunk]
+    apply Packet.fresh z t
+    cases r with
+    | zero => exact .done
+    | succ r =>
+      exact ih (g:=fun j => g (j+1)) (fun _ _ w => a (Nat.succ_lt_succ w))
+        (a (Nat.lt_succ_self _)) b
+
+theorem priorCost {f} (a : Increases f) (i : Nat) :
+    i*(i+1) ≤ 2*cost f i := by
+  have b (j : Nat) : j ≤ f j := by
+    induction j with
+    | zero => exact Nat.zero_le _
+    | succ j ih => exact Nat.lt_of_le_of_lt ih (a (Nat.lt_succ_self _))
+  induction i with
+  | zero => exact Nat.zero_le _
+  | succ i ih =>
+    have := b i
+    rw [cost,Nat.succ_mul,Nat.mul_succ i (i+1)]
+    omega
+
+/-- Even if the blocks are forced to be singletons, the earlier terms
+consume at least the indicated triangular number of positive units. -/
+theorem fromRamsey {n r d} (h : 0 < r) (l : 0 < d) :
+    Ramsey.run n r d + (n+r-1)*(n+r)/2 ≤ run n r d := by
+  obtain ⟨C,b,e⟩ := (Ramsey.exactRun (n:=n) h l).1
+  apply (exactRun (n:=n) h l).2
+  refine ⟨C,b,?_⟩
+  rintro ⟨f,a,t,c,y⟩
+  apply e
+  refine ⟨f,a,?_,c,fun g s v =>
+    y _ (singles r s (Nat.zero_le _) v) (lengthChunk _ _)⟩
+  let i := demand n r f - 1
+  have w : n+r ≤ demand n r f := by unfold demand; omega
+  have z : i+1 = demand n r f := by unfold i; omega
+  have m := Nat.mul_le_mul (show n+r-1 ≤ i by omega) (show n+r ≤ i+1 by omega)
+  have v := priorCost a i
+  have j : cost f (demand n r f) = cost f i + f i + 1 := by
+    conv => lhs; rw [← z,cost]
+  change f i < _
+  omega
+
+end Blocks
+
+theorem twelfthLarge : 64 ≤ twelfthEntry :=
+  Nat.le_trans eleventhLarge (Nat.le_of_lt twelfthWins)
+
+namespace PlotScale
+
+theorem thirteenthJump : unit twelfthEntry < thirteenthEntry := by
+  have h := twelfthLarge
+  have p : 0 < twelfthEntry := by omega
+  exact Nat.lt_of_lt_of_le (Vectors.above _ (by omega : 4 ≤ twelfthEntry))
+    (Nat.le_trans (Ramsey.fromVector p (by omega : 2 ≤ twelfthEntry))
+      (Nat.le_trans (Nat.le_add_right _ _) (Blocks.fromRamsey p p)))
+
+end PlotScale
+
+theorem thirteenthWins : twelfthEntry < thirteenthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide : 4 ≤ 64) twelfthLarge))
+    PlotScale.thirteenthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -3816,6 +4650,8 @@ theorem link011 : tenthEntry < eleventhEntry := eleventhWins
 theorem chain011 : entry < eleventhEntry := Nat.lt_trans chain010 link011
 theorem link012 : eleventhEntry < twelfthEntry := twelfthWins
 theorem chain012 : entry < twelfthEntry := Nat.lt_trans chain011 link012
+theorem link013 : twelfthEntry < thirteenthEntry := thirteenthWins
+theorem chain013 : entry < thirteenthEntry := Nat.lt_trans chain012 link013
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -3907,4 +4743,14 @@ end TreeColors.Certificate
 #print axioms TreeColors.Table.existsModel
 #print axioms TreeColors.Table.bound
 #print axioms TreeColors.PlotScale.twelfthJump
-#print axioms TreeColors.Certificate.chain012
+#print axioms TreeColors.thirteenthEntry
+#print axioms TreeColors.thirteenthWins
+#print axioms TreeColors.Maximal.maximal
+#print axioms TreeColors.Blocks.extend
+#print axioms TreeColors.Blocks.idempotent
+#print axioms TreeColors.Blocks.serves
+#print axioms TreeColors.Blocks.infinite
+#print axioms TreeColors.Blocks.exactRun
+#print axioms TreeColors.Blocks.fromRamsey
+#print axioms TreeColors.PlotScale.thirteenthJump
+#print axioms TreeColors.Certificate.chain013

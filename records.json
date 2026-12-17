@@ -183,5 +183,29 @@
       "Table.bound",
       "PlotScale.twelfthJump"
     ]
+  },
+  {
+    "title": "Coloring all sums of separated blocks",
+    "entry": "thirteenthEntry",
+    "win": "thirteenthWins",
+    "modules": [
+      "ColorMaximal",
+      "ColorUltra",
+      "ColorEllis",
+      "ColorSums",
+      "ColorPackets"
+    ],
+    "idea": "Let n equal the twelfth entry. Take increasing positive terms of total at most N and length 2n plus the first term minus one. For every n-tuple of nonempty blocks in order, with arbitrary gaps, sum the terms within each block. The score is the largest N for which n colors on tuples can prevent any such sequence from having a single color on all of its tuples.",
+    "proof": "Construct a free idempotent ultrafilter, establish the infinite block sums theorem by propagating finite lists of constraints, then use compactness to get an attained finite threshold. Singleton blocks inherit the earlier coloring obstruction. Accounting for the other terms increases the obstruction by at least the triangular number (2n−1)·2n/2 at the same input.",
+    "audit": [
+      "Maximal.maximal",
+      "Blocks.extend",
+      "Blocks.idempotent",
+      "Blocks.serves",
+      "Blocks.infinite",
+      "Blocks.exactRun",
+      "Blocks.fromRamsey",
+      "PlotScale.thirteenthJump"
+    ]
   }
 ]

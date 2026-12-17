@@ -40,6 +40,28 @@ To check that additional result, run \lean{lake update}, \lean{lake exe cache ge
 and \lean{lake build} in the unpacked directory. The external benchmark is
 absent from the definitions of all $A_j$.
 
+\subsection*{How to check a point on the curve}
+Take $A_{13}$ as an example. The source names the preceding number
+\lean{twelfthEntry} and the new one \lean{thirteenthEntry}. The proof of
+\lean{Blocks.fromRamsey} shows that the new game includes the singleton
+choices of Section~7. The comparison in \lean{Ramsey.fromVector} then
+reduces the bound to the controlled vector game of Section~4.
+Writing $n=A_{12}$, the complete estimate is
+\[
+ A_{13}\ \ge\ P(n,n,n)+\binom{2n}{2}\ \ge\ V(n,n)\ >\ J(n)\ >\ n.
+\]
+The theorem \lean{PlotScale.thirteenthJump} supplies the label $1$.
+For an edge labelled $k$ the paper builder requires a checked theorem
+stating the corresponding lower bound with that particular iteration
+count. A label of $1$ supplies a lower bound even when a stronger
+estimate may be possible.
+
+\subsection*{Finding an earlier edition}
+The public repository \href{https://github.com/mingusb/enormous-numbers}{\lean{mingusb/enormous-numbers}}
+preserves the proofs by numbered Git tag. Each edition has its own
+archive. The digest below identifies the archive used for these pages.
+\par\vfill\noindent{\small\color{mute}Verified archive\quad\lean{SHA-256}\quad\lean{\digestfirst}\lean{\digestlast}}
+\clearpage
 \begingroup\small
 \begin{thebibliography}{99}
 \setlength{\itemsep}{3pt}
@@ -70,7 +92,8 @@ In \emph{Handbook of Mathematical Logic}, 1977, 1133--1142.
 \bibitem{hydra} L. Kirby and J. Paris.
 \href{https://doi.org/10.1112/blms/14.4.285}{Accessible independence results for Peano arithmetic}.
 \emph{Bull. London Math. Soc.} \textbf{14} (1982), 285--293.
+\bibitem{mt} N. Hindman and D. Strauss.
+\href{https://people.dm.unipi.it/dinasso/ULTRABIBLIO/Hindman_Strauss\%20-\%20Algebra\%20in\%20the\%20Stone-Cech\%20compactification\%20\%282012\%20-\%202nd\%20ed\%29.pdf\#page=484}{\emph{Algebra in the Stone--\v{C}ech Compactification}}.
+2nd ed., De Gruyter, 2012, Theorem 18.7.
 \end{thebibliography}
 \endgroup
-\par\vfill
-\noindent{\small\color{mute}Verified archive\quad\lean{SHA-256}\quad\lean{\digestfirst}\lean{\digestlast}}

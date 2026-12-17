@@ -21,6 +21,11 @@ import ColorRewrite
 import ColorRewriteScale
 import ColorTable
 import ColorFiniteModel
+import ColorMaximal
+import ColorUltra
+import ColorEllis
+import ColorSums
+import ColorPackets
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -57,6 +62,8 @@ theorem link011 : tenthEntry < eleventhEntry := eleventhWins
 theorem chain011 : entry < eleventhEntry := Nat.lt_trans chain010 link011
 theorem link012 : eleventhEntry < twelfthEntry := twelfthWins
 theorem chain012 : entry < twelfthEntry := Nat.lt_trans chain011 link012
+theorem link013 : twelfthEntry < thirteenthEntry := thirteenthWins
+theorem chain013 : entry < thirteenthEntry := Nat.lt_trans chain012 link013
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -148,4 +155,14 @@ end TreeColors.Certificate
 #print axioms TreeColors.Table.existsModel
 #print axioms TreeColors.Table.bound
 #print axioms TreeColors.PlotScale.twelfthJump
-#print axioms TreeColors.Certificate.chain012
+#print axioms TreeColors.thirteenthEntry
+#print axioms TreeColors.thirteenthWins
+#print axioms TreeColors.Maximal.maximal
+#print axioms TreeColors.Blocks.extend
+#print axioms TreeColors.Blocks.idempotent
+#print axioms TreeColors.Blocks.serves
+#print axioms TreeColors.Blocks.infinite
+#print axioms TreeColors.Blocks.exactRun
+#print axioms TreeColors.Blocks.fromRamsey
+#print axioms TreeColors.PlotScale.thirteenthJump
+#print axioms TreeColors.Certificate.chain013

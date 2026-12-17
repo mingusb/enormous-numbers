@@ -1,4 +1,4 @@
-# 12 finite records
+# 13 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -16,6 +16,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 10 | A hydra with infinitely many branches | `tenthEntry` | `tenthWins` |
 | 11 | Shortest proofs using reversible equations | `eleventhEntry` | `eleventhWins` |
 | 12 | The smallest finite tables satisfying equations | `twelfthEntry` | `twelfthWins` |
+| 13 | Coloring all sums of separated blocks | `thirteenthEntry` | `thirteenthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -90,3 +91,11 @@ Use n equal to the eleventh record. Interpret each pair of expressions of combin
 Every concrete computation that terminates with value v imposes a chain of v+1 distinct points in every model of its constraints. Conversely, a sufficiently long initial segment of the naturals supports a model by taking the greatest fixed point of the recursive relation. Thus the finite-model extremum is strictly greater than the maximum halting output at the same budget.
 
 Lean verifies `eleventhEntry < twelfthEntry` by `twelfthWins`. The proof bundle includes `ColorTable.lean`, `ColorFiniteModel.lean`.
+
+## 13. Coloring all sums of separated blocks
+
+Let n equal the twelfth entry. Take increasing positive terms of total at most N and length 2n plus the first term minus one. For every n-tuple of nonempty blocks in order, with arbitrary gaps, sum the terms within each block. The score is the largest N for which n colors on tuples can prevent any such sequence from having a single color on all of its tuples.
+
+Construct a free idempotent ultrafilter, establish the infinite block sums theorem by propagating finite lists of constraints, then use compactness to get an attained finite threshold. Singleton blocks inherit the earlier coloring obstruction. Accounting for the other terms increases the obstruction by at least the triangular number (2n−1)·2n/2 at the same input.
+
+Lean verifies `twelfthEntry < thirteenthEntry` by `thirteenthWins`. The proof bundle includes `ColorMaximal.lean`, `ColorUltra.lean`, `ColorEllis.lean`, `ColorSums.lean`, `ColorPackets.lean`.

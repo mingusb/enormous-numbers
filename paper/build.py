@@ -93,7 +93,7 @@ def render():
     print(f'{pages} pages for {n} verified records')
     if '--draft' in sys.argv:
         return
-    if notes or pages != n + 2:
+    if notes or pages < n + 3:
         raise SystemExit('Check typesetting before publishing.')
     from pymupdf import open as open_pdf
     with open_pdf(pdf) as doc:
@@ -101,6 +101,8 @@ def render():
             text = doc[i].get_text()
             if not re.search(rf'Algorithm\s+{i}\b',text) or 'Lean' not in text:
                 raise ValueError(f'Missing algorithm or certificate on page {i+1}')
+        if 'Verification and scope' not in doc[n+1].get_text() or 'References' not in doc[n+2].get_text():
+            raise ValueError('Missing verification or bibliography page')
         if '?'*2 in ''.join(p.get_text() for p in doc):
             raise ValueError('Unresolved cross-reference')
     for path in [HERE/'FiniteRecords.pdf']:
