@@ -350,5 +350,13 @@
       "ColorIntervals:Bits Rel answer same",
       "ColorIntervals:pad Enough depth fortyFourthEntry"
     ]
+  ],
+  [
+    "Receipts",
+    "1",
+    [
+      "ColorReceipts:Test Box Family hits accepts",
+      "ColorReceipts:safe cover cost fortyFifthEntry"
+    ]
   ]
 ]

@@ -1,14 +1,14 @@
 {
-  "record": 44,
-  "entry": "fortyFourthEntry",
-  "checked_utc": "2026-12-17T11:50:30+00:00",
+  "record": 45,
+  "entry": "fortyFifthEntry",
+  "checked_utc": "2026-12-17T11:56:46+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "6752c8f841969f20d6e579f7012be5f7ded11658e42136b26555ebc5592886a7",
-  "standalone_sha256": "59a6ab0f88d533d07779654430b036dba4b443395c2f8d83de684db1625ba507",
+  "bundle_sha256": "1ea864bf410aced3b71d4ad5bf8118460f30385c2f51b3cf1cafa71b5d3abd2b",
+  "standalone_sha256": "381e85c294fd60111175b452b4bcbcede8749afa7f50574de2347a1dab0aadb7",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 488,
+  "standalone_reports": 503,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -2322,7 +2322,76 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain044": [
+    "TreeColors.fortyFifthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fortyFifthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Receipts.trivialCover": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Receipts.optimum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Receipts.both": [],
+    "TreeColors.Receipts.split": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Receipts.capacity": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Receipts.ratio": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Receipts.manyNeeded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Receipts.bill": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Receipts.ample": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Receipts.immense": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Receipts.bits": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fortyFifthBits": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.fortyFifthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain045": [
       "Classical.choice",
       "Quot.sound",
       "propext"

@@ -1,4 +1,4 @@
-# 44 finite records
+# 45 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -48,6 +48,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 42 | Fresh variables at every turn | `fortySecondEntry` | `fortySecondWins` |
 | 43 | The widest line an identity needs | `fortyThirdEntry` | `fortyThirdWins` |
 | 44 | Pointing to a difference in two strings | `fortyFourthEntry` | `fortyFourthWins` |
+| 45 | Certificates for disjoint sets | `fortyFifthEntry` | `fortyFifthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -378,3 +379,11 @@ A challenger points to a bit in either finite string. A defender must point to t
 Two unequal runs of zeros can survive k rounds exactly when both lengths are at least two to the k minus one. Appending the same bit preserves survival. Place a single one just inside and just outside a long scan window. The replies differ but the strings are still indistinguishable for many rounds. A matching prefix bound gives finiteness for all total controllers.
 
 Lean verifies `fortyThirdEntry < fortyFourthEntry` by `fortyFourthWins`. The proof bundle includes `ColorIntervals.lean`, `ColorUnary.lean`, `ColorPointer.lean`.
+
+## 45. Certificates for disjoint sets
+
+Two people privately mark subsets of the reachable reactor states. How many certificates suffice to accept every disjoint pair and to reject every pair with exactly one common mark? Each certificate consists of two tests, one for each person. Both tests must pass.
+
+There are three choices per state in a disjoint pair. Split each certificate at one state. The forbidden single overlap lets two smaller certificates cover the projected pairs with multiplicity, so each certificate accepts at most two to the number of states disjoint pairs. Comparing with the total yields an exponential lower bound, including a strict bound on the exponent from the reactor path.
+
+Lean verifies `fortyFourthEntry < fortyFifthEntry` by `fortyFifthWins`. The proof bundle includes `ColorReceipts.lean`, `ColorCapacity.lean`, `ColorMassive.lean`.

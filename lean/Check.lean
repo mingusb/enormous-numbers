@@ -149,6 +149,9 @@ import ColorDegree
 import ColorIntervals
 import ColorUnary
 import ColorPointer
+import ColorReceipts
+import ColorCapacity
+import ColorMassive
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -249,6 +252,8 @@ theorem link043 : fortySecondEntry < fortyThirdEntry := fortyThirdWins
 theorem chain043 : entry < fortyThirdEntry := Nat.lt_trans chain042 link043
 theorem link044 : fortyThirdEntry < fortyFourthEntry := fortyFourthWins
 theorem chain044 : entry < fortyFourthEntry := Nat.lt_trans chain043 link044
+theorem link045 : fortyFourthEntry < fortyFifthEntry := fortyFifthWins
+theorem chain045 : entry < fortyFifthEntry := Nat.lt_trans chain044 link045
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -737,4 +742,19 @@ end TreeColors.Certificate
 #print axioms TreeColors.Intervals.obstruction
 #print axioms TreeColors.Intervals.lower
 #print axioms TreeColors.PlotScale.fortyFourthJump
-#print axioms TreeColors.Certificate.chain044
+#print axioms TreeColors.fortyFifthEntry
+#print axioms TreeColors.fortyFifthWins
+#print axioms TreeColors.Receipts.trivialCover
+#print axioms TreeColors.Receipts.optimum
+#print axioms TreeColors.Receipts.both
+#print axioms TreeColors.Receipts.split
+#print axioms TreeColors.Receipts.capacity
+#print axioms TreeColors.Receipts.ratio
+#print axioms TreeColors.Receipts.manyNeeded
+#print axioms TreeColors.Receipts.bill
+#print axioms TreeColors.Receipts.ample
+#print axioms TreeColors.Receipts.immense
+#print axioms TreeColors.Receipts.bits
+#print axioms TreeColors.fortyFifthBits
+#print axioms TreeColors.PlotScale.fortyFifthJump
+#print axioms TreeColors.Certificate.chain045

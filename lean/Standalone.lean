@@ -18410,6 +18410,271 @@ theorem fortyFourthWins : fortyThirdEntry < fortyFourthEntry := by
 end
 end TreeColors
 
+/- ColorReceipts.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Receipts
+open Query Suite
+
+abbrev Test := Tape → Prop
+abbrev Box := Test × Test
+abbrev Family := List Box
+
+def hits : Nat → Tape → Tape → Nat
+  | 0,_,_ => 0
+  | k+1,x,y => (x 0 && y 0).toNat + hits k (fun i => x (i+1)) (fun i => y (i+1))
+
+def accepts (B : Box) (x y : Tape) := B.1 x ∧ B.2 y
+def safe (k : Nat) (B : Box) := ∀ x y, accepts B x y → hits k x y ≠ 1
+
+def cover (k : Nat) (l : Family) :=
+  (∀ B ∈ l, safe k B) ∧ ∀ x y, hits k x y = 0 → ∃ B ∈ l, accepts B x y
+
+def cost (k) := minimum (fun r => ∃ l, cover k l ∧ l.length = r)
+
+end Receipts
+
+def fortyFifthEntry := Receipts.cost (Reactor.total fortyFourthEntry)
+
+namespace Receipts
+open Query Suite
+
+theorem equal {m x y} (h : Agree m x y) (z) : hits m x z = hits m y z := by
+  induction m generalizing x y z with
+  | zero => rfl
+  | succ m ih =>
+    rw [hits,hits,h 0 (by omega)]
+    exact congrArg (_ + ·) (ih (fun i v => h _ (by omega)) _)
+
+def rows (m : Nat) (u : Tape) : Box := (fun x => Agree m x u,fun y => hits m u y = 0)
+
+theorem trivialCover (m) : cover m ((inputs m).map (rows m)) := by
+  constructor
+  · intro B e
+    obtain ⟨x,_,rfl⟩ := List.mem_map.mp e
+    rintro u v ⟨h,g⟩
+    rw [equal h v,g];decide
+  intro x y h
+  obtain ⟨u,v,e⟩ := sampleOf m x
+  exact ⟨rows m u,List.mem_map_of_mem v,e,(equal e y).symm.trans h⟩
+
+theorem optimum (m) : (∃ l, cover m l ∧ l.length = cost m) ∧ cost m ≤ 2^m := by
+  have v : ∃ l, cover m l ∧ l.length = 2^m :=
+    ⟨_,trivialCover m,by simp [Suite.length]⟩
+  have e := minimumSpec (P:=fun r => ∃ l, cover m l ∧ l.length = r) ⟨_,v⟩
+  exact ⟨e.1,e.2 _ v⟩
+
+abbrev Count := Tape → Tape → Nat
+def cut (a b : Bool) (f : Count) : Count :=
+  fun x y => f (front a x) (front b y)
+
+def mass : Nat → Count → Nat
+  | 0,f => f Blank Blank
+  | k+1,f => mass k (cut false false f) + mass k (cut false true f) +
+      mass k (cut true false f)
+
+def weight (B : Box) : Count := fun x y => if accepts B x y then 1 else 0
+
+theorem prepend (m x y a b) :
+    hits (m+1) (front a x) (front b y) = (a && b).toNat + hits m x y := rfl
+
+theorem monotone (m) {f g : Count} (u : ∀ x y, hits m x y = 0 → f x y ≤ g x y) :
+    mass m f ≤ mass m g := by
+  induction m generalizing f g with
+  | zero => exact u _ _ rfl
+  | succ m ih =>
+    have t (a b) (h : (a && b) = false) : mass m (cut a b f) ≤ mass m (cut a b g) :=
+      ih (fun x y e => u _ _ (by rw [prepend,e,h];rfl))
+    rw [mass,mass]
+    exact Nat.add_le_add (Nat.add_le_add (t _ _ rfl) (t _ _ rfl)) (t _ _ rfl)
+
+theorem plus (m) (f g : Count) :
+    mass m (fun x y => f x y + g x y) = mass m f + mass m g := by
+  induction m generalizing f g with
+  | zero => rfl
+  | succ m ih =>
+    have t (a b) : mass m (cut a b (fun x y => f x y + g x y)) =
+        mass m (cut a b f) + mass m (cut a b g) := ih _ _
+    simp only [mass,t];omega
+
+theorem constant (m t) : mass m (fun _ _ => t) = 3^m*t := by
+  induction m with
+  | zero => exact (Nat.one_mul t).symm
+  | succ m ih =>
+    rw [mass,Nat.pow_succ]
+    unfold cut
+    rw [ih]
+    grind
+
+def either (p : Test) : Test := fun x => p (front false x) ∨ p (front true x)
+def left (B : Box) : Box := (either B.1, B.2 ∘ front false)
+def right (B : Box) : Box := (B.1 ∘ front false, either B.2)
+
+theorem both {m B} (s : safe (m+1) B) : safe m (left B) ∧ safe m (right B) := by
+  constructor
+  · rintro x y ⟨a,b⟩ e
+    rcases a with u|u
+    · exact s _ _ ⟨u,b⟩ (by rw [prepend,e];rfl)
+    exact s _ _ ⟨u,b⟩ (by rw [prepend,e];rfl)
+  rintro x y ⟨a,b⟩ e
+  rcases b with u|u
+  · exact s _ _ ⟨a,u⟩ (by rw [prepend,e];rfl)
+  exact s _ _ ⟨a,u⟩ (by rw [prepend,e];rfl)
+
+end Receipts
+
+end
+end TreeColors
+
+/- ColorCapacity.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Receipts
+open Query Suite
+
+theorem split {m B} (u : safe (m+1) B) :
+    mass (m+1) (weight B) ≤ mass m (weight (left B)) + mass m (weight (right B)) := by
+  rw [mass,← plus,← plus,← plus]
+  apply monotone
+  intro x y h
+  have d : ¬(B.1 (front true x) ∧ B.2 (front true y)) :=
+    fun p => u _ _ p (by rw [prepend,h];rfl)
+  simp only [cut,weight,accepts,left,right,either,Function.comp_apply]
+  grind
+
+theorem capacity {m B} (h : safe m B) : mass m (weight B) ≤ 2^m := by
+  induction m generalizing B with
+  | zero => simp [mass,weight];split <;> decide
+  | succ m ih =>
+    have t := both h
+    rw [Nat.pow_succ,Nat.mul_two]
+    exact Nat.le_trans (split h) (Nat.add_le_add (ih t.1) (ih t.2))
+
+def many : Family → Count
+  | [] => fun _ _ => 0
+  | b::l => fun x y => weight b x y + many l x y
+
+theorem included {B L x y} (h : B ∈ L) (a : accepts B x y) : 1 ≤ many L x y := by
+  induction L with
+  | nil => contradiction
+  | cons b l ih =>
+    rw [many]
+    rcases List.mem_cons.mp h with rfl|p
+    · simp [weight,a]
+    exact Nat.le_trans (ih p) (Nat.le_add_left ..)
+
+theorem cap {m} {l : Family} (h : ∀ B ∈ l, safe m B) :
+    mass m (many l) ≤ l.length * 2^m := by
+  induction l with
+  | nil => simp [many,constant]
+  | cons B l ih =>
+    obtain ⟨g,u⟩ := List.forall_mem_cons.mp h
+    rw [show many (B::l) = fun x y => weight B x y + many l x y from rfl,
+      plus,List.length_cons,Nat.succ_mul,Nat.add_comm]
+    exact Nat.add_le_add (ih u) (capacity g)
+
+theorem ratio (m) : 3^m ≤ cost m * 2^m := by
+  obtain ⟨l,⟨h,t⟩,e⟩ := (optimum m).1
+  have v : mass m (fun _ _ => 1) ≤ mass m (many l) := by
+    apply monotone
+    intro x y g
+    obtain ⟨B,u,a⟩ := t x y g
+    exact included u a
+  rw [constant,Nat.mul_one] at v
+  rw [← e]
+  exact Nat.le_trans v (cap h)
+
+theorem scaled (m) : 2^(m/2) * 2^m ≤ 3^m := by
+  induction m using Nat.strongRecOn with
+  | ind m ih =>
+    match m with
+    | 0 => decide
+    | 1 => decide
+    | k+2 =>
+      rw [show (k+2)/2 = k/2+1 by omega, Nat.pow_succ, Nat.pow_add, Nat.pow_add 3]
+      have v := Nat.mul_le_mul (ih k (by omega)) (by decide : 2 * 2^2 ≤ 3^2)
+      exact Nat.le_trans (Nat.le_of_eq (by ac_rfl)) v
+
+theorem manyNeeded (m) : 2^(m/2) ≤ cost m :=
+  Nat.le_of_mul_le_mul_right (Nat.le_trans (scaled m) (ratio m)) (Nat.pow_pos (by decide))
+
+theorem linear (m) : m * 2^m < 3^m := by
+  induction m with
+  | zero => decide
+  | succ m ih =>
+    match m with
+    | 0 => decide
+    | 1 => decide
+    | k+2 =>
+      have a : (k+2+1)*2 ≤ (k+2)*3 := by omega
+      rw [Nat.pow_succ,Nat.pow_succ 3]
+      have t := Nat.mul_le_mul_right (2^(k+2)) a
+      have v := Nat.mul_lt_mul_of_pos_right ih (by decide : 0 < 3)
+      exact Nat.lt_of_le_of_lt (Nat.le_trans (Nat.le_of_eq (by ac_rfl)) t)
+        (Nat.lt_of_le_of_lt (Nat.le_of_eq (by ac_rfl)) v)
+
+theorem bill (m) : m < cost m :=
+  Nat.lt_of_mul_lt_mul_right (Nat.lt_of_lt_of_le (linear m) (ratio m))
+
+end Receipts
+
+theorem fortyFourthLarge : 256 ≤ fortyFourthEntry :=
+  Nat.le_trans fortyThirdLarge (Nat.le_of_lt fortyFourthWins)
+
+namespace PlotScale
+theorem fortyFifthJump : unit fortyFourthEntry < fortyFifthEntry :=
+  Nat.lt_trans (Reactor.lower (Nat.le_trans (by decide : 4 ≤ 256) fortyFourthLarge))
+    (Receipts.bill _)
+end PlotScale
+
+theorem fortyFifthWins : fortyFourthEntry < fortyFifthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) fortyFourthLarge)) PlotScale.fortyFifthJump
+
+end
+end TreeColors
+
+/- ColorMassive.lean -/
+namespace TreeColors
+noncomputable section
+namespace Receipts
+open Vectors
+
+theorem ample {n} (h : 4 ≤ n) : 4*PlotScale.unit n ≤ finish n n := by
+  let r := n-3
+  let t := repeatOp (finish (0+r+2)) n n
+  have p : arrows n (r+1) n ≤ t :=
+    compareRepeats (grows (0+r)) (scale h r 0) (by omega : 1 ≤ n) (Nat.le_refl n) n
+  have q : n ≤ t := longer (grows (0+r)) _ (Nat.zero_le _)
+  have e : 4 ≤ t := Nat.le_trans h q
+  have u : 4*t ≤ finish (0+r+3) n := by
+    rw [finish]
+    exact Nat.le_trans (Nat.mul_le_mul_right t e) (Nat.le_trans (squareBound t e) (grows (0+r) t))
+  rw [show 0+r+3=n by unfold r; omega] at u
+  rw [show r+1=n-2 by unfold r; omega] at p
+  exact Nat.le_trans (Nat.mul_le_mul_left 4 p) u
+
+theorem immense {n} (h : 4 ≤ n) : PlotScale.unit n < Reactor.total n / 2 := by
+  obtain ⟨m,t⟩ := Reactor.full n (Nat.le_refl n) n Reactor.noneLeft
+  have g : m < Reactor.total n := Census.more (Reactor.finite n) (Reactor.stops n _ _ _) t
+  have v := Reactor.output t
+  simp only [Reactor.stores,Nat.add_zero] at v
+  have b := ample h
+  have e := PlotScale.rise h
+  omega
+
+theorem bits {n} (h : 4 ≤ n) : 2^PlotScale.unit n < cost (Reactor.total n) :=
+  Nat.lt_of_lt_of_le (Nat.pow_lt_pow_right (by decide : 1<2) (immense h)) (manyNeeded _)
+
+end Receipts
+
+theorem fortyFifthBits : 2^PlotScale.unit fortyFourthEntry < fortyFifthEntry :=
+  Receipts.bits (Nat.le_trans (by decide) fortyFourthLarge)
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -18497,6 +18762,8 @@ theorem link043 : fortySecondEntry < fortyThirdEntry := fortyThirdWins
 theorem chain043 : entry < fortyThirdEntry := Nat.lt_trans chain042 link043
 theorem link044 : fortyThirdEntry < fortyFourthEntry := fortyFourthWins
 theorem chain044 : entry < fortyFourthEntry := Nat.lt_trans chain043 link044
+theorem link045 : fortyFourthEntry < fortyFifthEntry := fortyFifthWins
+theorem chain045 : entry < fortyFifthEntry := Nat.lt_trans chain044 link045
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -18985,4 +19252,19 @@ end TreeColors.Certificate
 #print axioms TreeColors.Intervals.obstruction
 #print axioms TreeColors.Intervals.lower
 #print axioms TreeColors.PlotScale.fortyFourthJump
-#print axioms TreeColors.Certificate.chain044
+#print axioms TreeColors.fortyFifthEntry
+#print axioms TreeColors.fortyFifthWins
+#print axioms TreeColors.Receipts.trivialCover
+#print axioms TreeColors.Receipts.optimum
+#print axioms TreeColors.Receipts.both
+#print axioms TreeColors.Receipts.split
+#print axioms TreeColors.Receipts.capacity
+#print axioms TreeColors.Receipts.ratio
+#print axioms TreeColors.Receipts.manyNeeded
+#print axioms TreeColors.Receipts.bill
+#print axioms TreeColors.Receipts.ample
+#print axioms TreeColors.Receipts.immense
+#print axioms TreeColors.Receipts.bits
+#print axioms TreeColors.fortyFifthBits
+#print axioms TreeColors.PlotScale.fortyFifthJump
+#print axioms TreeColors.Certificate.chain045

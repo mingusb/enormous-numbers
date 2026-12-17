@@ -996,5 +996,32 @@
       "Intervals.lower",
       "PlotScale.fortyFourthJump"
     ]
+  },
+  {
+    "title": "Certificates for disjoint sets",
+    "entry": "fortyFifthEntry",
+    "win": "fortyFifthWins",
+    "modules": [
+      "ColorReceipts",
+      "ColorCapacity",
+      "ColorMassive"
+    ],
+    "idea": "Two people privately mark subsets of the reachable reactor states. How many certificates suffice to accept every disjoint pair and to reject every pair with exactly one common mark? Each certificate consists of two tests, one for each person. Both tests must pass.",
+    "proof": "There are three choices per state in a disjoint pair. Split each certificate at one state. The forbidden single overlap lets two smaller certificates cover the projected pairs with multiplicity, so each certificate accepts at most two to the number of states disjoint pairs. Comparing with the total yields an exponential lower bound, including a strict bound on the exponent from the reactor path.",
+    "audit": [
+      "Receipts.trivialCover",
+      "Receipts.optimum",
+      "Receipts.both",
+      "Receipts.split",
+      "Receipts.capacity",
+      "Receipts.ratio",
+      "Receipts.manyNeeded",
+      "Receipts.bill",
+      "Receipts.ample",
+      "Receipts.immense",
+      "Receipts.bits",
+      "fortyFifthBits",
+      "PlotScale.fortyFifthJump"
+    ]
   }
 ]
