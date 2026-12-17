@@ -422,5 +422,13 @@
       "ColorReset:plus empty sumOf back free",
       "ColorReset:read last fiftyThirdEntry"
     ]
+  ],
+  [
+    "Chorus",
+    "J(n)",
+    [
+      "ColorChorus:Score fits beat infinite conflict",
+      "ColorChorus:lasts limit fiftyFourthEntry;ColorBaton:baton"
+    ]
   ]
 ]

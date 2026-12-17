@@ -21835,6 +21835,275 @@ theorem fiftyThirdWins : fiftySecondEntry < fiftyThirdEntry :=
 end
 end TreeColors
 
+/- ColorChorus.lean -/
+namespace TreeColors
+noncomputable section
+namespace Chorus
+
+abbrev Score := Nat → Nat → Nat → Nat → Prop
+def fits (d w : Nat) (x : Rate) := ∀ i, i < d → x i < w
+def beat (T : Score) (d w cut : Nat) (x y : Rate) :=
+  fits d w x ∧ fits d w y ∧
+  ∃ s, s < d ∧ ∀ i, i < d → i ≠ cut → T i s (x i) (y i)
+def infinite (T : Score) (d w cut) :=
+  ∃ z : Nat → Rate, ∀ t, beat T d w cut (z t) (z (t+1))
+def conflict (T : Score) (d w) :=
+  ¬infinite T d w d ∧ ∀ i, i < d → infinite T d w i
+def lasts (T : Score) (d w k) :=
+  ∃ z : Nat → Rate, ∀ t, t < k → beat T d w d (z t) (z (t+1))
+def limit (n) := minimum fun k =>
+  ∀ w, Machine.Output n w → ∀ T, conflict T n w → ¬lasts T n w k
+
+end Chorus
+
+def fiftyFourthEntry := Chorus.limit fiftyThirdEntry
+
+namespace Chorus
+
+variable {T : Score} {d w k : Nat}
+theorem cycle {z : Nat → Rate} (h : ∀ t, t < k → beat T d w d (z t) (z (t+1)))
+    {a b} (p : a < b) (q : b ≤ k) (e : Agree d (z a) (z b)) :
+    infinite T d w d := by
+  refine ⟨fun t => z (a+t%(b-a)),?_⟩
+  intro t
+  have l := Nat.mod_lt t (show 0 < b-a by omega)
+  have g := h (a+t%(b-a)) (by omega)
+  change beat T d w d (z _) (z (a+(t+1)%(b-a)))
+  rw [← Nat.mod_add_mod t (b-a) 1]
+  by_cases lt : t%(b-a)+1 < b-a
+  · rw [Nat.mod_eq_of_lt lt,← Nat.add_assoc]
+    exact g
+  rw [show t%(b-a)+1=b-a by omega,Nat.mod_self,Nat.add_zero]
+  rw [show a+t%(b-a)+1=b by omega] at g
+  obtain ⟨u,v,s,c,f⟩ := g
+  exact ⟨u,fun i hi => (e _ hi).symm ▸ v i hi,s,c,
+    fun i hi y => (e _ hi).symm ▸ f i hi y⟩
+
+theorem short (stop : ¬infinite T d w d) (h : lasts T d w k) (p : 0 < k) : k < w^d := by
+  obtain ⟨z,v⟩ := h
+  let row := fun i => (List.range d).map (z i)
+  have diff : ((List.range (k+1)).map row).Nodup := by
+    apply List.pairwise_map.mpr
+    apply List.pairwise_lt_range.imp_of_mem
+    intro a b _ r lt eq
+    exact stop (cycle v lt (Nat.le_of_lt_succ (List.mem_range.mp r))
+      (fun i hi => List.map_inj_left.mp eq _ (List.mem_range.mpr hi)))
+  have ub : ((List.range (k+1)).map row).length ≤
+      (Partite.options (List.range w) d).length := by
+    apply diff.length_le_of_subset
+    intro r t
+    obtain ⟨i,m,rfl⟩ := List.mem_map.mp t
+    have l := List.mem_range.mp m
+    have u : fits d w (z i) := by
+      by_cases e : i < k
+      · exact (v i e).1
+      obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show i ≠ 0 by omega)
+      exact (v a (by omega)).2.1
+    let f := fun j => if j < d then z i j else z i 0
+    by_cases a : 0 < d
+    · have b (j) : f j ∈ List.range w := by
+        apply List.mem_range.mpr
+        unfold f
+        split
+        · exact u _ (by assumption)
+        exact u _ a
+      rw [show row i = (List.range d).map f by
+        exact List.map_inj_left.mpr fun j r => (ite_eq_left (List.mem_range.mp r)).symm]
+      simpa using Partite.pack f b (List.range d)
+    simp [row,Nat.eq_zero_of_not_pos a,Partite.options]
+  simp [Partite.total] at ub
+  exact ub
+
+end Chorus
+
+end
+end TreeColors
+
+/- ColorBaton.lean -/
+namespace TreeColors
+noncomputable section
+namespace Chorus
+
+def baton (w : Nat) : Score := fun i s x y =>
+  if i < s then x+1 = w ∧ y = 0 else if i = s then y = x+1 else y = x
+
+def tail (x : Rate) : Rate := fun i => x (i+1)
+def put (x : Nat) (u : Rate) : Rate
+  | 0 => x
+  | i+1 => u i
+
+def value (w : Nat) : Nat → Rate → Nat
+  | 0,_ => 0
+  | d+1,x => x 0 + w * value w d (tail x)
+
+variable {w d : Nat} {x y : Rate}
+
+theorem fitTail (h : fits (d+1) w x) : fits d w (tail x) :=
+  fun i l => h (i+1) (Nat.succ_lt_succ l)
+
+theorem fitPut {u : Nat} (a : u < w) (h : fits d w x) : fits (d+1) w (put u x) := by
+  rintro (_|i) p
+  · exact a
+  exact h _ (Nat.lt_of_succ_lt_succ p)
+
+theorem bound (h : fits d w x) : value w d x < w^d := by
+  induction d generalizing x with
+  | zero => simp [value]
+  | succ d ih =>
+    have b := Nat.mul_le_mul_left w (show value w d (tail x)+1 ≤ w^d from ih (fitTail h))
+    have a := h 0 (Nat.succ_pos _)
+    rw [value,Nat.pow_succ']
+    rw [Nat.mul_succ] at b
+    omega
+
+theorem same (h : Agree d x y) : value w d x = value w d y := by
+  induction d generalizing x y with
+  | zero => rfl
+  | succ d ih =>
+    rw [value,value,h 0 (Nat.succ_pos _),ih (x:=tail x) (y:=tail y)
+      (fun i p => h (i+1) (Nat.succ_lt_succ p))]
+
+theorem addOne (e : beat (baton w) d w d x y) : value w d y = value w d x + 1 := by
+  induction d generalizing x y with
+  | zero => obtain ⟨_,_,s,h,_⟩ := e;omega
+  | succ d ih =>
+    obtain ⟨u,v,s,h,t⟩ := e
+    have b := t 0 (Nat.succ_pos _) (by omega)
+    rw [value,value]
+    cases s with
+    | zero =>
+      simp [baton] at b
+      have r : Agree d (tail y) (tail x) := by
+        intro i l
+        simpa [baton,tail] using t (i+1) (by omega) (by omega)
+      rw [same r,b];omega
+    | succ s =>
+      simp [baton] at b
+      have g : beat (baton w) d w d (tail x) (tail y) := by
+        refine ⟨fitTail u,fitTail v,s,by omega,?_⟩
+        intro i l _
+        simpa [baton,tail] using t (i+1) (by omega) (by omega)
+      rw [ih g,Nat.mul_succ];omega
+
+theorem next (a : fits d w x) (p : value w d x+1 < w^d) :
+    ∃ y, beat (baton w) d w d x y := by
+  induction d generalizing x with
+  | zero => simp [value] at p
+  | succ d ih =>
+    by_cases b : x 0+1 < w
+    · refine ⟨_,a,fitPut b (fitTail a),0,Nat.succ_pos _,?_⟩
+      rintro (_|i) _ _
+      · simp [baton,put]
+      simp [baton,put,tail]
+    have z := a 0 (Nat.succ_pos _)
+    have l : value w d (tail x)+1 < w^d := by
+      apply Nat.lt_of_not_ge
+      intro r
+      have h := Nat.mul_le_mul_left w r
+      rw [value,Nat.pow_succ'] at p
+      rw [Nat.mul_succ] at h
+      omega
+    obtain ⟨v,_,u,s,c,t⟩ := ih (fitTail a) l
+    refine ⟨_,a,fitPut (show 0 < w by omega) u,s+1,by omega,?_⟩
+    rintro (_|i) e _
+    · simp [baton,put];omega
+    simpa [baton,put,tail] using t i (by omega) (by omega)
+
+theorem minimal (p : 0 < w) : conflict (baton w) d w := by
+  constructor
+  · rintro ⟨z,h⟩
+    have grow (k) : k ≤ value w d (z k) := by
+      induction k with
+      | zero => omega
+      | succ k ih => rw [addOne (h k)];omega
+    exact Nat.not_lt_of_ge (grow _) (bound (h (w^d)).1)
+  intro i l
+  let Good := {x : Rate // fits d w x}
+  have live (x : Good) : ∃ y : Good, beat (baton w) d w i x.val y.val := by
+    let Q := fun j => j = i ∨ x.val j + 1 < w
+    obtain ⟨s,u,r⟩ := naturalsLeast Q ⟨i,Or.inl rfl⟩
+    have v := r i (Or.inl rfl)
+    let y := fun j => if j < s then 0 else if j = s ∧ j ≠ i then x.val j+1 else x.val j
+    have b : fits d w y := by
+      intro j h
+      unfold y
+      split
+      · exact p
+      split
+      · unfold Q at u;grind
+      exact x.property _ h
+    refine ⟨⟨y,b⟩,x.property,b,s,by omega,?_⟩
+    intro j h a
+    change baton w j s (x.val j) (y j)
+    by_cases t : j < s
+    · have g := x.property j h
+      have u' : ¬ Q j := fun c => Nat.not_le_of_gt t (r j c)
+      simp [baton,y,t]
+      exact Nat.le_antisymm g (Nat.le_of_not_gt (fun e => u' (Or.inr e)))
+    simp [baton,y,t,a]
+  let f := fun x => Classical.choose (live x)
+  let a : Good := ⟨fun _ => 0,fun _ _ => p⟩
+  exact ⟨fun k => (repeatOp f k a).val,fun k => Classical.choose_spec (live _)⟩
+
+theorem play (k : Nat) (h : fits d w x) (g : value w d x + k < w^d) :
+    ∃ z : Nat → Rate, z 0 = x ∧ ∀ t, t < k → beat (baton w) d w d (z t) (z (t+1)) := by
+  induction k generalizing x with
+  | zero => exact ⟨fun _ => x,rfl,fun _ p => False.elim (Nat.not_lt_zero _ p)⟩
+  | succ k ih =>
+    obtain ⟨y,b⟩ := next h (by omega)
+    obtain ⟨z,e,v⟩ := ih b.2.1 (by rw [addOne b];omega)
+    refine ⟨fun t => match t with | 0 => x | j+1 => z j,rfl,?_⟩
+    rintro (_|t) l
+    · exact show beat (baton w) d w d x (z 0) from e.symm ▸ b
+    exact v _ (by omega)
+
+theorem possible (p : 0 < w) {k} (h : k < w^d) : lasts (baton w) d w k := by
+  have u (r) : value w r (fun _ => 0) = 0 := by
+    induction r with
+    | zero => rfl
+    | succ r ih => rw [value,show tail (fun _ => 0) = (fun _ => 0) by rfl,ih,Nat.mul_zero]
+  obtain ⟨z,_,v⟩ := play k (x:=fun _ => 0) (w:=w) (d:=d) (fun _ _ => p) (by rw [u];omega)
+  exact ⟨z,v⟩
+
+theorem sharp {n} (h : 64 ≤ n) : limit n = Machine.best n ^ n := by
+  have a := Machine.bestSpec (by omega : 2 ≤ n)
+  have b := Machine.lower h
+  have p : 0 < Machine.best n := Nat.lt_of_le_of_lt (Nat.zero_le _) b
+  have q : 0 < Machine.best n ^ n := Nat.pow_pos p
+  unfold limit
+  have endAt (w) (e : Machine.Output n w) (T) (l : conflict T n w) :
+      ¬lasts T n w (Machine.best n ^ n) :=
+    fun s => Nat.not_lt_of_ge (Nat.pow_le_pow_left (a.2 w e) n) (short l.1 s q)
+  obtain ⟨z,t⟩ := minimumSpec (P:=fun k =>
+    ∀ w, Machine.Output n w → ∀ T, conflict T n w → ¬lasts T n w k) ⟨_,endAt⟩
+  exact Nat.le_antisymm (t _ endAt) (Nat.le_of_not_gt (fun r =>
+    z _ a.1 _ (minimal p) (possible p r)))
+
+theorem lower {n} (h : 64 ≤ n) :
+    repeatOp PlotScale.unit (PlotScale.unit n) n < limit n := by
+  rw [sharp h]
+  have m := Machine.lower h
+  have p : 0 < Machine.best n := Nat.lt_of_le_of_lt (Nat.zero_le _) m
+  exact Nat.lt_of_lt_of_le m (by simpa using Nat.pow_le_pow_right p (by omega : 1 ≤ n))
+
+end Chorus
+
+theorem fiftyThirdLarge : 256 ≤ fiftyThirdEntry :=
+  Nat.le_trans fiftySecondLarge (Nat.le_of_lt fiftyThirdWins)
+
+namespace PlotScale
+theorem fiftyFourthJump : repeatOp unit (unit fiftyThirdEntry) fiftyThirdEntry < fiftyFourthEntry :=
+  Chorus.lower (Nat.le_trans (by decide) fiftyThirdLarge)
+end PlotScale
+
+theorem fiftyFourthWins : fiftyThirdEntry < fiftyFourthEntry := by
+  have h : 4 ≤ fiftyThirdEntry := Nat.le_trans (by decide) fiftyThirdLarge
+  exact Nat.lt_trans (PlotScale.steps h (Nat.lt_trans (by omega) (PlotScale.rise h)))
+    PlotScale.fiftyFourthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -21940,6 +22209,8 @@ theorem link052 : fiftyFirstEntry < fiftySecondEntry := fiftySecondWins
 theorem chain052 : entry < fiftySecondEntry := Nat.lt_trans chain051 link052
 theorem link053 : fiftySecondEntry < fiftyThirdEntry := fiftyThirdWins
 theorem chain053 : entry < fiftyThirdEntry := Nat.lt_trans chain052 link053
+theorem link054 : fiftyThirdEntry < fiftyFourthEntry := fiftyFourthWins
+theorem chain054 : entry < fiftyFourthEntry := Nat.lt_trans chain053 link054
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -22575,4 +22846,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Reset.ample
 #print axioms TreeColors.Reset.lower
 #print axioms TreeColors.PlotScale.fiftyThirdJump
-#print axioms TreeColors.Certificate.chain053
+#print axioms TreeColors.fiftyFourthEntry
+#print axioms TreeColors.fiftyFourthWins
+#print axioms TreeColors.Chorus.cycle
+#print axioms TreeColors.Chorus.short
+#print axioms TreeColors.Chorus.bound
+#print axioms TreeColors.Chorus.addOne
+#print axioms TreeColors.Chorus.next
+#print axioms TreeColors.Chorus.minimal
+#print axioms TreeColors.Chorus.possible
+#print axioms TreeColors.Chorus.sharp
+#print axioms TreeColors.Chorus.lower
+#print axioms TreeColors.PlotScale.fiftyFourthJump
+#print axioms TreeColors.Certificate.chain054

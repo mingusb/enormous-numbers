@@ -1,4 +1,4 @@
-# 53 finite records
+# 54 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -57,6 +57,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 51 | Recovering a reading after half the sensors fail | `fiftyFirstEntry` | `fiftyFirstWins` |
 | 52 | Alternating challenges on branching plans | `fiftySecondEntry` | `fiftySecondWins` |
 | 53 | Waiting for a simultaneous reset | `fiftyThirdEntry` | `fiftyThirdWins` |
+| 54 | When a chorus must fall silent | `fiftyFourthEntry` | `fiftyFourthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -459,3 +460,11 @@ At each level a player chooses moves on several cyclic counters. Stop when some 
 An exact zero-sum threshold follows by taking Boolean differences of the indicator of the origin. In each axis the period annihilates that many differences. Arbitrary directions consume the same total budget. A maximal list of separate unit moves realizes the bound. Monotonicity then gives an exact recursive clock for the entire nested game.
 
 Lean verifies `fiftySecondEntry < fiftyThirdEntry` by `fiftyThirdWins`. The proof bundle includes `ColorReset.lean`, `ColorDifferences.lean`, `ColorResetClock.lean`.
+
+## 54. When a chorus must fall silent
+
+Several finite machines must agree on one signal at each step. They cannot continue forever together, yet dropping any one of the signal constraints allows an infinite performance. What is the first length that such a chorus cannot reach? A terminating program supplies the number of states.
+
+A repeated joint state would allow an infinite loop. A matching construction assigns a digit to each machine. The common signal names the digit to increment, and the other machines enforce all carries. With any one machine absent, the first absent digit can absorb carries forever. The threshold is exactly the number of joint states, maximized over permitted program outputs.
+
+Lean verifies `fiftyThirdEntry < fiftyFourthEntry` by `fiftyFourthWins`. The proof bundle includes `ColorChorus.lean`, `ColorBaton.lean`.

@@ -1252,5 +1252,28 @@
       "Reset.lower",
       "PlotScale.fiftyThirdJump"
     ]
+  },
+  {
+    "title": "When a chorus must fall silent",
+    "entry": "fiftyFourthEntry",
+    "win": "fiftyFourthWins",
+    "modules": [
+      "ColorChorus",
+      "ColorBaton"
+    ],
+    "idea": "Several finite machines must agree on one signal at each step. They cannot continue forever together, yet dropping any one of the signal constraints allows an infinite performance. What is the first length that such a chorus cannot reach? A terminating program supplies the number of states.",
+    "proof": "A repeated joint state would allow an infinite loop. A matching construction assigns a digit to each machine. The common signal names the digit to increment, and the other machines enforce all carries. With any one machine absent, the first absent digit can absorb carries forever. The threshold is exactly the number of joint states, maximized over permitted program outputs.",
+    "audit": [
+      "Chorus.cycle",
+      "Chorus.short",
+      "Chorus.bound",
+      "Chorus.addOne",
+      "Chorus.next",
+      "Chorus.minimal",
+      "Chorus.possible",
+      "Chorus.sharp",
+      "Chorus.lower",
+      "PlotScale.fiftyFourthJump"
+    ]
   }
 ]

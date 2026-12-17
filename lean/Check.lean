@@ -177,6 +177,8 @@ import ColorBranches
 import ColorReset
 import ColorDifferences
 import ColorResetClock
+import ColorChorus
+import ColorBaton
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -295,6 +297,8 @@ theorem link052 : fiftyFirstEntry < fiftySecondEntry := fiftySecondWins
 theorem chain052 : entry < fiftySecondEntry := Nat.lt_trans chain051 link052
 theorem link053 : fiftySecondEntry < fiftyThirdEntry := fiftyThirdWins
 theorem chain053 : entry < fiftyThirdEntry := Nat.lt_trans chain052 link053
+theorem link054 : fiftyThirdEntry < fiftyFourthEntry := fiftyFourthWins
+theorem chain054 : entry < fiftyFourthEntry := Nat.lt_trans chain053 link054
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -930,4 +934,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Reset.ample
 #print axioms TreeColors.Reset.lower
 #print axioms TreeColors.PlotScale.fiftyThirdJump
-#print axioms TreeColors.Certificate.chain053
+#print axioms TreeColors.fiftyFourthEntry
+#print axioms TreeColors.fiftyFourthWins
+#print axioms TreeColors.Chorus.cycle
+#print axioms TreeColors.Chorus.short
+#print axioms TreeColors.Chorus.bound
+#print axioms TreeColors.Chorus.addOne
+#print axioms TreeColors.Chorus.next
+#print axioms TreeColors.Chorus.minimal
+#print axioms TreeColors.Chorus.possible
+#print axioms TreeColors.Chorus.sharp
+#print axioms TreeColors.Chorus.lower
+#print axioms TreeColors.PlotScale.fiftyFourthJump
+#print axioms TreeColors.Certificate.chain054
