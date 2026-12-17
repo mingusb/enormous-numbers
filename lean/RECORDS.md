@@ -1,4 +1,4 @@
-# 81 finite records
+# 82 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -85,6 +85,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 79 | One clock for many periods | `seventyNinthEntry` | `seventyNinthWins` |
 | 80 | A losing heap for a game of splits | `eightiethEntry` | `eightiethWins` |
 | 81 | The busiest port sets the entire schedule | `eightyFirstEntry` | `eightyFirstWins` |
+| 82 | Paying every large bill in many ways | `eightySecondEntry` | `eightySecondWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -711,3 +712,11 @@ A packet takes a time slot at one input and one output. Every pair of ports is l
 We prove the bipartite multigraph edge colouring theorem by swapping two slots along a directed alternating component. Thus arbitrary parallel requests can always be served in the time required by the busiest port. A program followed by an increment forces the scheduling time past its output. The incoming game answer itself controls the number of successive switches. At every common input the new level index exceeds the entire preceding numerical lower bound.
 
 Lean verifies `eightiethEntry < eightyFirstEntry` by `eightyFirstWins`. The proof bundle includes `ColorPorts.lean`, `ColorTraffic.lean`, `ColorCorridor.lean`.
+
+## 82. Paying every large bill in many ways
+
+Two coin values and a required number of representations come from short programs. The new operator asks for the least payment threshold that works for every permitted triple. The incoming rule now chooses how many times we nest the entire repetition scheme of Section 81.
+
+Lean establishes the exact two-coin threshold for every coprime pair, including a failure one below it. The pair 2 and 3 forces the threshold above every program output of depth at most the input. Holding the problem, initial oracle and argument fixed, the nested scheme beats even programs with free calls to the preceding scheme.
+
+Lean verifies `eightyFirstEntry < eightySecondEntry` by `eightySecondWins`. The proof bundle includes `ColorCoins.lean`, `ColorScaleUp.lean`, `ColorPromotion.lean`.

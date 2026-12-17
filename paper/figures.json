@@ -646,5 +646,13 @@
       "ColorTraffic:load traffic switchTime",
       "ColorTraffic:cost;ColorCorridor:corridor;ColorCorridor:run"
     ]
+  ],
+  [
+    "Coins",
+    "R82(n)",
+    [
+      "ColorCoins:ways request",
+      "ColorCoins:complete threshold;ColorScaleUp:amplify;ColorPromotion:run"
+    ]
   ]
 ]
