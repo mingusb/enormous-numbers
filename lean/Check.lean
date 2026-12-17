@@ -37,6 +37,9 @@ import ColorCalculus
 import ColorNormalize
 import ColorRealize
 import ColorTime
+import ColorCensus
+import ColorReactor
+import ColorReactionScale
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -81,6 +84,8 @@ theorem link015 : fourteenthEntry < fifteenthEntry := fifteenthWins
 theorem chain015 : entry < fifteenthEntry := Nat.lt_trans chain014 link015
 theorem link016 : fifteenthEntry < sixteenthEntry := sixteenthWins
 theorem chain016 : entry < sixteenthEntry := Nat.lt_trans chain015 link016
+theorem link017 : sixteenthEntry < seventeenthEntry := seventeenthWins
+theorem chain017 : entry < seventeenthEntry := Nat.lt_trans chain016 link017
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -218,4 +223,15 @@ end TreeColors.Certificate
 #print axioms TreeColors.Calculus.timerRun
 #print axioms TreeColors.Calculus.lower
 #print axioms TreeColors.PlotScale.sixteenthJump
-#print axioms TreeColors.Certificate.chain016
+#print axioms TreeColors.seventeenthEntry
+#print axioms TreeColors.seventeenthWins
+#print axioms TreeColors.Census.exactCount
+#print axioms TreeColors.Census.more
+#print axioms TreeColors.Reactor.finite
+#print axioms TreeColors.Reactor.well
+#print axioms TreeColors.Reactor.stops
+#print axioms TreeColors.Reactor.full
+#print axioms TreeColors.Reactor.output
+#print axioms TreeColors.Reactor.lower
+#print axioms TreeColors.PlotScale.seventeenthJump
+#print axioms TreeColors.Certificate.chain017

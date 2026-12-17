@@ -126,5 +126,13 @@
       "ColorCalculus:Lasts run sixteenthEntry",
       "ColorTime:loop raiseBy clock timer"
     ]
+  ],
+  [
+    "Reactor",
+    "1",
+    [
+      "ColorReactor:React#1-4",
+      "ColorReactor:React#5-7 total;ColorReactor:seventeenthEntry"
+    ]
   ]
 ]

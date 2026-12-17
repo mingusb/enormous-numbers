@@ -1,4 +1,4 @@
-# 16 finite records
+# 17 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -20,6 +20,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 14 | Balancing two rows of brackets | `fourteenthEntry` | `fourteenthWins` |
 | 15 | A countdown that raises the base | `fifteenthEntry` | `fifteenthWins` |
 | 16 | The longest reduction of a typed program | `sixteenthEntry` | `sixteenthWins` |
+| 17 | Counting reachable reaction states | `seventeenthEntry` | `seventeenthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -126,3 +127,11 @@ For n equal to the fifteenth entry, consider every simply typed unary program of
 A reducibility argument proves strong normalization for every typed term. Each step has finitely many possible outcomes, so the maximum is finite. A fixed program of at most 256 nodes evaluates diagonal arrow operations through higher-type iteration. A final countdown forces a legal path longer than the G(n)-fold scale bound of the previous section at the new input.
 
 Lean verifies `fifteenthEntry < sixteenthEntry` by `sixteenthWins`. The proof bundle includes `ColorCalculus.lean`, `ColorNormalize.lean`, `ColorRealize.lean`, `ColorTime.lean`.
+
+## 17. Counting reachable reaction states
+
+Use two storage places, one control token and tickets at levels zero through n. Begin idle with n units in the first place and one level-n ticket. Each of six reaction schemes consumes and produces fixed multisets. Count all distinct markings reachable in any finite number of firings, including those reached by leaving either transfer phase early.
+
+From one idle state to the next, the highest ticket count that changes decreases. Each intermediate phase is finite. The finitely branching system therefore terminates from the specified start and has finitely many reachable states. A schedule that completes each transfer and restores all units can reach the output of the nested iteration of Section 4. Each step adds at most one unit and a terminating path cannot repeat a state, giving the strict comparison.
+
+Lean verifies `sixteenthEntry < seventeenthEntry` by `seventeenthWins`. The proof bundle includes `ColorCensus.lean`, `ColorReactor.lean`, `ColorReactionScale.lean`.

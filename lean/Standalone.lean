@@ -6016,6 +6016,331 @@ theorem sixteenthWins : fifteenthEntry < sixteenthEntry := by
 end
 end TreeColors
 
+/- ColorCensus.lean -/
+/-! Counting distinct reachable states of finitely branching systems. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Census
+open Rewrite
+
+variable {A : Type}
+
+def Finite (R : A → A → Prop) := ∀ x, ∃ l : List A, ∀ y, R x y → y ∈ l
+def Terminates (R : A → A → Prop) (x : A) := Acc (fun y x => R x y) x
+def Seen (R : A → A → Prop) (x y : A) := ∃ k, Path R k x y
+def Covers (R : A → A → Prop) (x : A) (s : List A) :=
+  ∀ y, Seen R x y → y ∈ s
+def count (R : A → A → Prop) (x : A) :=
+  minimum (fun k => ∃ s, Covers R x s ∧ s.length = k)
+
+variable {R : A → A → Prop} {x y : A}
+
+theorem finite (f : Finite R) (h : Terminates R x) : ∃ s, Covers R x s := by
+  induction h with
+  | intro x _ ih =>
+    obtain ⟨l,p⟩ := f x
+    have g (y : A) : ∃ s, R x y → Covers R y s := by
+      by_cases a : R x y
+      · obtain ⟨s,v⟩ := ih y a
+        exact ⟨s,fun _ => v⟩
+      exact ⟨[],fun t => False.elim (a t)⟩
+    refine ⟨x::l.flatMap (fun y => choose (g y)),?_⟩
+    rintro z ⟨k,r⟩
+    cases r with
+    | stay => exact List.mem_cons_self
+    | @via k _ y _ e w =>
+      exact List.mem_cons_of_mem _ (List.mem_flatMap.mpr
+        ⟨y,p y e,choose_spec (g y) e z ⟨k,w⟩⟩)
+
+theorem exactCount (f : Finite R) (h : Terminates R x) :
+    (∃ l, Covers R x l ∧ l.length = count R x) ∧
+      ∀ l, Covers R x l → count R x ≤ l.length := by
+  obtain ⟨s,b⟩ := finite f h
+  obtain ⟨a,d⟩ := minimumSpec (P:=fun k => ∃ l, Covers R x l ∧ l.length = k)
+    ⟨_,s,b,rfl⟩
+  exact ⟨a,fun l p => d _ ⟨l,p,rfl⟩⟩
+
+theorem noCycle (h : Terminates R x) : ∀ y, R x y → ¬Seen R y x := by
+  induction h with
+  | intro x _ ih =>
+    rintro y e ⟨k,t⟩
+    cases t with
+    | stay => exact ih _ e _ e ⟨0,.stay⟩
+    | via r w => exact ih _ e _ r ⟨_,chain w (.via e .stay)⟩
+
+theorem chainSize {k} (h : Terminates R x) (p : Path R k x y) (l)
+    (c : Covers R x l) : k < l.length := by
+  induction p generalizing l with
+  | @stay x =>
+    have t := c x ⟨0,.stay⟩
+    exact List.length_pos_of_mem t
+  | @via m x u v e _ ih =>
+    have b : Covers R u (l.erase x) := by
+      rintro y ⟨i,s⟩
+      have d : y ≠ x := by
+        rintro rfl
+        exact noCycle h _ e ⟨i,s⟩
+      exact (List.mem_erase_of_ne d).mpr (c y ⟨i+1,.via e s⟩)
+    have g := ih (h.inv e) _ b
+    rw [List.length_erase_of_mem (c x ⟨0,.stay⟩)] at g
+    omega
+
+theorem more {k} (f : Finite R) (h : Terminates R x) (p : Path R k x y) :
+    k < count R x := by
+  obtain ⟨l,t,e⟩ := (exactCount f h).1
+  rw [← e]
+  exact chainSize h p l t
+
+end Census
+
+end
+end TreeColors
+
+/- ColorReactor.lean -/
+/-! One control token, two storage places and a finite ladder of
+catalyst levels. Every move consumes and produces fixed multisets.
+One may leave a phase early, even if another reaction remains enabled. -/
+namespace TreeColors
+noncomputable section
+namespace Reactor
+
+inductive Mark
+  | idle (a b : Nat) (r : Rate)
+  | hot (k a b : Nat) (r : Rate)
+  | cold (a b : Nat) (r : Rate)
+open Mark
+
+def put (k : Nat) (r : Rate) : Rate := fun i => if i = k then r i + 1 else r i
+def noneLeft : Rate := fun _ => 0
+def start (n : Nat) := idle n 0 (put n noneLeft)
+
+inductive React (n : Nat) : Mark → Mark → Prop
+  | release {a b r} : React n (idle a b (put 0 r)) (idle (a+1) b r)
+  | activate {k a b r} : k < n → React n (idle a b (put (k+1) r)) (hot k a b r)
+  | transfer {k a b r} : React n (hot k (a+1) b r) (hot k a (b+1) (put k r))
+  | switch {k a b r} : React n (hot k a b r) (cold a b (put k r))
+  | returnOne {a b r} : React n (cold a (b+1) r) (cold (a+1) b r)
+  | reset {a b r} : React n (cold a b r) (idle a b r)
+
+def total (n : Nat) := Census.count (React n) (start n)
+
+end Reactor
+
+def seventeenthEntry := Reactor.total sixteenthEntry
+
+namespace Reactor
+open Mark
+
+def take (k : Nat) (r : Rate) : Rate := fun i => if i = k then r i - 1 else r i
+
+theorem cancel (k r) : take k (put k r) = r := by
+  funext i
+  by_cases h : i = k <;> simp [take,put,h]
+
+theorem finite (n) : Census.Finite (React n) := by
+  intro x
+  cases x with
+  | idle a b r =>
+    refine ⟨idle (a+1) b (take 0 r) :: (List.range n).map
+      (fun k => hot k a b (take (k+1) r)),?_⟩
+    intro y e
+    cases e with
+    | release => rw [cancel]; exact List.mem_cons_self
+    | @activate k a b r h =>
+      exact List.mem_cons_of_mem _ (List.mem_map.mpr
+        ⟨k,List.mem_range.mpr h,by rw [cancel]⟩)
+  | hot k a b r =>
+    refine ⟨[hot k (a-1) (b+1) (put k r),cold a b (put k r)],?_⟩
+    intro y e
+    cases e <;> simp
+  | cold a b r =>
+    refine ⟨[cold (a+1) (b-1) r,idle a b r],?_⟩
+    intro y e
+    cases e <;> simp
+
+def Lower (n : Nat) (x y : Rate) :=
+  ∃ i, i < n ∧ x i < y i ∧ ∀ j, i < j → j < n → x j = y j
+
+theorem well (n : Nat) : WellFounded (Lower n) := by
+  induction n with
+  | zero => exact ⟨fun _ => .intro _ (fun _ ⟨_,t,_⟩ => False.elim (Nat.not_lt_zero _ t))⟩
+  | succ n ih =>
+    have aux (k) : ∀ y, y n = k → Acc (Lower (n+1)) y := by
+      induction k using Nat.strongRecOn with
+      | ind k outer =>
+        intro y
+        induction y using ih.induction with
+        | h y inner =>
+          intro e
+          constructor
+          rintro x ⟨i,t,r,v⟩
+          by_cases s : i = n
+          · subst i
+            exact outer (x n) (by omega) x rfl
+          exact inner x ⟨i,by omega,r,fun j a b => v j a (by omega)⟩
+            ((v n (by omega) (by omega)).trans e)
+    exact ⟨fun y => aux _ y rfl⟩
+
+def Above (j : Nat) (r s : Rate) :=
+  r j < s j ∧ ∀ l, j < l → r l = s l
+
+theorem drops (k r) : Above k r (put k r) := by
+  constructor
+  · simp [put]
+  intro j h
+  simp [put,show j ≠ k by omega]
+
+theorem below {j r s} (h : Above (j+1) r s) : Above (j+1) (put j r) s := by
+  constructor
+  · simpa [put] using h.1
+  intro l g
+  simp [put,show l ≠ j by omega,h.2 l g]
+
+theorem stops (n) (r) : ∀ a b, Census.Terminates (React n) (idle a b r) := by
+  induction r using (well (n+1)).induction with
+  | h r ih =>
+    have done (s) (h : Lower (n+1) s r) (a b) : Census.Terminates (React n) (cold a b s) := by
+      induction b generalizing a with
+      | zero =>
+        constructor
+        intro y e
+        cases e
+        exact ih s h a 0
+      | succ b u =>
+        constructor
+        intro y e
+        cases e with
+        | reset => exact ih s h _ _
+        | returnOne => exact u _
+    have active (k) (p : k < n) (s) (d : Above (k+1) s r) (a b) :
+        Census.Terminates (React n) (hot k a b s) := by
+      induction a generalizing s b with
+      | zero =>
+        constructor
+        intro y e
+        cases e
+        exact done _ ⟨k+1,by omega,(below d).1,fun j g _ => (below d).2 j g⟩ _ _
+      | succ a u =>
+        constructor
+        intro y e
+        cases e with
+        | transfer => exact u _ (below d) _
+        | switch => exact done _ ⟨k+1,by omega,(below d).1,fun j g _ => (below d).2 j g⟩ _ _
+    intro a b
+    constructor
+    intro y e
+    cases e with
+    | @release _ _ s =>
+      exact ih s ⟨0,by omega,(drops _ s).1,fun j l _ => (drops _ s).2 j l⟩ _ _
+    | activate h => exact active _ h _ (drops _ _) _ _
+
+end Reactor
+
+end
+end TreeColors
+
+/- ColorReactionScale.lean -/
+/-! An explicit firing order. No zero-test or priority rule occurs
+in the network. The strategy chooses when to switch phases. -/
+namespace TreeColors
+noncomputable section
+namespace Reactor
+open Mark Rewrite Vectors
+
+def pile (k m : Nat) (s : Rate) := repeatOp (put k) m s
+def Goes (n : Nat) (x y : Mark) := ∃ i, Path (React n) i x y
+
+variable {n : Nat} {x y z : Mark}
+
+theorem Goes.next (r : Goes n x y) (t : Goes n y z) : Goes n x z := by
+  obtain ⟨_,p⟩ := r
+  obtain ⟨_,q⟩ := t
+  exact ⟨_,chain p q⟩
+
+theorem once (e : React n x y) : Goes n x y := ⟨1,.via e .stay⟩
+
+theorem heat (n k a b s) :
+    Goes n (hot k a b s) (cold 0 (a+b) (pile k (a+1) s)) := by
+  induction a generalizing b s with
+  | zero => rw [Nat.zero_add]; exact once .switch
+  | succ a ih =>
+    rw [show a+1+b=a+(b+1) by omega]
+    unfold pile
+    rw [turn]
+    exact (once .transfer).next (ih _ _)
+
+theorem cool (n a b s) : Goes n (cold a b s) (idle (a+b) 0 s) := by
+  induction b generalizing a with
+  | zero => exact once .reset
+  | succ b ih =>
+    rw [show a+(b+1)=a+1+b by omega]
+    exact (once .returnOne).next (ih _)
+
+theorem full (d) (h : d ≤ n) (a s) :
+    Goes n (idle a 0 (put d s)) (idle (finish d a) 0 s) := by
+  induction d generalizing a s with
+  | zero => exact once .release
+  | succ d ih =>
+    have fire (m b) : Goes n (idle b 0 (pile d m s)) (idle (repeatOp (finish d) m b) 0 s) := by
+      induction m generalizing b with
+      | zero => exact ⟨0,.stay⟩
+      | succ m v =>
+        rw [turn (finish d)]
+        exact (ih (by omega) _ _).next (v _)
+    have z := ((once (React.activate (n:=n) (k:=d) (a:=a) (b:=0) (r:=s) (by omega))).next
+      (heat n d a 0 s)).next (cool n 0 a _)
+    rw [Nat.zero_add] at z
+    exact z.next (fire (a+1) a)
+
+def stores : Mark → Nat
+  | idle a b _ | hot _ a b _ | cold a b _ => a+b
+
+theorem output {m} (p : Path (React n) m x y) : stores y ≤ stores x + m := by
+  induction p with
+  | stay => exact Nat.le_refl _
+  | via e _ ih => cases e <;> simp only [stores] at * <;> omega
+
+theorem payoff {n} (h : 4 ≤ n) : PlotScale.unit n + n < finish n n := by
+  let r := n-3
+  let t := repeatOp (finish (0+r+2)) n n
+  have p : arrows n (r+1) n ≤ t :=
+    compareRepeats (grows (0+r)) (scale h r 0) (by omega : 1 ≤ n) (Nat.le_refl n) n
+  have q : n ≤ t := longer (grows (0+r)) _ (Nat.zero_le _)
+  have u : t+t+1 ≤ finish (0+r+3) n := by
+    rw [finish]; exact double (0+r+1) t
+  rw [show 0+r+3=n by unfold r; omega] at u
+  rw [show r+1=n-2 by unfold r; omega] at p
+  unfold PlotScale.unit
+  omega
+
+theorem lower {n} (h : 4 ≤ n) : PlotScale.unit n < total n := by
+  obtain ⟨m,t⟩ := full n (Nat.le_refl n) n noneLeft
+  have g : m < total n := Census.more (finite n) (stops n _ _ _) t
+  have v := output t
+  simp only [stores,Nat.add_zero] at v
+  have p := payoff h
+  omega
+
+end Reactor
+
+theorem sixteenthLarge : 256 ≤ sixteenthEntry :=
+  Nat.le_trans fifteenthLarge (Nat.le_of_lt sixteenthWins)
+
+namespace PlotScale
+
+theorem seventeenthJump : unit sixteenthEntry < seventeenthEntry :=
+  Reactor.lower (Nat.le_trans (by decide : 4 ≤ 256) sixteenthLarge)
+
+end PlotScale
+
+theorem seventeenthWins : sixteenthEntry < seventeenthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide : 4 ≤ 256) sixteenthLarge))
+    PlotScale.seventeenthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -6047,6 +6372,8 @@ theorem link015 : fourteenthEntry < fifteenthEntry := fifteenthWins
 theorem chain015 : entry < fifteenthEntry := Nat.lt_trans chain014 link015
 theorem link016 : fifteenthEntry < sixteenthEntry := sixteenthWins
 theorem chain016 : entry < sixteenthEntry := Nat.lt_trans chain015 link016
+theorem link017 : sixteenthEntry < seventeenthEntry := seventeenthWins
+theorem chain017 : entry < seventeenthEntry := Nat.lt_trans chain016 link017
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -6184,4 +6511,15 @@ end TreeColors.Certificate
 #print axioms TreeColors.Calculus.timerRun
 #print axioms TreeColors.Calculus.lower
 #print axioms TreeColors.PlotScale.sixteenthJump
-#print axioms TreeColors.Certificate.chain016
+#print axioms TreeColors.seventeenthEntry
+#print axioms TreeColors.seventeenthWins
+#print axioms TreeColors.Census.exactCount
+#print axioms TreeColors.Census.more
+#print axioms TreeColors.Reactor.finite
+#print axioms TreeColors.Reactor.well
+#print axioms TreeColors.Reactor.stops
+#print axioms TreeColors.Reactor.full
+#print axioms TreeColors.Reactor.output
+#print axioms TreeColors.Reactor.lower
+#print axioms TreeColors.PlotScale.seventeenthJump
+#print axioms TreeColors.Certificate.chain017

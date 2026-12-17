@@ -281,5 +281,28 @@
       "Calculus.lower",
       "PlotScale.sixteenthJump"
     ]
+  },
+  {
+    "title": "Counting reachable reaction states",
+    "entry": "seventeenthEntry",
+    "win": "seventeenthWins",
+    "modules": [
+      "ColorCensus",
+      "ColorReactor",
+      "ColorReactionScale"
+    ],
+    "idea": "Use two storage places, one control token and tickets at levels zero through n. Begin idle with n units in the first place and one level-n ticket. Each of six reaction schemes consumes and produces fixed multisets. Count all distinct markings reachable in any finite number of firings, including those reached by leaving either transfer phase early.",
+    "proof": "From one idle state to the next, the highest ticket count that changes decreases. Each intermediate phase is finite. The finitely branching system therefore terminates from the specified start and has finitely many reachable states. A schedule that completes each transfer and restores all units can reach the output of the nested iteration of Section 4. Each step adds at most one unit and a terminating path cannot repeat a state, giving the strict comparison.",
+    "audit": [
+      "Census.exactCount",
+      "Census.more",
+      "Reactor.finite",
+      "Reactor.well",
+      "Reactor.stops",
+      "Reactor.full",
+      "Reactor.output",
+      "Reactor.lower",
+      "PlotScale.seventeenthJump"
+    ]
   }
 ]
