@@ -1,4 +1,4 @@
-# 20 finite records
+# 21 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -24,6 +24,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 18 | Coloring words with independent blanks | `eighteenthEntry` | `eighteenthWins` |
 | 19 | Random tests that distinguish every controller | `nineteenthEntry` | `nineteenthWins` |
 | 20 | Growing polynomial ideals | `twentiethEntry` | `twentiethWins` |
+| 21 | One message for an unknown mask | `twentyFirstEntry` | `twentyFirstWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -162,3 +163,11 @@ At n equal to the nineteenth entry, use polynomials over the two-element field i
 Choose the least possible leading exponent from each ideal difference. If an earlier one divides a later one, shifting and adding cancels the leading term in the later difference, contradicting minimality. Dickson's lemma excludes an infinite chain. Lean also proves the finite basis theorem in this setting. Monomials from the vector game of Section 4 give the lower bound.
 
 Lean verifies `nineteenthEntry < twentiethEntry` by `twentiethWins`. The proof bundle includes `ColorIdeals.lean`, `ColorHilbert.lean`.
+
+## 21. One message for an unknown mask
+
+With n equal to the twentieth entry, take the total controllers of Section 9. Alice has the data stream and Bob has a mask. They share a uniformly random seed. For each controller, Bob must produce its result on the masked data from one message, with error at most one eighth for each input pair. Find the least bit budget that works for all such controllers.
+
+Sending the finite common prefix suffices. A controller that takes the OR of a long window lets Bob query any one bit by choosing a singleton mask. The proof counts matches with each message's predicted string, weighting a string with r matches by 2^r. On 8k positions a message needs at least 2k bits. The controller from Section 9 has a sufficiently long window to yield the quantitative comparison.
+
+Lean verifies `twentiethEntry < twentyFirstEntry` by `twentyFirstWins`. The proof bundle includes `ColorWire.lean`, `ColorIndex.lean`.

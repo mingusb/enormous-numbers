@@ -158,5 +158,13 @@
       "ColorIdeals:Span",
       "ColorIdeals:Chain run twentiethEntry"
     ]
+  ],
+  [
+    "Message",
+    "M(n)",
+    [
+      "ColorWire:masked Correct Works",
+      "ColorWire:Enough bits twentyFirstEntry"
+    ]
   ]
 ]

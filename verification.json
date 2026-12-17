@@ -1,14 +1,14 @@
 {
-  "record": 20,
-  "entry": "twentiethEntry",
-  "checked_utc": "2026-12-17T09:27:56+00:00",
+  "record": 21,
+  "entry": "twentyFirstEntry",
+  "checked_utc": "2026-12-17T09:32:37+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "14fb5c4407eae233b5c509696334fad3b59867821fb7d374de8c64b618d28917",
-  "standalone_sha256": "8e279e0e9ab358054ecd6a870099d863d31008c61e63f63d8bcce709ddb8022a",
+  "bundle_sha256": "7f2077e21d88933ff14b77e750116b69e500e6d1f24770d3df13dac76b06c9d4",
+  "standalone_sha256": "2d0ba6aa03ea5045d7040fa5525f186c3e23b7a7923b7b56df649dfa08cb39c5",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 183,
+  "standalone_reports": 193,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -866,7 +866,55 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain020": [
+    "TreeColors.twentyFirstEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.twentyFirstWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wire.sendAll": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wire.best": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wire.allVotes": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wire.convex": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wire.index": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wire.cost": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wire.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.twentyFirstJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain021": [
       "Classical.choice",
       "Quot.sound",
       "propext"

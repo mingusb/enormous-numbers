@@ -377,5 +377,26 @@
       "Ideals.fromVectors",
       "PlotScale.twentiethJump"
     ]
+  },
+  {
+    "title": "One message for an unknown mask",
+    "entry": "twentyFirstEntry",
+    "win": "twentyFirstWins",
+    "modules": [
+      "ColorWire",
+      "ColorIndex"
+    ],
+    "idea": "With n equal to the twentieth entry, take the total controllers of Section 9. Alice has the data stream and Bob has a mask. They share a uniformly random seed. For each controller, Bob must produce its result on the masked data from one message, with error at most one eighth for each input pair. Find the least bit budget that works for all such controllers.",
+    "proof": "Sending the finite common prefix suffices. A controller that takes the OR of a long window lets Bob query any one bit by choosing a singleton mask. The proof counts matches with each message's predicted string, weighting a string with r matches by 2^r. On 8k positions a message needs at least 2k bits. The controller from Section 9 has a sufficiently long window to yield the quantitative comparison.",
+    "audit": [
+      "Wire.sendAll",
+      "Wire.best",
+      "Wire.allVotes",
+      "Wire.convex",
+      "Wire.index",
+      "Wire.cost",
+      "Wire.lower",
+      "PlotScale.twentyFirstJump"
+    ]
   }
 ]

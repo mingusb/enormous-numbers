@@ -51,6 +51,8 @@ import ColorSuite
 import ColorRare
 import ColorIdeals
 import ColorHilbert
+import ColorWire
+import ColorIndex
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -103,6 +105,8 @@ theorem link019 : eighteenthEntry < nineteenthEntry := nineteenthWins
 theorem chain019 : entry < nineteenthEntry := Nat.lt_trans chain018 link019
 theorem link020 : nineteenthEntry < twentiethEntry := twentiethWins
 theorem chain020 : entry < twentiethEntry := Nat.lt_trans chain019 link020
+theorem link021 : twentiethEntry < twentyFirstEntry := twentyFirstWins
+theorem chain021 : entry < twentyFirstEntry := Nat.lt_trans chain020 link021
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -286,4 +290,14 @@ end TreeColors.Certificate
 #print axioms TreeColors.Ideals.exactRun
 #print axioms TreeColors.Ideals.fromVectors
 #print axioms TreeColors.PlotScale.twentiethJump
-#print axioms TreeColors.Certificate.chain020
+#print axioms TreeColors.twentyFirstEntry
+#print axioms TreeColors.twentyFirstWins
+#print axioms TreeColors.Wire.sendAll
+#print axioms TreeColors.Wire.best
+#print axioms TreeColors.Wire.allVotes
+#print axioms TreeColors.Wire.convex
+#print axioms TreeColors.Wire.index
+#print axioms TreeColors.Wire.cost
+#print axioms TreeColors.Wire.lower
+#print axioms TreeColors.PlotScale.twentyFirstJump
+#print axioms TreeColors.Certificate.chain021
