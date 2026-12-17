@@ -69455,6 +69455,1397 @@ theorem ninetySeventhLarge : 256 ≤ ninetySeventhEntry :=
 end
 end TreeColors
 
+/- BinderyPlan.lean -/
+/-! Pool finite catalogues of file names. Begin with one unit file per
+distinct name. Merging two files writes both to a new file. A plan is a
+full binary tree, with the files assigned from left to right. -/
+namespace Bindery
+open Classical
+noncomputable section
+
+abbrev Catalogue := Nat → Prop
+
+def bounded (f : Catalogue) := ∃ b, ∀ i, f i → i < b
+
+def listed (book : List Catalogue) (i : Nat) :=
+  ∃ f ∈ book, bounded f ∧ f i
+
+inductive Plan where
+  | single
+  | fuse (l r : Plan)
+
+def files : Plan → Nat
+  | .single => 1
+  | .fuse l r => files l + files r
+
+def copies : Plan → Nat
+  | .single => 0
+  | .fuse l r => copies l + copies r + (files l + files r)
+
+def feasible (book : List Catalogue) (n : Nat) :=
+  ∃ a : List Nat, a.Nodup ∧ (∀ i, i ∈ a ↔ listed book i) ∧
+    (a = [] ∧ n = 0 ∨ ∃ t, files t = a.length ∧ copies t = n)
+
+def minimum (book : List Catalogue) :=
+  if h : ∃ n, feasible book n ∧ ∀ m, feasible book m → n ≤ m then choose h else 0
+
+end
+end Bindery
+
+/- BinderyField.lean -/
+/-! A file is named by the ground energy of three sites. A spin is
+a finite ordered rooted tree with a typed label at each vertex.
+A sheet of measurements supplies a local penalty for mismatched sites. -/
+namespace Bindery
+open Classical
+noncomputable section
+
+abbrev Sample.{u} := (A : Type u) × A
+abbrev unitOf.{u} {A : Type u} (a : A) : Sample.{u} := ⟨A,a⟩
+
+inductive Spin where
+  | root (colour : Nat) (label : Sample.{4}) (children : List Spin)
+
+def join : Spin → Spin → Spin
+  | .root i x c, t => .root i x (t::c)
+
+inductive Site where
+  | a | b | c
+  deriving DecidableEq
+
+def sites := [Site.a,.b,.c]
+abbrev Setting := Site → Spin
+abbrev Energy := Setting → Nat
+
+def low {A : Type u} (cost : A → Nat) :=
+  if t : ∃ n, (∃ x, cost x = n) ∧ ∀ y, n ≤ cost y then choose t else 0
+
+def miss (x y : Spin) := if x = y then 0 else 1
+
+def test {A : Type u} (f g : A → Spin) (i j : Site) : Energy :=
+  fun s => low fun z => miss (s i) (f z) + miss (s j) (g z)
+
+def sheet {A : Type u} (c : List (A → Spin)) : List Energy :=
+  c.flatMap fun f => c.flatMap fun g =>
+    sites.flatMap fun i => sites.map (test f g i)
+
+def drift (i : Site) (s : Setting) (x : Spin) : Setting :=
+  fun j => if j = i then x else s j
+
+def relax (i : Site) (p : Energy) : Energy := fun s => low fun x => p (drift i s x)
+def add (p q : Energy) : Energy := fun s => p s + q s
+def cut (p q : Energy) : Energy := fun s => p s - q s
+
+def extend (l : List Energy) : List Energy :=
+  l ++ sites.flatMap (fun i => l.map (relax i)) ++
+    l.flatMap fun p => l.flatMap fun q => [add p q,cut p q]
+
+def nest (seed : List Energy) : Nat → List Energy
+  | 0 => seed
+  | d+1 => extend (nest seed d)
+
+end
+end Bindery
+
+/- BinderySheets.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+universe u v
+
+def spot0 (v : Sample.{0}) := Spin.root 0 (unitOf (ULift.up.{4} v)) []
+def spot1 (v : Sample.{1}) := Spin.root 1 (unitOf (ULift.up.{4} v)) []
+def spot2 (v : Sample.{2}) := Spin.root 2 (unitOf (ULift.up.{4} v)) []
+def spot3 (v : Sample.{3}) := Spin.root 3 (unitOf (ULift.up.{4} v)) []
+
+def top {A : Type 4} (v : A) := Spin.root 4 (unitOf v) []
+def file (i : Nat) := spot0 (unitOf i)
+
+/-- Measurements of labels and numeric displacements. -/
+def scales :=
+  sheet (A:=Spin) [id,fun _ => file 0,fun _ => spot0 (unitOf True),
+    fun _ => spot0 (unitOf true),fun _ => spot0 (unitOf ()),
+    fun _ => spot1 (unitOf Nat),fun _ => spot1 (unitOf Prop),
+    fun _ => spot1 (unitOf Bool),fun _ => spot1 (unitOf Unit),
+    fun _ => spot2 (unitOf Type),fun _ => spot2 (unitOf Sample.{0}),
+    fun _ => spot3 (unitOf (Type 1)),fun _ => spot3 (unitOf Sample.{1}),
+    fun _ => top (Type 2),fun _ => top Sample.{2}] ++
+  sheet (A:=Spin × Spin) [Prod.fst,Prod.snd,fun z => join z.1 z.2] ++
+  sheet (A:=Nat × Nat) [fun z => file z.1,fun z => file z.2,
+    fun z => file (z.1+z.2),fun z => file (z.1+1),fun z => file (z.1*z.2)]
+
+abbrev Row.{i} := (x : Sample.{i}) × (B : Type i) × (x.1 → B) × List x.1
+
+def readings (a : Sample.{u} → Spin) (t : Type u → Spin) (b : Sample.{u} → Spin) :=
+  sheet (A:=Row.{u}) [
+    fun z => a z.1,
+    fun z => b z.1,
+    fun z => t z.1.1,
+    fun z => a (unitOf (fun _ : z.1.1 => z.1.2)),
+    fun z => join (a z.1) (a (unitOf z.2.2.2)),
+    fun z => a (unitOf (z.1.2::z.2.2.2)),
+    fun z => join (a (unitOf z.2.2.1)) (join (a z.1) (t z.2.1)),
+    fun z => a (unitOf (z.2.2.1 z.1.2))] ++
+  sheet (A:=Type u × Type u) [
+    fun z => t z.1,
+    fun z => t (List z.1),
+    fun z => a (unitOf ([] : List z.1)),
+    fun z => join (t z.1) (t z.2),
+    fun z => t (z.1 × z.2),
+    fun z => t (z.1 → z.2)] ++
+  sheet (A:=Sample.{u} × Sample.{u}) [
+    fun z => a z.1,fun z => a z.2,fun z => join (a z.1) (a z.2),
+    fun z => a (unitOf (z.1.2,z.2.2))]
+
+end
+end Bindery
+
+/- BinderyDeck.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+/-- Change the universe of an observation. -/
+def view.{i,j} (a : Sample.{i} → Spin) (b : Type i → Spin)
+    (c : Sample.{max i j} → Spin) (d : Type (max i j) → Spin) :=
+  sheet (A:=Sample.{i}) [a, fun x => c (unitOf (ULift.up.{j} x.2))] ++
+  sheet (A:=Type i) [b, fun A => d (ULift.{j} A)]
+
+def tag0 (A : Type) := spot1 (unitOf A)
+def tag1 (A : Type 1) := spot2 (unitOf A)
+def tag2 (A : Type 2) := spot3 (unitOf A)
+def tag3 (A : Type 3) := top A
+
+def level0 := readings spot0 tag0 (fun x => spot1 (unitOf x)) ++
+  view.{0,0} spot0 tag0 spot0 tag0 ++
+  view.{0,1} spot0 tag0 spot1 tag1 ++
+  view.{0,2} spot0 tag0 spot2 tag2 ++
+  view.{0,3} spot0 tag0 spot3 tag3
+
+def level1 := readings spot1 tag1 (fun x => spot2 (unitOf x)) ++
+  view.{1,1} spot1 tag1 spot1 tag1 ++
+  view.{1,2} spot1 tag1 spot2 tag2 ++
+  view.{1,3} spot1 tag1 spot3 tag3
+
+def level2 := readings spot2 tag2 (fun x => spot3 (unitOf x)) ++
+  view.{2,2} spot2 tag2 spot2 tag2 ++ view.{2,3} spot2 tag2 spot3 tag3
+
+def level3 := readings spot3 tag3 top ++ view.{3,3} spot3 tag3 spot3 tag3
+
+def one : Energy := fun _ => 1
+def seed := one :: (scales ++ level0 ++ level1 ++ level2 ++ level3)
+
+def depth := 2 ^ seed.length
+def catalogues := (nest seed depth).map fun p n => p (fun _ => file n) = 0
+
+def total := minimum catalogues
+
+end
+end Bindery
+
+/- ColorBindery.lean -/
+namespace TreeColors
+
+noncomputable def ninetyEighthEntry := Bindery.total
+
+end TreeColors
+
+/- BinderySharp.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+/-- Every depth d supplies a lower bound, even for an unbalanced tree. -/
+theorem line (t : Plan) (d : Nat) : (d+1)*files t ≤ copies t + 2^d := by
+  induction t generalizing d with
+  | single =>
+    simp only [files,copies,Nat.mul_one,Nat.zero_add]
+    exact Nat.lt_two_pow_self
+  | fuse l r a b =>
+    rw [files,copies]
+    cases d with
+    | zero => simp; omega
+    | succ d =>
+      have x := a d
+      have y := b d
+      rw [Nat.succ_mul,Nat.mul_add,Nat.pow_succ]
+      omega
+
+/-- Every point between adjacent powers of two lies on the line. -/
+theorem onLine (d : Nat) {n : Nat} (a : 2^d ≤ n) (b : n ≤ 2^(d+1)) :
+    ∃ t, files t = n ∧ copies t + 2^(d+1) = (d+2)*n := by
+  induction d generalizing n with
+  | zero =>
+    change 1 ≤ n at a
+    change n ≤ 2 at b
+    rcases (by omega : n = 1 ∨ n = 2) with rfl | rfl
+    · exact ⟨.single,rfl,rfl⟩
+    exact ⟨.fuse .single .single,rfl,rfl⟩
+  | succ d ih =>
+    rw [Nat.pow_succ] at b
+    rw [Nat.pow_succ] at a b
+    let k := min (2^(d+1)) (n-2^d)
+    have u : k = min (2^d * 2) (n-2^d) := by rw [← Nat.pow_succ]
+    obtain ⟨l,h,p⟩ := ih (n:=k) (by omega) (by rw [Nat.pow_succ]; omega)
+    obtain ⟨r,g,q⟩ := ih (n:=n-k) (by omega) (by rw [Nat.pow_succ]; omega)
+    have m : k+(n-k) = n := by omega
+    refine ⟨.fuse l r,by rw [files,h,g,m],?_⟩
+    rw [copies,h,g,m,Nat.pow_succ,Nat.succ_mul]
+    have e := Nat.mul_add (d+2) k (n-k)
+    rw [m] at e
+    omega
+
+end
+end Bindery
+
+/- BinderyCost.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+theorem band {n : Nat} (p : 0 < n) : ∃ d, 2^d ≤ n ∧ n ≤ 2^(d+1) := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    by_cases a : n = 0
+    · exact ⟨0,by omega,by rw [a]; decide⟩
+    obtain ⟨d,b,c⟩ := ih (by omega)
+    by_cases q : n + 1 ≤ 2^(d+1)
+    · exact ⟨d,by omega,q⟩
+    exact ⟨d+1,by omega,by rw [Nat.pow_succ]; omega⟩
+
+theorem cutoff (book : List Catalogue) : bounded (listed book) := by
+  induction book with
+  | nil => exact ⟨0,by simp [listed]⟩
+  | cons f b ih =>
+    obtain ⟨k,h⟩ := ih
+    by_cases a : bounded f
+    · obtain ⟨m,t⟩ := a
+      refine ⟨max m k,?_⟩
+      rintro i ⟨g,v,w,u⟩
+      rcases List.mem_cons.mp v with rfl|z
+      · exact Nat.lt_of_lt_of_le (t i u) (Nat.le_max_left _ _)
+      exact Nat.lt_of_lt_of_le (h i ⟨_,z,w,u⟩) (Nat.le_max_right _ _)
+    refine ⟨k,?_⟩
+    rintro i ⟨g,v,w,u⟩
+    exact h i ⟨_,(List.mem_cons.mp v).resolve_left (by rintro rfl; exact a w),w,u⟩
+
+def names (b : List Catalogue) (a : List Nat) :=
+  a.Nodup ∧ ∀ i, i ∈ a ↔ listed b i
+
+variable {b : List Catalogue} {a l : List Nat} {n m d : Nat}
+
+theorem index (b) : ∃ a, names b a := by
+  obtain ⟨k,u⟩ := cutoff b
+  refine ⟨(List.range k).filter (fun i => decide (listed b i)),
+    List.nodup_range.sublist List.filter_sublist,?_⟩
+  intro i
+  simp only [List.mem_filter,List.mem_range,decide_eq_true_eq]
+  exact ⟨And.right,fun h => ⟨u i h,h⟩⟩
+
+theorem names.same (x : names b a) (y : names b l) : a.length = l.length :=
+  Nat.le_antisymm (x.1.length_le_of_subset (fun i h => (y.2 i).mpr ((x.2 i).mp h)))
+    (y.1.length_le_of_subset (fun i h => (x.2 i).mpr ((y.2 i).mp h)))
+
+theorem floorCost (u : names b a) (w : feasible b n) (d) :
+    (d+1)*a.length ≤ n + 2^d := by
+  obtain ⟨l,h,e,v⟩ := w
+  rw [u.same ⟨h,e⟩]
+  rcases v with ⟨rfl,_⟩|⟨t,r,s⟩
+  · simp
+  rw [← r,← s]
+  exact line _ _
+
+theorem optimum (b) : feasible b (minimum b) ∧ ∀ m, feasible b m → minimum b ≤ m := by
+  have ok : ∃ n, feasible b n ∧ ∀ m, feasible b m → n ≤ m := by
+    obtain ⟨a,u⟩ := index b
+    by_cases e : a = []
+    · exact ⟨0,⟨a,u.1,u.2,.inl ⟨e,rfl⟩⟩,fun _ _ => Nat.zero_le _⟩
+    obtain ⟨d,p,q⟩ := band (List.length_pos_iff.mpr e)
+    obtain ⟨t,j,k⟩ := onLine d p q
+    exact ⟨_,⟨a,u.1,u.2,.inr ⟨t,j,rfl⟩⟩,fun m w => by
+      have : (d+2)*a.length ≤ m + 2^(d+1) := floorCost u w (d+1)
+      omega⟩
+  rw [minimum,dite_eq_left ok]
+  exact choose_spec ok
+
+theorem sharp (u : names b a) (p : 2^d ≤ a.length) (q : a.length ≤ 2^(d+1)) :
+    minimum b + 2^(d+1) = (d+2)*a.length := by
+  obtain ⟨t,h,e⟩ := onLine d p q
+  have a₁ := (optimum b).2 (copies t) ⟨_,u.1,u.2,.inr ⟨_,h,rfl⟩⟩
+  have a₂ : (d+2)*a.length ≤ minimum b + 2^(d+1) := floorCost u (optimum b).1 (d+1)
+  omega
+
+end
+end Bindery
+
+/- BinderyLow.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+universe u
+variable {A : Type u} {p q : Energy} {i j : Site} {s : Setting} {f g : A → Spin}
+
+theorem attains (cost : A → Nat) (x : A) :
+    (∃ y, cost y = low cost) ∧ ∀ y, low cost ≤ cost y := by
+  have best : ∃ n, (∃ y, cost y = n) ∧ ∀ y, n ≤ cost y := by
+    suffices h : ∀ k, (∃ y, cost y = k) → ∃ n, (∃ y, cost y = n) ∧ ∀ y, n ≤ cost y from
+      h _ ⟨x,rfl⟩
+    intro k
+    induction k using Nat.strongRecOn with
+    | ind k ih =>
+      intro a
+      by_cases h : ∃ y, cost y < k
+      · obtain ⟨y,t⟩ := h
+        exact ih _ t ⟨y,rfl⟩
+      exact ⟨k,a,fun y => Nat.le_of_not_lt fun e => h ⟨y,e⟩⟩
+  rw [low,dite_eq_left best]
+  exact choose_spec best
+
+theorem lowZero (cost : A → Nat) (x : A) : low cost = 0 ↔ ∃ y, cost y = 0 := by
+  obtain ⟨⟨y,a⟩,h⟩ := attains cost x
+  constructor
+  · exact fun e => ⟨y,a.trans e⟩
+  rintro ⟨z,e⟩
+  exact Nat.eq_zero_of_le_zero (e ▸ h z)
+
+theorem exactTest (z : A) :
+    test f g i j s = 0 ↔ ∃ x, s i = f x ∧ s j = g x := by
+  unfold test
+  rw [lowZero _ z]
+  simp [miss]
+
+theorem exactRelax :
+    relax i p s = 0 ↔ ∃ x, p (drift i s x) = 0 :=
+  lowZero _ (s i)
+
+@[simp] theorem driftSame {x} : drift i s x i = x := by simp [drift]
+theorem driftOther {x} (h : j ≠ i) : drift i s x j = s j := by simp [drift,h]
+
+end
+end Bindery
+
+/- BinderyForm.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+universe u
+variable {n m : Nat} {p q : Energy} {i j : Site} {P Q : Setting → Prop}
+
+def drawn (P : Setting → Prop) (n : Nat) :=
+  ∃ p ∈ nest seed n, ∀ s, p s = 0 ↔ P s
+
+theorem stage (h : p ∈ nest seed n) (u : n ≤ m) : p ∈ nest seed m := by
+  induction u with
+  | refl => exact h
+  | step _ ih =>
+    rw [nest,extend]
+    exact List.mem_append_left _ (List.mem_append_left _ ih)
+
+theorem drawn.raise (h : drawn P n) (u : n ≤ m) : drawn P m := by
+  obtain ⟨p,v,w⟩ := h
+  exact ⟨_,stage v u,w⟩
+
+theorem drawn.congr (h : drawn P n) (e : ∀ s, P s ↔ Q s) : drawn Q n := by
+  obtain ⟨p,v,w⟩ := h
+  exact ⟨_,v,fun s => (w s).trans (e s)⟩
+
+theorem drawn.and (h : drawn P n) (k : drawn Q n) :
+    drawn (fun s => P s ∧ Q s) (n+1) := by
+  obtain ⟨p,v,w⟩ := h
+  obtain ⟨q,t,u⟩ := k
+  refine ⟨add p q,?_,fun s => by simp [add,w,u]⟩
+  rw [nest,extend]
+  exact List.mem_append_right _ (List.mem_flatMap.mpr
+    ⟨_,v,List.mem_flatMap.mpr ⟨_,t,List.mem_cons_self⟩⟩)
+
+theorem drawn.neg (h : drawn P n) : drawn (fun s => ¬ P s) (n+1) := by
+  obtain ⟨p,v,w⟩ := h
+  refine ⟨cut one p,?_,fun s => ?_⟩
+  · rw [nest,extend]
+    have a := stage (p:=one) (n:=0) (by exact List.mem_cons_self) (Nat.zero_le n)
+    exact List.mem_append_right _ (List.mem_flatMap.mpr
+      ⟨_,a,List.mem_flatMap.mpr ⟨_,v,by simp⟩⟩)
+  change 1 - p s = 0 ↔ ¬ P s
+  rw [← w]
+  omega
+
+theorem site (i) : i ∈ sites := by cases i <;> simp [sites]
+
+theorem drawn.choose (h : drawn P n) (i : Site) :
+    drawn (fun s => ∃ x, P (drift i s x)) (n+1) := by
+  obtain ⟨p,v,w⟩ := h
+  refine ⟨relax i p,?_,fun s => by simp only [exactRelax,w]⟩
+  rw [nest,extend]
+  exact List.mem_append_left _ (List.mem_append_right _ (List.mem_flatMap.mpr
+    ⟨_,site i,List.mem_map.mpr ⟨_,v,rfl⟩⟩))
+
+theorem read {A : Type u} {l : List (A → Spin)} (r : sheet l ⊆ seed)
+    {f g} (v : f ∈ l) (w : g ∈ l) (z : A) (i j) :
+    drawn (fun s => ∃ y, s i = f y ∧ s j = g y) 0 := by
+  refine ⟨test f g i j,r ?_,fun s => exactTest z⟩
+  exact List.mem_flatMap.mpr ⟨_,v,List.mem_flatMap.mpr ⟨_,w,
+    List.mem_flatMap.mpr ⟨_,site i,List.mem_map.mpr ⟨_,site j,rfl⟩⟩⟩⟩
+
+end
+end Bindery
+
+/- BinderyEncode.lean -/
+/-! Comparison only. A root with an ordered list of children gives a
+unique binary decomposition by separating its first child. -/
+namespace Bindery
+open Classical
+noncomputable section
+
+open Locks
+
+def plant : Object → Spin
+  | .literal i v => .root i v []
+  | .pair x y => join (plant x) (plant y)
+
+theorem leaf {x y i v} : join x y ≠ .root i v [] := by
+  cases x
+  simp [join]
+
+theorem split {w x y z} (e : join w x = join y z) : w = y ∧ x = z := by
+  cases w
+  cases y
+  simp only [join,Spin.root.injEq,List.cons.injEq] at e
+  exact ⟨by simp only [Spin.root.injEq]; exact ⟨e.1,e.2.1,e.2.2.2⟩,e.2.2.1⟩
+
+theorem injective {x y} (e : plant x = plant y) : x = y := by
+  induction x generalizing y with
+  | literal i v =>
+    cases y with
+    | literal j w => simp [plant] at e; rw [e.1,e.2]
+    | pair _ _ => exact absurd e.symm leaf
+  | pair _ _ a b =>
+    cases y with
+    | literal _ _ => exact absurd e leaf
+    | pair _ _ =>
+      rw [plant,plant] at e
+      rw [a (split e).1,b (split e).2]
+
+theorem covers (z : Spin) : ∃ o, plant o = z := by
+  cases z with
+  | root i v l =>
+    cases l with
+    | nil => exact ⟨.literal i v,rfl⟩
+    | cons h t =>
+      obtain ⟨x,r⟩ := covers (.root i v t)
+      obtain ⟨y,s⟩ := covers h
+      exact ⟨.pair x y,by rw [plant,r,s];rfl⟩
+termination_by sizeOf z
+decreasing_by all_goals simp_wf; omega
+
+def unplant (z : Spin) := choose (covers z)
+@[simp] theorem right (z : Spin) : plant (unplant z) = z := choose_spec (covers z)
+@[simp] theorem back (x : Object) : unplant (plant x) = x := injective (right _)
+
+end
+end Bindery
+
+/- BinderySee.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+open Locks
+
+def visible (r : Rel) (n : Nat) :=
+  ∀ i j, drawn (fun s => r (unplant (s i)) (unplant (s j))) n
+
+variable {r q : Rel} {n m : Nat}
+
+theorem visible.raise (h : visible r n) (u : n ≤ m) : visible r m :=
+  fun i j => (h i j).raise u
+
+theorem visible.converse (h : visible r n) : visible (backwards r) n :=
+  fun i j => h j i
+
+theorem visible.complement (h : visible r n) : visible (outside r) (n+1) :=
+  fun i j => (h i j).neg
+
+theorem visible.intersection (h : visible r n) (t : visible q n) :
+    visible (meet r q) (n+1) := fun i j => (h i j).and (t i j)
+
+theorem spare (i j : Site) : ∃ k, i ≠ k ∧ j ≠ k := by
+  cases i <;> cases j <;> first
+    | exact ⟨.a,by decide⟩
+    | exact ⟨.b,by decide⟩
+    | exact ⟨.c,by decide⟩
+
+theorem visible.path (h : visible r n) (t : visible q n) :
+    visible (through r q) (n+2) := by
+  intro i j
+  obtain ⟨k,u,v⟩ := spare i j
+  apply (((h i k).and (t k j)).choose k).congr
+  intro s
+  simp only [driftOther u,driftOther v,driftSame,through]
+  constructor
+  · rintro ⟨x,b⟩
+    exact ⟨_,b⟩
+  rintro ⟨x,b⟩
+  exact ⟨plant x,by rw [back];exact b⟩
+
+theorem raw {A : Type u} {l : List (A → Spin)} (h : sheet l ⊆ seed)
+    {f g} (a : f ∈ l) (b : g ∈ l) (z : A)
+    (e : ∀ x y, r x y ↔ ∃ w, plant x = f w ∧ plant y = g w) :
+    visible r 0 := by
+  intro i j
+  apply (read h a b z i j).congr
+  intro s
+  rw [e,right,right]
+
+end
+end Bindery
+
+/- BinderyShelf.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+open Locks
+universe u v
+
+def stock (l : List Energy) := l ⊆ seed
+
+variable {l r : List Energy}
+
+theorem stock.left (h : stock (l ++ r)) : stock l :=
+  fun _ u => h (List.mem_append_left _ u)
+
+theorem stock.right (h : stock (l ++ r)) : stock r :=
+  fun _ u => h (List.mem_append_right _ u)
+
+theorem mainStock : stock (scales ++ level0 ++ level1 ++ level2 ++ level3) :=
+  fun _ h => List.mem_cons_of_mem _ h
+
+theorem shelf : stock scales := mainStock.left.left.left.left
+theorem shelf0 : stock level0 := mainStock.left.left.left.right
+theorem shelf1 : stock level1 := mainStock.left.left.right
+theorem shelf2 : stock level2 := mainStock.left.right
+theorem shelf3 : stock level3 := mainStock.right
+
+theorem planted {x y} : plant x = plant y ↔ x = y :=
+  ⟨injective,congrArg _⟩
+
+theorem frames {A : Type u} {l : List (A → Spin)} (h : stock (sheet l))
+    (x y : A → Object) (a : (fun i => plant (x i)) ∈ l)
+    (b : (fun i => plant (y i)) ∈ l) (z : A) :
+    visible (arc x y) 0 :=
+  raw h a b z fun i j => by simp only [arc,planted]
+
+theorem frames₂ {A : Type u} {B : Type v} {l : List (A × B → Spin)} (h : stock (sheet l))
+    (x : A → Object) (y : B → Object) (f : A → B → Object)
+    (a : (fun z => join (plant (x z.1)) (plant (y z.2))) ∈ l)
+    (b : (fun z => plant (f z.1 z.2)) ∈ l) (z : A × B) :
+    visible (both x y f) 0 := by
+  apply raw h a b z
+  intro i j
+  constructor
+  · rintro ⟨m,n,rfl,rfl⟩
+    exact ⟨(m,n),rfl,rfl⟩
+  rintro ⟨⟨m,n⟩,p,q⟩
+  exact ⟨m,n,injective p,injective q⟩
+
+def seen (s : List Rel) := ∀ r ∈ s, visible r 0
+
+variable {x y : List Rel} {a : Rel}
+theorem seen.cons (p : visible a 0) (q : seen x) : seen (a::x) := by
+  intro r h
+  rcases List.mem_cons.mp h with rfl|h
+  · exact p
+  exact q _ h
+
+theorem seen.push (p : seen x) (q : seen y) : seen (x++y) :=
+  fun _ h => (List.mem_append.mp h).elim (p _) (q _)
+
+theorem seen.nil : seen [] := by simp [seen]
+
+theorem firstColumn {α : Type u} {a : α} {l : List α} : a ∈ a::l :=
+  List.mem_cons_self
+
+theorem nextColumn {α : Type u} {a b : α} {l : List α} (h : a ∈ l) : a ∈ b::l :=
+  List.mem_cons_of_mem _ h
+
+end
+end Bindery
+
+/- BinderyFrame.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+open Locks
+universe u
+
+def point.{i} : Sample.{i} := unitOf (ULift.up.{i} ())
+
+variable {data : Val.{u} → Object} {kind : Type u → Object} {box : Val.{u} → Object}
+
+def shelves (data : Val.{u} → Object) (kind : Type u → Object) (box : Val.{u} → Object) :=
+  stock (readings (plant ∘ data) (plant ∘ kind) (plant ∘ box))
+
+theorem general {A : Type u} {B : Type v} (x : A → Object) (y : A → Object)
+    {l : List (B → Spin)} (h : stock (sheet l)) (e : B → A)
+    (p : (fun i => plant (x (e i))) ∈ l) (q : (fun i => plant (y (e i))) ∈ l)
+    (r : ∀ a, ∃ b, e b = a) (b : B) : visible (arc x y) 0 := by
+  apply raw h p q b
+  intro i j
+  constructor
+  · rintro ⟨a,rfl,rfl⟩
+    obtain ⟨k,g⟩ := r a
+    exact ⟨k,by rw [g],by rw [g]⟩
+  rintro ⟨k,s,t⟩
+  exact ⟨e k,injective s,injective t⟩
+
+def unitRow (a : Sample.{u}) : Row.{u} := ⟨a,_,id,[]⟩
+
+theorem rowProjection (x : Sample.{u}) : ∃ r : Row.{u}, r.1 = x := ⟨unitRow x,rfl⟩
+
+theorem boxed (h : shelves data kind box) : visible (arc data box) 0 :=
+  general data box (stock.left (stock.left h)) Sigma.fst
+    firstColumn (nextColumn firstColumn) rowProjection (unitRow point)
+
+theorem allReadings (h : shelves data kind box) : seen (rules data kind) := by
+  unfold shelves readings at h
+  have a := h.left.left
+  have b := h.left.right
+  have w := h.right
+  have every (A : Type u) : ∃ z : Type u × Type u, z.1 = A := ⟨(A,A),rfl⟩
+  let e : Type u × Type u := (point.1,point.1)
+  unfold rules
+  refine .cons (general _ _ a Sigma.fst firstColumn (nextColumn (nextColumn (firstColumn)))
+    rowProjection (unitRow point)) ?_
+  refine .cons (general _ _ a Sigma.fst firstColumn (nextColumn (nextColumn (nextColumn (firstColumn))))
+    rowProjection (unitRow point)) ?_
+  refine .cons (general _ _ b Prod.fst firstColumn (nextColumn (firstColumn)) every e) ?_
+  refine .cons (general _ _ b Prod.fst firstColumn (nextColumn (nextColumn (firstColumn))) every e) ?_
+  refine .cons (frames₂ b _ _ _ (nextColumn (nextColumn (nextColumn (firstColumn))))
+    (nextColumn (nextColumn (nextColumn (nextColumn (firstColumn))))) e) ?_
+  refine .cons (frames₂ b _ _ _ (nextColumn (nextColumn (nextColumn (firstColumn))))
+    (nextColumn (nextColumn (nextColumn (nextColumn (nextColumn (firstColumn)))))) e) ?_
+  refine .cons (frames₂ w _ _ _ (nextColumn (nextColumn (firstColumn)))
+    (nextColumn (nextColumn (nextColumn (firstColumn)))) (point,point)) ?_
+  refine .cons (raw a (nextColumn (nextColumn (nextColumn (nextColumn (firstColumn)))))
+    (nextColumn (nextColumn (nextColumn (nextColumn (nextColumn (firstColumn)))))) (unitRow point) ?_) ?_
+  · intro x y
+    constructor
+    · rintro ⟨v,l,rfl,rfl⟩
+      exact ⟨⟨v,_,id,l⟩,rfl,rfl⟩
+    rintro ⟨⟨v,_,_,l⟩,p,q⟩
+    exact ⟨v,l,injective p,injective q⟩
+  refine .cons (raw a (nextColumn (nextColumn (nextColumn (nextColumn (nextColumn (nextColumn (firstColumn)))))))
+    (nextColumn (nextColumn (nextColumn (nextColumn (nextColumn (nextColumn (nextColumn (firstColumn)))))))) (unitRow point) ?_) .nil
+  intro x y
+  constructor
+  · rintro ⟨v,A,f,rfl,rfl⟩
+    exact ⟨⟨v,A,f,[]⟩,rfl,rfl⟩
+  rintro ⟨⟨v,A,f,_⟩,p,q⟩
+  exact ⟨v,A,f,injective p,injective q⟩
+
+end
+end Bindery
+
+/- BinderyNative.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+open Locks
+
+theorem tags.{i,j} (a : Val.{i} → Object) (b : Type i → Object)
+    (c : Val.{max i j} → Object) (d : Type (max i j) → Object)
+    (h : stock (view.{i,j} (plant ∘ a) (plant ∘ b) (plant ∘ c) (plant ∘ d))) :
+    seen (shift.{i,j} a b c d) :=
+  .cons (frames h.left _ _ firstColumn (nextColumn firstColumn) point)
+    (.cons (frames h.right _ _ firstColumn (nextColumn firstColumn) point.1) .nil)
+
+theorem data0 : shelves ground (fun A => first (put A)) (fun v => first (put v)) :=
+  shelf0.left.left.left.left
+theorem data1 : shelves first (fun A => second (put A)) (fun v => second (put v)) :=
+  shelf1.left.left.left
+theorem data2 : shelves second (fun A => third (put A)) (fun v => third (put v)) :=
+  shelf2.left.left
+theorem data3 : shelves third fourth (fun v => .literal 4 (put v)) :=
+  shelf3.left
+
+theorem typing (h : seen base) : seen operations := by
+  unfold operations
+  refine .push ?_ (tags.{2,3} second (fun A => third (put A)) third fourth shelf2.right)
+  refine .push ?_ (tags.{1,3} first (fun A => second (put A)) third fourth shelf1.right)
+  refine .push ?_ (tags.{1,2} first (fun A => second (put A)) second (fun A => third (put A)) shelf1.left.right)
+  refine .push ?_ (tags.{0,3} ground (fun A => first (put A)) third fourth shelf0.right)
+  refine .push ?_ (tags.{0,2} ground (fun A => first (put A)) second (fun A => third (put A)) shelf0.left.right)
+  refine .push ?_ (tags.{0,1} ground (fun A => first (put A)) first (fun A => second (put A)) shelf0.left.left.right)
+  refine .push ?_ (tags.{3,3} third fourth third fourth shelf3.right)
+  refine .push ?_ (tags.{2,2} second (fun A => third (put A)) second (fun A => third (put A)) shelf2.left.right)
+  refine .push ?_ (tags.{1,1} first (fun A => second (put A)) first (fun A => second (put A)) shelf1.left.left.right)
+  refine .push ?_ (tags.{0,0} ground (fun A => first (put A)) ground (fun A => first (put A)) shelf0.left.left.left.right)
+  exact ((((h.push (allReadings data0)).push (allReadings data1)).push
+    (allReadings data2)).push (allReadings data3))
+
+end
+end Bindery
+
+/- BinderyBase.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+open Locks
+
+theorem identity : visible Eq 0 := by
+  apply raw shelf.left.left firstColumn firstColumn (file 0)
+  intro x y
+  constructor
+  · rintro rfl
+    exact ⟨_,rfl,rfl⟩
+  rintro ⟨_,p,q⟩
+  exact injective (p.trans q.symm)
+
+theorem branchA : visible Locks.left 0 := by
+  apply raw shelf.left.right (nextColumn (nextColumn firstColumn)) firstColumn (file 0,file 0)
+  intro x y
+  constructor
+  · rintro ⟨z,rfl⟩
+    exact ⟨(plant y,plant z),rfl,rfl⟩
+  rintro ⟨⟨w,t⟩,p,q⟩
+  refine ⟨unplant t,injective ?_⟩
+  rw [plant,right,q]
+  exact p
+
+theorem branchB : visible Locks.right 0 := by
+  apply raw shelf.left.right (nextColumn (nextColumn firstColumn))
+    (nextColumn firstColumn) (file 0,file 0)
+  intro x y
+  constructor
+  · rintro ⟨z,rfl⟩
+    exact ⟨(plant z,plant y),rfl,rfl⟩
+  rintro ⟨⟨w,t⟩,p,q⟩
+  refine ⟨unplant w,injective ?_⟩
+  rw [plant,right,q]
+  exact p
+
+theorem offsets : visible weak 0 := by
+  apply raw shelf.right firstColumn (nextColumn (nextColumn firstColumn)) (0,0)
+  intro x y
+  constructor
+  · rintro ⟨i,j,rfl,rfl,e⟩
+    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le e
+    exact ⟨(i,k),rfl,rfl⟩
+  rintro ⟨⟨i,j⟩,p,q⟩
+  exact ⟨i,i+j,injective p,injective q,Nat.le_add_right _ _⟩
+
+theorem plusOne : visible successor 0 := by
+  unfold successor
+  exact general _ _ shelf.right Prod.fst firstColumn
+    (nextColumn (nextColumn (nextColumn firstColumn))) (fun i => ⟨(i,0),rfl⟩) (0,0)
+
+theorem constant {l : List (Spin → Spin)} (a : stock (sheet l)) (u : id ∈ l)
+    {d : Object} (v : (fun _ : Spin => plant d) ∈ l) : visible (fixed d) 0 := by
+  apply raw a u v (file 0)
+  intro x y
+  constructor
+  · intro h
+    exact ⟨plant x,rfl,congrArg _ h⟩
+  rintro ⟨_,_,p⟩
+  exact injective p
+
+end
+end Bindery
+
+/- BinderySeed.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+open Locks
+
+theorem primaries : seen operations := by
+  apply typing
+  unfold base
+  refine .push (.push (.cons identity (.cons branchA
+    (.cons branchB (.cons plusOne (.cons offsets .nil))))) ?_)
+    (.cons (boxed data0) (.cons (boxed data1) (.cons (boxed data2) (.cons (boxed data3) .nil))))
+  simp only [List.map_cons,List.map_nil]
+  repeat' first
+    | exact seen.nil
+    | refine .cons (constant shelf.left.left firstColumn ?_) ?_
+    | exact firstColumn
+    | apply nextColumn
+
+theorem flatSize {A : Type u} {B : Type v} {n : Nat} (l : List A) (f : A → List B)
+    (u : ∀ x, (f x).length = n) : (l.flatMap f).length = l.length*n := by
+  induction l with
+  | nil => simp
+  | cons a l ih => rw [List.flatMap_cons,List.length_append,List.length_cons,
+      u,ih,Nat.succ_mul,Nat.add_comm]
+
+theorem sizeOfTable {A : Type u} (c : List (A → Spin)) :
+    (sheet c).length = c.length * (c.length * 9) := by
+  unfold sheet
+  apply flatSize
+  intro f
+  apply flatSize
+  intro g
+  rfl
+
+theorem seedSize : seed.length = 7228 := by
+  simp only [seed,scales,level0,level1,level2,level3,readings,view,List.length_cons,
+    List.length_append,sizeOfTable,List.length_nil]
+
+end
+end Bindery
+
+/- BinderyBuild.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+open Locks
+
+theorem simulate {n} {r : Rel} (h : made r n) : visible r (2*n) := by
+  unfold made at h
+  induction n generalizing r with
+  | zero => exact primaries _ h
+  | succ n ih =>
+    rw [build] at h
+    rw [Nat.mul_succ]
+    simp only [List.mem_append] at h
+    rcases h with ((a|a)|a)|a
+    · exact (ih a).raise (by omega)
+    · obtain ⟨p,k,rfl⟩ := List.mem_map.mp a
+      exact (ih k).converse.raise (by omega)
+    · obtain ⟨p,k,rfl⟩ := List.mem_map.mp a
+      exact (ih k).complement.raise (by omega)
+    obtain ⟨p,k,m⟩ := List.mem_flatMap.mp a
+    obtain ⟨q,g,e⟩ := List.mem_flatMap.mp m
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at e
+    rcases e with rfl|rfl
+    · exact ((ih k).intersection (ih g)).raise (by omega)
+    exact (ih k).path (ih g)
+
+theorem room : 2*(budget+8) ≤ depth := by
+  rw [depth,seedSize,budget,budgetSize]
+  apply Nat.le_trans _ (Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 8*128 ≤ 7228))
+  rw [Nat.pow_mul 2 8 128]
+  decide
+
+theorem printed {r : Rel} {n : Nat} (h : made r n) (u : n ≤ budget+8) :
+    (fun i => r (natural i) (natural i)) ∈ catalogues := by
+  obtain ⟨p,s,v⟩ := (simulate h .a .b).raise
+    (Nat.le_trans (Nat.mul_le_mul_left 2 u) room)
+  refine List.mem_map.mpr ⟨_,s,?_⟩
+  funext i
+  apply propext
+  have e := v (fun _ => plant (natural i))
+  simp only [back] at e
+  exact e
+
+end
+end Bindery
+
+/- BinderyAccess.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+open Locks
+
+/-- Quantify over numeric spins only in a single site. -/
+def assign (s : Setting) (i : Site) (n : Nat) := drift i s (file n)
+
+theorem num {x} : weak x x ↔ ∃ j, x = natural j := by
+  constructor
+  · rintro ⟨i,_,p,_,_⟩
+    exact ⟨_,p⟩
+  rintro ⟨j,rfl⟩
+  exact ⟨j,j,rfl,rfl,Nat.le_refl _⟩
+
+theorem drawn.some {P : Setting → Prop} {n} (h : drawn P n) (i : Site) :
+    drawn (fun s => ∃ j, P (assign s i j)) (n+2) := by
+  apply ((((offsets i i).raise (Nat.zero_le n)).and h).choose i).congr
+  intro s
+  simp only [driftSame,num]
+  constructor
+  · rintro ⟨x,⟨j,u⟩,a⟩
+    have z := congrArg plant u
+    rw [right] at z
+    subst x
+    exact ⟨_,a⟩
+  rintro ⟨j,u⟩
+  exact ⟨plant (natural j),⟨j,back _⟩,u⟩
+
+def opens (g : Gate) (n : Nat) :=
+  ∀ i j, drawn (fun s =>
+    ∃ a b, s i = file a ∧ s j = file b ∧ g a b) n
+
+theorem atNumber (x : Spin) (i : Nat) : unplant x = natural i ↔ x = file i := by
+  constructor
+  · intro h
+    exact (right x).symm.trans (congrArg _ h)
+  rintro rfl
+  exact back (natural i)
+
+theorem usable {g : Gate} (u : g ∈ authorizations) : opens g (2*budget+2) := by
+  obtain ⟨r,h,rfl⟩ := List.mem_map.mp u
+  intro i j
+  have a := (offsets i i).raise (Nat.zero_le (2*budget))
+  have b := (offsets j j).raise (Nat.zero_le (2*budget))
+  apply (((simulate (n:=budget) h i j).and a).and (b.raise (Nat.le_succ _))).congr
+  intro s
+  simp only [num]
+  constructor
+  · rintro ⟨⟨c,⟨v,x⟩⟩,w,y⟩
+    rw [x,y] at c
+    exact ⟨v,w,(atNumber _ _).mp x,(atNumber _ _).mp y,c⟩
+  rintro ⟨v,w,x,y,c⟩
+  have e := (atNumber _ _).mpr x
+  have t := (atNumber _ _).mpr y
+  exact ⟨⟨by rw [e,t];exact c,_,e⟩,_,t⟩
+
+theorem opens.turn {g n} (u : opens g n) : opens (fun i j => g j i) n := by
+  intro i j
+  apply (u j i).congr
+  intro s
+  constructor <;> rintro ⟨a,b,x,y,c⟩ <;> exact ⟨b,a,y,x,c⟩
+
+theorem lookup {p} (h : Spectrum.binary p) : opens p (2*budget+2) := by
+  apply usable
+  apply extract (n:=expense) _ within
+  have a := ((computes.self input).left)
+  have b := ((computes.self input).right)
+  exact (readBinary h a b).raise (m:=expense) (by unfold expense;omega)
+
+end
+end Bindery
+
+/- BinderyCatalogue.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+open Locks
+attribute [local irreducible] budget
+
+theorem fileOne {i j : Nat} (h : file i = file j) : i = j :=
+  natFaithful (injective (x:=natural i) (y:=natural j) h)
+
+def mention (q g : Gate) (i : Nat) := ∃ a b, q i a ∧ g a b
+
+theorem press {g q} (e : Spectrum.binary q) (h : opens g (2*budget+2)) :
+    mention q g ∈ catalogues := by
+  have d := (((lookup e .a .b).and (h .b .c)).choose .c).choose .b
+  obtain ⟨p,s,u⟩ := d.raise (Nat.le_trans (by omega) room)
+  refine List.mem_map.mpr ⟨p,s,?_⟩
+  funext i
+  apply propext
+  have t := u (fun _ => file i)
+  simp only [driftOther (show Site.a ≠ .c by decide),driftOther (show Site.a ≠ .b by decide),
+    driftOther (show Site.b ≠ .c by decide),driftSame] at t
+  refine t.trans ?_
+  constructor
+  · rintro ⟨x,y,⟨j,k,r,h,a⟩,l,m,w,_,b⟩
+    rw [← fileOne r,fileOne (h.symm.trans w)] at a
+    exact ⟨_,_,a,b⟩
+  rintro ⟨j,k,a,b⟩
+  exact ⟨file j,file k,⟨i,j,rfl,rfl,a⟩,j,k,rfl,rfl,b⟩
+
+def tranche (f : Nat → Nat) (j : Nat) := f (factorial (j+1))
+
+theorem retained {g f} (e : Spectrum.binary (fun i j => i ≤ tranche f j))
+    (h : opens g (2*budget+2)) {k} (w : localTo g k) {x y} (v : g x y) :
+    ∀ i, i ≤ tranche f x → listed catalogues i := by
+  obtain ⟨m,t⟩ := Distances.finiteRange (tranche f) k
+  intro i d
+  refine ⟨_,press e h,⟨m,?_⟩,x,y,d,v⟩
+  rintro j ⟨a,b,u,z⟩
+  exact Nat.lt_of_le_of_lt u (t _ (w _ _ z).1)
+
+end
+end Bindery
+
+/- BinderyEdge.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+open Locks TreeColors
+
+theorem lastPair {l} (p : 1 < order l) :
+    ∃ i j, allowed l i j ∧ order l ≤ factorial (max i j + 1) := by
+  obtain ⟨n,w⟩ := limited l
+  induction n with
+  | zero => exact absurd (upper w) (Nat.not_le.mpr p)
+  | succ n ih =>
+    by_cases b : limits l n
+    · exact ih b
+    have v : ∃ i j, allowed l i j ∧ n ≤ max i j := by
+      apply Classical.byContradiction
+      intro no
+      apply b
+      intro i j a
+      have e : ¬ n ≤ max i j := fun k => no ⟨_,_,a,k⟩
+      omega
+    obtain ⟨i,j,d,h⟩ := v
+    exact ⟨i,j,d,Nat.le_trans (upper w) (ninetySeventhFactor (Nat.succ_le_succ h))⟩
+
+def included (b : List Catalogue) (m : Nat) := ∀ i, i < m → listed b i
+
+theorem reach {f} (e : Spectrum.binary (fun i j => i ≤ tranche f j)) :
+    ∃ n, ninetySeventhEntry ≤ n ∧ included catalogues (f n + 1) := by
+  have p : 1 < order authorizations :=
+    Nat.lt_of_lt_of_le (by decide : 1 < 256) ninetySeventhLarge
+  obtain ⟨i,j,⟨g,u,⟨k,w⟩,d⟩,a⟩ := lastPair p
+  refine ⟨_,a,?_⟩
+  rcases Nat.le_total i j with t|t
+  · rw [Nat.max_eq_right t]
+    exact fun _ h => retained e (usable u).turn
+      (k:=k) (fun x y v => And.symm (w y x v)) d _ (Nat.le_of_lt_succ h)
+  rw [Nat.max_eq_left t]
+  exact fun _ h => retained e (usable u) w d _ (Nat.le_of_lt_succ h)
+
+theorem copiesAtLeast {b n} (u : included b n) (d : Nat) :
+    (d+1)*n ≤ minimum b + 2^d := by
+  obtain ⟨a,w⟩ := index b
+  have l : n ≤ a.length := by
+    rw [← List.length_range (n:=n)]
+    exact List.nodup_range.length_le_of_subset
+      fun i x => (w.2 _).mpr (u i (List.mem_range.mp x))
+  exact Nat.le_trans (Nat.mul_le_mul_left _ l) (floorCost w (optimum _).1 d)
+
+end
+end Bindery
+
+/- BinderyUpper.lean -/
+namespace Bindery
+open Classical
+noncomputable section
+
+variable {b : List Catalogue} {a : List Nat} {n k : Nat}
+
+theorem successive (p : 1 ≤ n) : ∃ t, files t = n ∧ copies t ≤ n*n := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    by_cases e : n = 0
+    · subst n
+      exact ⟨.single,rfl,by simp [copies]⟩
+    obtain ⟨l,x,y⟩ := ih (by omega)
+    refine ⟨.fuse l .single,by rw [files,files,x],?_⟩
+    rw [copies,copies,x,files,Nat.succ_mul,Nat.mul_succ]
+    omega
+
+theorem upper (h : ∀ i, listed b i → i < k) : minimum b ≤ k*k := by
+  obtain ⟨a,z⟩ := index b
+  have d : a.length ≤ k := by
+    rw [← List.length_range (n:=k)]
+    exact z.1.length_le_of_subset fun i v => List.mem_range.mpr (h i ((z.2 _).mp v))
+  by_cases e : a = []
+  · exact Nat.le_trans ((optimum b).2 0 ⟨a,z.1,z.2,.inl ⟨e,rfl⟩⟩) (Nat.zero_le _)
+  obtain ⟨t,p,q⟩ := successive (List.length_pos_iff.mpr e)
+  exact Nat.le_trans ((optimum b).2 _ ⟨_,z.1,z.2,.inr ⟨_,p,rfl⟩⟩)
+    (Nat.le_trans q (Nat.mul_le_mul d d))
+
+theorem forced {d} (u : included b n) (h : 2^d+2 ≤ n) :
+    d*2^d + 2*(d+1) ≤ minimum b := by
+  have a := Nat.le_trans (Nat.mul_le_mul_left (d+1) h) (copiesAtLeast u d)
+  rw [Nat.mul_add,Nat.succ_mul] at a
+  omega
+
+end
+end Bindery
+
+/- OctaveHeight.lean -/
+namespace Octave
+open Classical
+noncomputable section
+
+open Strata (Update)
+
+def variations : Nat → Update → Update
+  | 0 => Spectrum.chorus
+  | n+1 => Strata.ring (variations n)
+
+def part (n : Nat) := variations n (Spectrum.chorus Cadence.sweep) Cadence.flight
+
+def tune (p : Nat → Nat) (x : Nat) := part (p x) p x
+
+def height (p : Nat → Nat) (x : Nat) := p (tune (Strata.threshold p) x + 2)
+
+def condition (Y : Type 2) (i j : Nat) :=
+  ∃ p, Harmonics.traceOf Y p ∧ i ≤ height p (Locks.factorial (j+1))
+
+def limit := height Kinetic.pulse
+
+theorem answers (i j) : (∃ Y, condition Y i j) ↔ i ≤ Bindery.tranche limit j := by
+  constructor
+  · rintro ⟨Y,p,t,h⟩
+    rw [← (Harmonics.traceExactly _).mp ⟨Y,t⟩] at h
+    exact h
+  intro h
+  obtain ⟨Y,t⟩ := (Harmonics.traceExactly _).mpr rfl
+  exact ⟨Y,_,t,h⟩
+
+end
+end Octave
+
+/- HarmonicsOctave.lean -/
+namespace Harmonics
+open Classical FlatTables
+noncomputable section
+universe u
+set_option maxHeartbeats 3500000
+set_option synthInstance.maxSize 24000
+set_option synthInstance.maxHeartbeats 800000
+set_option maxRecDepth 4096
+attribute [local irreducible] Gate Form Desk.with Fed
+
+theorem Gate.lk_factorial {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires Clock Clock)) e (fun _ _ => @Locks.factorial) 550 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := e.with h1
+    let h3 := h1.here e
+    let h8 := h2.with Form.num
+    let h9 := h3.under Form.num
+    let h10 := Form.num.here h2
+    let h20 := ((Gate.l_mul h8).ap (((Gate.l_add h8).ap h10).ap (Gate.nat 1 h8))).ap (h9.ap h10)
+    let h23 := ((h3.ap (Gate.nat 0 h2)).test (Gate.nat 1 h2)).and (Form.num.every ((h9.ap (h10.succ)).test h20))
+    refine h1.solve h23 ?_
+    intro Y i f
+    dsimp only
+    constructor
+    · rintro ⟨a,b⟩
+      funext k
+      induction k with
+      | zero => exact a.symm
+      | succ k h => rw [Locks.factorial.eq_2,b,← h]; rfl
+    rintro rfl
+    exact ⟨Locks.factorial.eq_1,Locks.factorial.eq_2⟩
+  decide
+
+theorem Gate.oc_variations {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires Clock (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))))) e (fun _ _ => @Octave.variations) 1350 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := h1.map h1
+    let h3 := h2.map h2
+    let h5 := Form.num.map (h3.map h3)
+    let h6 := e.with h5
+    let h7 := h5.here e
+    let h13 := h7.under Form.num
+    let h14 := Form.num.here h6
+    let h21 := Form.num.every ((h13.ap (h14.succ)).test ((Gate.st_ring (h6.with Form.num)).ap (h13.ap h14)))
+    refine h5.solve (((h7.ap (Gate.nat 0 h6)).test (Gate.sp_chorus h6)).and h21) ?_
+    intro Y i f
+    dsimp only
+    constructor
+    · rintro ⟨a,b⟩
+      funext k
+      induction k with
+      | zero => exact a.symm
+      | succ k h => rw [Octave.variations.eq_2,b,← h]
+    rintro rfl
+    exact ⟨Octave.variations.eq_1,Octave.variations.eq_2⟩
+  decide
+
+theorem Gate.oc_part {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires Clock (wires (wires Clock Clock) (wires Clock Clock)))) e (fun _ _ => @Octave.part) 1610 := by
+  apply Gate.grow
+  · let h1 := e.with Form.num
+    let h9 := Gate.cad_flight h1
+    let h10 := (((Gate.oc_variations h1).ap (Form.num.here e)).ap ((Gate.sp_chorus h1).ap (Gate.cad_sweep h1))).ap h9
+    let h11 := Form.num.map Form.num
+    exact (Form.num.abstract (h11.map h11) h10)
+  decide
+
+theorem Gate.oc_tune {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires Clock Clock) (wires Clock Clock))) e (fun _ _ => @Octave.tune) 1740 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := e.with h1
+    let h6 := (h1.here e).under Form.num
+    let h7 := Form.num.here h2
+    let h12 := Form.num.abstract Form.num ((((Gate.oc_part (h2.with Form.num)).ap (h6.ap h7)).ap h6).ap h7)
+    exact (h1.abstract h1 h12)
+  decide
+
+theorem Gate.oc_height {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires Clock Clock) (wires Clock Clock))) e (fun _ _ => @Octave.height) 1870 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := e.with h1
+    let h3 := h2.with Form.num
+    let h5 := (h1.here e).under Form.num
+    let h13 := (Gate.l_add h3).ap (((Gate.oc_tune h3).ap ((Gate.st_threshold h3).ap h5)).ap (Form.num.here h2))
+    exact (h1.abstract h1 (Form.num.abstract Form.num (h5.ap (h13.ap (Gate.nat 2 h3)))))
+  decide
+
+theorem Gate.oc_condition {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires Clock (wires Clock Flag))) e (fun Y _ => @Octave.condition Y) 3100 := by
+  apply Gate.grow
+  · let h1 := e.with Form.num
+    let h2 := h1.with Form.num
+    let h3 := Form.num.map Form.num
+    let h4 := h2.with h3
+    let h6 := h3.here h2
+    let h22 := (Gate.lk_factorial h4).ap (((Gate.l_add h4).ap ((Form.num.here h1).under h3)).ap (Gate.nat 1 h4))
+    let h23 := ((Gate.oc_height h4).ap h6).ap h22
+    let h24 := ((Gate.l_le h4).ap (((Form.num.here e).under Form.num).under h3)).ap h23
+    let h28 := Form.num.map Form.truth
+    exact (Form.num.abstract h28 (Form.num.abstract Form.truth (h3.some (((Gate.l_traceOf h4).ap h6).and h24))))
+  decide
+
+end
+end Harmonics
+
+/- OctaveGain.lean -/
+namespace Octave
+open Classical
+noncomputable section
+
+open Strata Chime TreeColors Spectrum
+
+theorem authorized : Spectrum.binary (fun i j => i ≤ Bindery.tranche limit j) :=
+  fromBox condition (Harmonics.Gate.oc_condition Harmonics.desk Harmonics.Form.num) _ answers
+
+theorem visible : ∃ n, ninetySeventhEntry ≤ n ∧ Bindery.included Bindery.catalogues (limit n + 1) :=
+  Bindery.reach authorized
+
+theorem each (n : Nat) : grows (variations n) := by
+  induction n with
+  | zero => exact Strata.base
+  | succ _ g => exact g.next
+
+theorem stage (n : Nat) : rising (part n) :=
+  ((each n).again diagonal.more).rise Cadence.takesOff
+
+theorem transport (n : Nat) : lifts (part n) :=
+  ((each n).again diagonal.more).carry Cadence.takesOff Cadence.carries
+
+variable {p : Rate} {x n m : Nat}
+
+theorem leap (n) (t : fast p) (h : 256 ≤ x) : 2*part n p x < part (n+1) p x :=
+  (each n).dominates diagonal.more Cadence.takesOff t h (n:=1) (by have := t x h;omega)
+
+theorem ordered (t : fast p) (h : 256 ≤ x) (a : n ≤ m) : part n p x ≤ part m p x := by
+  induction a with
+  | refl => exact Nat.le_refl _
+  | @step k _ ih =>
+    exact Nat.le_trans ih <| Nat.le_trans (Nat.le_mul_of_pos_left _ (by decide : 0 < 2)) (Nat.le_of_lt (leap k t h))
+
+theorem ahead (t : fast p) (h : 256 ≤ x) (a : n < p x) : 2*part n p x < tune p x :=
+  Nat.lt_of_lt_of_le (leap n t h) (ordered t h a)
+
+theorem swift : rising tune := fun p t x h => stage (p x) p t x h
+
+theorem lift : lifts tune := fun p q s t a x y h b =>
+  Nat.le_trans (transport _ p q s t a x y h b) (ordered t (Nat.le_trans h b) (a x y h b))
+
+theorem measure : Spectrum.pays (tune (ArrowRows.step (Summit.count Summit.rank97))) limit :=
+  Strata.measure.raise lift swift
+
+end
+end Octave
+
+/- OctaveVictory.lean -/
+namespace TreeColors
+noncomputable section
+open ArrowRows
+set_option autoImplicit false
+
+theorem ninetyEighthMinimum : Bindery.feasible Bindery.catalogues ninetyEighthEntry ∧
+    ∀ n, Bindery.feasible Bindery.catalogues n → ninetyEighthEntry ≤ n :=
+  Bindery.optimum _
+
+theorem ninetyEighthExact {b a d} (p : Bindery.names b a) (l : 2^d ≤ a.length)
+    (u : a.length ≤ 2^(d+1)) :
+    Bindery.minimum b + 2^(d+1) = (d+2)*a.length := Bindery.sharp p l u
+
+theorem ninetyEighthEncoding (s : Bindery.Spin) :
+    Bindery.plant (Bindery.unplant s) = s := Bindery.right _
+
+theorem ninetyEighthSeeds : Bindery.seed.length = 7228 := Bindery.seedSize
+
+theorem ninetyEighthInterpreter {n r} (v : Locks.made r n) :
+    Bindery.visible r (2*n) := Bindery.simulate v
+
+theorem ninetyEighthFiles : ∃ n, ninetySeventhEntry ≤ n ∧
+    Bindery.included Bindery.catalogues (Octave.limit n + 1) := Octave.visible
+
+namespace Summit
+
+def rank98 := Octave.tune (step (count rank97))
+
+theorem doubleRow98 {x} (h : 256 ≤ x) : 2*step (count rank97) x < rank98 x :=
+  Octave.swift _ (Chime.rowSpeed rank97) _ h
+
+theorem beyond98 {x} (h : 256 ≤ x) : step (count rank97) x < rank98 x := by
+  have := doubleRow98 h
+  omega
+
+theorem higher98 : Higher rank97 rank98 := by
+  intro x h
+  have := doubleRow98 h
+  have := indexUnder rank97 h
+  omega
+
+theorem extra98 {x i} (h : 256 ≤ x) (u : i < step (count rank97) x) :
+    2 * Octave.part i (step (count rank97)) x < rank98 x :=
+  Octave.ahead (Chime.rowSpeed rank97) h u
+
+theorem cost98 {x} (w : fits x ninetySeventhEntry) :
+    let d := step (count rank98) x
+    d*2^d + 2*(d+1) ≤ ninetyEighthEntry := by
+  obtain ⟨n,a,h⟩ := ninetyEighthFiles
+  have e := Octave.measure ⟨w.1,Nat.le_trans w.2 a⟩
+  exact Bindery.forced h (Nat.succ_le_succ e)
+
+theorem measured98 {x} (w : fits x ninetySeventhEntry) :
+    2^(step (count rank98) x) < ninetyEighthEntry := by
+  have h := cost98 w
+  let d := step (count rank98) x
+  have s : 0 < d := Nat.lt_of_le_of_lt (Nat.zero_le _) (rowDoubles rank98 w.1)
+  have p : 2^d ≤ d*2^d := Nat.le_mul_of_pos_left _ s
+  change d*2^d + 2*(d+1) ≤ ninetyEighthEntry at h
+  change 2^d < _
+  omega
+
+theorem transfer98 {x} (w : fits x ninetySeventhEntry) :
+    fits (step (count rank98) x) ninetyEighthEntry ∧
+    step (count rank98) x < ninetyEighthEntry := by
+  have u := Nat.lt_trans Nat.lt_two_pow_self (measured98 w)
+  have z := Nat.lt_of_le_of_lt (Nat.le_trans w.1 (Nat.le_mul_of_pos_left x (by decide : 0 < 2)))
+    (rowDoubles rank98 w.1)
+  exact ⟨⟨Nat.le_of_lt z,Nat.le_of_lt u⟩,u⟩
+
+end Summit
+
+namespace PlotScale
+theorem ninetyEighthJump :
+    repeatOp unit (Summit.count Summit.rank98 ninetySeventhEntry) ninetySeventhEntry < ninetyEighthEntry :=
+  (Summit.transfer98 ⟨ninetySeventhLarge,Nat.le_refl _⟩).2
+end PlotScale
+
+theorem ninetyEighthWins : ninetySeventhEntry < ninetyEighthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) ninetySeventhLarge))
+    (Fresh.single ninetySeventhLarge PlotScale.ninetyEighthJump)
+
+theorem ninetyEighthWider : Altitude.Wider ninetySixthEntry ninetySeventhEntry ninetyEighthEntry :=
+  Fresh.shift ninetySixthLarge ninetySeventhWins (Fresh.single ninetySeventhLarge PlotScale.ninetyEighthJump)
+
+theorem ninetyEighthLarge : 256 ≤ ninetyEighthEntry :=
+  Nat.le_trans ninetySeventhLarge (Nat.le_of_lt ninetyEighthWins)
+
+end
+end TreeColors
+
 namespace TreeColors.ArrowRows
 open PlotScale
 noncomputable section
@@ -69844,6 +71235,10 @@ def curve097 (r : Nat) := step (Summit.count Summit.rank97) (curve096 r)
 theorem bound097 {r} (h : 2^r ≤ entry) :
     fits (curve097 r) ninetySeventhEntry ∧ curve097 r < ninetySeventhEntry :=
   Summit.transfer97 (bound096 h).1
+def curve098 (r : Nat) := step (Summit.count Summit.rank98) (curve097 r)
+theorem bound098 {r} (h : 2^r ≤ entry) :
+    fits (curve098 r) ninetyEighthEntry ∧ curve098 r < ninetyEighthEntry :=
+  Summit.transfer98 (bound097 h).1
 end
 end TreeColors.ArrowRows
 
@@ -70449,10 +71844,22 @@ theorem more097 {x} (h : 256 ≤ x) :
 theorem leap097 {x} (h : 256 ≤ x) :
     ArrowRows.step (Summit.count Summit.rank96) x < Summit.rank97 x :=
   Summit.beyond97 h
-noncomputable def previousValue := ninetySixthEntry
-noncomputable def latestValue := ninetySeventhEntry
+theorem link098 : ninetySeventhEntry < ninetyEighthEntry := ninetyEighthWins
+theorem chain098 : entry < ninetyEighthEntry := Nat.lt_trans chain097 link098
+theorem value098 : ninetyEighthEntry = Bindery.total := rfl
+theorem faster098 : Altitude.Wider ninetySixthEntry ninetySeventhEntry ninetyEighthEntry := ninetyEighthWider
+theorem beyond098 : seventySixthEntry < ninetyEighthEntry := Nat.lt_trans beyond097 link098
+theorem increase098 : Summit.Higher Summit.rank97 Summit.rank98 := Summit.higher98
+theorem more098 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank97 x < Summit.count Summit.rank98 x :=
+  Summit.strictCount increase098 h
+theorem leap098 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank97) x < Summit.rank98 x :=
+  Summit.beyond98 h
+noncomputable def previousValue := ninetySeventhEntry
+noncomputable def latestValue := ninetyEighthEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond096,link097⟩
+  ⟨beyond097,link098⟩
 end TreeColors.Certificate
 
 namespace TreeColors.StrictOrder
@@ -70573,9 +71980,10 @@ noncomputable def values : List Nat :=
    ninetyFourthEntry,
    ninetyFifthEntry,
    ninetySixthEntry,
-   ninetySeventhEntry]
+   ninetySeventhEntry,
+   ninetyEighthEntry]
 
-theorem count : values.length = 97 := rfl
+theorem count : values.length = 98 := rfl
 
 set_option maxRecDepth 8192 in
 theorem increasing : List.Pairwise Nat.lt values :=
@@ -70675,6 +72083,7 @@ theorem increasing : List.Pairwise Nat.lt values :=
   prepend Certificate.link095 <|
   prepend Certificate.link096 <|
   prepend Certificate.link097 <|
+  prepend Certificate.link098 <|
   List.pairwise_singleton _ _
 
 theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
@@ -71042,6 +72451,8 @@ theorem margin096 : Clears ninetyFifthEntry ninetySixthEntry :=
   iterate margin095.base (scaleUp Summit.rank96 _ margin095.base) PlotScale.ninetySixthJump
 theorem margin097 : Clears ninetySixthEntry ninetySeventhEntry :=
   iterate margin096.base (scaleUp Summit.rank97 _ margin096.base) PlotScale.ninetySeventhJump
+theorem margin098 : Clears ninetySeventhEntry ninetyEighthEntry :=
+  iterate margin097.base (scaleUp Summit.rank98 _ margin097.base) PlotScale.ninetyEighthJump
 
 open StrictOrder
 set_option maxRecDepth 8192 in
@@ -71142,6 +72553,7 @@ theorem allMargins : List.Pairwise Clears values :=
   prepend margin095 <|
   prepend margin096 <|
   prepend margin097 <|
+  prepend margin098 <|
   List.pairwise_singleton _ _
 
 theorem gapHeights : Separated (gaps values) := layered (taller allMargins).1
@@ -71156,7 +72568,7 @@ theorem allRatios : List.Pairwise (fun a b => 2^a < b) (ratios values) :=
 theorem increasingGaps : List.Pairwise Nat.lt (gaps values) := increase allGaps
 theorem increasingRatios : List.Pairwise Nat.lt (ratios values) := increase allRatios
 
-theorem gapCount : (gaps values).length = 96 := by
+theorem gapCount : (gaps values).length = 97 := by
   rw [(sizes _).1,StrictOrder.count]
 
 end TreeColors.Acceleration
@@ -71279,6 +72691,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Acceleration.margin095
 #print axioms TreeColors.Acceleration.margin096
 #print axioms TreeColors.Acceleration.margin097
+#print axioms TreeColors.Acceleration.margin098
 #print axioms TreeColors.StrictOrder.literal
 #print axioms TreeColors.StrictOrder.ordinary
 #print axioms TreeColors.StrictOrder.check
@@ -72652,6 +74065,22 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Summit.measured97
 #print axioms TreeColors.Summit.transfer97
 #print axioms TreeColors.PlotScale.ninetySeventhJump
+#print axioms TreeColors.ninetyEighthEntry
+#print axioms TreeColors.ninetyEighthWins
+#print axioms TreeColors.ninetyEighthMinimum
+#print axioms TreeColors.ninetyEighthExact
+#print axioms TreeColors.ninetyEighthEncoding
+#print axioms TreeColors.ninetyEighthSeeds
+#print axioms TreeColors.ninetyEighthInterpreter
+#print axioms TreeColors.ninetyEighthFiles
+#print axioms TreeColors.ninetyEighthWider
+#print axioms TreeColors.ninetyEighthLarge
+#print axioms TreeColors.Summit.doubleRow98
+#print axioms TreeColors.Summit.extra98
+#print axioms TreeColors.Summit.cost98
+#print axioms TreeColors.Summit.measured98
+#print axioms TreeColors.Summit.transfer98
+#print axioms TreeColors.PlotScale.ninetyEighthJump
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -72749,6 +74178,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.ArrowRows.bound095
 #print axioms TreeColors.ArrowRows.bound096
 #print axioms TreeColors.ArrowRows.bound097
+#print axioms TreeColors.ArrowRows.bound098
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -72941,6 +74371,11 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.beyond097
 #print axioms TreeColors.Certificate.increase097
 #print axioms TreeColors.Certificate.more097
+#print axioms TreeColors.Certificate.value098
+#print axioms TreeColors.Certificate.faster098
+#print axioms TreeColors.Certificate.beyond098
+#print axioms TreeColors.Certificate.increase098
+#print axioms TreeColors.Certificate.more098
 #print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.leap082
 #print axioms TreeColors.Certificate.leap083
@@ -72958,6 +74393,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.leap095
 #print axioms TreeColors.Certificate.leap096
 #print axioms TreeColors.Certificate.leap097
+#print axioms TreeColors.Certificate.leap098
 #print axioms TreeColors.Certificate.method082
 #print axioms TreeColors.Certificate.common082
 #print axioms TreeColors.Certificate.equalStart082
@@ -72989,4 +74425,4 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.common091
 #print axioms TreeColors.Certificate.equalStart091
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain097
+#print axioms TreeColors.Certificate.chain098

@@ -1,0 +1,38 @@
+\recpage{The least copying needed to merge a collection}
+Merging two files copies their combined size. Merge five unit files
+one at a time for $2+3+4+5=14$, or form two pairs first for
+$2+2+3+5=12$. Can any plan do better?
+
+\begin{method}{Merge the files named by three interacting sites}
+\outputline{The smallest total number $A_{98}$ of file units copied}
+\State At each site place an ordered tree with typed labels
+\State Compare the trees at two sites with two table columns, minimizing mismatches over rows
+\State Start with these $7{,}227$ energies and the constant one
+\State For $2^{7228}$ rounds keep the old energies and add sums, truncated differences and
+\Statex \hspace{\algorithmicindent}minima over all choices of the tree at one site
+\State For each energy list the $i$ giving zero when all three sites hold the label $i$ alone
+\State Pool the finite lists and put one unit file at each distinct name
+\State \Return the least cost among all binary merge plans
+\end{method}
+
+\subsection*{The exact price}
+For $2^d\le n\le 2^{d+1}$ files the optimum is
+$(d+2)n-2^{d+1}$. Thus twelve is best for five. Every plan of cost $c$
+satisfies $c+2^k\ge(k+1)n$ for every $k$. For $k>0$ apply the bound
+with $k-1$ to each child, then charge $n$ for the final merge.
+Equality at $k=d+1$ is attained by starting with $2^d$ equal-depth leaves
+and splitting $n-2^d$ of them into pairs.
+
+\subsection*{Why the collection must be large}
+Splitting off the first subtree encodes pairs. Minimizing over the middle
+site composes two relations. Let $j$ be the largest locker index in the
+accepted rules of Section~97. As only $j+1$ places can move, $m=(j+1)!\ge A_{97}$.
+A rule mentioning $j$ yields a finite list with all names through $H(m)>2^b$.
+
+Put $f=B_{97}$, $V_0=C$ and $V_{k+1}=R(V_k)$ from Section~97. Then
+\[
+ d_{98}(x)=V_{f(x)}(C(D))(D(D(S)))(f)(x),\quad
+ b=B_{98}(A_{97}),\quad A_{98}\ge b\,2^b+2(b+1).
+\]
+\cert{$A_{98}$ is \lean{ninetyEighthEntry}. See \lean{ninetyEighthExact},
+\lean{ninetyEighthInterpreter}, \lean{Summit.cost98} and \lean{ninetyEighthWins}.}

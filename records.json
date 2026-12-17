@@ -2891,5 +2891,65 @@
       "Summit.transfer97",
       "PlotScale.ninetySeventhJump"
     ]
+  },
+  {
+    "entry": "ninetyEighthEntry",
+    "win": "ninetyEighthWins",
+    "modules": [
+      "BinderyPlan",
+      "BinderyField",
+      "BinderySheets",
+      "BinderyDeck",
+      "ColorBindery",
+      "BinderySharp",
+      "BinderyCost",
+      "BinderyLow",
+      "BinderyForm",
+      "BinderyEncode",
+      "BinderySee",
+      "BinderyShelf",
+      "BinderyFrame",
+      "BinderyNative",
+      "BinderyBase",
+      "BinderySeed",
+      "BinderyBuild",
+      "BinderyAccess",
+      "BinderyCatalogue",
+      "BinderyEdge",
+      "BinderyUpper",
+      "OctaveHeight",
+      "HarmonicsOctave",
+      "OctaveGain",
+      "OctaveVictory"
+    ],
+    "title": "The least copying needed to merge a collection",
+    "idea": "Start with three sites occupied by ordered trees with typed labels. Two observations from a common row give a penalty equal to the fewest site mismatches. Start with 7,228 energy entries and allow one round per subset of entries. Add energies, subtract with a floor of zero or minimize over the spin at one site. Each energy names the files for which the matching three-site setting has energy zero. Pool the finite catalogues. Merge the distinct unit files, two at a time, paying their combined size at every merge. Take the least total cost.",
+    "proof": "If the number n of distinct names is between adjacent powers 2^d and 2^(d+1), the exact cost is (d+2)n minus 2^(d+1). A tree inequality proves the lower bound, and splitting the files into two suitable groups attains it. Ordered trees admit a unique binary decomposition, which lets three sites simulate every relation of record 97 in two rounds per stage. An extreme locker pair forces a single finite catalogue containing an entire initial segment. Its length exceeds two raised to the new arrow bound. The comparison uses every earlier stage of a variable-length sequence of higher-order transformations.",
+    "independent": "ColorBindery",
+    "source_modules": [
+      "BinderyPlan",
+      "BinderyField",
+      "BinderySheets",
+      "BinderyDeck",
+      "ColorBindery"
+    ],
+    "implementation": "Bindery.total",
+    "clearance": "iterate margin097.base (scaleUp Summit.rank98 _ margin097.base) PlotScale.ninetyEighthJump",
+    "audit": [
+      "ninetyEighthMinimum",
+      "ninetyEighthExact",
+      "ninetyEighthEncoding",
+      "ninetyEighthSeeds",
+      "ninetyEighthInterpreter",
+      "ninetyEighthFiles",
+      "ninetyEighthWider",
+      "ninetyEighthLarge",
+      "Summit.doubleRow98",
+      "Summit.extra98",
+      "Summit.cost98",
+      "Summit.measured98",
+      "Summit.transfer98",
+      "PlotScale.ninetyEighthJump"
+    ]
   }
 ]

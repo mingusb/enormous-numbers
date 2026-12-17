@@ -1,4 +1,4 @@
-# 97 finite records
+# 98 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -101,6 +101,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 95 | Rooks on the cheapest winning offers | `ninetyFifthEntry` | `ninetyFifthWins` |
 | 96 | Coloring a ruler with forbidden distances | `ninetySixthEntry` | `ninetySixthWins` |
 | 97 | How many arrangements can the swaps produce? | `ninetySeventhEntry` | `ninetySeventhWins` |
+| 98 | The least copying needed to merge a collection | `ninetyEighthEntry` | `ninetyEighthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -855,3 +856,11 @@ Number an infinite bank of lockers. Relations on trees of typed data specify whi
 All accepted swaps take place below some common cutoff. Inserting one new position gives an exhaustive list of the permutations below each cutoff, without duplicates. If all swaps within the first n places are allowed, at least n! arrangements are reachable. This is exact when no other place can move. The algebra can compare all 92 columns of record 96, then compare every layer by checking extension in both directions. A single finite relation authorizes a complete block whose size exceeds two raised to the new arrow bound. The comparison grows by iterating transformations of the operators used for 96.
 
 Lean verifies `ninetySixthEntry < ninetySeventhEntry` by `ninetySeventhWins`. The definition uses `LocksExchange.lean`, `LocksObjects.lean`, `LocksAlgebra.lean`, `ColorLocks.lean`. The final comparison appears in `StrataVictory.lean`.
+
+## 98. The least copying needed to merge a collection
+
+Start with three sites occupied by ordered trees with typed labels. Two observations from a common row give a penalty equal to the fewest site mismatches. Start with 7,228 energy entries and allow one round per subset of entries. Add energies, subtract with a floor of zero or minimize over the spin at one site. Each energy names the files for which the matching three-site setting has energy zero. Pool the finite catalogues. Merge the distinct unit files, two at a time, paying their combined size at every merge. Take the least total cost.
+
+If the number n of distinct names is between adjacent powers 2^d and 2^(d+1), the exact cost is (d+2)n minus 2^(d+1). A tree inequality proves the lower bound, and splitting the files into two suitable groups attains it. Ordered trees admit a unique binary decomposition, which lets three sites simulate every relation of record 97 in two rounds per stage. An extreme locker pair forces a single finite catalogue containing an entire initial segment. Its length exceeds two raised to the new arrow bound. The comparison uses every earlier stage of a variable-length sequence of higher-order transformations.
+
+Lean verifies `ninetySeventhEntry < ninetyEighthEntry` by `ninetyEighthWins`. The definition uses `BinderyPlan.lean`, `BinderyField.lean`, `BinderySheets.lean`, `BinderyDeck.lean`, `ColorBindery.lean`. The final comparison appears in `OctaveVictory.lean`.
