@@ -1,0 +1,41 @@
+\recpage{One feedback rule for a whole bank of signals}
+Fill $k$ cells with bits. Slide the contents one place to the left
+and write a new bit on the right. This bit is one if an odd number of
+the tapped cells hold ones. Each output gets its own starting bits.
+How many cells are needed if all outputs must use \emph{the same taps}?
+
+\begin{method}{Minimize the common length of a linear feedback register}
+\outputline{The least number $A_{94}$ of cells}
+\State Start with 22 components and standard connectors
+\For{one round per ordered triple of components}
+  \State Keep the old circuits and add every compatible serial or parallel connection
+  \State Add connectors and sockets for the available types of wire
+  \State Close a feedback loop only if each input forces a unique answer
+\EndFor
+\State Read each time-to-flag circuit as a stream, retaining linearly recurrent ones
+\State \Return the least $k$ for which one choice of taps generates every retained stream
+\end{method}
+
+\subsection*{A shared rule can cost twice as much}
+Compare $001000000\ldots$ and $001001001\ldots$. Each needs three
+cells on its own. For general $n>0$, use one pulse at position $n-1$
+and a repeating pulse starting there with period $n$. Both need $n$
+cells, since an all-zero memory can never produce a one.
+Their first $2n-1$ bits agree. Any shorter memory than $2n$ would
+force agreement on the next bit too. Exactly $2n$ cells suffice by
+copying the bit $n$ places back from then on. In general, multiplying
+the recurrence polynomials gives a common rule for any finite bank.
+
+\subsection*{Where the long delays come from}
+Wires can carry values, lists, spaces and maps. At each time the output
+is one if some choice of the free carrier makes the flag true. For the
+comparison, translate the whole of Section~93 and recover its exact
+maximum. Both pulse patterns fit in 2,902 of the 10,648 rounds for
+some $n>2^{B_{94}(A_{93})}$. To specify the new index, put $f=B_{93}$ and
+\[
+ U(g)(x)=\iter{g}{g(x)}(x),\qquad
+ V(g)(x)=\iter{U}{g(x)}(g)(x),\qquad
+ d_{94}(x)=\iter{V}{V(f)(x)}(f)(x).
+\]
+\cert{$A_{94}$ is \lean{ninetyFourthEntry}. See \lean{ninetyFourthSolo},
+\lean{ninetyFourthPair}, \lean{ninetyFourthDelay} and \lean{ninetyFourthWins}.}

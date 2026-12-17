@@ -1,4 +1,4 @@
-# 93 finite records
+# 94 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -97,6 +97,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 91 | Choosing eight numbers from fifteen | `ninetyFirstEntry` | `ninetyFirstWins` |
 | 92 | Exclusion on a line of signals | `ninetySecondEntry` | `ninetySecondWins` |
 | 93 | Shattering by changes of one bit | `ninetyThirdEntry` | `ninetyThirdWins` |
+| 94 | One feedback rule for a whole bank of signals | `ninetyFourthEntry` | `ninetyFourthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -819,3 +820,11 @@ Flip one bit on an infinite tape. Label its position 1 if this changes the answe
 Every round has finitely many distinct cuts. Compactness gives a uniform prefix for each locally constant test, so the dimension is finite. A single test asking whether any of n adjacent disjoint pairs contains two ones realizes all labellings on the n even positions. A characterization of the signal system by its operations gives this test in at most 2,560 rounds when n is the result of applying the old clock twice to record 92. For the comparison we also iterate the entire preceding arrow row x times to obtain the next index at x. The four modules defining the dimension depend only on Init.
 
 Lean verifies `ninetySecondEntry < ninetyThirdEntry` by `ninetyThirdWins`. The definition uses `CensusSample.lean`, `CensusIncidence.lean`, `CensusPanel.lean`, `ColorSensitivity.lean`. The final comparison appears in `CensusVictory.lean`.
+
+## 94. One feedback rule for a whole bank of signals
+
+A row of k memory cells shifts by one place and writes the XOR of a fixed selection of the cells. Choose a separate initial state for each output, but use the same feedback taps for all outputs. Begin with 22 components and standard wire fittings. Spend one round per ordered triple of components combining diagrams by serial or parallel wiring, opening sockets and closing a feedback loop only when there is always exactly one solution. Read each connection from time to a logical flag as a binary stream. Take the least k sufficient to reproduce all the linearly recurrent streams.
+
+Composing annihilating polynomials gives a common rule for any finite bank of recurrent streams. For every positive n a single pulse at n−1 and a pulse every n steps starting at n−1 each require n cells alone. Their first disagreement is at 2n−1. Fewer than 2n common cells would give identical histories there. A 2n-cell rule suffices. For a large n defined in the comparison only, both outputs are present by round 2,902 of 10,648. The comparison translates every question of record 93 exactly, then uses a hierarchy of transformations to choose the delay. The five modules defining the bank and its minimum order depend only on Init.
+
+Lean verifies `ninetyThirdEntry < ninetyFourthEntry` by `ninetyFourthWins`. The definition uses `HarmonicsBase.lean`, `HarmonicsBoxes.lean`, `HarmonicsParts.lean`, `HarmonicsNetwork.lean`, `ColorHarmonics.lean`. The final comparison appears in `ChimeVictory.lean`.
