@@ -278,5 +278,13 @@
       "ColorPipeline:body packet Result",
       "ColorPipeline:Output Tail digits Safe quantile thirtyFifthEntry"
     ]
+  ],
+  [
+    "Thresholds",
+    "M(n)",
+    [
+      "ColorThreshold:Form gate Poly sign",
+      "ColorThreshold:Realizes Score run thirtySixthEntry"
+    ]
   ]
 ]

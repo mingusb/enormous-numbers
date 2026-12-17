@@ -751,5 +751,31 @@
       "Pipeline.lower",
       "PlotScale.thirtyFifthJump"
     ]
+  },
+  {
+    "title": "The degree of a sign test",
+    "entry": "thirtySixthEntry",
+    "win": "thirtySixthWins",
+    "modules": [
+      "ColorThreshold",
+      "ColorParity",
+      "ColorOdd"
+    ],
+    "idea": "Take the total bit-stream programs of Section 9. Represent each Boolean answer by the strict sign of an integer polynomial in finitely many input bits. Find the minimum possible total degree for each function and maximize it over programs with the given budget.",
+    "proof": "Each query tree yields a sign polynomial. A transition with an even or odd countdown state computes the parity of exactly J iterated M(n) times at M(n), plus two bits. Subtracting the polynomial with one bit set to one from its restriction at zero lowers the degree by at least one and retains the required sign for parity on the remaining bits. This makes the degree bound sharp for the witness.",
+    "audit": [
+      "Threshold.represent",
+      "Threshold.exactRun",
+      "Threshold.Poly.drop",
+      "Threshold.necessary",
+      "Threshold.exactParity",
+      "Threshold.fits",
+      "Threshold.oddRun",
+      "Threshold.countdown",
+      "Threshold.reads",
+      "Threshold.depth",
+      "Threshold.lower",
+      "PlotScale.thirtySixthJump"
+    ]
   }
 ]

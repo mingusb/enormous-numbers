@@ -360,7 +360,21 @@ STANDALONE
 'TreeColors.Pipeline.deep' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Pipeline.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.thirtyFifthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain035' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirtySixthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirtySixthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Threshold.represent' depends on axioms: [propext, Quot.sound]
+'TreeColors.Threshold.exactRun' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Threshold.Poly.drop' depends on axioms: [propext, Quot.sound]
+'TreeColors.Threshold.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Threshold.exactParity' depends on axioms: [propext, Quot.sound]
+'TreeColors.Threshold.fits' does not depend on any axioms
+'TreeColors.Threshold.oddRun' depends on axioms: [propext, Quot.sound]
+'TreeColors.Threshold.countdown' depends on axioms: [propext, Quot.sound]
+'TreeColors.Threshold.reads' depends on axioms: [propext, Quot.sound]
+'TreeColors.Threshold.depth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Threshold.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.thirtySixthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain036' depends on axioms: [propext, Classical.choice, Quot.sound]
 MODULES
 BENCHMARK
 Completion.Protection.Direct.Compact.Certification.GameComparison.comparison (b d : ℕ) (big : 10 < b) (room : b ≤ d) :
@@ -743,5 +757,19 @@ TreeColors.thirdScale :
 'TreeColors.Pipeline.deep' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Pipeline.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.thirtyFifthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain035' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirtySixthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirtySixthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Threshold.represent' depends on axioms: [propext, Quot.sound]
+'TreeColors.Threshold.exactRun' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Threshold.Poly.drop' depends on axioms: [propext, Quot.sound]
+'TreeColors.Threshold.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Threshold.exactParity' depends on axioms: [propext, Quot.sound]
+'TreeColors.Threshold.fits' does not depend on any axioms
+'TreeColors.Threshold.oddRun' depends on axioms: [propext, Quot.sound]
+'TreeColors.Threshold.countdown' depends on axioms: [propext, Quot.sound]
+'TreeColors.Threshold.reads' depends on axioms: [propext, Quot.sound]
+'TreeColors.Threshold.depth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Threshold.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.thirtySixthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain036' depends on axioms: [propext, Classical.choice, Quot.sound]
 VERIFIED

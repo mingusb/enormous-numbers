@@ -14778,6 +14778,381 @@ theorem thirtyFifthWins : thirtyFourthEntry < thirtyFifthEntry := by
 end
 end TreeColors
 
+/- ColorThreshold.lean -/
+/-! Threshold degree on bit streams. Multiplication by a single bit
+and addition generate arbitrary finite sums of integer monomials. -/
+namespace TreeColors
+noncomputable section
+namespace Threshold
+open Query Scan
+
+abbrev Form := Tape → Int
+def gate (i : Nat) (p : Form) : Form := fun x => if x i then p x else 0
+inductive Poly : Nat → Form → Prop
+  | const {d} (c : Int) : Poly d (fun _ => c)
+  | plus {d p q} : Poly d p → Poly d q → Poly d (fun x => p x + q x)
+  | times {d p} (i : Nat) : Poly d p → Poly (d+1) (gate i p)
+
+def sign (b : Bool) (z : Int) := if b then 0 < z else z < 0
+def Realizes (f : Tape → Bool) (d : Nat) :=
+  ∃ p, Poly d p ∧ ∀ x, sign (f x) (p x)
+def Score (n : Nat) (b : Box) (d : Nat) :=
+  Size n b ∧ ∃ f, Computes n b f ∧ Realizes f d ∧ ∀ e, Realizes f e → d ≤ e
+def run (n : Nat) := peak (fun d => ∃ b, Score n b d)
+
+end Threshold
+
+def thirtySixthEntry := Threshold.run thirtyFifthEntry
+
+namespace Threshold
+open Query Scan
+
+variable {p q : Form} {d e : Nat}
+
+theorem Poly.step (h : Poly d p) : Poly (d+1) p := by
+  induction h with
+  | const c => exact .const c
+  | plus _ _ l r => exact .plus l r
+  | times i _ ih => exact .times i ih
+
+theorem Poly.pad (h : Poly d p) (b : d ≤ e) : Poly e p := by
+  induction b with
+  | refl => exact h
+  | step _ ih => exact ih.step
+
+theorem Poly.neg (h : Poly d p) : Poly d (fun x => -p x) := by
+  induction h with
+  | const c => exact .const _
+  | @plus _ f g _ _ l r =>
+    rw [show (fun x => -(f x + g x)) = fun x => -f x + -g x from funext (fun x => by omega)]
+    exact .plus l r
+  | @times _ f i _ ih =>
+    have a : (fun x => -gate i f x) = gate i (fun x => -f x) := by
+      funext x;unfold gate; split <;> simp
+    rw [a];exact .times i ih
+
+def value (b : Bool) : Int := if b then 1 else -1
+
+theorem represent (t : Query.Tree) : Poly (height t) (fun x => value (eval t x)) := by
+  induction t with
+  | leaf b => exact .const (value b)
+  | ask i s t ih jh =>
+    let v := fun x => value (eval t x) + -value (eval s x)
+    have eq : (fun x => value (eval (.ask i s t) x)) =
+        fun x => value (eval s x) + gate i v x := by
+      funext x;rw [eval,gate];unfold v;split <;> omega
+    rw [height,eq]
+    have l := ih.pad (Nat.le_max_left _ (height t))
+    exact .plus l.step (.times i (.plus (jh.pad (Nat.le_max_right ..)) l.neg))
+
+theorem realize {f} (t : Query.Tree) (a : ∀ x, eval t x = f x) : Realizes f (height t) :=
+  ⟨_,represent t,fun x => by rw [a];cases f x <;> simp [sign,value]⟩
+
+theorem degree {n b f} (u : Size n b) (h : Computes n b f) :
+    ∃ d, Score n b d := by
+  obtain ⟨_,⟨t,r,rfl⟩,_⟩ := finiteDepth h
+  obtain ⟨d,a,s⟩ := naturalsLeast _ ⟨_,realize t r⟩
+  exact ⟨d,u,f,h,a,s⟩
+
+theorem unique {n b d e} (g : Score n b d) (h : Score n b e) : d = e := by
+  obtain ⟨_,f,⟨s,p,w⟩,l,m⟩ := g
+  obtain ⟨_,f',⟨t,q,u⟩,v,r⟩ := h
+  obtain rfl := Machine.unique p q
+  have eq : f = f' := funext (fun x => uniqueWalk (w x) (u x))
+  subst f'
+  exact Nat.le_antisymm (m e v) (r d l)
+
+theorem exactRun {n} (b : 2 ≤ n) : Peak (fun d => ∃ u, Score n u d) (run n) := by
+  apply hasPeak (b:=Scan.best n)
+  · rintro d ⟨u,l,f,c,_,y⟩
+    obtain ⟨k,h⟩ := finiteDepth c
+    have e := (exactBest b).2 k ⟨u,l,f,c,h⟩
+    obtain ⟨t,r,rfl⟩ := h.1
+    exact Nat.le_trans (y _ (realize t r)) e
+  obtain ⟨u,l,_,c,_⟩ := (exactBest b).1
+  obtain ⟨d,y⟩ := degree l c
+  exact ⟨d,u,y⟩
+
+def delta (i : Nat) (p : Form) : Form :=
+  fun x => p (write i false x) - p (write i true x)
+
+theorem Poly.fix (t : Poly d p) (i : Nat) (b) : Poly d (p ∘ write i b) := by
+  induction t with
+  | const z => exact .const z
+  | plus _ _ a c => exact .plus a c
+  | @times _ f j _ ih =>
+    by_cases e : j = i
+    · subst j
+      cases b with
+      | true =>
+        have h : gate i f ∘ write i true = f ∘ write i true := by
+          funext x;simp [gate,write]
+        rw [h];exact ih.step
+      | false =>
+        have h : gate i f ∘ write i false = fun _ => 0 := by
+          funext x;simp [gate,write]
+        rw [h];exact .const 0
+    have h : gate j f ∘ write i b = gate j (f ∘ write i b) := by
+      funext x;simp [gate,write,e]
+    rw [h];exact .times j ih
+
+theorem Poly.flat (t : Poly d p) (h : d = 0) (x y) : p x = p y := by
+  induction t with
+  | const => rfl
+  | plus _ _ a b => simp only [a h,b h]
+  | times => omega
+
+theorem Poly.drop (t : Poly d p) (i) : Poly (d-1) (delta i p) := by
+  induction t with
+  | const c =>
+    have h : delta i (fun _ => c) = fun _ => 0 := by funext;simp [delta]
+    rw [h];exact .const _
+  | @plus _ f g _ _ a b =>
+    have h : delta i (fun x => f x + g x) = fun x => delta i f x + delta i g x := by
+      funext;simp only [delta];omega
+    rw [h];exact .plus a b
+  | @times d f j t ih =>
+    by_cases e : j = i
+    · subst j
+      have h : delta i (gate i f) = fun x => -(f ∘ write i true) x := by
+        funext;simp [delta,gate,write]
+      rw [h];exact (t.fix i true).neg
+    have h : delta i (gate j f) = gate j (delta i f) := by
+      funext x
+      cases b : x j <;> simp [delta,gate,write,b,e]
+    rw [h]
+    cases d with
+    | zero =>
+      have u : gate j (delta i f) = fun _ => 0 := by
+        funext x;unfold gate delta;rw [t.flat rfl (write i false x) (write i true x)];simp
+      rw [u];exact .const _
+    | succ => exact .times j ih
+
+end Threshold
+
+end
+end TreeColors
+
+/- ColorParity.lean -/
+namespace TreeColors
+noncomputable section
+namespace Threshold
+open Query
+
+def parity (x : Tape) (i : Nat) (b : Bool) : Nat → Bool
+  | 0 => b
+  | k+1 => parity x (i+1) (b ^^ x i) k
+
+theorem past (x : Tape) (j i : Nat) (a b : Bool) (k : Nat) (m : j < i) :
+    parity (write j a x) i b k = parity x i b k := by
+  induction k generalizing i b with
+  | zero => rfl
+  | succ k ih =>
+    rw [parity,parity,show write j a x i = x i from ite_eq_right (by omega)]
+    exact ih _ _ (by omega)
+
+theorem invert (x : Tape) (i : Nat) (b : Bool) (k) :
+    parity x i (!b) k = !(parity x i b k) := by
+  induction k generalizing i b with
+  | zero => rfl
+  | succ k ih =>
+    rw [parity,parity,show ((!b) ^^ x i) = !(b ^^ x i) by cases b <;> cases x i <;> rfl,ih]
+
+theorem opposite {a b : Int} {v} (g : sign v a) (h : sign (!v) b) :
+    a ≠ b ∧ sign v (a-b) := by
+  cases v <;> simp [sign] at * <;> omega
+
+theorem necessary (i k d) (b : Bool)
+    (e : Realizes (fun x => parity x i b k) d) : k ≤ d := by
+  induction k generalizing i d b with
+  | zero => omega
+  | succ k ih =>
+    obtain ⟨p,q,r⟩ := e
+    have sep (x : Tape) :
+        p (write i false x) ≠ p (write i true x) ∧ sign (parity x (i+1) b k) (delta i p x) := by
+      have u := r (write i false x)
+      have v := r (write i true x)
+      dsimp only at u v
+      rw [parity,past x i (i+1) false _ k (by omega),show write i false x i = false by simp [write],
+        Bool.xor_false] at u
+      rw [parity,past x i (i+1) true _ k (by omega),show write i true x i = true by simp [write],
+        Bool.xor_true,invert] at v
+      exact opposite u v
+    have a : d ≠ 0 := fun h => (sep Blank).1 (q.flat h _ _)
+    have := ih (i+1) (d-1) b ⟨_,q.drop i,fun x => (sep x).2⟩
+    omega
+
+theorem exactParity (i k) (b : Bool) :
+    Realizes (fun x => parity x i b k) k := by
+  induction k generalizing i b with
+  | zero => exact ⟨_,.const (value b),fun x => by cases b <;> simp [sign,value,parity]⟩
+  | succ k ih =>
+    obtain ⟨f,p,r⟩ := ih (i+1) b
+    refine ⟨_,.plus p.step (.times i (.plus p.neg p.neg)),?_⟩
+    intro x
+    have e := r x
+    dsimp only at e ⊢
+    rw [parity]
+    cases a : x i with
+    | false => simpa [gate,a] using e
+    | true =>
+      simp only [Bool.xor_true,invert,gate,a,ite_true]
+      cases y : parity x (i+1) b k <;> rw [y] at e <;> simp [sign] at * <;> omega
+
+end Threshold
+
+end
+end TreeColors
+
+/- ColorOdd.lean -/
+namespace TreeColors
+noncomputable section
+namespace Threshold
+open Machine Expr Query Scan
+
+def parityProc := test y zero (test (dec y) (inc zero) (call zero (dec (dec y)) zero))
+def proc := test x parityProc routine
+def start := inc (inc (mul (inc (inc zero)) (call x zero x)))
+def transition :=
+  test z (test y start (inc start))
+    (test y x (test (call zero x zero) (inc x) (dec x)))
+def device (p e : Expr) : Box := ⟨p,e,proc,transition⟩
+
+theorem fits : cost proc + cost transition ≤ 256 := by decide +kernel
+
+theorem rankRun (k b a : Nat) (h : 4 ≤ a) : Eval proc proc a (k+1) b (arrows a k b) := by
+  induction k generalizing b with
+  | zero =>
+    obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : a ≠ 0)
+    exact .no .vx (.no .vy (.yes (.down .vy) (.product .vx .vz)))
+  | succ k ih =>
+    induction b with
+    | zero =>
+      obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : a ≠ 0)
+      exact .no .vx (.no .vy (.no (.down .vy) (.yes .vz (.up .lit))))
+    | succ b hb =>
+      obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : a ≠ 0)
+      exact .no .vx (.no .vy (.no (.down .vy) (.no .vz
+        (.run .vx (.down .vy) (.run .vx .vy (.down .vz) hb) (ih _)))))
+
+theorem unitRun {a} (l : 4 ≤ a) (b c : Nat) :
+    Eval proc (call x (dec x) x) a b c (PlotScale.unit a) := by
+  apply Eval.run .vx (.down .vx) .vx
+  rw [show a-1 = a-2+1 by omega]
+  exact rankRun _ _ _ l
+
+theorem outer {a} (h : 4 ≤ a) (k : Nat) :
+    Eval proc proc a 0 k (repeatOp PlotScale.unit k a) := by
+  induction k generalizing a with
+  | zero =>
+    obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : a ≠ 0)
+    exact .no .vx (.yes .vy (.yes .vz .vx))
+  | succ k ih =>
+    obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : a ≠ 0)
+    rw [Vectors.turn]
+    have t := PlotScale.rise h
+    exact .no .vx (.yes .vy (.no .vz
+      (.run (unitRun h ..) .lit (.down .vz) (ih (by omega)))))
+
+def state (k : Nat) (b : Bool) := 2*k + b.toNat
+
+theorem oddRun (k) (b : Bool) : Eval proc proc 0 (state k b) 0 b.toNat := by
+  induction k with
+  | zero =>
+    cases b with
+    | false => exact .yes .vx (.yes .vy .lit)
+    | true => exact .yes .vx (.no .vy (.yes (.down .vy) (.up .lit)))
+  | succ k ih =>
+    rw [show state (k+1) b = state k b + 2 by unfold state; omega]
+    exact .yes .vx (.no .vy (.no (.down .vy)
+      (.run .lit (.down (.down .vy)) .lit ih)))
+
+theorem next (k i) (b u : Bool) :
+    Eval proc transition (state k b) u.toNat (i+1) (state k (b ^^ u)) := by
+  cases u with
+  | false =>
+    rw [Bool.xor_false]
+    exact .no .vz (.yes .vy .vx)
+  | true =>
+    cases b with
+    | false =>
+      exact .no .vz (.no .vy (.yes (.run .lit .vx .lit (oddRun k false)) (.up .vx)))
+    | true =>
+      exact .no .vz (.no .vy (.no (.run .lit .vx .lit (oddRun k true)) (.down .vx)))
+
+theorem firstRead {s} (h : 4 ≤ s) (u : Bool) :
+    Eval proc transition s u.toNat 0 (state (repeatOp PlotScale.unit s s) u + 2) := by
+  have p : Eval proc start s u.toNat 0 (2*repeatOp PlotScale.unit s s + 2) :=
+    .up (.up (.product (.up (.up .lit)) (.run .vx .lit .vx (outer h s))))
+  cases u with
+  | false => exact .yes .vz (.yes .vy p)
+  | true => exact .yes .vz (.no .vy (.up p))
+
+theorem countdown (p e) (x : Tape) (i k) (b : Bool) :
+    Walk (device p e) x (i+1) (state k b) (parity x (i+1) b (k+1)) := by
+  have q (k i b) : Scan.read (device p e) x (i+1) (state k b) (state k (b ^^ x (i+1))) :=
+    next k i b _
+  induction k generalizing i b with
+  | zero =>
+    rw [parity,parity]
+    have t := q 0 i b
+    cases u : b ^^ x (i+1) with
+    | false => rw [u] at t;exact .off t
+    | true => rw [u] at t;exact .on t
+  | succ k ih =>
+    rw [parity]
+    have t := q (k+1) i b
+    rw [show state (k+1) (b ^^ x (i+1)) = state k (b ^^ x (i+1)) + 2 by unfold state;omega] at t
+    exact .move t (ih _ _)
+
+theorem reads {n p e s} (h : 4 ≤ s) (r : Eval p e n 0 0 s) :
+    Computes n (device p e) (fun x => parity x 0 false (repeatOp PlotScale.unit s s + 2)) := by
+  refine ⟨s,r,?_⟩
+  intro x
+  have z : Scan.read (device p e) x 0 s (state (repeatOp PlotScale.unit s s) (x 0) + 2) :=
+    firstRead h (x 0)
+  dsimp only
+  rw [parity,Bool.false_xor]
+  exact .move z (countdown ..)
+
+theorem depth {n} (h : 256 ≤ n) :
+    repeatOp PlotScale.unit (Machine.best n) (Machine.best n) + 2 ≤ run n := by
+  have a : 2 ≤ n := by omega
+  obtain ⟨p,e,b,w⟩ := (bestSpec a).1
+  have high : n < Machine.best n :=
+    exceed (p:=.zero) (e:=.x) (show 1 + 1 < n by omega) .vx
+  have u := reads (by omega : 4 ≤ Machine.best n) w
+  exact (exactRun a).2 _ ⟨device p e,⟨b,Nat.le_trans fits h⟩,_,u,
+    exactParity ..,fun d => necessary _ _ d _⟩
+
+theorem lower {n} (h : 256 ≤ n) : repeatOp PlotScale.unit (Machine.best n) n < run n := by
+  have high : n < Machine.best n :=
+    exceed (p:=.zero) (e:=.x) (show 1 + 1 < n by omega) .vx
+  have t := PlotScale.iterMono (by omega : 4 ≤ n) (Nat.le_of_lt high) (Machine.best n)
+  have v := depth h
+  omega
+
+end Threshold
+
+theorem thirtyFifthLarge : 256 ≤ thirtyFifthEntry :=
+  Nat.le_trans thirtyFourthLarge (Nat.le_of_lt thirtyFifthWins)
+
+namespace PlotScale
+theorem thirtySixthJump : repeatOp unit (Machine.best thirtyFifthEntry) thirtyFifthEntry < thirtySixthEntry :=
+  Threshold.lower thirtyFifthLarge
+end PlotScale
+
+theorem thirtySixthWins : thirtyFifthEntry < thirtySixthEntry := by
+  have a := thirtyFifthLarge
+  have b := Machine.lower (Nat.le_trans (by decide : 64 ≤ 256) a)
+  have u : 4 ≤ thirtyFifthEntry := Nat.le_trans (by decide) a
+  have g : 4 ≤ Machine.best thirtyFifthEntry := Nat.le_trans (PlotScale.iterBound u _) (Nat.le_of_lt b)
+  exact Nat.lt_trans (PlotScale.steps u (by omega : 0 < Machine.best thirtyFifthEntry))
+    PlotScale.thirtySixthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -14847,6 +15222,8 @@ theorem link034 : thirtyThirdEntry < thirtyFourthEntry := thirtyFourthWins
 theorem chain034 : entry < thirtyFourthEntry := Nat.lt_trans chain033 link034
 theorem link035 : thirtyFourthEntry < thirtyFifthEntry := thirtyFifthWins
 theorem chain035 : entry < thirtyFifthEntry := Nat.lt_trans chain034 link035
+theorem link036 : thirtyFifthEntry < thirtySixthEntry := thirtySixthWins
+theorem chain036 : entry < thirtySixthEntry := Nat.lt_trans chain035 link036
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -15208,4 +15585,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Pipeline.deep
 #print axioms TreeColors.Pipeline.lower
 #print axioms TreeColors.PlotScale.thirtyFifthJump
-#print axioms TreeColors.Certificate.chain035
+#print axioms TreeColors.thirtySixthEntry
+#print axioms TreeColors.thirtySixthWins
+#print axioms TreeColors.Threshold.represent
+#print axioms TreeColors.Threshold.exactRun
+#print axioms TreeColors.Threshold.Poly.drop
+#print axioms TreeColors.Threshold.necessary
+#print axioms TreeColors.Threshold.exactParity
+#print axioms TreeColors.Threshold.fits
+#print axioms TreeColors.Threshold.oddRun
+#print axioms TreeColors.Threshold.countdown
+#print axioms TreeColors.Threshold.reads
+#print axioms TreeColors.Threshold.depth
+#print axioms TreeColors.Threshold.lower
+#print axioms TreeColors.PlotScale.thirtySixthJump
+#print axioms TreeColors.Certificate.chain036

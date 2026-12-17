@@ -112,6 +112,9 @@ import ColorAxes
 import ColorPipeline
 import ColorMassTail
 import ColorQuantile
+import ColorThreshold
+import ColorParity
+import ColorOdd
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -194,6 +197,8 @@ theorem link034 : thirtyThirdEntry < thirtyFourthEntry := thirtyFourthWins
 theorem chain034 : entry < thirtyFourthEntry := Nat.lt_trans chain033 link034
 theorem link035 : thirtyFourthEntry < thirtyFifthEntry := thirtyFifthWins
 theorem chain035 : entry < thirtyFifthEntry := Nat.lt_trans chain034 link035
+theorem link036 : thirtyFifthEntry < thirtySixthEntry := thirtySixthWins
+theorem chain036 : entry < thirtySixthEntry := Nat.lt_trans chain035 link036
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -555,4 +560,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Pipeline.deep
 #print axioms TreeColors.Pipeline.lower
 #print axioms TreeColors.PlotScale.thirtyFifthJump
-#print axioms TreeColors.Certificate.chain035
+#print axioms TreeColors.thirtySixthEntry
+#print axioms TreeColors.thirtySixthWins
+#print axioms TreeColors.Threshold.represent
+#print axioms TreeColors.Threshold.exactRun
+#print axioms TreeColors.Threshold.Poly.drop
+#print axioms TreeColors.Threshold.necessary
+#print axioms TreeColors.Threshold.exactParity
+#print axioms TreeColors.Threshold.fits
+#print axioms TreeColors.Threshold.oddRun
+#print axioms TreeColors.Threshold.countdown
+#print axioms TreeColors.Threshold.reads
+#print axioms TreeColors.Threshold.depth
+#print axioms TreeColors.Threshold.lower
+#print axioms TreeColors.PlotScale.thirtySixthJump
+#print axioms TreeColors.Certificate.chain036

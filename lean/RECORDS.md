@@ -1,4 +1,4 @@
-# 35 finite records
+# 36 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -39,6 +39,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 33 | One color for every merger of blocks | `thirtyThirdEntry` | `thirtyThirdWins` |
 | 34 | One color for every binary subspace | `thirtyFourthEntry` | `thirtyFourthWins` |
 | 35 | The upper tail of random program outputs | `thirtyFifthEntry` | `thirtyFifthWins` |
+| 36 | The degree of a sign test | `thirtySixthEntry` | `thirtySixthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -297,3 +298,11 @@ A string of random hexadecimal digits can encode a sequence of programs. Each an
 The decoder has unique prefixes. Beyond twice n squared digits before the stop token the possible strings already have sufficiently small mass. Conversely every complete successful packet shorter than n squared bits assigns too much probability to its own output for that output to reach the threshold. A short packet first attains M(n), then applies the 41-node growth procedure n times.
 
 Lean verifies `thirtyFourthEntry < thirtyFifthEntry` by `thirtyFifthWins`. The proof bundle includes `ColorPipeline.lean`, `ColorMassTail.lean`, `ColorQuantile.lean`.
+
+## 36. The degree of a sign test
+
+Take the total bit-stream programs of Section 9. Represent each Boolean answer by the strict sign of an integer polynomial in finitely many input bits. Find the minimum possible total degree for each function and maximize it over programs with the given budget.
+
+Each query tree yields a sign polynomial. A transition with an even or odd countdown state computes the parity of exactly J iterated M(n) times at M(n), plus two bits. Subtracting the polynomial with one bit set to one from its restriction at zero lowers the degree by at least one and retains the required sign for parity on the remaining bits. This makes the degree bound sharp for the witness.
+
+Lean verifies `thirtyFifthEntry < thirtySixthEntry` by `thirtySixthWins`. The proof bundle includes `ColorThreshold.lean`, `ColorParity.lean`, `ColorOdd.lean`.
