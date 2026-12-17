@@ -1,4 +1,4 @@
-# 89 finite records
+# 90 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -93,6 +93,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 87 | How high can we test with fragile instruments? | `eightySeventhEntry` | `eightySeventhWins` |
 | 88 | When does the last diagonal bit settle? | `eightyEighthEntry` | `eightyEighthWins` |
 | 89 | Recovering a word after one deletion | `eightyNinthEntry` | `eightyNinthWins` |
+| 90 | How far can four weights take us? | `ninetiethEntry` | `ninetiethWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -783,3 +784,11 @@ Record the sum of the positions of the ones in a binary word, reduced modulo a c
 Inserting zero or one gives disjoint intervals of checksum increments. Equal increments within one interval give equal words. An all-zero word and a single one at the modulus prove sharpness. A verified compiler replaces oracle calls inside arbitrary programs. The branch construction strictly dominates each child, and for every presented tree and fixed client the gap and whole ratio eventually exceed two raised to every output of that client.
 
 Lean verifies `eightyEighthEntry < eightyNinthEntry` by `eightyNinthWins`. The proof bundle includes `ColorRelative.lean`, `ColorDeletion.lean`, `ColorBranching.lean`.
+
+## 90. How far can four weights take us?
+
+Measure all integer differences in a range with weights allowed on either pan. The new source includes every finite script that combines a full tree construction, dynamically selected trees, composition and a loop over all finite iterates. Loops can contain loops.
+
+There are at most three choices per weight. Powers of three attain the resulting bound without gaps. Quadrupling a unit a prescribed number of times names a range forcing more weights than that number. The script comparison holds even if a finite nesting depth and an iteration count are chosen arbitrarily. For each such source and each fixed program, the new margin eventually exceeds two raised to that program's output.
+
+Lean verifies `eightyNinthEntry < ninetiethEntry` by `ninetiethWins`. The proof bundle includes `ColorScripts.lean`, `ColorWeighing.lean`, `ColorInterpreted.lean`.

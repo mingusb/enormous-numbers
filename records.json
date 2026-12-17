@@ -2310,5 +2310,46 @@
     ],
     "primitive": "Deletion.price",
     "lift": "Deletion.strict"
+  },
+  {
+    "title": "How far can four weights take us?",
+    "entry": "ninetiethEntry",
+    "win": "ninetiethWins",
+    "rule": "Scales.run",
+    "escape": "Summit.escape90",
+    "clears": "Altitude.stage90",
+    "modules": [
+      "ColorScripts",
+      "ColorWeighing",
+      "ColorInterpreted"
+    ],
+    "idea": "Measure all integer differences in a range with weights allowed on either pan. The new source includes every finite script that combines a full tree construction, dynamically selected trees, composition and a loop over all finite iterates. Loops can contain loops.",
+    "proof": "There are at most three choices per weight. Powers of three attain the resulting bound without gaps. Quadrupling a unit a prescribed number of times names a range forcing more weights than that number. The script comparison holds even if a finite nesting depth and an iteration count are chosen arbitrarily. For each such source and each fixed program, the new margin eventually exceeds two raised to that program's output.",
+    "audit": [
+      "Scales.necessary",
+      "Scales.full",
+      "Scales.triple",
+      "Scales.sharp",
+      "Scales.names",
+      "Scales.optimal",
+      "Scripts.out",
+      "Scripts.includes",
+      "Scripts.keeps",
+      "Scripts.beyondFinite",
+      "Scripts.beyondLoop",
+      "Scripts.nesting",
+      "Levels.Port.sufficient",
+      "Levels.port90",
+      "Scales.resists",
+      "Scales.everyScript",
+      "Scales.allLoops",
+      "Scales.strict",
+      "Levels.sound90",
+      "Summit.escape90",
+      "PlotScale.ninetiethJump",
+      "ninetiethWider"
+    ],
+    "primitive": "Scales.price",
+    "lift": "Scales.strict"
   }
 ]

@@ -710,5 +710,13 @@
       "ColorDeletion:ones sum Put correct",
       "ColorRelative:cap alongTree listAll full;ColorBranching:run"
     ]
+  ],
+  [
+    "Balance",
+    "R90(n)",
+    [
+      "ColorWeighing:values measures radius weights",
+      "ColorScripts:meaning book;ColorInterpreted:run"
+    ]
   ]
 ]
