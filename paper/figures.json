@@ -78,5 +78,13 @@
       "ColorHydra:Head spawn",
       "ColorHydra:lift crown summit run tenthEntry"
     ]
+  ],
+  [
+    "Proofs",
+    "n",
+    [
+      "ColorRewrite:Rule#1-8",
+      "ColorRewrite:Rule#9-13 proofLength eleventhEntry"
+    ]
   ]
 ]

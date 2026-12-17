@@ -1,14 +1,14 @@
 {
-  "record": 10,
-  "entry": "tenthEntry",
-  "checked_utc": "2026-12-17T08:16:46+00:00",
+  "record": 11,
+  "entry": "eleventhEntry",
+  "checked_utc": "2026-12-17T08:21:30+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "ab58a3f648e3d14ef4f4f2612c1b85bc13d6f921b1ed99e6eb07b3cf5b056975",
-  "standalone_sha256": "e12ad4f0e1818119c95153e04732b27e900afe1e0906688738204093afff66b4",
+  "bundle_sha256": "69b2b9987896b941d016dcb7bed14fe5f0a43dd32fb593544cbe7fdeddb14b1d",
+  "standalone_sha256": "3a93938040379c3a40712ff7138db0a7769e92710ede5fc683a4384b1dc6b7f4",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 73,
+  "standalone_reports": 81,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -359,7 +359,43 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain010": [
+    "TreeColors.eleventhEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.eleventhWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Rewrite.noShortcut": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Rewrite.exactDistance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Rewrite.forced": [
+      "propext"
+    ],
+    "TreeColors.Rewrite.execute": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Rewrite.long": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.eleventhJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain011": [
       "Classical.choice",
       "Quot.sound",
       "propext"

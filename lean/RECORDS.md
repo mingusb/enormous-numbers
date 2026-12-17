@@ -1,4 +1,4 @@
-# 10 finite records
+# 11 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -14,6 +14,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 8 | The largest halting output | `eighthEntry` | `eighthWins` |
 | 9 | Optimal bit queries on infinite streams | `ninthEntry` | `ninthWins` |
 | 10 | A hydra with infinitely many branches | `tenthEntry` | `tenthWins` |
+| 11 | Shortest proofs using reversible equations | `eleventhEntry` | `eleventhWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -72,3 +73,11 @@ Start with n copies of a well-founded head, with n the ninth entry. At clock t c
 Lean proves termination for arbitrary attack orders, even when the clock used at a cut may be chosen freely. At actual clock t there are only finitely many moves. The maximum is attained. A leftmost-first schedule processes all descendants of one head before the next. A comparison with the finite-dimensional vector strategy shows that cutting n starting heads covers more than n successive applications of J.
 
 Lean verifies `ninthEntry < tenthEntry` by `tenthWins`. The proof bundle includes `ColorHydra.lean`, `ColorHydraScale.lean`.
+
+## 11. Shortest proofs using reversible equations
+
+In a system of eleven equations on states, count the minimum number of replacements taking start(n,n) to drain(0) in either direction. Use the tenth record for n. The rules use only unary natural numbers and stacks. There is no primitive multiplication, exponentiation or iteration instruction.
+
+For any deterministic directed relation with a terminal destination, a forward derivation has exactly the shortest undirected path length. Each forward step consumes one remaining step and each backward step adds one. Here the forward derivation computes J iterated n times starting at n by nested stack reductions, then must erase that many successor symbols. The number counts the shortest proof, even with reverse replacements allowed.
+
+Lean verifies `tenthEntry < eleventhEntry` by `eleventhWins`. The proof bundle includes `ColorRewrite.lean`, `ColorRewriteScale.lean`.

@@ -143,5 +143,24 @@
       "Hydra.longBattle",
       "PlotScale.tenthJump"
     ]
+  },
+  {
+    "title": "Shortest proofs using reversible equations",
+    "entry": "eleventhEntry",
+    "win": "eleventhWins",
+    "modules": [
+      "ColorRewrite",
+      "ColorRewriteScale"
+    ],
+    "idea": "In a system of eleven equations on states, count the minimum number of replacements taking start(n,n) to drain(0) in either direction. Use the tenth record for n. The rules use only unary natural numbers and stacks. There is no primitive multiplication, exponentiation or iteration instruction.",
+    "proof": "For any deterministic directed relation with a terminal destination, a forward derivation has exactly the shortest undirected path length. Each forward step consumes one remaining step and each backward step adds one. Here the forward derivation computes J iterated n times starting at n by nested stack reductions, then must erase that many successor symbols. The number counts the shortest proof, even with reverse replacements allowed.",
+    "audit": [
+      "Rewrite.noShortcut",
+      "Rewrite.exactDistance",
+      "Rewrite.forced",
+      "Rewrite.execute",
+      "Rewrite.long",
+      "PlotScale.eleventhJump"
+    ]
   }
 ]

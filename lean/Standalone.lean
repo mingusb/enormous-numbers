@@ -3209,6 +3209,217 @@ theorem tenthWins : ninthEntry < tenthEntry :=
 end
 end TreeColors
 
+/- ColorRewrite.lean -/
+/-! In a deterministic reduction system, reversing rules cannot
+shorten a path to a normal form. -/
+namespace TreeColors
+open Classical
+noncomputable section
+
+def minimum (P : Nat → Prop) : Nat :=
+  if h : ∃ i, P i then choose (naturalsLeast P h) else 0
+
+theorem minimumSpec {P : Nat → Prop} (h : ∃ i, P i) :
+    P (minimum P) ∧ ∀ j, P j → minimum P ≤ j := by
+  unfold minimum
+  rw [dite_eq_left h]
+  exact choose_spec (naturalsLeast P h)
+
+namespace Rewrite
+
+inductive Path {A : Type} (R : A → A → Prop) : Nat → A → A → Prop
+  | stay {a} : Path R 0 a a
+  | via {k a b c} : R a b → Path R k b c → Path R (k+1) a c
+
+def Both {A : Type} (R : A → A → Prop) (a b : A) := R a b ∨ R b a
+
+def distance {A : Type} (R : A → A → Prop) (a b : A) :=
+  minimum (fun k => Path (Both R) k a b)
+
+def Deterministic {A : Type} (R : A → A → Prop) :=
+  ∀ {a b c}, R a b → R a c → b = c
+
+def Terminal {A : Type} (R : A → A → Prop) (z : A) := ∀ x, ¬R z x
+
+section
+variable {A : Type} {R : A → A → Prop} {a b z : A} {j k : Nat}
+
+theorem chain (p : Path R j a b) (q : Path R k b z) : Path R (j+k) a z := by
+  induction p with
+  | stay => rw [Nat.zero_add]; exact q
+  | via e _ ih => rw [Nat.succ_add]; exact .via e (ih q)
+
+theorem convert (p : Path R k a b) : Path (Both R) k a b := by
+  induction p with
+  | stay => exact .stay
+  | via e _ ih => exact .via (.inl e) ih
+
+theorem noShortcut (d : Deterministic R) (s : Terminal R z)
+    (f : Path R j a z) (p : Path (Both R) k a z) : j ≤ k := by
+  induction p generalizing j with
+  | stay =>
+    cases f with
+    | stay => exact Nat.le_refl _
+    | via e => exact False.elim (s _ e)
+  | via e _ ih =>
+    rcases e with h|h
+    · cases f with
+      | stay => exact Nat.zero_le _
+      | via g q =>
+        obtain rfl := d h g
+        exact Nat.succ_le_succ (ih s q)
+    have t := ih s (.via h f)
+    omega
+
+theorem exactDistance (d : Deterministic R) (s : Terminal R z)
+    (f : Path R k a z) : distance R a z = k := by
+  obtain ⟨l,r⟩ := minimumSpec (P:=fun j => Path (Both R) j a z) ⟨k,convert f⟩
+  exact Nat.le_antisymm (r k (convert f)) (noShortcut (R:=R) d s f l)
+
+end
+
+/-- Five constructors for states. All data are zero, successor,
+empty lists and cons. There are no state-valued arguments. -/
+inductive State where
+  | start (x r : Nat)
+  | run (a b : Nat) (ks : List Nat) (r : Nat)
+  | mult (a b c : Nat) (ks : List Nat) (r : Nat)
+  | plus (a b c d : Nat) (ks : List Nat) (r : Nat)
+  | drain (b : Nat)
+
+open State
+
+/-- Eleven oriented equation schemes, interpreted in both directions
+by distance. The parameter r is the number of pending rounds. -/
+inductive Rule : State → State → Prop
+  | finish {x} : Rule (start x 0) (drain x)
+  | launch {k r} : Rule (start (k+2) (r+1)) (run (k+2) (k+2) [k] r)
+  | result {a b r} : Rule (run a b [] r) (start b r)
+  | base {a b s r} : Rule (run a b (0::s) r) (mult a b 0 s r)
+  | one {a k s r} : Rule (run a 0 ((k+1)::s) r) (run a 1 s r)
+  | expand {a b k s r} :
+      Rule (run a (b+1) ((k+1)::s) r) (run a b ((k+1)::k::s) r)
+  | product {a c s r} : Rule (mult a 0 c s r) (run a c s r)
+  | group {a b c s r} : Rule (mult a (b+1) c s r) (plus a b c a s r)
+  | sum {a b c s r} : Rule (plus a b c 0 s r) (mult a b c s r)
+  | unit {a b c d s r} : Rule (plus a b c (d+1) s r) (plus a b (c+1) d s r)
+  | erase {b} : Rule (drain (b+1)) (drain b)
+
+def proofLength (n : Nat) := distance Rule (start n n) (drain 0)
+
+theorem forced : Deterministic Rule := by
+  intro a b c p q
+  cases p <;> cases q <;> rfl
+
+theorem final : Terminal Rule (drain 0) := by
+  intro a e
+  cases e
+
+end Rewrite
+
+def eleventhEntry := Rewrite.proofLength tenthEntry
+
+
+end
+end TreeColors
+
+/- ColorRewriteScale.lean -/
+/-! A long forced derivation. The arrow operation occurs only in the
+analysis of the eleven rules. -/
+namespace TreeColors
+noncomputable section
+namespace Rewrite
+open State
+
+def Leads (x y : State) := ∃ k, Path Rule k x y
+
+theorem prepend {x y z} (e : Rule x y) (p : Leads y z) : Leads x z := by
+  obtain ⟨k,f⟩ := p
+  exact ⟨_,.via e f⟩
+
+theorem compose {x y z} (p : Leads x y) (q : Leads y z) : Leads x z := by
+  obtain ⟨_,l⟩ := p
+  obtain ⟨_,r⟩ := q
+  exact ⟨_,chain l r⟩
+
+theorem add (a b c d : Nat) (s r) :
+    Leads (plus a b c d s r) (mult a b (c+d) s r) := by
+  induction d generalizing c with
+  | zero => exact ⟨1,.via .sum .stay⟩
+  | succ d ih =>
+    rw [show c + (d+1) = c+1 + d by omega]
+    exact prepend .unit (ih _)
+
+theorem multiply (a b c : Nat) (s r) :
+    Leads (mult a b c s r) (run a (c+a*b) s r) := by
+  induction b generalizing c with
+  | zero =>
+    rw [Nat.mul_zero,Nat.add_zero]
+    exact ⟨1,.via .product .stay⟩
+  | succ b ih =>
+    rw [Nat.mul_succ,show c+(a*b+a)=c+a+a*b by omega]
+    exact prepend .group (compose (add a b c a s r) (ih _))
+
+theorem execute (a k b : Nat) (s : List Nat) (r : Nat) :
+    Leads (run a b (k::s) r) (run a (arrows a k b) s r) := by
+  induction k generalizing b s with
+  | zero =>
+    rw [arrows]
+    have p := multiply a b 0 s r
+    rw [Nat.zero_add] at p
+    exact prepend .base p
+  | succ k ih =>
+    induction b generalizing s with
+    | zero => exact ⟨1,.via .one .stay⟩
+    | succ b hb => exact prepend .expand (compose (hb (k::s)) (ih _ s))
+
+theorem round {n} (h : 4 ≤ n) (r : Nat) :
+    Leads (start n (r+1)) (start (PlotScale.unit n) r) := by
+  have first : Rule (start n (r+1)) (run n n [n-2] r) := by
+    obtain ⟨k,e⟩ := Nat.exists_eq_add_of_le (show 2 ≤ n by omega)
+    rw [Nat.add_comm] at e
+    subst n
+    rw [Nat.add_sub_cancel]
+    exact .launch
+  exact prepend first (compose (execute n (n-2) n [] r) ⟨1,.via .result .stay⟩)
+
+theorem rounds {n} (h : 4 ≤ n) (k : Nat) :
+    Leads (start n k) (start (repeatOp PlotScale.unit k n) 0) := by
+  induction k generalizing n with
+  | zero => exact ⟨0,.stay⟩
+  | succ k ih =>
+    rw [Vectors.turn]
+    exact compose (round h k) (ih (Nat.le_trans h (Nat.le_of_lt (PlotScale.rise h))))
+
+theorem erase (n : Nat) : Path Rule n (drain n) (drain 0) := by
+  induction n with
+  | zero => exact .stay
+  | succ n ih => exact .via .erase ih
+
+theorem long {n} (h : 4 ≤ n) : repeatOp PlotScale.unit n n < proofLength n := by
+  obtain ⟨k,p⟩ := rounds h n
+  have e := chain p (.via .finish (erase _))
+  unfold proofLength
+  rw [exactDistance (R:=Rule) forced final e]
+  omega
+
+end Rewrite
+
+theorem tenthLarge : 64 ≤ tenthEntry :=
+  Nat.le_trans ninthLarge (Nat.le_of_lt tenthWins)
+
+namespace PlotScale
+theorem eleventhJump : repeatOp unit tenthEntry tenthEntry < eleventhEntry :=
+  Rewrite.long (Nat.le_trans (by decide : 4 ≤ 64) tenthLarge)
+end PlotScale
+
+theorem eleventhWins : tenthEntry < eleventhEntry :=
+  Nat.lt_trans (PlotScale.steps (Nat.le_trans (by decide : 4 ≤ 64) tenthLarge)
+    (Nat.lt_of_lt_of_le (by decide : 0 < 64) tenthLarge)) PlotScale.eleventhJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -3228,6 +3439,8 @@ theorem link009 : eighthEntry < ninthEntry := ninthWins
 theorem chain009 : entry < ninthEntry := Nat.lt_trans chain008 link009
 theorem link010 : ninthEntry < tenthEntry := tenthWins
 theorem chain010 : entry < tenthEntry := Nat.lt_trans chain009 link010
+theorem link011 : tenthEntry < eleventhEntry := eleventhWins
+theorem chain011 : entry < eleventhEntry := Nat.lt_trans chain010 link011
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -3301,4 +3514,12 @@ end TreeColors.Certificate
 #print axioms TreeColors.Hydra.atSummit
 #print axioms TreeColors.Hydra.longBattle
 #print axioms TreeColors.PlotScale.tenthJump
-#print axioms TreeColors.Certificate.chain010
+#print axioms TreeColors.eleventhEntry
+#print axioms TreeColors.eleventhWins
+#print axioms TreeColors.Rewrite.noShortcut
+#print axioms TreeColors.Rewrite.exactDistance
+#print axioms TreeColors.Rewrite.forced
+#print axioms TreeColors.Rewrite.execute
+#print axioms TreeColors.Rewrite.long
+#print axioms TreeColors.PlotScale.eleventhJump
+#print axioms TreeColors.Certificate.chain011

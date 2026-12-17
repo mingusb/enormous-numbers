@@ -72,7 +72,15 @@ STANDALONE
 'TreeColors.Hydra.atSummit' depends on axioms: [propext, Quot.sound]
 'TreeColors.Hydra.longBattle' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.tenthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain010' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.eleventhEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.eleventhWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Rewrite.noShortcut' depends on axioms: [propext, Quot.sound]
+'TreeColors.Rewrite.exactDistance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Rewrite.forced' depends on axioms: [propext]
+'TreeColors.Rewrite.execute' depends on axioms: [propext, Quot.sound]
+'TreeColors.Rewrite.long' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.eleventhJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain011' depends on axioms: [propext, Classical.choice, Quot.sound]
 MODULES
 BENCHMARK
 Completion.Protection.Direct.Compact.Certification.GameComparison.comparison (b d : ℕ) (big : 10 < b) (room : b ≤ d) :
@@ -167,5 +175,13 @@ TreeColors.thirdScale :
 'TreeColors.Hydra.atSummit' depends on axioms: [propext, Quot.sound]
 'TreeColors.Hydra.longBattle' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.tenthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain010' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.eleventhEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.eleventhWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Rewrite.noShortcut' depends on axioms: [propext, Quot.sound]
+'TreeColors.Rewrite.exactDistance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Rewrite.forced' depends on axioms: [propext]
+'TreeColors.Rewrite.execute' depends on axioms: [propext, Quot.sound]
+'TreeColors.Rewrite.long' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.eleventhJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain011' depends on axioms: [propext, Classical.choice, Quot.sound]
 VERIFIED

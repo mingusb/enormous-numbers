@@ -1,0 +1,44 @@
+\recpage{Shortest proofs using reversible equations}
+A proof changes one state into another by a sequence of equalities.
+Each of the eleven rules below can be used in either direction.
+All numbers are written with zero and successor. A stack is empty
+or a number followed by a stack. A state contains numbers and stacks,
+so a rule always replaces the entire state.
+
+\begin{method}{Find a shortest proof}
+\inputline{An integer $n\ge4$ and the eleven equations below}
+\outputline{The distance from $\named{start}(n,n)$ to $\named{drain}(0)$}
+\State $s\gets\named{start}(n,n)$, \quad $k\gets0$
+\While{$s\ne\named{drain}(0)$}
+  \State Use the unique forward rule matching $s$ to replace $s$
+  \State $k\gets k+1$
+\EndWhile
+\State \Return $k$
+\end{method}
+
+\subsection*{Why reverse replacements cannot help}
+Suppose a deterministic relation takes a state to a terminal state in
+$k$ forward steps. A forward move consumes the unique next step. Moving
+backward to a predecessor adds one step, since the predecessor's only
+forward move returns to the current state. Thus a path in either direction
+needs at least $k$ moves to reduce the remaining distance to zero.
+The forward path itself attains the minimum.
+
+\subsection*{Counting the compulsory steps}
+In a run state, $a$ is the base, $b$ is the current value, and $r$ counts
+rounds left after this one. The top stack rank $k$ specifies the operation
+$b\mapsto\ar{a}{k}{b}$. At rank zero, groups of unit moves perform
+multiplication. At rank $k+1$ the result for zero is one. On input $b+1$
+the expansion rule computes rank $k+1$ on $b$, then rank $k$ on that
+result. Induction on the rank and input proves termination and this value.
+
+The launch rule chooses rank $a-2$ with both operands equal to $a$.
+When the stack empties, the result becomes the next base. After $n$
+rounds the drain must remove $\iter{J}{n}(n)$ successor symbols, one at a time.
+
+\bclaim{Eleventh record.} At $n=A_{10}$, $A_{11}>\iter{J}{n}(n)$.
+This counts proof steps in the stated system. Other proof rules could
+change the minimum.
+\cert{$A_{11}$ is \lean{eleventhEntry}. See \lean{Rewrite.noShortcut},
+\lean{Rewrite.exactDistance}, \lean{Rewrite.execute}, \lean{Rewrite.long}
+and \lean{eleventhWins}.}

@@ -8,13 +8,23 @@ def extract(archive, part):
     module, names = part.split(':')
     source = archive.read(module+'.lean').decode()
     found = []
-    for name in names.split():
+    for selector in names.split():
+        name,_,lines = selector.partition('#')
         head = r'^(?:def|inductive|abbrev|structure|noncomputable def) '+re.escape(name)+r'\b'
         m = re.search(head+r'[^\n]*(?:\n(?:[ \t]+|termination_by |decreasing_by |deriving )[^\n]*)*',
                       source, re.MULTILINE)
         if not m:
             raise ValueError(f'No declaration {name} in {module}')
-        found.append(m[0])
+        block = m[0].splitlines()
+        if lines:
+            lo,hi = map(int,lines.split('-'))
+            if not 1 <= lo <= hi <= len(block):
+                raise ValueError(selector)
+            block = block[lo-1:hi]
+        excerpt = '\n'.join(block)
+        if excerpt not in source:
+            raise ValueError('Incorrect line extraction '+selector)
+        found.append(excerpt)
     return '\n'.join(found)+'\n'
 
 
