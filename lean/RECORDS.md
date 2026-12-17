@@ -1,4 +1,4 @@
-# 82 finite records
+# 83 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -86,6 +86,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 80 | A losing heap for a game of splits | `eightiethEntry` | `eightiethWins` |
 | 81 | The busiest port sets the entire schedule | `eightyFirstEntry` | `eightyFirstWins` |
 | 82 | Paying every large bill in many ways | `eightySecondEntry` | `eightySecondWins` |
+| 83 | The most land a fence can enclose | `eightyThirdEntry` | `eightyThirdWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -720,3 +721,11 @@ Two coin values and a required number of representations come from short program
 Lean establishes the exact two-coin threshold for every coprime pair, including a failure one below it. The pair 2 and 3 forces the threshold above every program output of depth at most the input. Holding the problem, initial oracle and argument fixed, the nested scheme beats even programs with free calls to the preceding scheme.
 
 Lean verifies `eightyFirstEntry < eightySecondEntry` by `eightySecondWins`. The proof bundle includes `ColorCoins.lean`, `ColorScaleUp.lean`, `ColorPromotion.lean`.
+
+## 83. The most land a fence can enclose
+
+A field can have holes and disconnected pieces. Ask for the shortest fence budget that suffices for every area named by a program. Repeat the entire method of Section 82 to a depth chosen by the incoming oracle.
+
+Every occupied column exposes two horizontal edges and every occupied row exposes two vertical edges. The most balanced rectangle attains the resulting area bound. Lean also constructs a short program that takes any answer to an area larger than its square. The new rule beats programs allowed to consult any fixed depth of the preceding nesting method once the argument reaches that depth.
+
+Lean verifies `eightySecondEntry < eightyThirdEntry` by `eightyThirdWins`. The proof bundle includes `ColorPasture.lean`, `ColorLadders.lean`, `ColorEnclosure.lean`.

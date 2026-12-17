@@ -2,11 +2,11 @@
 \section*{Verification and scope}
 \pdfbookmark[1]{Verification and references}{verification}
 \subsection*{What has been checked}
-For each $j>1$ the bundle contains a named theorem of the exact form
-$A_{j-1}<A_j$. The final certificate composes those theorems. A record's
-definition does not call its comparison proof. The pseudocode is a
-mathematical exposition. The Lean declarations define the integers
-precisely and are the source of the checked inequalities.
+For any two positions $i<j$, \lean{StrictOrder.allPairs} proves
+$A_j>A_i$, $A_i\ne A_j$ and $\neg(A_i>A_j)$. By \lean{StrictOrder.literal},
+the first statement means $A_i+1\le A_j$ in Lean's natural number order.
+Each definition stands independently of its comparison proof.
+The pseudocode explains the mathematical constructions.
 
 The definitions use classical mathematics. A nonconstructive choice can
 pick a bound even when no effective way to find the bound is supplied.
@@ -235,5 +235,7 @@ TU Braunschweig, lecture notes (2019), 50--51.
 \emph{Math. Ann.} \textbf{77} (1916), 453--465.
 \bibitem{frob} M. Beck and S. Robins.
 \href{https://www.math.ucdavis.edu/~deloera/MISC/LA-BIBLIO/trunk/Beck/frobnote.pdf}{An extension of the Frobenius coin-exchange problem}. Theorem~3.
+\bibitem{animals} F. Harary and H. Harborth. Extremal animals.
+\emph{J. Combinatorics Information Syst. Sci.} \textbf{1} (1976), 1--8.
 \end{thebibliography}
 \endgroup

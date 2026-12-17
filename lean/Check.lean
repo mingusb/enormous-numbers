@@ -245,6 +245,9 @@ import ColorCorridor
 import ColorCoins
 import ColorScaleUp
 import ColorPromotion
+import ColorPasture
+import ColorLadders
+import ColorEnclosure
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -587,6 +590,10 @@ def curve082 (r : Nat) := step (Summit.count Summit.rank82) (curve081 r)
 theorem bound082 {r} (h : 2^r ≤ entry) :
     fits (curve082 r) eightySecondEntry ∧ curve082 r < eightySecondEntry :=
   Summit.transfer Summit.floor82 (bound081 h).1
+def curve083 (r : Nat) := step (Summit.count Summit.rank83) (curve082 r)
+theorem bound083 {r} (h : 2^r ≤ entry) :
+    fits (curve083 r) eightyThirdEntry ∧ curve083 r < eightyThirdEntry :=
+  Summit.transfer Summit.floor83 (bound082 h).1
 end
 end TreeColors.ArrowRows
 
@@ -820,11 +827,236 @@ theorem equalStart082 : Desk.Escapes Coins.run (Levels.control81 Coins.threshold
   intro n h p v l a
   have k := Summit.above h (Summit.floor81 n h) (Nat.le_refl n)
   exact method082 Coins.strict Ports.run h (by omega) l a
-noncomputable def previousValue := eightyFirstEntry
-noncomputable def latestValue := eightySecondEntry
+theorem link083 : eightySecondEntry < eightyThirdEntry := eightyThirdWins
+theorem chain083 : entry < eightyThirdEntry := Nat.lt_trans chain082 link083
+theorem oracle083 : Desk.Escapes Pasture.run Coins.run := Summit.escape83
+theorem value083 : eightyThirdEntry = Pasture.run eightySecondEntry := rfl
+theorem faster083 : Altitude.Wider eightyFirstEntry eightySecondEntry eightyThirdEntry := eightyThirdWider
+theorem growth083 : Altitude.Clears 6 Pasture.run := Altitude.stage83
+theorem comparison083 {x} (h : 256 ≤ x) :
+    repeatOp Coins.run (Coins.run x) x < Pasture.run x :=
+  Desk.iteratePrevious oracle083 h
+theorem beyond083 : seventySixthEntry < eightyThirdEntry := Nat.lt_trans beyond082 link083
+theorem track083 : Summit.Track Summit.rank83 Pasture.run := Summit.floor83
+theorem increase083 : Summit.Higher Summit.rank82 Summit.rank83 := Summit.higher83
+theorem more083 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank82 x < Summit.count Summit.rank83 x :=
+  Summit.strictCount increase083 h
+theorem leap083 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank82) x < Summit.rank83 x :=
+  Summit.beyond83 h
+theorem method083 : Levels.Outruns Levels.control83 Levels.control82 := Levels.faster83
+theorem common083 : Levels.Taller Levels.meter83 Levels.meter82 := Levels.taller83
+theorem equalStart083 : Desk.Escapes Pasture.run (Levels.control82 Pasture.price Coins.run) := by
+  intro n h p v l a
+  have k := Summit.above h (Summit.floor82 n h) (Nat.le_refl n)
+  exact method083 Pasture.strict Coins.run h (by omega) l a
+noncomputable def previousValue := eightySecondEntry
+noncomputable def latestValue := eightyThirdEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond081,link082⟩
+  ⟨beyond082,link083⟩
 end TreeColors.Certificate
+
+namespace TreeColors.StrictOrder
+
+def Check (a b : Nat) : Prop :=
+  b > a ∧ Nat.le (Nat.succ a) b ∧ ¬ a > b ∧ a ≠ b ∧ ¬ b > b
+
+theorem literal (a b : Nat) : (b > a) = Nat.le (Nat.succ a) b := rfl
+
+theorem check {a b} (h : Nat.lt a b) : Check a b :=
+  ⟨h,h,Nat.lt_asymm h,Nat.ne_of_lt h,Nat.lt_irrefl b⟩
+
+theorem prepend {a b : Nat} {l : List Nat} (h : Nat.lt a b)
+    (u : List.Pairwise Nat.lt (b :: l)) :
+    List.Pairwise Nat.lt (a :: b :: l) := by
+  refine List.pairwise_cons.mpr ⟨?_,u⟩
+  intro c m
+  rcases List.mem_cons.mp m with e | v
+  · exact e.symm ▸ h
+  · exact Nat.lt_trans h ((List.pairwise_cons.mp u).1 _ v)
+
+theorem ordinary : (2:Nat)>1 ∧ ¬ (1:Nat)>2 ∧ ¬ (2:Nat)>2 := by decide +kernel
+
+noncomputable def values : List Nat :=
+  [entry,
+   secondEntry,
+   thirdEntry,
+   fourthEntry,
+   fifthEntry,
+   sixthEntry,
+   seventhEntry,
+   eighthEntry,
+   ninthEntry,
+   tenthEntry,
+   eleventhEntry,
+   twelfthEntry,
+   thirteenthEntry,
+   fourteenthEntry,
+   fifteenthEntry,
+   sixteenthEntry,
+   seventeenthEntry,
+   eighteenthEntry,
+   nineteenthEntry,
+   twentiethEntry,
+   twentyFirstEntry,
+   twentySecondEntry,
+   twentyThirdEntry,
+   twentyFourthEntry,
+   twentyFifthEntry,
+   twentySixthEntry,
+   twentySeventhEntry,
+   twentyEighthEntry,
+   twentyNinthEntry,
+   thirtiethEntry,
+   thirtyFirstEntry,
+   thirtySecondEntry,
+   thirtyThirdEntry,
+   thirtyFourthEntry,
+   thirtyFifthEntry,
+   thirtySixthEntry,
+   thirtySeventhEntry,
+   thirtyEighthEntry,
+   thirtyNinthEntry,
+   fortiethEntry,
+   fortyFirstEntry,
+   fortySecondEntry,
+   fortyThirdEntry,
+   fortyFourthEntry,
+   fortyFifthEntry,
+   fortySixthEntry,
+   fortySeventhEntry,
+   fortyEighthEntry,
+   fortyNinthEntry,
+   fiftiethEntry,
+   fiftyFirstEntry,
+   fiftySecondEntry,
+   fiftyThirdEntry,
+   fiftyFourthEntry,
+   fiftyFifthEntry,
+   fiftySixthEntry,
+   fiftySeventhEntry,
+   fiftyEighthEntry,
+   fiftyNinthEntry,
+   sixtiethEntry,
+   sixtyFirstEntry,
+   sixtySecondEntry,
+   sixtyThirdEntry,
+   sixtyFourthEntry,
+   sixtyFifthEntry,
+   sixtySixthEntry,
+   sixtySeventhEntry,
+   sixtyEighthEntry,
+   sixtyNinthEntry,
+   seventiethEntry,
+   seventyFirstEntry,
+   seventySecondEntry,
+   seventyThirdEntry,
+   seventyFourthEntry,
+   seventyFifthEntry,
+   seventySixthEntry,
+   seventySeventhEntry,
+   seventyEighthEntry,
+   seventyNinthEntry,
+   eightiethEntry,
+   eightyFirstEntry,
+   eightySecondEntry,
+   eightyThirdEntry]
+
+theorem count : values.length = 83 := rfl
+
+set_option maxRecDepth 8192 in
+theorem increasing : List.Pairwise Nat.lt values :=
+  prepend Certificate.link002 <|
+  prepend Certificate.link003 <|
+  prepend Certificate.link004 <|
+  prepend Certificate.link005 <|
+  prepend Certificate.link006 <|
+  prepend Certificate.link007 <|
+  prepend Certificate.link008 <|
+  prepend Certificate.link009 <|
+  prepend Certificate.link010 <|
+  prepend Certificate.link011 <|
+  prepend Certificate.link012 <|
+  prepend Certificate.link013 <|
+  prepend Certificate.link014 <|
+  prepend Certificate.link015 <|
+  prepend Certificate.link016 <|
+  prepend Certificate.link017 <|
+  prepend Certificate.link018 <|
+  prepend Certificate.link019 <|
+  prepend Certificate.link020 <|
+  prepend Certificate.link021 <|
+  prepend Certificate.link022 <|
+  prepend Certificate.link023 <|
+  prepend Certificate.link024 <|
+  prepend Certificate.link025 <|
+  prepend Certificate.link026 <|
+  prepend Certificate.link027 <|
+  prepend Certificate.link028 <|
+  prepend Certificate.link029 <|
+  prepend Certificate.link030 <|
+  prepend Certificate.link031 <|
+  prepend Certificate.link032 <|
+  prepend Certificate.link033 <|
+  prepend Certificate.link034 <|
+  prepend Certificate.link035 <|
+  prepend Certificate.link036 <|
+  prepend Certificate.link037 <|
+  prepend Certificate.link038 <|
+  prepend Certificate.link039 <|
+  prepend Certificate.link040 <|
+  prepend Certificate.link041 <|
+  prepend Certificate.link042 <|
+  prepend Certificate.link043 <|
+  prepend Certificate.link044 <|
+  prepend Certificate.link045 <|
+  prepend Certificate.link046 <|
+  prepend Certificate.link047 <|
+  prepend Certificate.link048 <|
+  prepend Certificate.link049 <|
+  prepend Certificate.link050 <|
+  prepend Certificate.link051 <|
+  prepend Certificate.link052 <|
+  prepend Certificate.link053 <|
+  prepend Certificate.link054 <|
+  prepend Certificate.link055 <|
+  prepend Certificate.link056 <|
+  prepend Certificate.link057 <|
+  prepend Certificate.link058 <|
+  prepend Certificate.link059 <|
+  prepend Certificate.link060 <|
+  prepend Certificate.link061 <|
+  prepend Certificate.link062 <|
+  prepend Certificate.link063 <|
+  prepend Certificate.link064 <|
+  prepend Certificate.link065 <|
+  prepend Certificate.link066 <|
+  prepend Certificate.link067 <|
+  prepend Certificate.link068 <|
+  prepend Certificate.link069 <|
+  prepend Certificate.link070 <|
+  prepend Certificate.link071 <|
+  prepend Certificate.link072 <|
+  prepend Certificate.link073 <|
+  prepend Certificate.link074 <|
+  prepend Certificate.link075 <|
+  prepend Certificate.link076 <|
+  prepend Certificate.link077 <|
+  prepend Certificate.link078 <|
+  prepend Certificate.link079 <|
+  prepend Certificate.link080 <|
+  prepend Certificate.link081 <|
+  prepend Certificate.link082 <|
+  prepend Certificate.link083 <|
+  List.pairwise_singleton _ _
+
+theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
+    (p : i < j) : Check values[i] values[j] :=
+  check ((List.pairwise_iff_getElem.mp increasing) i j a b p)
+
+end TreeColors.StrictOrder
+
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
 #print axioms TreeColors.arrowComparison
@@ -832,6 +1064,13 @@ end TreeColors.Certificate
 #print axioms TreeColors.thirdCount
 #print axioms TreeColors.thirdScale
 #print axioms TreeColors.towerComparison
+#print axioms TreeColors.StrictOrder.literal
+#print axioms TreeColors.StrictOrder.ordinary
+#print axioms TreeColors.StrictOrder.check
+#print axioms TreeColors.StrictOrder.prepend
+#print axioms TreeColors.StrictOrder.increasing
+#print axioms TreeColors.StrictOrder.count
+#print axioms TreeColors.StrictOrder.allPairs
 #print axioms TreeColors.fourthEntry
 #print axioms TreeColors.fourthWins
 #print axioms TreeColors.compactPlay
@@ -1888,6 +2127,26 @@ end TreeColors.Certificate
 #print axioms TreeColors.Summit.escape82
 #print axioms TreeColors.PlotScale.eightySecondJump
 #print axioms TreeColors.eightySecondWider
+#print axioms TreeColors.eightyThirdEntry
+#print axioms TreeColors.eightyThirdWins
+#print axioms TreeColors.Pasture.ends
+#print axioms TreeColors.Pasture.area
+#print axioms TreeColors.Pasture.balance
+#print axioms TreeColors.Pasture.square
+#print axioms TreeColors.Pasture.upper
+#print axioms TreeColors.Pasture.build
+#print axioms TreeColors.Pasture.best
+#print axioms TreeColors.Pasture.possible
+#print axioms TreeColors.Desk.largeArea
+#print axioms TreeColors.Levels.Chain.atIndex
+#print axioms TreeColors.Levels.Chain.sound
+#print axioms TreeColors.Levels.Improves.climb
+#print axioms TreeColors.Levels.allDepths83
+#print axioms TreeColors.Pasture.strict
+#print axioms TreeColors.Levels.sound83
+#print axioms TreeColors.Summit.escape83
+#print axioms TreeColors.PlotScale.eightyThirdJump
+#print axioms TreeColors.eightyThirdWider
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -1970,6 +2229,7 @@ end TreeColors.Certificate
 #print axioms TreeColors.ArrowRows.bound080
 #print axioms TreeColors.ArrowRows.bound081
 #print axioms TreeColors.ArrowRows.bound082
+#print axioms TreeColors.ArrowRows.bound083
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -2000,6 +2260,12 @@ end TreeColors.Certificate
 #print axioms TreeColors.Certificate.growth082
 #print axioms TreeColors.Certificate.comparison082
 #print axioms TreeColors.Certificate.beyond082
+#print axioms TreeColors.Certificate.oracle083
+#print axioms TreeColors.Certificate.value083
+#print axioms TreeColors.Certificate.faster083
+#print axioms TreeColors.Certificate.growth083
+#print axioms TreeColors.Certificate.comparison083
+#print axioms TreeColors.Certificate.beyond083
 #print axioms TreeColors.Certificate.track080
 #print axioms TreeColors.Certificate.increase080
 #print axioms TreeColors.Certificate.more080
@@ -2009,13 +2275,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Certificate.track082
 #print axioms TreeColors.Certificate.increase082
 #print axioms TreeColors.Certificate.more082
+#print axioms TreeColors.Certificate.track083
+#print axioms TreeColors.Certificate.increase083
+#print axioms TreeColors.Certificate.more083
 #print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.leap082
+#print axioms TreeColors.Certificate.leap083
 #print axioms TreeColors.Certificate.method082
 #print axioms TreeColors.Certificate.common082
 #print axioms TreeColors.Certificate.equalStart082
+#print axioms TreeColors.Certificate.method083
+#print axioms TreeColors.Certificate.common083
+#print axioms TreeColors.Certificate.equalStart083
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain082
+#print axioms TreeColors.Certificate.chain083
 namespace TreeColors.ArrowRows
 theorem measured001 : curve001 rayoBits ≤ entry := (bound001 GameComparison.exponential).2
 theorem measured002 : curve002 rayoBits < secondEntry :=
@@ -2180,6 +2453,8 @@ theorem measured081 : curve081 rayoBits < eightyFirstEntry :=
   (bound081 GameComparison.exponential).2
 theorem measured082 : curve082 rayoBits < eightySecondEntry :=
   (bound082 GameComparison.exponential).2
+theorem measured083 : curve083 rayoBits < eightyThirdEntry :=
+  (bound083 GameComparison.exponential).2
 end TreeColors.ArrowRows
 #print axioms TreeColors.ArrowRows.measured001
 #print axioms TreeColors.ArrowRows.measured002
@@ -2263,3 +2538,4 @@ end TreeColors.ArrowRows
 #print axioms TreeColors.ArrowRows.measured080
 #print axioms TreeColors.ArrowRows.measured081
 #print axioms TreeColors.ArrowRows.measured082
+#print axioms TreeColors.ArrowRows.measured083

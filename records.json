@@ -2027,5 +2027,42 @@
     ],
     "primitive": "Coins.threshold",
     "lift": "Coins.strict"
+  },
+  {
+    "title": "The most land a fence can enclose",
+    "entry": "eightyThirdEntry",
+    "win": "eightyThirdWins",
+    "rule": "Pasture.run",
+    "escape": "Summit.escape83",
+    "clears": "Altitude.stage83",
+    "modules": [
+      "ColorPasture",
+      "ColorLadders",
+      "ColorEnclosure"
+    ],
+    "idea": "A field can have holes and disconnected pieces. Ask for the shortest fence budget that suffices for every area named by a program. Repeat the entire method of Section 82 to a depth chosen by the incoming oracle.",
+    "proof": "Every occupied column exposes two horizontal edges and every occupied row exposes two vertical edges. The most balanced rectangle attains the resulting area bound. Lean also constructs a short program that takes any answer to an area larger than its square. The new rule beats programs allowed to consult any fixed depth of the preceding nesting method once the argument reaches that depth.",
+    "audit": [
+      "Pasture.ends",
+      "Pasture.area",
+      "Pasture.balance",
+      "Pasture.square",
+      "Pasture.upper",
+      "Pasture.build",
+      "Pasture.best",
+      "Pasture.possible",
+      "Desk.largeArea",
+      "Levels.Chain.atIndex",
+      "Levels.Chain.sound",
+      "Levels.Improves.climb",
+      "Levels.allDepths83",
+      "Pasture.strict",
+      "Levels.sound83",
+      "Summit.escape83",
+      "PlotScale.eightyThirdJump",
+      "eightyThirdWider"
+    ],
+    "primitive": "Pasture.price",
+    "lift": "Pasture.strict"
   }
 ]

@@ -30840,6 +30840,389 @@ theorem eightySecondLarge : 256 ≤ eightySecondEntry :=
 end
 end TreeColors
 
+/- ColorPasture.lean -/
+/-! Perimeter on the square lattice. An edge list must cover every
+exposed edge, including the edges of holes and disconnected components. -/
+namespace TreeColors
+noncomputable section
+namespace Pasture
+
+abbrev Cell := Nat × Nat
+abbrev Grid := Nat → Nat → Prop
+
+def room (S : Grid) (m : Nat) :=
+  ∃ z : Nat → Cell, (∀ i, i < m → S (z i).1 (z i).2) ∧
+    ∀ i j, i < m → j < m → z i = z j → i = j
+
+def edges (S : Grid) (lo hi : List Cell) :=
+  ∀ x y, S x y →
+    ((y = 0 ∨ ¬S x (y-1)) → (x,y) ∈ lo) ∧
+    ((¬S x (y+1)) → (x,y) ∈ hi)
+
+def fenced (m k : Nat) :=
+  ∃ (S : Grid) (b : Nat) (l r u v : List Cell),
+    (∀ x y, S x y → x ≤ b ∧ y ≤ b) ∧ room S m ∧
+    edges S l r ∧ edges (fun x y => S y x) u v ∧
+    l.length + r.length + u.length + v.length ≤ k
+
+def cap (k : Nat) := (k/4)*((k/2+1)/2)
+
+theorem ends {S b l r} (bd : ∀ x y, S x y → y ≤ b)
+    (e : edges S l r) {x y} (z : S x y) :
+    x ∈ l.map Prod.fst ∧ x ∈ r.map Prod.fst := by
+  have a := minimumSpec (P:=S x) ⟨y,z⟩
+  have w := hasPeak (P:=S x) (bd x) ⟨y,z⟩
+  refine ⟨List.mem_map.mpr ⟨(x,_),(e x _ a.1).1 ?_,rfl⟩,
+    List.mem_map.mpr ⟨(x,_),(e x _ w.1).2 ?_,rfl⟩⟩
+  · by_cases h : minimum (S x) = 0
+    · exact .inl h
+    right
+    intro h'
+    have := a.2 _ h'
+    omega
+  intro h
+  have := w.2 _ h
+  omega
+
+theorem area {S m} (p : room S m) {a b : List Nat}
+    (g : ∀ x y, S x y → x ∈ a ∧ y ∈ b) :
+    m ≤ a.length * b.length := by
+  obtain ⟨z,q,r⟩ := p
+  have nd : ((List.range m).map z).Nodup := by
+    apply List.pairwise_map.mpr
+    apply List.pairwise_lt_range.imp_of_mem
+    exact fun u v l h => Nat.ne_of_lt l (r _ _ (List.mem_range.mp u) (List.mem_range.mp v) h)
+  have count (t : List Nat) :
+      (t.flatMap fun i => b.map (Prod.mk i)).length = t.length*b.length := by
+    induction t with
+    | nil => simp
+    | cons x t ih =>
+      rw [List.flatMap_cons,List.length_append,ih,List.length_map,List.length_cons,
+        Nat.succ_mul,Nat.add_comm]
+  have sub : (List.range m).map z ⊆ a.flatMap (fun i => b.map (Prod.mk i)) := by
+    intro c h
+    obtain ⟨i,j,rfl⟩ := List.mem_map.mp h
+    have d := g _ _ (q i (List.mem_range.mp j))
+    exact List.mem_flatMap.mpr ⟨_,d.1,List.mem_map.mpr ⟨_,d.2,rfl⟩⟩
+  have n := nd.length_le_of_subset sub
+  rwa [List.length_map,List.length_range,count] at n
+
+theorem balance {a b p q : Nat} (l : a+b ≤ p+q) (h : a ≤ p) (s : p ≤ q) :
+    a*b ≤ p*q := by
+  have j := Nat.mul_le_mul_left a (by omega : b ≤ q+(p-a))
+  rw [Nat.mul_add] at j
+  have t := Nat.mul_le_mul_right (p-a) (Nat.le_trans h s)
+  rw [Nat.mul_comm q,Nat.sub_mul] at t
+  have g := Nat.mul_le_mul_right q h
+  omega
+
+theorem square {a b k : Nat} (l : 2*(a+b) ≤ k) : a*b ≤ cap k := by
+  unfold cap
+  by_cases s : a ≤ k/4
+  · exact balance (by omega) s (by omega)
+  rw [Nat.mul_comm a]
+  exact balance (by omega) (by omega) (by omega)
+
+theorem upper {m k} (p : fenced m k) : m ≤ cap k := by
+  obtain ⟨S,b,l,r,u,v,h,a,e,f,j⟩ := p
+  let A := if l.length ≤ r.length then l else r
+  let B := if u.length ≤ v.length then u else v
+  have c : m ≤ (A.map Prod.fst).length*(B.map Prod.fst).length := by
+    apply area a
+    intro x y w
+    have i := ends (fun x y z => (h x y z).2) e w
+    have k := ends (fun x y z => (h y x z).1) f (x:=y) (y:=x) w
+    constructor
+    · unfold A;split <;> simp_all only
+    · unfold B;split <;> simp_all only
+  rw [List.length_map,List.length_map] at c
+  apply Nat.le_trans c (square _)
+  unfold A B
+  split <;> split <;> omega
+
+def box (w h : Nat) : Grid := fun x y => x < w ∧ y < h
+def rim (w y : Nat) := (List.range w).map (fun x => (x,y))
+
+theorem walls (w h) : edges (box w h) (rim w 0) (rim w (h-1)) := by
+  rintro x y ⟨a,b⟩
+  constructor
+  · intro d
+    have u : y = 0 := d.elim id (fun z => False.elim (z ⟨a,by omega⟩))
+    exact List.mem_map.mpr ⟨x,List.mem_range.mpr a,by rw [u]⟩
+  intro d
+  have u : y = h-1 := by
+    have z : ¬y+1 < h := fun p => d ⟨a,p⟩
+    omega
+  exact List.mem_map.mpr ⟨x,List.mem_range.mpr a,by rw [u]⟩
+
+theorem rectangle {m w h} (a : m ≤ w*h) : room (box w h) m := by
+  refine ⟨fun i => (i%w,i/w),?_,?_⟩
+  · intro i x
+    have q := Nat.lt_of_lt_of_le x a
+    have p := Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt q)
+    exact ⟨Nat.mod_lt _ p,(Nat.div_lt_iff_lt_mul p).mpr (by rw [Nat.mul_comm];exact q)⟩
+  intro i j _ _ e
+  have z := Prod.mk.inj e
+  have g := Nat.div_add_mod i w
+  rw [z.1,z.2,Nat.div_add_mod] at g
+  exact g.symm
+
+theorem build {m k} (t : m ≤ cap k) : fenced m k := by
+  let w := k/4
+  let h := (k/2+1)/2
+  refine ⟨box w h,k,rim w 0,rim w (h-1),rim h 0,rim h (w-1),?_,
+    rectangle t,walls _ _,?_,?_⟩
+  · rintro x y ⟨l,r⟩
+    unfold w at l
+    unfold h at r
+    omega
+  · have e : (fun x y => box w h y x) = box h w := by
+      funext x y
+      exact propext And.comm
+    rw [e]
+    exact walls h w
+  simp only [rim,List.length_map,List.length_range,w,h]
+  omega
+
+theorem best {m k} : fenced m k ↔ m ≤ cap k := ⟨upper,build⟩
+
+open Desk
+
+def enough (f n k) := ∀ m, Spectrum f n m → fenced m k
+def price (f n) := minimum (enough f n)
+
+theorem possible (f n) : enough f n (price f n) ∧ ∀ j, enough f n j → price f n ≤ j := by
+  obtain ⟨w,h⟩ := bounded f n
+  apply minimumSpec
+  refine ⟨4*(w+1),?_⟩
+  intro m p
+  apply build
+  unfold cap
+  apply Nat.le_trans (h m p)
+  exact Nat.le_trans (by omega : w ≤ 4*(w+1)/4)
+    (Nat.le_mul_of_pos_right _ (by omega))
+
+end Pasture
+
+namespace Desk
+open Cmd
+
+theorem plusK (k x) : repeatOp Nat.succ k x = x+k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [repeatOp,ih];rfl
+
+theorem timesTwo (f x) : Solves f (raise inc) x (x*2) := by
+  rw [show x*2 = x+x by omega,← plusK]
+  exact .seq .dup (.seq (cycling (p:=inc) (g:=Nat.succ) (fun _ => .inc) x x) .del)
+
+theorem largeArea {f n p v} (h : 256 ≤ n) (l : depth p ≤ n) (s : Solves f p n v) :
+    ∃ m, Spectrum f n m ∧ v*v < m := by
+  let q := raise (raise inc)
+  let y := v+1
+  let grow := fun a : Nat => a*2
+  have z : depth q ≤ 256 := by decide
+  have a : Solves f q y (repeatOp grow y y) :=
+    .seq .dup (.seq (cycling (g:=grow) (timesTwo f) y y) .del)
+  refine ⟨_,⟨.seq (.seq p inc) q,by simp only [depth];omega,.seq (.seq s .inc) a⟩,?_⟩
+  have r (k) : repeatOp grow k y = y*2^k := by
+    induction k with
+    | zero => simp [repeatOp]
+    | succ k ih => rw [repeatOp,ih,Nat.pow_succ,← Nat.mul_assoc]
+  rw [r]
+  have b := Nat.lt_two_pow_self (n:=y)
+  exact Nat.lt_of_le_of_lt (Nat.mul_le_mul_left v (by omega : v ≤ 2^y))
+    (Nat.mul_lt_mul_of_pos_right (by omega) (by omega))
+
+end Desk
+
+namespace Pasture
+open Desk
+
+theorem strict : Summit.Lift price := by
+  intro f n h p v l s
+  obtain ⟨m,a,z⟩ := largeArea h l s
+  have q := upper ((possible f n).1 m a)
+  apply Nat.lt_of_not_ge
+  intro u
+  unfold cap at q
+  exact Nat.not_le_of_gt z (Nat.le_trans q (Nat.mul_le_mul (by omega) (by omega)))
+
+end Pasture
+
+end
+end TreeColors
+
+/- ColorLadders.lean -/
+/-! At a limit, the actual computation picks an index using the incoming
+oracle. The comparison picks an index using only its certified lower bound. -/
+namespace TreeColors
+noncomputable section
+namespace Levels
+open Summit Desk
+
+def along (a : Nat → Rule) : Rule := fun U f n => a (f n+1) U f n
+def traceAt (b : Nat → Meter) : Meter := fun B x d => b (span x d) B x d
+
+structure Chain (a : Nat → Rule) (b : Nat → Meter) : Prop where
+  works : ∀ i, Sound (a i) (b i)
+  rises : ∀ i, Outruns (a (i+1)) (a i)
+  raises : ∀ i, Taller (b (i+1)) (b i)
+
+variable {a : Nat → Rule} {b : Nat → Meter}
+
+theorem Chain.ascend (e : Chain a b) {U} (u : Lift U) (f) {n}
+    (h : 256 ≤ n) (z : 0 < f n) {i j} (s : i ≤ j) :
+    a i U f n ≤ a j U f n := by
+  induction s with
+  | refl => exact Nat.le_refl _
+  | @step k _ ih =>
+    exact Nat.le_trans ih (Nat.le_of_lt (Outruns.more (e.rises k) u f h z))
+
+theorem Chain.higher (e : Chain a b) {B} (u : Gaining B) {x}
+    (h : 256 ≤ x) (d) {i j} (s : i ≤ j) :
+    b i B x d ≤ b j B x d := by
+  induction s with
+  | refl => exact Nat.le_refl _
+  | @step k _ ih => exact Nat.le_trans ih (Nat.le_of_lt (e.raises k u h d))
+
+theorem Chain.atIndex (e : Chain a b) {U} (u : Lift U) (f) {n}
+    (h : 256 ≤ n) (z : 0 < f n) {i} (s : i ≤ f n)
+    {p v} (w : depth p ≤ n) (r : Solves (a i U f) p n v) :
+    v < along a U f n :=
+  Nat.lt_of_lt_of_le (e.rises i u f h z w r)
+    (e.ascend u f h z (Nat.succ_le_succ s))
+
+theorem Chain.past (e : Chain a b) : Outruns (along a) (a 0) := by
+  intro U u f n h z p v w r
+  exact e.atIndex u f h z (Nat.zero_le _) w r
+
+theorem Chain.higherIndex (e : Chain a b) {B} (u : Gaining B) {x}
+    (h : 256 ≤ x) (d) {i} (q : i < span x d) :
+    b i B x d < traceAt b B x d :=
+  Nat.lt_of_lt_of_le (e.raises i u h d) (e.higher u h d q)
+
+theorem Chain.higherZero (e : Chain a b) : Taller (traceAt b) (b 0) := by
+  intro B u x h d
+  exact e.higherIndex u h d (Nat.succ_pos _)
+
+theorem Chain.sound (e : Chain a b) : Sound (along a) (traceAt b) := by
+  constructor
+  · intro U B q
+    constructor
+    · intro f n h p v w s
+      exact ((e.works (f n+1)).valid q).lifts f h w s
+    · intro x h d
+      exact ((e.works (span x d)).valid q).grows _ h _
+    intro x d f h t y l
+    have v : span x d ≤ f y+1 := Nat.le_trans (limitVal h t l) (Nat.le_succ _)
+    exact weaken h (e.higher q.grows h d v)
+      (((e.works (f y+1)).valid q).tracks h t) y l
+  · intro U u f n h z p v w r
+    exact (e.works (f n+1)).fast u f h z w r
+  intro B u x h d
+  exact (e.works (span x d)).cover u h d
+
+abbrev Engine := Rule → Rule
+abbrev Gauge := Meter → Meter
+
+structure Improves (X : Engine) (Y : Gauge) : Prop where
+  preserves : ∀ {T P}, Sound T P → Sound (X T) (Y P)
+  outruns : ∀ {T P}, Sound T P → Outruns (X T) T
+  taller : ∀ {T P}, Sound T P → Taller (Y P) P
+
+theorem initial : Improves amplify reflect :=
+  ⟨fun t => faster t,fun t => leap t,fun t => leapMeter t.advances⟩
+
+variable {X : Engine} {Y : Gauge} {T : Rule} {P : Meter}
+
+def climb (X : Engine) : Engine := fun T => along (fun k => repeatOp X k T)
+def gauge (Y : Gauge) : Gauge := fun P => traceAt (fun k => repeatOp Y k P)
+
+theorem Improves.series (e : Improves X Y) (t : Sound T P) :
+    Chain (fun k => repeatOp X k T) (fun k => repeatOp Y k P) := by
+  have l (k) : Sound (repeatOp X k T) (repeatOp Y k P) := by
+    induction k with
+    | zero => exact t
+    | succ k ih => exact e.preserves ih
+  exact ⟨l,fun k => e.outruns (l k),fun k => e.taller (l k)⟩
+
+theorem Improves.climb (e : Improves X Y) : Improves (climb X) (gauge Y) :=
+  ⟨fun t => (e.series t).sound,fun t => (e.series t).past,
+    fun t => (e.series t).higherZero⟩
+
+def engine83 := climb amplify
+def gauge83 := gauge reflect
+def control83 := engine83 control82
+def meter83 := gauge83 meter82
+
+theorem imp83 : Improves engine83 gauge83 := initial.climb
+theorem sound83 : Sound control83 meter83 := imp83.preserves sound82
+theorem faster83 : Outruns control83 control82 := imp83.outruns sound82
+theorem taller83 : Taller meter83 meter82 := imp83.taller sound82
+
+theorem allDepths83 {U} (u : Lift U) (f) {n} (h : 256 ≤ n) (z : n ≤ f n)
+    {i} (s : i ≤ n) {p v} (w : depth p ≤ n)
+    (r : Solves (repeatOp amplify i control82 U f) p n v) :
+    v < control83 U f n :=
+  (initial.series sound82).atIndex u f h (by omega) (Nat.le_trans s z) w r
+
+end Levels
+
+end
+end TreeColors
+
+/- ColorEnclosure.lean -/
+namespace TreeColors
+noncomputable section
+
+namespace Pasture
+def run := Levels.control83 price Coins.run
+end Pasture
+
+namespace Summit
+open Levels
+
+def rank83 : Rate := fun x => meter83 one x (rank82 x)
+
+theorem floor83 : Track rank83 Pasture.run :=
+  track (sound83.valid (basic Pasture.strict)) floor82
+
+theorem higher83 : Higher rank82 rank83 :=
+  fun x h => Nat.lt_of_lt_of_le (sweepGain (basic Pasture.strict).grows h (rank82 x))
+    (sound83.cover (basic Pasture.strict).grows h _)
+
+theorem beyond83 {x} (h : 256 ≤ x) :
+    ArrowRows.step (count rank82) x < rank83 x :=
+  Nat.lt_of_lt_of_le (beyondValue (basic Pasture.strict).grows h (rank82 x))
+    (sound83.cover (basic Pasture.strict).grows h _)
+
+theorem escape83 : Desk.Escapes Pasture.run Coins.run := sound83.acts Pasture.strict _
+end Summit
+
+def eightyThirdEntry := Pasture.run eightySecondEntry
+
+theorem Altitude.stage83 : Altitude.Clears 6 Pasture.run :=
+  Altitude.advance Altitude.stage82 (Summit.escape83)
+
+namespace PlotScale
+theorem eightyThirdJump :
+    repeatOp unit (Summit.count Summit.rank83 eightySecondEntry) eightySecondEntry < eightyThirdEntry :=
+  Summit.floor83 _ eightySecondLarge _ (Nat.le_refl _)
+end PlotScale
+
+theorem eightyThirdWins : eightySecondEntry < eightyThirdEntry :=
+  Altitude.wins Altitude.stage83 eightySecondLarge
+
+theorem eightyThirdWider : Altitude.Wider eightyFirstEntry eightySecondEntry eightyThirdEntry :=
+  Altitude.wider Altitude.stage83 eightyFirstLarge eightySecondWins
+
+theorem eightyThirdLarge : 256 ≤ eightyThirdEntry :=
+  Nat.le_trans eightySecondLarge (Nat.le_of_lt eightyThirdWins)
+
+end
+end TreeColors
+
 namespace TreeColors.ArrowRows
 open PlotScale
 noncomputable section
@@ -31169,6 +31552,10 @@ def curve082 (r : Nat) := step (Summit.count Summit.rank82) (curve081 r)
 theorem bound082 {r} (h : 2^r ≤ entry) :
     fits (curve082 r) eightySecondEntry ∧ curve082 r < eightySecondEntry :=
   Summit.transfer Summit.floor82 (bound081 h).1
+def curve083 (r : Nat) := step (Summit.count Summit.rank83) (curve082 r)
+theorem bound083 {r} (h : 2^r ≤ entry) :
+    fits (curve083 r) eightyThirdEntry ∧ curve083 r < eightyThirdEntry :=
+  Summit.transfer Summit.floor83 (bound082 h).1
 end
 end TreeColors.ArrowRows
 
@@ -31402,11 +31789,236 @@ theorem equalStart082 : Desk.Escapes Coins.run (Levels.control81 Coins.threshold
   intro n h p v l a
   have k := Summit.above h (Summit.floor81 n h) (Nat.le_refl n)
   exact method082 Coins.strict Ports.run h (by omega) l a
-noncomputable def previousValue := eightyFirstEntry
-noncomputable def latestValue := eightySecondEntry
+theorem link083 : eightySecondEntry < eightyThirdEntry := eightyThirdWins
+theorem chain083 : entry < eightyThirdEntry := Nat.lt_trans chain082 link083
+theorem oracle083 : Desk.Escapes Pasture.run Coins.run := Summit.escape83
+theorem value083 : eightyThirdEntry = Pasture.run eightySecondEntry := rfl
+theorem faster083 : Altitude.Wider eightyFirstEntry eightySecondEntry eightyThirdEntry := eightyThirdWider
+theorem growth083 : Altitude.Clears 6 Pasture.run := Altitude.stage83
+theorem comparison083 {x} (h : 256 ≤ x) :
+    repeatOp Coins.run (Coins.run x) x < Pasture.run x :=
+  Desk.iteratePrevious oracle083 h
+theorem beyond083 : seventySixthEntry < eightyThirdEntry := Nat.lt_trans beyond082 link083
+theorem track083 : Summit.Track Summit.rank83 Pasture.run := Summit.floor83
+theorem increase083 : Summit.Higher Summit.rank82 Summit.rank83 := Summit.higher83
+theorem more083 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank82 x < Summit.count Summit.rank83 x :=
+  Summit.strictCount increase083 h
+theorem leap083 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank82) x < Summit.rank83 x :=
+  Summit.beyond83 h
+theorem method083 : Levels.Outruns Levels.control83 Levels.control82 := Levels.faster83
+theorem common083 : Levels.Taller Levels.meter83 Levels.meter82 := Levels.taller83
+theorem equalStart083 : Desk.Escapes Pasture.run (Levels.control82 Pasture.price Coins.run) := by
+  intro n h p v l a
+  have k := Summit.above h (Summit.floor82 n h) (Nat.le_refl n)
+  exact method083 Pasture.strict Coins.run h (by omega) l a
+noncomputable def previousValue := eightySecondEntry
+noncomputable def latestValue := eightyThirdEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond081,link082⟩
+  ⟨beyond082,link083⟩
 end TreeColors.Certificate
+
+namespace TreeColors.StrictOrder
+
+def Check (a b : Nat) : Prop :=
+  b > a ∧ Nat.le (Nat.succ a) b ∧ ¬ a > b ∧ a ≠ b ∧ ¬ b > b
+
+theorem literal (a b : Nat) : (b > a) = Nat.le (Nat.succ a) b := rfl
+
+theorem check {a b} (h : Nat.lt a b) : Check a b :=
+  ⟨h,h,Nat.lt_asymm h,Nat.ne_of_lt h,Nat.lt_irrefl b⟩
+
+theorem prepend {a b : Nat} {l : List Nat} (h : Nat.lt a b)
+    (u : List.Pairwise Nat.lt (b :: l)) :
+    List.Pairwise Nat.lt (a :: b :: l) := by
+  refine List.pairwise_cons.mpr ⟨?_,u⟩
+  intro c m
+  rcases List.mem_cons.mp m with e | v
+  · exact e.symm ▸ h
+  · exact Nat.lt_trans h ((List.pairwise_cons.mp u).1 _ v)
+
+theorem ordinary : (2:Nat)>1 ∧ ¬ (1:Nat)>2 ∧ ¬ (2:Nat)>2 := by decide +kernel
+
+noncomputable def values : List Nat :=
+  [entry,
+   secondEntry,
+   thirdEntry,
+   fourthEntry,
+   fifthEntry,
+   sixthEntry,
+   seventhEntry,
+   eighthEntry,
+   ninthEntry,
+   tenthEntry,
+   eleventhEntry,
+   twelfthEntry,
+   thirteenthEntry,
+   fourteenthEntry,
+   fifteenthEntry,
+   sixteenthEntry,
+   seventeenthEntry,
+   eighteenthEntry,
+   nineteenthEntry,
+   twentiethEntry,
+   twentyFirstEntry,
+   twentySecondEntry,
+   twentyThirdEntry,
+   twentyFourthEntry,
+   twentyFifthEntry,
+   twentySixthEntry,
+   twentySeventhEntry,
+   twentyEighthEntry,
+   twentyNinthEntry,
+   thirtiethEntry,
+   thirtyFirstEntry,
+   thirtySecondEntry,
+   thirtyThirdEntry,
+   thirtyFourthEntry,
+   thirtyFifthEntry,
+   thirtySixthEntry,
+   thirtySeventhEntry,
+   thirtyEighthEntry,
+   thirtyNinthEntry,
+   fortiethEntry,
+   fortyFirstEntry,
+   fortySecondEntry,
+   fortyThirdEntry,
+   fortyFourthEntry,
+   fortyFifthEntry,
+   fortySixthEntry,
+   fortySeventhEntry,
+   fortyEighthEntry,
+   fortyNinthEntry,
+   fiftiethEntry,
+   fiftyFirstEntry,
+   fiftySecondEntry,
+   fiftyThirdEntry,
+   fiftyFourthEntry,
+   fiftyFifthEntry,
+   fiftySixthEntry,
+   fiftySeventhEntry,
+   fiftyEighthEntry,
+   fiftyNinthEntry,
+   sixtiethEntry,
+   sixtyFirstEntry,
+   sixtySecondEntry,
+   sixtyThirdEntry,
+   sixtyFourthEntry,
+   sixtyFifthEntry,
+   sixtySixthEntry,
+   sixtySeventhEntry,
+   sixtyEighthEntry,
+   sixtyNinthEntry,
+   seventiethEntry,
+   seventyFirstEntry,
+   seventySecondEntry,
+   seventyThirdEntry,
+   seventyFourthEntry,
+   seventyFifthEntry,
+   seventySixthEntry,
+   seventySeventhEntry,
+   seventyEighthEntry,
+   seventyNinthEntry,
+   eightiethEntry,
+   eightyFirstEntry,
+   eightySecondEntry,
+   eightyThirdEntry]
+
+theorem count : values.length = 83 := rfl
+
+set_option maxRecDepth 8192 in
+theorem increasing : List.Pairwise Nat.lt values :=
+  prepend Certificate.link002 <|
+  prepend Certificate.link003 <|
+  prepend Certificate.link004 <|
+  prepend Certificate.link005 <|
+  prepend Certificate.link006 <|
+  prepend Certificate.link007 <|
+  prepend Certificate.link008 <|
+  prepend Certificate.link009 <|
+  prepend Certificate.link010 <|
+  prepend Certificate.link011 <|
+  prepend Certificate.link012 <|
+  prepend Certificate.link013 <|
+  prepend Certificate.link014 <|
+  prepend Certificate.link015 <|
+  prepend Certificate.link016 <|
+  prepend Certificate.link017 <|
+  prepend Certificate.link018 <|
+  prepend Certificate.link019 <|
+  prepend Certificate.link020 <|
+  prepend Certificate.link021 <|
+  prepend Certificate.link022 <|
+  prepend Certificate.link023 <|
+  prepend Certificate.link024 <|
+  prepend Certificate.link025 <|
+  prepend Certificate.link026 <|
+  prepend Certificate.link027 <|
+  prepend Certificate.link028 <|
+  prepend Certificate.link029 <|
+  prepend Certificate.link030 <|
+  prepend Certificate.link031 <|
+  prepend Certificate.link032 <|
+  prepend Certificate.link033 <|
+  prepend Certificate.link034 <|
+  prepend Certificate.link035 <|
+  prepend Certificate.link036 <|
+  prepend Certificate.link037 <|
+  prepend Certificate.link038 <|
+  prepend Certificate.link039 <|
+  prepend Certificate.link040 <|
+  prepend Certificate.link041 <|
+  prepend Certificate.link042 <|
+  prepend Certificate.link043 <|
+  prepend Certificate.link044 <|
+  prepend Certificate.link045 <|
+  prepend Certificate.link046 <|
+  prepend Certificate.link047 <|
+  prepend Certificate.link048 <|
+  prepend Certificate.link049 <|
+  prepend Certificate.link050 <|
+  prepend Certificate.link051 <|
+  prepend Certificate.link052 <|
+  prepend Certificate.link053 <|
+  prepend Certificate.link054 <|
+  prepend Certificate.link055 <|
+  prepend Certificate.link056 <|
+  prepend Certificate.link057 <|
+  prepend Certificate.link058 <|
+  prepend Certificate.link059 <|
+  prepend Certificate.link060 <|
+  prepend Certificate.link061 <|
+  prepend Certificate.link062 <|
+  prepend Certificate.link063 <|
+  prepend Certificate.link064 <|
+  prepend Certificate.link065 <|
+  prepend Certificate.link066 <|
+  prepend Certificate.link067 <|
+  prepend Certificate.link068 <|
+  prepend Certificate.link069 <|
+  prepend Certificate.link070 <|
+  prepend Certificate.link071 <|
+  prepend Certificate.link072 <|
+  prepend Certificate.link073 <|
+  prepend Certificate.link074 <|
+  prepend Certificate.link075 <|
+  prepend Certificate.link076 <|
+  prepend Certificate.link077 <|
+  prepend Certificate.link078 <|
+  prepend Certificate.link079 <|
+  prepend Certificate.link080 <|
+  prepend Certificate.link081 <|
+  prepend Certificate.link082 <|
+  prepend Certificate.link083 <|
+  List.pairwise_singleton _ _
+
+theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
+    (p : i < j) : Check values[i] values[j] :=
+  check ((List.pairwise_iff_getElem.mp increasing) i j a b p)
+
+end TreeColors.StrictOrder
+
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
 #print axioms TreeColors.arrowComparison
@@ -31414,6 +32026,13 @@ end TreeColors.Certificate
 #print axioms TreeColors.thirdCount
 #print axioms TreeColors.thirdScale
 #print axioms TreeColors.towerComparison
+#print axioms TreeColors.StrictOrder.literal
+#print axioms TreeColors.StrictOrder.ordinary
+#print axioms TreeColors.StrictOrder.check
+#print axioms TreeColors.StrictOrder.prepend
+#print axioms TreeColors.StrictOrder.increasing
+#print axioms TreeColors.StrictOrder.count
+#print axioms TreeColors.StrictOrder.allPairs
 #print axioms TreeColors.fourthEntry
 #print axioms TreeColors.fourthWins
 #print axioms TreeColors.compactPlay
@@ -32470,6 +33089,26 @@ end TreeColors.Certificate
 #print axioms TreeColors.Summit.escape82
 #print axioms TreeColors.PlotScale.eightySecondJump
 #print axioms TreeColors.eightySecondWider
+#print axioms TreeColors.eightyThirdEntry
+#print axioms TreeColors.eightyThirdWins
+#print axioms TreeColors.Pasture.ends
+#print axioms TreeColors.Pasture.area
+#print axioms TreeColors.Pasture.balance
+#print axioms TreeColors.Pasture.square
+#print axioms TreeColors.Pasture.upper
+#print axioms TreeColors.Pasture.build
+#print axioms TreeColors.Pasture.best
+#print axioms TreeColors.Pasture.possible
+#print axioms TreeColors.Desk.largeArea
+#print axioms TreeColors.Levels.Chain.atIndex
+#print axioms TreeColors.Levels.Chain.sound
+#print axioms TreeColors.Levels.Improves.climb
+#print axioms TreeColors.Levels.allDepths83
+#print axioms TreeColors.Pasture.strict
+#print axioms TreeColors.Levels.sound83
+#print axioms TreeColors.Summit.escape83
+#print axioms TreeColors.PlotScale.eightyThirdJump
+#print axioms TreeColors.eightyThirdWider
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -32552,6 +33191,7 @@ end TreeColors.Certificate
 #print axioms TreeColors.ArrowRows.bound080
 #print axioms TreeColors.ArrowRows.bound081
 #print axioms TreeColors.ArrowRows.bound082
+#print axioms TreeColors.ArrowRows.bound083
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -32582,6 +33222,12 @@ end TreeColors.Certificate
 #print axioms TreeColors.Certificate.growth082
 #print axioms TreeColors.Certificate.comparison082
 #print axioms TreeColors.Certificate.beyond082
+#print axioms TreeColors.Certificate.oracle083
+#print axioms TreeColors.Certificate.value083
+#print axioms TreeColors.Certificate.faster083
+#print axioms TreeColors.Certificate.growth083
+#print axioms TreeColors.Certificate.comparison083
+#print axioms TreeColors.Certificate.beyond083
 #print axioms TreeColors.Certificate.track080
 #print axioms TreeColors.Certificate.increase080
 #print axioms TreeColors.Certificate.more080
@@ -32591,10 +33237,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Certificate.track082
 #print axioms TreeColors.Certificate.increase082
 #print axioms TreeColors.Certificate.more082
+#print axioms TreeColors.Certificate.track083
+#print axioms TreeColors.Certificate.increase083
+#print axioms TreeColors.Certificate.more083
 #print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.leap082
+#print axioms TreeColors.Certificate.leap083
 #print axioms TreeColors.Certificate.method082
 #print axioms TreeColors.Certificate.common082
 #print axioms TreeColors.Certificate.equalStart082
+#print axioms TreeColors.Certificate.method083
+#print axioms TreeColors.Certificate.common083
+#print axioms TreeColors.Certificate.equalStart083
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain082
+#print axioms TreeColors.Certificate.chain083

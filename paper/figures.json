@@ -654,5 +654,13 @@
       "ColorCoins:ways request",
       "ColorCoins:complete threshold;ColorScaleUp:amplify;ColorPromotion:run"
     ]
+  ],
+  [
+    "Fences",
+    "R83(n)",
+    [
+      "ColorPasture:room edges",
+      "ColorPasture:fenced cap price;ColorEnclosure:run"
+    ]
   ]
 ]
