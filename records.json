@@ -888,5 +888,35 @@
       "Modes.barrier",
       "PlotScale.fortiethJump"
     ]
+  },
+  {
+    "title": "Keeping colors while stacks fall",
+    "entry": "fortyFirstEntry",
+    "win": "fortyFirstWins",
+    "modules": [
+      "ColorStacks",
+      "ColorStackTower",
+      "ColorDeal",
+      "ColorFiniteDye",
+      "ColorStackSize"
+    ],
+    "idea": "Use separated blocks of stacks on numbered sites. Each block reaches height n. Lower each block independently by any number of levels, discard empty stacks and unite the results. Seek a sequence whose color after every such operation depends only on the tallest survivor. Its right edges must supply the readings of record 28.",
+    "proof": "Construct idempotent ultrafilters at all heights, compatible with both lowering and concatenation. A lifted block and a compact semigroup argument supply the next height. Finite intersections preserve all continuation colors simultaneously. A general finite-color compactness lemma gives a finite cutoff. Color by right edge to obtain the growth bound.",
+    "audit": [
+      "Stacks.lift",
+      "Stacks.lifted",
+      "Stacks.next",
+      "Stacks.rule",
+      "Stacks.slides",
+      "Stacks.distribute",
+      "Stacks.infinite",
+      "FiniteDye.eventual",
+      "Stacks.exactRun",
+      "Stacks.single",
+      "Stacks.extent",
+      "Stacks.jump",
+      "Stacks.lower",
+      "PlotScale.fortyFirstJump"
+    ]
   }
 ]

@@ -16808,6 +16808,529 @@ theorem fortiethWins : thirtyNinthEntry < fortiethEntry := by
 end
 end TreeColors
 
+/- ColorStacks.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Stacks
+open Alphabet Stone
+
+/-- A letter is an absolute position and a positive height. -/
+def unpack (a : Nat) : Nat × Nat :=
+  if h : ∃ z : Nat × Nat, pair z.1 z.2 = a then choose h else (0,0)
+
+theorem packed (i j) : unpack (pair i j) = (i,j) := by
+  have h : ∃ z : Nat × Nat, pair z.1 z.2 = pair i j := ⟨(i,j),rfl⟩
+  rw [unpack,dite_eq_left h]
+  obtain ⟨a,b⟩ := pairInj (choose_spec h)
+  exact Prod.ext a b
+
+inductive Spaced : Nat → Word → Prop
+  | nil {t} : Spaced t []
+  | cons {t i h w} : t ≤ i → 0 < h → Spaced (i+1) w → Spaced t (pair i h :: w)
+
+def high : Word → Nat
+  | [] => 0
+  | x::w => max (unpack x).2 (high w)
+
+def edge : Word → Nat
+  | [] => 0
+  | x::w => max (unpack x).1 (edge w)
+
+def block (k t : Nat) (w : Word) := Spaced t w ∧ high w = k
+
+def raise (w : Word) := w.map fun a => pair (unpack a).1 ((unpack a).2 + 1)
+
+def fall (w : Word) := w.flatMap fun a =>
+  if (unpack a).2 ≤ 1 then [] else [pair (unpack a).1 ((unpack a).2 - 1)]
+
+def Stay (k : Nat) (P : Point) := Pure P ∧ ∀ t, P (block k t)
+
+theorem Spaced.relax {t u w} (v : Spaced t w) (l : u ≤ t) : Spaced u w := by
+  cases v with
+  | nil => exact .nil
+  | cons a b c => exact .cons (Nat.le_trans l a) b c
+
+theorem Spaced.right {t w} (u : Spaced t w) (h : 0 < high w) : t ≤ edge w := by
+  cases u with
+  | nil => contradiction
+  | cons a _ _ => rw [edge,packed]; exact Nat.le_trans a (Nat.le_max_left ..)
+
+theorem Spaced.after {t w z} (u : Spaced t w) (v : Spaced (max t (edge w+1)) z) :
+    Spaced t (w++z) := by
+  induction u with
+  | nil => exact v.relax (Nat.le_max_left ..)
+  | @cons t i h w a b u ih =>
+    apply Spaced.cons a b
+    apply ih
+    rw [edge,packed] at v
+    exact v.relax (by simp only;omega)
+
+theorem combine (w z) : high (w++z) = max (high w) (high z) := by
+  induction w with
+  | nil => simp [high]
+  | cons a w ih => simp only [List.cons_append,high,ih,Nat.max_assoc]
+
+theorem Spaced.raised {t w} (u : Spaced t w) :
+    Spaced t (raise w) ∧ fall (raise w) = w ∧ max 1 (high (raise w)) = high w + 1 := by
+  induction u with
+  | nil => exact ⟨.nil,rfl,rfl⟩
+  | @cons t i h w a b v ih =>
+    rw [show raise (pair i h :: w) = pair i (h+1) :: raise w by simp [raise,packed]]
+    refine ⟨.cons a (by omega) ih.1,?_,?_⟩
+    · have e : fall (raise w) = w := ih.2.1
+      unfold fall at e ⊢
+      simp [packed,e,Nat.ne_of_gt b]
+    simp only [high,packed]
+    have l := ih.2.2
+    omega
+
+theorem lift {k t w} (v : block k (t+1) w) :
+    ∃ z, block (k+1) t z ∧ fall z = w := by
+  obtain ⟨a,b,c⟩ := v.1.raised
+  refine ⟨pair t 1 :: raise w,⟨.cons (Nat.le_refl _) (by decide) a,?_⟩,?_⟩
+  · rw [high,packed,← v.2];exact c
+  unfold fall at *
+  simpa [packed] using b
+
+theorem product {i j P Q} (p : Stay i P) (q : Stay j Q) : Stay (max i j) (prod P Q) := by
+  refine ⟨p.1.prod q.1,fun t => p.1.up (p.2 t) ?_⟩
+  intro x a
+  apply q.1.up (q.2 (max t (edge x+1)))
+  intro y b
+  exact ⟨a.1.after b.1,by rw [combine,a.2,b.2]⟩
+
+theorem downMul (P Q : Point) :
+    fold fall (prod P Q) = prod (fold fall P) (fold fall Q) := by
+  funext p
+  simp only [fold,prod,fall,Function.comp_def,List.flatMap_append]
+
+theorem lifted {k P} (p : Stay k P) :
+    ∃ U, Stay (k+1) U ∧ fold fall U = P := by
+  let F : Point := fun r => ∃ t q, P q ∧ r = fun z => block (k+1) t z ∧ q (fall z)
+  have fin (l) (h : ∀ r ∈ l, F r) :
+      ∃ (u : Nat) (q : Test), P q ∧ ∀ z, block (k+1) u z → q (fall z) → allOf l z := by
+    induction l with
+    | nil => exact ⟨0,_,p.2 0,fun _ _ _ => by simp [allOf]⟩
+    | cons r l ih =>
+      obtain ⟨u,q,a,b⟩ := ih (fun _ e => h _ (List.mem_cons_of_mem _ e))
+      obtain ⟨t,s,v,rfl⟩ := h r List.mem_cons_self
+      refine ⟨max t u,_,p.1.meet v a,fun z e w => List.forall_mem_cons.mpr ⟨?_,?_⟩⟩
+      · exact ⟨⟨e.1.relax (Nat.le_max_left ..),e.2⟩,w.1⟩
+      exact b z ⟨e.1.relax (Nat.le_max_right ..),e.2⟩ w.2
+  have j : jointly F := by
+    intro l h
+    obtain ⟨u,q,a,b⟩ := fin l h
+    obtain ⟨x,r,t⟩ := p.1.some (p.1.meet (p.2 (u+1)) a)
+    obtain ⟨z,e,rfl⟩ := lift r
+    exact ⟨z,b z e t⟩
+  obtain ⟨U,u,g⟩ := extend j
+  have y (t) {q} (a : P q) : U (fun z => block (k+1) t z ∧ q (fall z)) :=
+    g ⟨t,q,a,rfl⟩
+  refine ⟨U,⟨u,fun t => u.up (y t (p.2 0)) (fun _ h => h.1)⟩,?_⟩
+  exact (p.1.eq (imagePure u fall) (fun _ h => u.up (y 0 h) (fun _ v => v.2))).symm
+
+end Stacks
+
+end
+end TreeColors
+
+/- ColorStackTower.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Stacks
+open Stone Alphabet
+
+structure Node (k : Nat) where
+  val : Point
+  stay : Stay k val
+  idem : prod val val = val
+  left : prod (fold fall val) val = val
+  right : prod val (fold fall val) = val
+
+def zero : Node 0 :=
+  ⟨point [],⟨atWord _,fun _ => ⟨.nil,rfl⟩⟩,rfl,rfl,rfl⟩
+
+theorem next {k} (u : Node k) : ∃ v : Node (k+1), fold fall v.val = u.val := by
+  let P := u.val
+  let S : Region := fun Q => Stay (k+1) Q ∧ fold fall Q = P
+  have a : Compact S := by
+    refine ⟨lifted u.stay,fun {_} h => h.1.1,?_⟩
+    intro Q h
+    refine ⟨⟨h.1,fun t => h.2 (fun _ b => b.1.2 t)⟩,?_⟩
+    apply Eq.symm
+    apply u.stay.1.eq (imagePure h.1 fall)
+    intro p b
+    apply h.2
+    intro V v
+    change fold fall V p
+    rw [v.2]
+    exact b
+  let R := translate S P
+  have y {U} (e : R U) : S U ∧ prod U P = U := by
+    obtain ⟨V,v,rfl⟩ := e
+    refine ⟨⟨?_,?_⟩,by rw [assoc,u.idem]⟩
+    · simpa using product v.1 u.stay
+    rw [downMul,v.2]
+    exact u.right
+  have m : ∀ {U V}, R U → R V → R (prod U V) := by
+    intro U V r t
+    have g := (y r).1
+    have b := (y t).1
+    refine ⟨prod U V,⟨?_,?_⟩,by rw [assoc,(y t).2]⟩
+    · simpa using product g.1 b.1
+    rw [downMul,g.2,b.2]
+    exact u.idem
+  obtain ⟨Q,q,i⟩ := idempotent (a.translate u.stay.1) m
+  obtain ⟨⟨f,b⟩,v⟩ := y q
+  have w : Stay (k+1) (prod P Q) := by simpa using product u.stay f
+  have s : fold fall (prod P Q) = P := by rw [downMul,b];exact u.left
+  have r : prod (prod P Q) P = prod P Q := by rw [assoc,v]
+  refine ⟨⟨prod P Q,w,?_,?_,?_⟩,s⟩
+  · rw [← assoc (prod P Q),r,assoc,i]
+  · rw [s,← assoc];exact congrArg (fun x => prod x Q) u.idem
+  rw [s,r]
+
+def node : (k : Nat) → Node k
+  | 0 => zero
+  | k+1 => choose (next (node k))
+
+def U (k) := (node k).val
+
+theorem step (k) : fold fall (U (k+1)) = U k := choose_spec (next (node k))
+
+theorem stays (k) : Stay k (U k) := (node k).stay
+
+theorem adjacent (k) : prod (U k) (U (k+1)) = U (k+1) ∧
+    prod (U (k+1)) (U k) = U (k+1) := by
+  rw [← step k]
+  exact ⟨(node _).left,(node _).right⟩
+
+theorem absorb {i k} (a : i ≤ k) :
+    prod (U i) (U k) = U k ∧ prod (U k) (U i) = U k := by
+  induction a with
+  | refl => exact ⟨(node _).idem,(node _).idem⟩
+  | @step k _ ih =>
+    constructor
+    · calc
+        _ = prod (U i) (prod (U k) (U (k+1))) := by rw [(adjacent k).1]
+        _ = _ := by rw [← assoc,ih.1,(adjacent k).1]
+    calc
+      _ = prod (prod (U (k+1)) (U k)) (U i) := by rw [(adjacent k).2]
+      _ = _ := by rw [assoc,ih.2,(adjacent k).2]
+
+theorem rule (i j) : prod (U i) (U j) = U (max i j) := by
+  rcases Nat.le_total i j with a|a
+  · rw [Nat.max_eq_right a,(absorb a).1]
+  rw [Nat.max_eq_left a,(absorb a).2]
+
+end Stacks
+
+end
+end TreeColors
+
+/- ColorDeal.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Stacks
+open Stone Alphabet
+
+def slide (k j : Nat) (w : Word) :=
+  if j = 0 then [] else repeatOp fall (k-j) w
+
+theorem slides {k j} (a : j ≤ k) : fold (slide k j) (U k) = U j := by
+  by_cases b : j = 0
+  · subst j
+    funext p
+    change U k (p ∘ slide k 0) = p []
+    apply propext
+    constructor
+    · intro h
+      obtain ⟨_,e⟩ := (stays k).1.some h
+      exact e
+    exact fun q => (stays k).1.all (fun _ => q)
+  induction a with
+  | refl =>
+    have e : slide j j = id := by
+      funext w; rw [slide,ite_eq_right b,Nat.sub_self];rfl
+    rw [e];rfl
+  | @step k t ih =>
+    have h : slide (k+1) j = slide k j ∘ fall := by
+      funext w
+      have v : j ≤ k := t
+      have l : (k+1)-j = (k-j)+1 := by omega
+      simp only [slide,ite_eq_right b,Function.comp_apply,l]
+      exact Vectors.turn ..
+    rw [h]
+    change fold (slide k j) (fold fall (U (k+1))) = U j
+    rw [step,ih]
+
+abbrev Card := Nat × Word
+
+def deal (k : Nat) (w : Word) (D : List Card) :=
+  D.flatMap fun a => (List.range (k+1)).map fun j =>
+    (max a.1 j, a.2 ++ slide k j w)
+
+def hand (k : Nat) (x : Nat → Word) : Nat → List Card
+  | 0 => [(0,[])]
+  | m+1 => deal k (x m) (hand k x m)
+
+def ready (C : Word → Nat) (c : Rate) (k : Nat) (a : Card) :=
+  ∀ j, j < k+1 → U j (fun z => C (a.2 ++ z) = c (max a.1 j))
+
+variable {k : Nat} {C : Word → Nat} {c : Rate} {a : Card}
+
+theorem distribute (r : ready C c k a) :
+    U k (fun w => ∀ j, j < k+1 → ready C c k (max a.1 j,a.2 ++ slide k j w)) := by
+  apply Grove.meetAll (stays k).1
+  intro j b
+  unfold ready
+  apply Grove.meetAll (a:=k+1) (stays k).1
+  intro i h
+  have e := r (max j i) (by omega)
+  rw [← rule j i,← slides (k:=k) (j:=j) (by omega)] at e
+  simpa only [prod,fold,Function.comp_def,List.append_assoc,Nat.max_assoc] using e
+
+def Ready (C : Word → Nat) (c : Rate) (k : Nat) (D : List Card) :=
+  ∀ a ∈ D, ready C c k a
+
+theorem chooseMore {D} (r : Ready C c k D) (t : Nat) :
+    ∃ w, block k t w ∧ Ready C c k (deal k w D) := by
+  let F : Card → Test := fun a w =>
+    ∀ j, j < k+1 → ready C c k (max a.1 j,a.2 ++ slide k j w)
+  have s : U k (allOf (D.map F)) := by
+    apply (stays k).1.inter
+    intro p e
+    obtain ⟨a,m,rfl⟩ := List.mem_map.mp e
+    exact distribute (r a m)
+  obtain ⟨w,b,h⟩ := (stays k).1.some ((stays k).1.meet ((stays k).2 t) s)
+  refine ⟨w,b,?_⟩
+  intro x l
+  obtain ⟨a,u,v⟩ := List.mem_flatMap.mp l
+  obtain ⟨j,p,rfl⟩ := List.mem_map.mp v
+  exact h _ (List.mem_map_of_mem u) j (List.mem_range.mp p)
+
+def fence (t : Nat) (x : Nat → Word) : Nat → Nat
+  | 0 => t
+  | i+1 => edge (x i)+1
+
+def Chain (k t : Nat) (x : Nat → Word) := ∀ i, block k (fence t x i) (x i)
+
+theorem infinite (k t : Nat) (C : Word → Nat) {n} (u : ∀ x, C x < n) :
+    ∃ x, Chain k t x ∧ ∃ c : Rate, ∀ m, ∀ a ∈ hand k x m, C a.2 = c a.1 := by
+  have z (j) := Grove.dye (stays j).1 C (List.range n) (fun x => List.mem_range.mpr (u x))
+  let c (j) := choose (z j)
+  let S := Nat × Subtype (Ready C c k)
+  have b : Ready C c k [(0,[])] := by
+    intro a e j _
+    rw [List.mem_singleton.mp e]
+    simpa using (show U j (fun w => C w = c j) from choose_spec (z j))
+  let ask := fun s : S => chooseMore s.2.property s.1
+  let pick := fun s : S => choose (ask s)
+  let run : Nat → S := Nat.rec (t,⟨_,b⟩) (fun _ s =>
+      (edge (pick s)+1,⟨_,(choose_spec (ask s)).2⟩))
+  let x (j) := pick (run j)
+  have hs (m) : hand k x m = (run m).2.val := by
+    induction m with
+    | zero => rfl
+    | succ m ih =>
+      rw [hand,ih]
+  refine ⟨x,?_,c,?_⟩
+  · intro i
+    have l : fence t x i = (run i).1 := by cases i <;> rfl
+    rw [l]
+    exact (choose_spec (ask (run i))).1
+  intro m a e
+  rw [hs] at e
+  have p : C (a.2 ++ []) = c (max a.1 0) :=
+    (run m).2.property a e 0 (Nat.succ_pos _)
+  simpa using p
+
+end Stacks
+
+end
+end TreeColors
+
+/- ColorFiniteDye.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace FiniteDye
+open Alphabet Ramsey
+
+def marks (C : Paint) : Rate := fun i =>
+  if h : ∃ w, encode w = i then C (choose h) else 0
+
+theorem lookup (C : Paint) (w) : marks C (encode w) = C w := by
+  have u : ∃ v, encode v = encode w := ⟨w,rfl⟩
+  rw [marks,dite_eq_left u,inj (choose_spec u)]
+
+def Bad (n : Nat) (V : Nat → Paint → Prop) (M : Nat) :=
+  ∃ C, (∀ w, C w < n) ∧ ¬V M C
+
+def Prefix (n : Nat) (V : Nat → Paint → Prop) (k) (x : Rate) :=
+  ∃ M ≥ k, ∃ C, (∀ w, C w < n) ∧ ¬V M C ∧ Agree k x (marks C)
+
+theorem menu {n} (h : 0 < n) (V) : Menus (Prefix n V) := by
+  constructor
+  · rintro i j x y l g ⟨M,b,C,u,w,t⟩
+    exact ⟨M,by omega,C,u,w,fun r a => (g r a).symm.trans (t r (by omega))⟩
+  intro i
+  refine ⟨List.range n,?_⟩
+  rintro k x l ⟨M,b,C,u,w,t⟩
+  rw [List.mem_range,t _ l,marks]
+  split
+  · exact u _
+  exact h
+
+theorem eventual {n} (h : 0 < n) (V : Nat → Paint → Prop)
+    (lim : ∀ C : Paint, (∀ w, C w < n) → ∃ b, ∃ W : List Word,
+      ∀ M ≥ b, ∀ D : Paint, (∀ w ∈ W, C w = D w) → V M D)
+    (base : Bad n V 0) : Peak (Bad n V) (peak (Bad n V)) := by
+  have stop : ¬∀ j, ∃ N ≥ j, Bad n V N := by
+    intro u
+    have many (j) : ∃ k ≥ j, ∃ x, Prefix n V k x := by
+      obtain ⟨k,a,C,b,v⟩ := u j
+      exact ⟨k,a,marks C,k,Nat.le_refl _,C,b,v,fun _ _ => rfl⟩
+    obtain ⟨x,t⟩ := compactPlay (menu h V) many
+    have bound (w) : x (encode w) < n := by
+      obtain ⟨_,_,C,a,_,e⟩ := t (encode w+1)
+      rw [e _ (Nat.lt_succ_self _),lookup]
+      exact a w
+    obtain ⟨b,W,d⟩ := lim (fun w => x (encode w)) bound
+    obtain ⟨z,r⟩ := Machine.boundOn W (fun w k => encode w = k)
+      (fun _ _ _ a c => a.symm.trans c)
+    obtain ⟨M,y,D,_,v,e⟩ := t (b+z+1)
+    apply v (d M (by omega) D _)
+    intro w g
+    have l := r w g _ rfl
+    exact (e _ (by omega : encode w < b+z+1)).trans (lookup D w)
+  obtain ⟨j,b⟩ := Classical.not_forall.mp stop
+  exact hasPeak (b:=j) (fun N a => Nat.le_of_not_ge (fun v => b ⟨N,v,a⟩)) ⟨0,base⟩
+
+end FiniteDye
+
+end
+end TreeColors
+
+/- ColorStackSize.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Stacks
+open Alphabet Ramsey FiniteDye
+
+def span (n : Nat) (x : Nat → Word) := Front.length n (edge ∘ x)
+
+def Found (n N : Nat) (C : Paint) :=
+  ∃ x, Chain n n x ∧ edge (x (span n x)) < N ∧
+    ∃ c : Rate, ∀ a ∈ hand n x (span n x+1), C a.2 = c a.1
+
+def run (n) := peak (FiniteDye.Bad n (Found n))
+
+end Stacks
+
+def fortyFirstEntry := Stacks.run fortiethEntry
+
+namespace Stacks
+open Alphabet Ramsey FiniteDye
+
+theorem exactRun {n} (h : 0 < n) : Peak (FiniteDye.Bad n (Found n)) (run n) := by
+  apply eventual h
+  · intro C b
+    obtain ⟨x,r,c,a⟩ := infinite n n C b
+    refine ⟨edge (x (span n x))+1,(hand n x (span n x+1)).map Prod.snd,?_⟩
+    intro M s D u
+    refine ⟨x,r,s,c,?_⟩
+    intro y p
+    exact (u y.2 (List.mem_map_of_mem p)).symm.trans (a _ _ p)
+  exact ⟨fun _ => 0,fun _ => h,fun ⟨_,_,t,_⟩ => Nat.not_lt_zero _ t⟩
+
+theorem add {k x m a j} (v : a ∈ hand k x m) (l : j ≤ k) :
+    (max a.1 j,a.2 ++ slide k j (x m)) ∈ hand k x (m+1) :=
+  List.mem_flatMap.mpr ⟨_,v,List.mem_map.mpr ⟨j,List.mem_range.mpr (Nat.lt_succ_of_le l),rfl⟩⟩
+
+theorem keep {k x m a} (v : a ∈ hand k x m) {t} (l : m ≤ t) : a ∈ hand k x t := by
+  induction l with
+  | refl => exact v
+  | step _ ih =>
+    simpa [slide] using add ih (Nat.zero_le k)
+
+theorem single {n} (h : 0 < n) (x) {i j} (l : i < j) : (n,x i) ∈ hand n x j := by
+  have e : (0,[]) ∈ hand n x i :=
+    keep (m:=0) (by simp [hand]) (Nat.zero_le i)
+  apply keep (m:=i+1) _ l
+  simpa [slide,Nat.ne_of_gt h,repeatOp] using add e (Nat.le_refl n)
+
+theorem ordered {n x} (h : 0 < n) (v : Chain n n x) :
+    Increases (edge ∘ x) ∧ n ≤ edge (x 0) := by
+  have b (i) := (v i).1.right (by rw [(v i).2];exact h)
+  exact ⟨increasesOfStep (fun i => (show edge (x i)+1 ≤ edge (x (i+1)) from b (i+1))),b 0⟩
+
+theorem extent {n} (h : 4 ≤ n) :
+    Front.speed (Front.speed (Front.gain n)) ≤ run n := by
+  have u : 0 < n := by omega
+  apply (exactRun u).2
+  refine ⟨fun w => Front.tint n (edge w),fun _ => (Front.chosen h _).1.1,?_⟩
+  rintro ⟨x,b,l,c,e⟩
+  let f := edge ∘ x
+  have t : Front.pivot n f ≤ Front.length n f := by
+    unfold Front.length Front.pivot
+    rw [Front.many,Front.chain,Front.many,Front.chain]
+    exact Nat.le_trans (Front.later ..) (Front.later ..)
+  have s (i) (a : i ≤ Front.length n f) : Front.tint n (f i) = c n :=
+    e _ (single u x (Nat.lt_succ_of_le a))
+  have k := Grove.endpoint h (ordered u b).1 (ordered u b).2
+    ((s 0 (Nat.zero_le _)).trans (s _ t).symm)
+  exact Nat.not_lt_of_le k l
+
+open PlotScale Front
+
+theorem jump {x n} (h : 4 ≤ n) (l : n ≤ x) : repeatOp unit x n < speed x := by
+  have v : 4 ≤ x := by omega
+  have b : repeatOp unit x n ≤ Stair.layer 1 x := iterMono h l x
+  have t : Stair.layer 1 x < Stair.layer 2 x := by
+    change Stair.layer 1 x < repeatOp (Stair.layer 1) x x
+    have e : ∀ j, 0 < j → Stair.layer 1 x ≤ repeatOp (Stair.layer 1) j x := by
+      rintro (_|j) u
+      · omega
+      rw [Vectors.turn]
+      have r := Stair.grows 1 x v
+      exact Nat.le_trans (Nat.le_add_right ..) (Stair.iterUp (Stair.grows 1) (by omega) j)
+    obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : x ≠ 0)
+    exact Nat.lt_of_le_of_lt (e j (by omega))
+      (Stair.grows 1 _ (Nat.le_trans v (Nat.le_trans (Nat.le_add_right ..)
+        (Stair.iterUp (Stair.grows 1) v j))))
+  exact Nat.lt_of_le_of_lt b (Nat.lt_of_lt_of_le t (Stair.higher v (by omega : 2 ≤ x)))
+
+theorem boost {n} (h : 4 ≤ n) : n < speed (gain n) := by
+  have b := cutUp h n
+  exact Nat.lt_of_le_of_lt b (Stair.grows _ _ (Nat.le_trans h b))
+
+theorem lower {n} (h : 4 ≤ n) : repeatOp unit (speed (gain n)) n < run n :=
+  Nat.lt_of_lt_of_le (jump h (Nat.le_of_lt (boost h))) (extent h)
+
+end Stacks
+
+theorem fortiethLarge : 256 ≤ fortiethEntry :=
+  Nat.le_trans thirtyNinthLarge (Nat.le_of_lt fortiethWins)
+
+namespace PlotScale
+theorem fortyFirstJump : repeatOp unit (Front.speed (Front.gain fortiethEntry)) fortiethEntry < fortyFirstEntry :=
+  Stacks.lower (Nat.le_trans (by decide : 4 ≤ 256) fortiethLarge)
+end PlotScale
+
+theorem fortyFirstWins : fortiethEntry < fortyFirstEntry := by
+  have h : 4 ≤ fortiethEntry := Nat.le_trans (by decide) fortiethLarge
+  have s := Stacks.boost h
+  exact Nat.lt_trans (PlotScale.steps h (by omega : 0 < Front.speed (Front.gain fortiethEntry)))
+    PlotScale.fortyFirstJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -16887,6 +17410,8 @@ theorem link039 : thirtyEighthEntry < thirtyNinthEntry := thirtyNinthWins
 theorem chain039 : entry < thirtyNinthEntry := Nat.lt_trans chain038 link039
 theorem link040 : thirtyNinthEntry < fortiethEntry := fortiethWins
 theorem chain040 : entry < fortiethEntry := Nat.lt_trans chain039 link040
+theorem link041 : fortiethEntry < fortyFirstEntry := fortyFirstWins
+theorem chain041 : entry < fortyFirstEntry := Nat.lt_trans chain040 link041
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -17319,4 +17844,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Modes.parityCost
 #print axioms TreeColors.Modes.barrier
 #print axioms TreeColors.PlotScale.fortiethJump
-#print axioms TreeColors.Certificate.chain040
+#print axioms TreeColors.fortyFirstEntry
+#print axioms TreeColors.fortyFirstWins
+#print axioms TreeColors.Stacks.lift
+#print axioms TreeColors.Stacks.lifted
+#print axioms TreeColors.Stacks.next
+#print axioms TreeColors.Stacks.rule
+#print axioms TreeColors.Stacks.slides
+#print axioms TreeColors.Stacks.distribute
+#print axioms TreeColors.Stacks.infinite
+#print axioms TreeColors.FiniteDye.eventual
+#print axioms TreeColors.Stacks.exactRun
+#print axioms TreeColors.Stacks.single
+#print axioms TreeColors.Stacks.extent
+#print axioms TreeColors.Stacks.jump
+#print axioms TreeColors.Stacks.lower
+#print axioms TreeColors.PlotScale.fortyFirstJump
+#print axioms TreeColors.Certificate.chain041

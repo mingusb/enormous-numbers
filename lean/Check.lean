@@ -133,6 +133,11 @@ import ColorCapture
 import ColorWalsh
 import ColorBank
 import ColorDictionary
+import ColorStacks
+import ColorStackTower
+import ColorDeal
+import ColorFiniteDye
+import ColorStackSize
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -225,6 +230,8 @@ theorem link039 : thirtyEighthEntry < thirtyNinthEntry := thirtyNinthWins
 theorem chain039 : entry < thirtyNinthEntry := Nat.lt_trans chain038 link039
 theorem link040 : thirtyNinthEntry < fortiethEntry := fortiethWins
 theorem chain040 : entry < fortiethEntry := Nat.lt_trans chain039 link040
+theorem link041 : fortiethEntry < fortyFirstEntry := fortyFirstWins
+theorem chain041 : entry < fortyFirstEntry := Nat.lt_trans chain040 link041
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -657,4 +664,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Modes.parityCost
 #print axioms TreeColors.Modes.barrier
 #print axioms TreeColors.PlotScale.fortiethJump
-#print axioms TreeColors.Certificate.chain040
+#print axioms TreeColors.fortyFirstEntry
+#print axioms TreeColors.fortyFirstWins
+#print axioms TreeColors.Stacks.lift
+#print axioms TreeColors.Stacks.lifted
+#print axioms TreeColors.Stacks.next
+#print axioms TreeColors.Stacks.rule
+#print axioms TreeColors.Stacks.slides
+#print axioms TreeColors.Stacks.distribute
+#print axioms TreeColors.Stacks.infinite
+#print axioms TreeColors.FiniteDye.eventual
+#print axioms TreeColors.Stacks.exactRun
+#print axioms TreeColors.Stacks.single
+#print axioms TreeColors.Stacks.extent
+#print axioms TreeColors.Stacks.jump
+#print axioms TreeColors.Stacks.lower
+#print axioms TreeColors.PlotScale.fortyFirstJump
+#print axioms TreeColors.Certificate.chain041

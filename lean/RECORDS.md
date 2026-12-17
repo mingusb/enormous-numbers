@@ -1,4 +1,4 @@
-# 40 finite records
+# 41 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -44,6 +44,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 38 | The price of approximating one binary expansion | `thirtyEighthEntry` | `thirtyEighthWins` |
 | 39 | How long can a nonzero polynomial stay silent? | `thirtyNinthEntry` | `thirtyNinthWins` |
 | 40 | How many patterns reconstruct a table? | `fortiethEntry` | `fortiethWins` |
+| 41 | Keeping colors while stacks fall | `fortyFirstEntry` | `fortyFirstWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -342,3 +343,11 @@ Use a total stream controller to assign a sign to each pair of bit streams by ma
 Parity on m bits gives the Walsh matrix. Its transform multiplies squared norm by 2^m. Orthogonal projection without division bounds the total gain from each pattern by 2^m, so at least three quarters of the rows are needed. Omitting precisely those starting with two ones attains this for all prefix lengths. The parity controller of record 36 makes m enormous.
 
 Lean verifies `thirtyNinthEntry < fortiethEntry` by `fortiethWins`. The proof bundle includes `ColorModes.lean`, `ColorProject.lean`, `ColorCapture.lean`, `ColorWalsh.lean`, `ColorBank.lean`, `ColorDictionary.lean`.
+
+## 41. Keeping colors while stacks fall
+
+Use separated blocks of stacks on numbered sites. Each block reaches height n. Lower each block independently by any number of levels, discard empty stacks and unite the results. Seek a sequence whose color after every such operation depends only on the tallest survivor. Its right edges must supply the readings of record 28.
+
+Construct idempotent ultrafilters at all heights, compatible with both lowering and concatenation. A lifted block and a compact semigroup argument supply the next height. Finite intersections preserve all continuation colors simultaneously. A general finite-color compactness lemma gives a finite cutoff. Color by right edge to obtain the growth bound.
+
+Lean verifies `fortiethEntry < fortyFirstEntry` by `fortyFirstWins`. The proof bundle includes `ColorStacks.lean`, `ColorStackTower.lean`, `ColorDeal.lean`, `ColorFiniteDye.lean`, `ColorStackSize.lean`.
