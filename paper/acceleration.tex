@@ -1,7 +1,7 @@
 \clearpage
 \section*{How to compare two growth rules}\label{acceleration}
 \pdfbookmark[1]{How to compare two growth rules}{faster}
-From record 78 on, the new rule $g$ beats the old rule $f$ even if both
+In records 78 through 91, the new rule $g$ beats the old rule $f$ even if both
 start at \emph{the same integer}. For every $n\ge256$, Lean checks
 \[
  \boxed{\quad g(n)>\iter{f}{f(n)}(n).\quad}
@@ -51,13 +51,13 @@ first $x$ raise the level from 2 to $x+2$.
 
 \subsection*{When the answer becomes a level index}
 Let $B_j(x)=\iter{J}{D_{d_j(x)}(x)}(x)$ denote the numerical lower bound.
-At $y\ge x$ the old rule exceeds $B_{j-1}(x)$. Starting at Section~81
-its answer sets the number of replacements. For all $j\ge81$,
+In Sections~81--91, the previous rule at $y\ge x$ exceeds $B_{j-1}(x)$.
+For every record from 81 onwards, including the independent constructions,
 \[
   d_j(x)>B_{j-1}(x),\qquad d_j(x)>2d_{j-1}(x).
 \]
 \subsection*{How big is the jump itself?}
-At $n=A_{j-1}$ with $j\ge78$, let two programs of depth at most $n-5$
+For $78\le j\le91$ put $n=A_{j-1}$. Let two programs of depth at most $n-5$
 with oracle $f$ return $v$ and $b>0$. Run them on separate copies of
 $n$ and double $b$ exactly $v+1$ times. The extra five levels suffice.
 Since the new rule beats this combined program,
@@ -67,9 +67,9 @@ Since the new rule beats this combined program,
 \]
 For the actual jump choose $b=n$. Taking $v=\iter{f}{f(n)}(n)$, both
 the gap and the whole-number ratio exceed 2 raised to this entire iterate.
-\cert{See \lean{Desk.Escapes.gain} and \lean{Altitude.wider}. The latest
-checks in \lean{TreeColors.Certificate} include \lean{gain\recordid},
-\lean{huge\recordid} and \lean{direct\recordid}.}
+\cert{See \lean{TreeColors.Certificate.gain091} for the program bound.
+For the independent constructions, \lean{leap\recordid} and \lean{increase\recordid}
+check the two index bounds above.}
 
 \clearpage
 \section*{What the green dots mean}\label{strength}
@@ -79,7 +79,7 @@ counts. The index $d$ changes at every such dot. Different questions
 about growth have different tests. Here is how to read the strongest ones.
 
 \subsection*{Could the increase come only from a bigger input?}
-Fix $n\ge256$. Starting at record 78, the new rule beats every
+For $78\le j\le91$ fix $n\ge256$. The new rule beats every
 single-number answer of a program of depth at most $n$ allowed to call
 the preceding rule. Running time and the number of calls are unrestricted.
 At the actual records, put $n=A_{j-1}$. With $f$ the preceding rule,
@@ -99,7 +99,7 @@ operations. For instance, Section~81 uses $U$ repeatedly, whereas
 Section~82 repeats the instruction to build a repetition.
 
 To isolate the change in method, keep the problem $U$, the initial
-rule $f$ and the input $n$ identical. At every $j\ge82$ Lean checks
+rule $f$ and the input $n$ identical. For $82\le j\le91$ Lean checks
 the following stronger comparison for the new problem and initial rule.
 \[
  \begin{aligned}

@@ -1,4 +1,4 @@
-# 91 finite records
+# 92 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -95,6 +95,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 89 | Recovering a word after one deletion | `eightyNinthEntry` | `eightyNinthWins` |
 | 90 | How far can four weights take us? | `ninetiethEntry` | `ninetiethWins` |
 | 91 | Choosing eight numbers from fifteen | `ninetyFirstEntry` | `ninetyFirstWins` |
+| 92 | Exclusion on a line of signals | `ninetySecondEntry` | `ninetySecondWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -801,3 +802,11 @@ For each named exponent r, choose exactly 2^r entries whose sum is divisible by 
 Pair packets with averages of identical parity until their size reaches the required power of two. A list made of zeros and ones proves the sharp threshold. A uniform higher-order construction then strictly exceeds each finite type level and each of its finite iterates. A fixed program with access to any one of them eventually falls short of both the gap and the ratio, even after exponentiation.
 
 Lean verifies `ninetiethEntry < ninetyFirstEntry` by `ninetyFirstWins`. The proof bundle includes `ColorKinds.lean`, `ColorCollect.lean`, `ColorParcels.lean`, `ColorAllKinds.lean`.
+
+## 92. Exclusion on a line of signals
+
+Begin with eight channels on a line. Any selection of pairwise nonadjacent sites may be occupied. Every occupied site carries independently switchable lamps. Its lamp count is the numerical response of the corresponding channel to zero. Count all legal configurations including the empty one. A growth step retains the channels, adds a channel carrying the count and introduces every permitted unary and ordered binary interaction. Start a clock at zero. For each of 64 ticks, rebuild the line from its eight starters for as many growth steps as the clock currently shows, then replace the reading by the number of configurations. The last reading is the record.
+
+The line contains channels that encode scalar operations, function graphs and quantification. We find a channel whose numerical response exceeds the entire previous comparison row. For the variable types in record 91, a single carrier suffices. We prove that representations exist and give the same answers in every model of the equations. A site with k lamps contributes at least 2^k legal configurations on its own. The empty configuration makes this bound strict. The comparison is separate from the definition, whose import tree ends in Init.
+
+Lean verifies `ninetyFirstEntry < ninetySecondEntry` by `ninetySecondWins`. The definition uses `KineticWires.lean`, `KineticFields.lean`, `KineticLine.lean`, `ColorKinetic.lean`. The final comparison appears in `KineticVictory.lean`.

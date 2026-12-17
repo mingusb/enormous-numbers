@@ -1,0 +1,47 @@
+\recpage{A line of lamps that sets its own clock}
+Put a switchboard at each site of a line. Adjacent sites cannot both be
+occupied. On every occupied board, any subset of the lamps may be lit.
+Two neighbouring boards with one and two lamps give $1+2+4=7$ configurations,
+including the empty line. Even an occupied board with all lamps dark
+counts as occupied.
+
+\begin{method}{Use the number of configurations to set the next running time}
+\outputline{The reading $A_{92}$ after 64 ticks}
+\State $t\gets0$
+\For{64 ticks}
+  \State $L\gets$ the eight starting channels
+  \For{$t$ rounds}
+    \State Prepend a channel returning the configuration count $Z(L)$
+    \State Append every unary and ordered binary interaction of the old channels
+  \EndFor
+  \State $t\gets Z(L)$
+\EndFor
+\State \Return $t$
+\end{method}
+
+\subsection*{What determines the number of lamps?}
+A channel maps signals to signals. Give it zero. A numerical reply $k$
+sets the board to $k$ lamps. Other replies give zero lamps.
+If the first board is empty, count the remaining line. If it is occupied,
+choose its lights and skip the neighbour. For a suffix $L$,
+\[
+ Z(\varnothing)=1,\qquad Z(fL)=Z(L)+2^{k(f)} Z(\operatorname{tail} L).
+\]
+The starters pass signals, separate pairs, increment a number, retrieve
+the values of a type, or supply zero, the natural numbers or the types.
+Signals can carry entire sets. The interactions include composition,
+membership tests and collecting answers. These are mathematical operations.
+
+\subsection*{How the comparison works}
+The definition starts from scratch. For the proof we locate a channel
+that represents the previous construction. A single space can hold all
+the function types of Section~91. We prove that the representation exists
+and that every representation obeying our equations gives the same
+answers. By round $10^{109}$ a channel even supplies a bound for the
+next arrow row. The fourth clock reading already exceeds this round.
+Occupying that site alone gives $2^k$ choices, with the empty line still
+to spare. In the notation of page~\pageref{acceleration}, the new index is
+$d_{92}(x)=D_{2^{B_{91}(x)}}(x)$.
+
+\cert{$A_{92}$ is \lean{ninetySecondEntry}. See \lean{Bracket.characterizes},
+\lean{ninetySecondBound}, \lean{ninetySecondWins} and \lean{ninetySecondWider}.}

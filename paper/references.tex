@@ -6,7 +6,9 @@ For any two positions $i<j$, \lean{StrictOrder.allPairs} proves
 $A_j>A_i$, $A_i\ne A_j$ and $\neg(A_i>A_j)$. By \lean{StrictOrder.literal},
 the first statement means $A_i+1\le A_j$ in Lean's natural number order.
 Each definition stands independently of its comparison proof.
-The pseudocode explains the mathematical constructions.
+Some early entries take previous records as input. From Section~92 on,
+each definition imports only its own construction and Lean's built-in library.
+Earlier entries enter only the comparison proofs.
 
 The definitions use classical mathematics. A nonconstructive choice can
 pick a bound even when no effective way to find the bound is supplied.

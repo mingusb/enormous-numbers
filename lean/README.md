@@ -10,6 +10,12 @@ The entries are natural numbers defined in Lean 4.36.0. All number definitions a
 
 Here $a\uparrow^k b$ means $k$ Knuth arrows. One arrow gives exponentiation, two give a power tower, and each new arrow repeats the preceding operation. These arrows measure the growth of the entries. See [RECORDS.md](RECORDS.md) for the full sequence of records, their constructions and the names of the checked theorems.
 
+## Independent constructions
+
+Records 1 through 91 are the historical sequence. Some of those definitions draw directly on their predecessors. Starting with 92, each definition has its own import tree ending in Init. A separate theorem compares the resulting natural number with the archive. See the defining modules in [RECORDS.md](RECORDS.md).
+
+For example, the four modules defining record 92 are `KineticWires`, `KineticFields`, `KineticLine` and `ColorKinetic`. They define an exclusion process with feedback. A different group of files builds a representation of the previous constructions and bounds its cost. The final comparison in `KineticVictory` imports both sides.
+
 ## Growing gaps
 
 For every earlier value $a$ and later value $b$, Lean checks $b-a>2^a$ and $\lfloor b/a\rfloor>2^a$. If $g$ and $h$ are any two consecutive-record gaps with $g$ occurring earlier, then $h>2^g>g$. The same statement holds for the integer ratios. These are exact comparisons of natural numbers.

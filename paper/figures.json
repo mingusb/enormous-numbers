@@ -726,5 +726,13 @@
       "ColorParcels:fair picks guarantees price",
       "ColorKinds:Level unite rise;ColorAllKinds:run"
     ]
+  ],
+  [
+    "Exclusion",
+    "R92(n)",
+    [
+      "KineticLine:lamps active total spawn",
+      "KineticLine:row heat pulse capacitor;ColorKinetic:ninetySecondEntry"
+    ]
   ]
 ]
