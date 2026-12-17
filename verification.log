@@ -687,7 +687,24 @@ STANDALONE
 'TreeColors.Channels.exactCount' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Channels.many' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.fiftySeventhJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain057' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fiftyEighthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fiftyEighthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.forget' does not depend on any axioms
+'TreeColors.Bid.universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.replace' does not depend on any axioms
+'TreeColors.Bid.strategies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.defense' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.cheap' does not depend on any axioms
+'TreeColors.Bid.check' depends on axioms: [propext, Quot.sound]
+'TreeColors.Bid.delay' depends on axioms: [propext, Quot.sound]
+'TreeColors.Bid.tick' depends on axioms: [propext, Quot.sound]
+'TreeColors.Bid.precise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.unbounded' depends on axioms: [propext, Quot.sound]
+'TreeColors.Bid.price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.fiftyEighthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain058' depends on axioms: [propext, Classical.choice, Quot.sound]
 MODULES
 BENCHMARK
 Completion.Protection.Direct.Compact.Certification.GameComparison.comparison (b d : ℕ) (big : 10 < b) (room : b ≤ d) :
@@ -1397,5 +1414,22 @@ TreeColors.thirdScale :
 'TreeColors.Channels.exactCount' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Channels.many' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.fiftySeventhJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain057' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fiftyEighthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fiftyEighthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.forget' does not depend on any axioms
+'TreeColors.Bid.universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.replace' does not depend on any axioms
+'TreeColors.Bid.strategies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.defense' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.cheap' does not depend on any axioms
+'TreeColors.Bid.check' depends on axioms: [propext, Quot.sound]
+'TreeColors.Bid.delay' depends on axioms: [propext, Quot.sound]
+'TreeColors.Bid.tick' depends on axioms: [propext, Quot.sound]
+'TreeColors.Bid.precise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.unbounded' depends on axioms: [propext, Quot.sound]
+'TreeColors.Bid.price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Bid.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.fiftyEighthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain058' depends on axioms: [propext, Classical.choice, Quot.sound]
 VERIFIED

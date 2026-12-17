@@ -191,6 +191,8 @@ import ColorOrientation
 import ColorSphere
 import ColorChannels
 import ColorPalette
+import ColorBid
+import ColorStake
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -317,6 +319,8 @@ theorem link056 : fiftyFifthEntry < fiftySixthEntry := fiftySixthWins
 theorem chain056 : entry < fiftySixthEntry := Nat.lt_trans chain055 link056
 theorem link057 : fiftySixthEntry < fiftySeventhEntry := fiftySeventhWins
 theorem chain057 : entry < fiftySeventhEntry := Nat.lt_trans chain056 link057
+theorem link058 : fiftySeventhEntry < fiftyEighthEntry := fiftyEighthWins
+theorem chain058 : entry < fiftyEighthEntry := Nat.lt_trans chain057 link058
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1005,4 +1009,21 @@ end TreeColors.Certificate
 #print axioms TreeColors.Channels.exactCount
 #print axioms TreeColors.Channels.many
 #print axioms TreeColors.PlotScale.fiftySeventhJump
-#print axioms TreeColors.Certificate.chain057
+#print axioms TreeColors.fiftyEighthEntry
+#print axioms TreeColors.fiftyEighthWins
+#print axioms TreeColors.Bid.forget
+#print axioms TreeColors.Bid.universal
+#print axioms TreeColors.Bid.replace
+#print axioms TreeColors.Bid.strategies
+#print axioms TreeColors.Bid.defense
+#print axioms TreeColors.Bid.ceiling
+#print axioms TreeColors.Bid.cheap
+#print axioms TreeColors.Bid.check
+#print axioms TreeColors.Bid.delay
+#print axioms TreeColors.Bid.tick
+#print axioms TreeColors.Bid.precise
+#print axioms TreeColors.Bid.unbounded
+#print axioms TreeColors.Bid.price
+#print axioms TreeColors.Bid.lower
+#print axioms TreeColors.PlotScale.fiftyEighthJump
+#print axioms TreeColors.Certificate.chain058

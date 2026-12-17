@@ -1,4 +1,4 @@
-# 57 finite records
+# 58 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -61,6 +61,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 55 | How often must a learner change its mind? | `fiftyFifthEntry` | `fiftyFifthWins` |
 | 56 | An arithmetic certificate in a single integer | `fiftySixthEntry` | `fiftySixthWins` |
 | 57 | How many channels separate disjoint batches? | `fiftySeventhEntry` | `fiftySeventhWins` |
+| 58 | The least bid that forces a win | `fiftyEighthEntry` | `fiftyEighthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -495,3 +496,11 @@ Assign channels to batches of at least a third, rounded down, of the positions i
 A sharp bound for arbitrary batch sizes follows from a proof of the octahedral Tucker lemma. A parity calculation over chains of signed faces is unchanged by subdivision. Antipodal labels force a chain using distinct coordinates. Labelling each signed face by its larger side or, for two small sides, by its length, turns this result into the Kneser lower bound. An explicit assignment matches it.
 
 Lean verifies `fiftySixthEntry < fiftySeventhEntry` by `fiftySeventhWins`. The proof bundle includes `ColorBoundary.lean`, `ColorSubdivision.lean`, `ColorOrientation.lean`, `ColorSphere.lean`, `ColorChannels.lean`, `ColorPalette.lean`.
+
+## 58. The least bid that forces a win
+
+Each round Alice bids a natural number and Bob answers with another. A referee program can declare Alice the winner or send play to another state. A failed computation or endless play favors Bob. How large must Alice's first bid be when she can force victory?
+
+Winning means there is a well-founded strategy tree. One positional policy suffices on all winning states by prioritizing policies in the order of their starting states. On the complement Bob can keep play outside. A witness referee tests the bid or starts an arbitrarily long countdown. Its exact winning threshold is enormous although there is no uniform bound on the number of rounds.
+
+Lean verifies `fiftySeventhEntry < fiftyEighthEntry` by `fiftyEighthWins`. The proof bundle includes `ColorBid.lean`, `ColorStake.lean`.

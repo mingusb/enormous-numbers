@@ -1,14 +1,14 @@
 {
-  "record": 57,
-  "entry": "fiftySeventhEntry",
-  "checked_utc": "2026-12-17T13:09:15+00:00",
+  "record": 58,
+  "entry": "fiftyEighthEntry",
+  "checked_utc": "2026-12-17T13:14:57+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "018a738c5b37694682e0839170c37355f6dfe579070e42249b8a68c684ae1e3f",
-  "standalone_sha256": "3a8fe428828d4006f88b4ea63c3b0c0109687cce5c4fae24eae71327268508cc",
+  "bundle_sha256": "113cb1a79b62f538d0daf34b6df1f3fc1e83516a1566e051cd3d7521ff1f8e21",
+  "standalone_sha256": "5092062910b7057124f0231a3ddc884a14727d8ebab02e7a47fa2f10d312cc85",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 688,
+  "standalone_reports": 705,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -3263,7 +3263,76 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain057": [
+    "TreeColors.fiftyEighthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fiftyEighthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Bid.forget": [],
+    "TreeColors.Bid.universal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Bid.replace": [],
+    "TreeColors.Bid.strategies": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Bid.defense": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Bid.ceiling": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Bid.cheap": [],
+    "TreeColors.Bid.check": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Bid.delay": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Bid.tick": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Bid.precise": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Bid.unbounded": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Bid.price": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Bid.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.fiftyEighthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain058": [
       "Classical.choice",
       "Quot.sound",
       "propext"

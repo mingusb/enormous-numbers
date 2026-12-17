@@ -1355,5 +1355,33 @@
       "Channels.many",
       "PlotScale.fiftySeventhJump"
     ]
+  },
+  {
+    "title": "The least bid that forces a win",
+    "entry": "fiftyEighthEntry",
+    "win": "fiftyEighthWins",
+    "modules": [
+      "ColorBid",
+      "ColorStake"
+    ],
+    "idea": "Each round Alice bids a natural number and Bob answers with another. A referee program can declare Alice the winner or send play to another state. A failed computation or endless play favors Bob. How large must Alice's first bid be when she can force victory?",
+    "proof": "Winning means there is a well-founded strategy tree. One positional policy suffices on all winning states by prioritizing policies in the order of their starting states. On the complement Bob can keep play outside. A witness referee tests the bid or starts an arbitrarily long countdown. Its exact winning threshold is enormous although there is no uniform bound on the number of rounds.",
+    "audit": [
+      "Bid.forget",
+      "Bid.universal",
+      "Bid.replace",
+      "Bid.strategies",
+      "Bid.defense",
+      "Bid.ceiling",
+      "Bid.cheap",
+      "Bid.check",
+      "Bid.delay",
+      "Bid.tick",
+      "Bid.precise",
+      "Bid.unbounded",
+      "Bid.price",
+      "Bid.lower",
+      "PlotScale.fiftyEighthJump"
+    ]
   }
 ]

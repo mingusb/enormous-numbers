@@ -454,5 +454,13 @@
       "ColorChannels:Paint batch apart assigns count price fiftySeventhEntry",
       "ColorChannels:part side label;ColorPalette:paint"
     ]
+  ],
+  [
+    "Bids",
+    "M(n)",
+    [
+      "ColorBid:Arena Win opening rules score stake fiftyEighthEntry",
+      "ColorStake:lowBit minus proc checkBid referee contest due"
+    ]
   ]
 ]

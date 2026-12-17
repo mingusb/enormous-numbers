@@ -23339,6 +23339,338 @@ theorem fiftySeventhWins : fiftySixthEntry < fiftySeventhEntry := by
 end
 end TreeColors
 
+/- ColorBid.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Bid
+open Machine Scan
+
+abbrev Arena := Nat → Nat → Nat → Nat → Prop
+
+inductive Win (T : Arena) : Nat → Prop
+  | move {s} (a : Nat) (total : ∀ b, ∃ r, T s a b r)
+      (next : ∀ b u, T s a b (u+1) → Win T u) : Win T s
+
+def opening (T : Arena) (s a : Nat) :=
+  (∀ b, ∃ r, T s a b r) ∧ ∀ b u, T s a b (u+1) → Win T u
+
+def rules (g : Box) : Arena := Eval g.q g.d
+
+def score (n : Nat) (g : Box) (k : Nat) :=
+  Size n g ∧ ∃ m, Eval g.p g.e n 0 0 m ∧
+    opening (rules g) (2*m) k ∧ ∀ j, opening (rules g) (2*m) j → k ≤ j
+
+def stake (n) := peak (fun k => ∃ g, score n g k)
+end Bid
+
+def fiftyEighthEntry := Bid.stake fiftySeventhEntry
+
+namespace Bid
+open Machine Scan
+inductive Fixed (T : Arena) (f : Rate) : Nat → Prop
+  | play {s} (total : ∀ b, ∃ r, T s (f s) b r)
+      (next : ∀ b u, T s (f s) b (u+1) → Fixed T f u) : Fixed T f s
+
+variable {T : Arena} {f : Rate} {s : Nat}
+
+theorem forget (w : Fixed T f s) : Win T s := by
+  induction w with
+  | @play t h _ ih => exact .move (f t) h ih
+
+theorem universal (T : Arena) :
+    ∃ f, ∀ s, (∃ g, Fixed T g s) → Fixed T f s := by
+  have q (i) : ∃ g, (∃ h, Fixed T h i) → Fixed T g i := by
+    by_cases e : ∃ h, Fixed T h i
+    · exact ⟨choose e,fun _ => choose_spec e⟩
+    exact ⟨fun _ => 0,fun a => False.elim (e a)⟩
+  let g i := choose (q i)
+  let first t := minimum (fun i => Fixed T (g i) t)
+  let f : Rate := fun t => g (first t) t
+  have merge (i) : ∀ t, Fixed T (g i) t → Fixed T f t := by
+    induction i using Nat.strongRecOn with
+    | ind i earlier =>
+      intro t e
+      induction e with
+      | @play t reply next ih =>
+        have w := minimumSpec (P:=fun j => Fixed T (g j) t) ⟨i,.play reply next⟩
+        have l : first t ≤ i := w.2 i (.play reply next)
+        rcases Nat.lt_or_eq_of_le l with h|h
+        · exact earlier _ h _ w.1
+        have eq : f t = g i t := by unfold f;rw [h]
+        exact .play (by rw [eq];exact reply) (by rw [eq];exact ih)
+  exact ⟨f,fun t h => merge t t (choose_spec (q t) h)⟩
+
+theorem replace (a : Nat) (h : ¬Fixed T f s) {t} (w : Fixed T f t) :
+    Fixed T (fun i => if i=s then a else f i) t := by
+  induction w with
+  | @play t reply next ih =>
+    have e : t ≠ s := by intro e;subst t;exact h (.play reply next)
+    exact .play (by rw [ite_eq_right e];exact reply) (by rw [ite_eq_right e];exact ih)
+
+theorem strategies (T : Arena) : ∃ f, ∀ t, Win T t ↔ Fixed T f t := by
+  obtain ⟨f,h⟩ := universal T
+  refine ⟨f,fun t => ⟨?_,forget⟩⟩
+  intro v
+  induction v with
+  | @move s a total _ ih =>
+    by_cases e : Fixed T f s
+    · exact e
+    apply h
+    refine ⟨fun i => if i=s then a else f i,.play ?_ ?_⟩
+    · simp only [ite_true];exact total
+    simp only [ite_true]
+    exact fun b u p => replace a e (ih b u p)
+
+def blocks (T : Arena) (s a b : Nat) :=
+  (¬∃ r, T s a b r) ∨ ∃ u, T s a b (u+1) ∧ ¬Win T u
+
+theorem defense (T : Arena) : ∃ g : Nat → Rate, ∀ s, ¬Win T s → ∀ a, blocks T s a (g s a) := by
+  have respond (s a) : ∃ b, ¬Win T s → blocks T s a b := by
+    by_cases p : Win T s
+    · exact ⟨0,fun n => False.elim (n p)⟩
+    apply Classical.byContradiction
+    intro no
+    have h (b) : ¬blocks T s a b := fun v => no ⟨b,fun _ => v⟩
+    exact p (.move a (fun b => Classical.byContradiction (fun e => h b (Or.inl e)))
+      (fun b u e => Classical.byContradiction (fun n => h b (Or.inr ⟨u,e,n⟩))))
+  exact ⟨fun s a => choose (respond s a),fun s h a => choose_spec (respond s a) h⟩
+
+theorem single {n g i j} (p : score n g i) (q : score n g j) : i = j := by
+  obtain ⟨_,m,e,u,h⟩ := p
+  obtain ⟨_,r,t,v,k⟩ := q
+  obtain rfl := unique e t
+  exact Nat.le_antisymm (h _ v) (k _ u)
+
+theorem ceiling (n : Nat) : ∃ m, ∀ k, (∃ b, score n b k) → k ≤ m := by
+  let l := pool n
+  let boxes := l.flatMap (fun p => l.flatMap (fun e =>
+    l.flatMap (fun q => l.map (Box.mk p e q))))
+  obtain ⟨m,q⟩ := boundOn boxes (score n) (fun _ _ _ p r => single p r)
+  refine ⟨m,?_⟩
+  rintro k ⟨b,p⟩
+  obtain ⟨u,v⟩ := p.1
+  apply q b _ k p
+  exact List.mem_flatMap.mpr ⟨b.p,cover n _ (by omega),List.mem_flatMap.mpr
+    ⟨b.e,cover n _ (by omega),List.mem_flatMap.mpr
+      ⟨b.q,cover n _ (by omega),List.mem_map.mpr ⟨b.d,cover n _ (by omega),rfl⟩⟩⟩⟩
+
+end Bid
+
+end
+end TreeColors
+
+/- ColorStake.lean -/
+namespace TreeColors
+noncomputable section
+namespace Bid
+open Machine Expr Scan
+
+def lowBit := test z zero (test (dec z) (inc zero) (call zero zero (dec (dec z))))
+def minus := test (dec y) zero (test z (dec y) (call zero (dec y) (dec z)))
+def proc := test x (test y lowBit minus) routine
+def checkBid := call zero (inc (call x zero x)) y
+def referee := test x (inc zero)
+  (test (call zero zero x)
+    (test z (test checkBid zero (inc zero)) (mul (inc (inc zero)) z))
+    (dec x))
+
+def contest (p e : Expr) : Box := ⟨p,e,proc,referee⟩
+def board := Eval proc referee
+def due (m : Nat) := repeatOp PlotScale.unit (2*m) (2*m)
+
+theorem cheap : cost proc + cost referee ≤ 256 := by decide +kernel
+
+theorem rankRun (k b a : Nat) (h : 4 ≤ a) : Eval proc proc a (k+1) b (arrows a k b) := by
+  induction k generalizing b with
+  | zero =>
+    obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : a ≠ 0)
+    exact .no .vx (.no .vy (.yes (.down .vy) (.product .vx .vz)))
+  | succ k ih =>
+    induction b with
+    | zero =>
+      obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : a ≠ 0)
+      exact .no .vx (.no .vy (.no (.down .vy) (.yes .vz (.up .lit))))
+    | succ b hb =>
+      obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : a ≠ 0)
+      exact .no .vx (.no .vy (.no (.down .vy) (.no .vz
+        (.run .vx (.down .vy) (.run .vx .vy (.down .vz) hb) (ih _)))))
+
+theorem unitRun {a} (l : 4 ≤ a) (b c : Nat) :
+    Eval proc (call x (dec x) x) a b c (PlotScale.unit a) := by
+  apply Eval.run .vx (.down .vx) .vx
+  rw [show a-1 = a-2+1 by omega]
+  exact rankRun _ _ _ l
+
+theorem outer {a} (h : 4 ≤ a) (k : Nat) :
+    Eval proc proc a 0 k (repeatOp PlotScale.unit k a) := by
+  induction k generalizing a with
+  | zero =>
+    obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : a ≠ 0)
+    exact .no .vx (.yes .vy (.yes .vz .vx))
+  | succ k ih =>
+    obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : a ≠ 0)
+    rw [Vectors.turn]
+    have t := PlotScale.rise h
+    exact .no .vx (.yes .vy (.no .vz
+      (.run (unitRun h ..) .lit (.down .vz) (ih (by omega)))))
+
+
+theorem parity (k) (t : Bool) : Eval proc proc 0 0 (2*k+t.toNat) t.toNat := by
+  induction k with
+  | zero =>
+    cases t with
+    | false => exact .yes .vx (.yes .vy (.yes .vz .lit))
+    | true => exact .yes .vx (.yes .vy (.no .vz (.yes (.down .vz) (.up .lit))))
+  | succ k ih =>
+    rw [show 2*(k+1)+t.toNat = 2*k+t.toNat+2 by omega]
+    exact .yes .vx (.yes .vy (.no .vz (.no (.down .vz)
+      (.run .lit .lit (.down (.down .vz)) ih))))
+
+theorem sub (i j) : Eval proc proc 0 (i+1) j (i-j) := by
+  induction i generalizing j with
+  | zero => rw [Nat.zero_sub];exact .yes .vx (.no .vy (.yes (.down .vy) .lit))
+  | succ i ih =>
+    cases j with
+    | zero => exact .yes .vx (.no .vy (.no (.down .vy) (.yes .vz (.down .vy))))
+    | succ j =>
+      rw [Nat.succ_sub_succ_eq_sub]
+      exact .yes .vx (.no .vy (.no (.down .vy) (.no .vz
+        (.run .lit (.down .vy) (.down .vz) (ih j)))))
+
+theorem quoteBid {m} (h : 2 ≤ m) (a b) : Eval proc checkBid (2*m) a b (due m-a) :=
+  .run .lit (.up (.run .vx .lit .vx (outer (by omega) _))) .vy (sub _ _)
+
+theorem check {m} (h : 2 ≤ m) (a) :
+    board (2*m) a 0 (if due m ≤ a then 0 else 1) := by
+  have p := quoteBid h a 0
+  have v : Eval proc x (2*m) a 0 (2*m-1+1) := by rw [Nat.sub_add_cancel (by omega)];exact .vx
+  have t : Eval proc (call zero zero x) (2*m) a 0 0 := .run .lit .lit .vx (parity m false)
+  split
+  · rw [Nat.sub_eq_zero_of_le (by assumption)] at p
+    exact .no v (.yes t (.yes .vz (.yes p .lit)))
+  rw [show due m-a = due m-a-1+1 by omega] at p
+  exact .no v (.yes t (.yes .vz (.no p (.up .lit))))
+
+theorem delay {m} (h : 2 ≤ m) (a j) : board (2*m) a (j+1) (2*(j+1)) := by
+  have v : Eval proc x (2*m) a (j+1) (2*m-1+1) := by rw [Nat.sub_add_cancel (by omega)];exact .vx
+  have t : Eval proc (call zero zero x) (2*m) a (j+1) 0 := .run .lit .lit .vx (parity m false)
+  exact .no v (.yes t (.no .vz (.product (.up (.up .lit)) .vz)))
+
+theorem tick (j a b) : board (2*j+1) a b (2*j) :=
+  .no .vx (.no (.run .lit .lit .vx (parity j true)) (.down .vx))
+
+theorem stuck (a b) : board 0 a b 1 := .yes .vx (.up .lit)
+
+theorem trap {s} (h : Win board s) : s ≠ 0 := by
+  induction h with
+  | @move s a _ _ ih =>
+    intro r
+    subst s
+    exact ih 0 0 (stuck a 0) rfl
+
+theorem escape (j) : Win board (2*j+1) := by
+  induction j with
+  | zero =>
+    refine .move 0 (fun b => ⟨_,tick 0 0 b⟩) ?_
+    intro b u h
+    cases unique (tick 0 0 b) h
+  | succ j ih =>
+    refine .move 0 (fun b => ⟨_,tick _ _ b⟩) ?_
+    intro b u h
+    have e := unique (tick _ _ _) h
+    rw [show u = 2*j+1 by omega]
+    exact ih
+
+theorem precise {m} (h : 2 ≤ m) (a) : opening board (2*m) a ↔ due m ≤ a := by
+  constructor
+  · intro p
+    apply Classical.byContradiction
+    intro f
+    have z := check h a
+    rw [ite_eq_right f] at z
+    exact trap (p.2 0 0 z) rfl
+  intro u
+  have z := check h a
+  rw [ite_eq_left u] at z
+  constructor
+  · rintro (_|b)
+    · exact ⟨_,z⟩
+    exact ⟨_,delay h _ _⟩
+  rintro (_|b) t e
+  · cases unique z e
+  have v := unique (delay h a b) e
+  rw [show t = 2*b+1 by omega]
+  exact escape _
+
+inductive Timed : Nat → Nat → Prop
+  | act {s k} (a : Nat) (total : ∀ b, ∃ r, board s a b r)
+      (next : ∀ b u, board s a b (u+1) → Timed u k) : Timed s (k+1)
+
+theorem forced {s k} (h : Timed s k) (j) (p : s = 2*j+1) : j < k := by
+  induction h generalizing j with
+  | @act s k a _ _ ih =>
+    subst s
+    cases j with
+    | zero => omega
+    | succ j =>
+      have t := tick (j+1) a 0
+      rw [show 2*(j+1)=2*j+1+1 by omega] at t
+      exact Nat.succ_lt_succ (ih 0 _ t _ rfl)
+
+theorem unbounded {m} (p : 2 ≤ m) (k) : ¬Timed (2*m) k := by
+  intro h
+  cases h with
+  | @act _ k a _ q =>
+    have e := delay p a k
+    rw [show 2*(k+1)=2*k+1+1 by omega] at e
+    exact Nat.lt_irrefl k (forced (q (k+1) _ e) _ rfl)
+
+theorem price {n} (h : 256 ≤ n) :
+    due (Machine.best n) ≤ stake n := by
+  obtain ⟨p,e,l,b⟩ := (bestSpec (by omega : 2 ≤ n)).1
+  have g : n < Machine.best n := Machine.exceed (p:=.zero) (e:=.x)
+    (show 1+1 < n by omega) .vx
+  have v := precise (by omega : 2 ≤ Machine.best n)
+  have u : score n (contest p e) (due (Machine.best n)) :=
+    ⟨⟨l,Nat.le_trans cheap h⟩,_,b,(v _).mpr (Nat.le_refl _),fun j => (v j).mp⟩
+  obtain ⟨m,t⟩ := ceiling n
+  exact (hasPeak t ⟨_,_,u⟩).2 _ ⟨_,u⟩
+
+theorem lower {n} (h : 256 ≤ n) :
+    repeatOp PlotScale.unit (Machine.best n) n < stake n := by
+  let m := Machine.best n
+  have g : n < m := Machine.exceed (p:=.zero) (e:=.x) (show 1+1 < n by omega) .vx
+  have a := PlotScale.iterMono (by omega : 4 ≤ n) (show n ≤ 2*m by omega) m
+  have u : 4 ≤ repeatOp PlotScale.unit m (2*m) :=
+    Nat.le_trans (by omega) (PlotScale.iterBound (by omega : 4 ≤ 2*m) _)
+  apply Nat.lt_of_lt_of_le _ (price h)
+  change repeatOp PlotScale.unit m n < repeatOp PlotScale.unit (2*m) (2*m)
+  conv => rhs; arg 2; rw [Nat.two_mul]
+  rw [Reset.additive]
+  exact Nat.lt_of_le_of_lt a (PlotScale.steps u (by omega : 0 < m))
+
+end Bid
+
+theorem fiftySeventhLarge : 256 ≤ fiftySeventhEntry :=
+  Nat.le_trans fiftySixthLarge (Nat.le_of_lt fiftySeventhWins)
+
+namespace PlotScale
+theorem fiftyEighthJump :
+    repeatOp unit (Machine.best fiftySeventhEntry) fiftySeventhEntry < fiftyEighthEntry :=
+  Bid.lower fiftySeventhLarge
+end PlotScale
+
+theorem fiftyEighthWins : fiftySeventhEntry < fiftyEighthEntry := by
+  have h := fiftySeventhLarge
+  have b : fiftySeventhEntry < Machine.best fiftySeventhEntry :=
+    Machine.exceed (p:=.zero) (e:=.x) (show 1+1 < fiftySeventhEntry by omega) .vx
+  exact Nat.lt_trans (PlotScale.steps (by omega) (by omega : 0 < Machine.best fiftySeventhEntry))
+    PlotScale.fiftyEighthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -23452,6 +23784,8 @@ theorem link056 : fiftyFifthEntry < fiftySixthEntry := fiftySixthWins
 theorem chain056 : entry < fiftySixthEntry := Nat.lt_trans chain055 link056
 theorem link057 : fiftySixthEntry < fiftySeventhEntry := fiftySeventhWins
 theorem chain057 : entry < fiftySeventhEntry := Nat.lt_trans chain056 link057
+theorem link058 : fiftySeventhEntry < fiftyEighthEntry := fiftyEighthWins
+theorem chain058 : entry < fiftyEighthEntry := Nat.lt_trans chain057 link058
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -24140,4 +24474,21 @@ end TreeColors.Certificate
 #print axioms TreeColors.Channels.exactCount
 #print axioms TreeColors.Channels.many
 #print axioms TreeColors.PlotScale.fiftySeventhJump
-#print axioms TreeColors.Certificate.chain057
+#print axioms TreeColors.fiftyEighthEntry
+#print axioms TreeColors.fiftyEighthWins
+#print axioms TreeColors.Bid.forget
+#print axioms TreeColors.Bid.universal
+#print axioms TreeColors.Bid.replace
+#print axioms TreeColors.Bid.strategies
+#print axioms TreeColors.Bid.defense
+#print axioms TreeColors.Bid.ceiling
+#print axioms TreeColors.Bid.cheap
+#print axioms TreeColors.Bid.check
+#print axioms TreeColors.Bid.delay
+#print axioms TreeColors.Bid.tick
+#print axioms TreeColors.Bid.precise
+#print axioms TreeColors.Bid.unbounded
+#print axioms TreeColors.Bid.price
+#print axioms TreeColors.Bid.lower
+#print axioms TreeColors.PlotScale.fiftyEighthJump
+#print axioms TreeColors.Certificate.chain058
