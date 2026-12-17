@@ -1,4 +1,4 @@
-# 13 finite records
+# 14 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -17,6 +17,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 11 | Shortest proofs using reversible equations | `eleventhEntry` | `eleventhWins` |
 | 12 | The smallest finite tables satisfying equations | `twelfthEntry` | `twelfthWins` |
 | 13 | Coloring all sums of separated blocks | `thirteenthEntry` | `thirteenthWins` |
+| 14 | Balancing two rows of brackets | `fourteenthEntry` | `fourteenthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -99,3 +100,11 @@ Let n equal the twelfth entry. Take increasing positive terms of total at most N
 Construct a free idempotent ultrafilter, establish the infinite block sums theorem by propagating finite lists of constraints, then use compactness to get an attained finite threshold. Singleton blocks inherit the earlier coloring obstruction. Accounting for the other terms increases the obstruction by at least the triangular number (2n−1)·2n/2 at the same input.
 
 Lean verifies `twelfthEntry < thirteenthEntry` by `thirteenthWins`. The proof bundle includes `ColorMaximal.lean`, `ColorUltra.lean`, `ColorEllis.lean`, `ColorSums.lean`, `ColorPackets.lean`.
+
+## 14. Balancing two rows of brackets
+
+Set n to the thirteenth entry. A tile closes some brackets and opens others in each of two rows. With n+1 types of brackets, at most 2n+1 reusable tiles and at most n+1 symbols per starting, closing or opening string, maximize the length of a shortest simultaneous solution over solvable games.
+
+One palette has a forced move whenever it can progress. The top bracket of row one dictates how many times to repeat a lower-level operation. The other row keeps a unary counter. The level-zero operation adds n, and at the end every remaining counter mark requires a separate tile. The shortest solution is therefore longer than the n−2 arrow scale at n.
+
+Lean verifies `thirteenthEntry < fourteenthEntry` by `fourteenthWins`. The proof bundle includes `ColorDuet.lean`, `ColorBracket.lean`.

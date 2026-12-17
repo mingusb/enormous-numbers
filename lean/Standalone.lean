@@ -4627,6 +4627,251 @@ theorem thirteenthWins : twelfthEntry < thirteenthEntry :=
 end
 end TreeColors
 
+/- ColorDuet.lean -/
+/-! Simultaneous bracket matching. One tile closes a string of unmatched
+brackets, then opens a string on each of two tracks. The same sequence
+of tiles must empty both stacks. Words list the most recent opening first. -/
+namespace TreeColors
+noncomputable section
+namespace Duet
+open Rewrite
+
+abbrev Word := List Nat
+abbrev Port := Word × Word
+abbrev Tile := Port × Port
+abbrev Board := Word × Word
+abbrev Game := Board × List Tile
+
+def Fits (p : Port) (s t : Word) := ∃ z, s = p.1 ++ z ∧ t = p.2 ++ z
+def Move (D : List Tile) (s t : Board) :=
+  ∃ q ∈ D, Fits q.1 s.1 t.1 ∧ Fits q.2 s.2 t.2
+
+def small (n : Nat) (w : Word) := w.length ≤ n+1 ∧ ∀ a ∈ w, a ≤ n
+def Small (n : Nat) (G : Game) :=
+  small n G.1.1 ∧ small n G.1.2 ∧ G.2.length ≤ 2*n+1 ∧
+  ∀ q ∈ G.2, small n q.1.1 ∧ small n q.1.2 ∧ small n q.2.1 ∧ small n q.2.2
+
+def Clears (G : Game) (k : Nat) := Path (Move G.2) k G.1 ([],[])
+def First (n : Nat) (G : Game) (k : Nat) :=
+  Small n G ∧ Clears G k ∧ ∀ m, Clears G m → k ≤ m
+def longest (n : Nat) := peak (fun k => ∃ G, First n G k)
+
+end Duet
+
+def fourteenthEntry := Duet.longest thirteenthEntry
+
+namespace Duet
+
+def pairs {A : Type} (l : List A) := l.flatMap (fun a => l.map (Prod.mk a))
+theorem pair {A : Type} {l : List A} {a b} (s : a ∈ l) (t : b ∈ l) :
+    (a,b) ∈ pairs l :=
+  List.mem_flatMap.mpr ⟨_,s,List.mem_map.mpr ⟨_,t,rfl⟩⟩
+
+theorem menu (n : Nat) : ∃ L : List Game, ∀ g, Small n g → g ∈ L := by
+  let W := words (List.range (n+1)) (n+1)
+  let T := words (pairs (pairs W)) (2*n+1)
+  have ok {w} (h : small n w) : w ∈ W :=
+    wordsMem h.1 (fun _ b => List.mem_range.mpr (Nat.lt_succ_of_le (h.2 _ b)))
+  refine ⟨(pairs W).flatMap (fun a => T.map (Prod.mk a)),?_⟩
+  rintro ⟨⟨s,t⟩,D⟩ ⟨x,y,b,h⟩
+  have u : D ∈ T := by
+    apply wordsMem b
+    rintro ⟨⟨a,c⟩,⟨v,w⟩⟩ z
+    obtain ⟨p,q,r,g⟩ := h _ z
+    exact pair (pair (ok p) (ok q)) (pair (ok r) (ok g))
+  exact List.mem_flatMap.mpr ⟨_,pair (ok x) (ok y),List.mem_map.mpr ⟨_,u,rfl⟩⟩
+
+theorem attained (n) : Peak (fun k => ∃ G, First n G k) (longest n) := by
+  obtain ⟨L,b⟩ := menu n
+  obtain ⟨v,e⟩ := Machine.boundOn L (First n)
+    (fun _ _ _ a h => Nat.le_antisymm (a.2.2 _ h.2.1) (h.2.2 _ a.2.1))
+  apply hasPeak (b:=v)
+  · exact fun _ ⟨G,t⟩ => e _ (b G t.1) _ t
+  exact ⟨0,(([],[]),[]),by simp [Small,small],.stay,fun _ _ => Nat.zero_le _⟩
+
+namespace Engine
+
+def emptyStack : Word := [0]
+def ones (k : Nat) := List.replicate k 1
+def pushMany (n : Nat) : Tile := (([1],[]),([],ones n))
+def stop (k : Nat) : Tile := (([k+2],[]),([0],[1,0]))
+def recur (k : Nat) : Tile := (([k+2],[k+2,k+1]),([1],[]))
+def popOne : Tile := (([0],[0]),([1],[]))
+def close : Tile := (([0],[]),([0],[]))
+
+def tiles (n : Nat) :=
+  [pushMany n,popOne,close] ++
+    ((List.range (n-1)).map stop ++ (List.range (n-1)).map recur)
+
+def config (s : Word) (b : Nat) : Board := (s++emptyStack,ones b++emptyStack)
+def game (n : Nat) : Game := (config [n] n,tiles n)
+
+theorem size {n : Nat} (h : 4 ≤ n) : Small n (game n) := by
+  refine ⟨?_,?_,?_,?_⟩
+  · simp [small,game,config,emptyStack]; omega
+  · simp [small,game,config,emptyStack,ones]; omega
+  · simp [game,tiles]; omega
+  intro q m
+  change q ∈ tiles n at m
+  simp only [tiles,List.mem_append,List.mem_map,List.mem_range,List.mem_cons,
+    List.not_mem_nil,or_false] at m
+  rcases m with (rfl|rfl|rfl)|⟨k,t,rfl⟩|⟨k,t,rfl⟩ <;>
+    simp [small,pushMany,ones,close,popOne,stop,recur] <;> omega
+
+inductive Shape (n : Nat) : Tile → Prop
+  | add : Shape n (pushMany n)
+  | endRec (k) : Shape n (stop k)
+  | expand (k) : Shape n (recur k)
+  | drain : Shape n popOne
+  | finish : Shape n close
+
+theorem shape {n q} (b : q ∈ tiles n) : Shape n q := by
+  simp only [tiles,List.mem_append,List.mem_map,List.mem_range,List.mem_cons,
+    List.not_mem_nil,or_false] at b
+  rcases b with (rfl|rfl|rfl)|⟨k,_,rfl⟩|⟨k,_,rfl⟩
+  · exact .add
+  · exact .drain
+  · exact .finish
+  · exact .endRec k
+  exact .expand k
+
+theorem unique {n} : Rewrite.Deterministic (Move (tiles n)) := by
+  rintro a b c ⟨p,v,⟨x,e,f⟩,⟨y,g,h⟩⟩ ⟨q,w,⟨u,i,j⟩,⟨t,k,l⟩⟩
+  have s := e.symm.trans i
+  have r := g.symm.trans k
+  have eq : p = q := by
+    cases shape v <;> cases shape w <;>
+      simp [pushMany,stop,recur,popOne,close] at s r ⊢ <;> simp_all
+  subst q
+  have := List.append_cancel_left s
+  have := List.append_cancel_left r
+  subst u t
+  exact Prod.ext (f.trans j.symm) (h.trans l.symm)
+
+theorem terminal (n) : Rewrite.Terminal (Move (tiles n)) ([],[]) := by
+  rintro s ⟨q,v,⟨x,e,_⟩,_⟩
+  cases shape v <;> cases e
+
+end Engine
+
+end Duet
+
+end
+end TreeColors
+
+/- ColorBracket.lean -/
+/-! A finite palette of bracket tiles with a forced, very long solution.
+The value below describes stack contents during the proof only. -/
+namespace TreeColors
+noncomputable section
+namespace Duet.Engine
+open Rewrite
+
+def q (n : Nat) : Nat → Rate
+  | 0 => fun b => n + b
+  | k+1 => fun b => repeatOp (q n k) b 1
+
+def Reaches (n : Nat) (a b : Board) := ∃ m, Path (Move (tiles n)) m a b
+
+theorem next {n a b c} (p : Move (tiles n) a b) (h : Reaches n b c) :
+    Reaches n a c := by
+  obtain ⟨m,t⟩ := h
+  exact ⟨m+1,.via p t⟩
+
+theorem after {n a b c} (u : Reaches n a b) (v : Reaches n b c) : Reaches n a c := by
+  obtain ⟨i,p⟩ := u
+  obtain ⟨j,t⟩ := v
+  exact ⟨_,chain p t⟩
+
+theorem padded (n b : Nat) : ones (n+b) ++ emptyStack = ones n ++ (ones b ++ emptyStack) := by
+  induction n with
+  | zero => rw [Nat.zero_add]; rfl
+  | succ n ih =>
+    rw [Nat.succ_add]
+    simp only [ones,List.replicate_succ,List.cons_append] at ih ⊢
+    exact congrArg (List.cons 1) ih
+
+theorem play {n} (k) (h : k < n) (b : Nat) (s : Word) :
+    Reaches n (config ((k+1)::s) b) (config s (q n k b)) := by
+  induction k generalizing b s with
+  | zero =>
+    refine ⟨1,.via (b:=config s (q n 0 b)) ?_ .stay⟩
+    exact ⟨pushMany n,by simp [tiles],⟨s++emptyStack,rfl,rfl⟩,
+      ⟨ones b++emptyStack,rfl,padded n b⟩⟩
+  | succ k ih =>
+    induction b generalizing s with
+    | zero =>
+      refine ⟨1,.via (b:=config s 1) ?_ .stay⟩
+      have t : k < n-1 := by omega
+      exact ⟨stop k,List.mem_append_right _ (List.mem_append_left _
+        (List.mem_map.mpr ⟨k,List.mem_range.mpr t,rfl⟩)),⟨s++emptyStack,rfl,rfl⟩,⟨[],rfl,rfl⟩⟩
+    | succ b bh =>
+      have t : k < n-1 := by omega
+      have p : Move (tiles n) (config ((k+2)::s) (b+1)) (config ((k+2)::(k+1)::s) b) :=
+        ⟨recur k,List.mem_append_right _ (List.mem_append_right _
+          (List.mem_map.mpr ⟨k,List.mem_range.mpr t,rfl⟩)),⟨s++emptyStack,rfl,rfl⟩,
+          ⟨ones b++emptyStack,by simp [config,ones,List.replicate_succ,recur],rfl⟩⟩
+      exact next p (after (bh ((k+1)::s)) (ih (by omega) _ s))
+
+theorem finish (n b : Nat) :
+    Path (Move (tiles n)) (b+1) (config [] b) ([],[]) := by
+  induction b with
+  | zero =>
+    exact .via (b:=([],[])) ⟨close,by simp [tiles],⟨[],rfl,rfl⟩,⟨[],rfl,rfl⟩⟩ .stay
+  | succ b ih =>
+    exact .via ⟨popOne,by simp [tiles],⟨[],rfl,rfl⟩,
+      ⟨ones b++emptyStack,by simp [config,ones,List.replicate_succ,popOne],rfl⟩⟩ ih
+
+theorem start (n b : Nat) : q n 1 b = n*b+1 := by
+  induction b with
+  | zero => simp [q,repeatOp]
+  | succ b ih =>
+    change q n 0 (q n 1 b) = _
+    rw [q,ih,Nat.mul_succ]
+    change n + (n*b+1) = n*b+n+1
+    omega
+
+theorem dominates (n k b : Nat) (h : 2 ≤ n) : arrows n k b ≤ q n (k+1) b := by
+  induction k generalizing b with
+  | zero => rw [start]; exact Nat.le_succ _
+  | succ k ih =>
+    induction b with
+    | zero => exact Nat.le_refl _
+    | succ b bh =>
+      change arrows n k (arrows n (k+1) b) ≤ q n (k+1) (q n (k+2) b)
+      exact Nat.le_trans (Ramsey.weak (PlotScale.vertical h k).1 bh) (ih _)
+
+theorem lower {n : Nat} (h : 4 ≤ n) : PlotScale.unit n < longest n := by
+  obtain ⟨i,p⟩ := play (n-1) (by omega : n-1 < n) n []
+  rw [Nat.sub_add_cancel (show 1 ≤ n by omega)] at p
+  have t := chain p (finish n _)
+  have f : First n (game n) (i + (q n (n-1) n + 1)) :=
+    ⟨size h,t,fun _ w => noShortcut (R:=Move (tiles n)) unique (terminal n) t (convert w)⟩
+  have a := (attained n).2 _ ⟨game n,f⟩
+  have b := dominates n (n-2) n (by omega)
+  rw [show n-2+1 = n-1 by omega] at b
+  unfold PlotScale.unit
+  omega
+
+end Duet.Engine
+
+theorem thirteenthLarge : 64 ≤ thirteenthEntry :=
+  Nat.le_trans twelfthLarge (Nat.le_of_lt thirteenthWins)
+
+namespace PlotScale
+
+theorem fourteenthJump : unit thirteenthEntry < fourteenthEntry :=
+  Duet.Engine.lower (Nat.le_trans (by decide : 4 ≤ 64) thirteenthLarge)
+
+end PlotScale
+
+theorem fourteenthWins : thirteenthEntry < fourteenthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide : 4 ≤ 64) thirteenthLarge))
+    PlotScale.fourteenthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -4652,6 +4897,8 @@ theorem link012 : eleventhEntry < twelfthEntry := twelfthWins
 theorem chain012 : entry < twelfthEntry := Nat.lt_trans chain011 link012
 theorem link013 : twelfthEntry < thirteenthEntry := thirteenthWins
 theorem chain013 : entry < thirteenthEntry := Nat.lt_trans chain012 link013
+theorem link014 : thirteenthEntry < fourteenthEntry := fourteenthWins
+theorem chain014 : entry < fourteenthEntry := Nat.lt_trans chain013 link014
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -4753,4 +5000,14 @@ end TreeColors.Certificate
 #print axioms TreeColors.Blocks.exactRun
 #print axioms TreeColors.Blocks.fromRamsey
 #print axioms TreeColors.PlotScale.thirteenthJump
-#print axioms TreeColors.Certificate.chain013
+#print axioms TreeColors.fourteenthEntry
+#print axioms TreeColors.fourteenthWins
+#print axioms TreeColors.Duet.attained
+#print axioms TreeColors.Duet.Engine.size
+#print axioms TreeColors.Duet.Engine.unique
+#print axioms TreeColors.Duet.Engine.terminal
+#print axioms TreeColors.Duet.Engine.play
+#print axioms TreeColors.Duet.Engine.dominates
+#print axioms TreeColors.Duet.Engine.lower
+#print axioms TreeColors.PlotScale.fourteenthJump
+#print axioms TreeColors.Certificate.chain014

@@ -26,6 +26,8 @@ import ColorUltra
 import ColorEllis
 import ColorSums
 import ColorPackets
+import ColorDuet
+import ColorBracket
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -64,6 +66,8 @@ theorem link012 : eleventhEntry < twelfthEntry := twelfthWins
 theorem chain012 : entry < twelfthEntry := Nat.lt_trans chain011 link012
 theorem link013 : twelfthEntry < thirteenthEntry := thirteenthWins
 theorem chain013 : entry < thirteenthEntry := Nat.lt_trans chain012 link013
+theorem link014 : thirteenthEntry < fourteenthEntry := fourteenthWins
+theorem chain014 : entry < fourteenthEntry := Nat.lt_trans chain013 link014
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -165,4 +169,14 @@ end TreeColors.Certificate
 #print axioms TreeColors.Blocks.exactRun
 #print axioms TreeColors.Blocks.fromRamsey
 #print axioms TreeColors.PlotScale.thirteenthJump
-#print axioms TreeColors.Certificate.chain013
+#print axioms TreeColors.fourteenthEntry
+#print axioms TreeColors.fourteenthWins
+#print axioms TreeColors.Duet.attained
+#print axioms TreeColors.Duet.Engine.size
+#print axioms TreeColors.Duet.Engine.unique
+#print axioms TreeColors.Duet.Engine.terminal
+#print axioms TreeColors.Duet.Engine.play
+#print axioms TreeColors.Duet.Engine.dominates
+#print axioms TreeColors.Duet.Engine.lower
+#print axioms TreeColors.PlotScale.fourteenthJump
+#print axioms TreeColors.Certificate.chain014

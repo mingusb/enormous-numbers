@@ -1,0 +1,46 @@
+\recpage{Balancing two rows of brackets}
+A tile carries two strings of brackets, one per row. In each row it
+first closes some brackets, matching the latest opening first, then
+opens some more. A mismatch loses immediately. Begin with two stacks of
+unmatched openings. Both rows must finish empty on the same move.
+
+\begin{method}{Hardest solvable pair of bracket rows}
+\inputline{Bracket types $0,\ldots,n$ and at most $2n+1$ reusable tiles}
+\outputline{The greatest minimum number of moves $D(n)$}
+\State $m\gets0$
+\ForAll{starting stacks and palettes with each stack, closing and opening string of length $\le n+1$}
+  \If{some tile sequence clears both stacks}
+    \State $m\gets\max(m,\text{length of a shortest clearing sequence})$
+  \EndIf
+\EndFor
+\State \Return $m$ \Comment{Solvability is a symbolic test}
+\end{method}
+
+\subsection*{A palette with no shortcuts}
+Put a marker of type $0$ at the bottom of each stack. Above the markers
+place type $n$ on the left and $n$ copies of type $1$ on the right.
+Let $b$ count the copies on the right. Read a left opening of type
+$k+1$ as a request of level $k$. Our tiles implement these rules.
+
+\begin{itemize}\setlength\itemsep{0pt}\setlength\parskip{0pt}
+\item A level-zero request disappears and adds $n$ copies on the right.
+\item For level $k+1$ and $b>0$, remove one copy and insert a level-$k$
+request \emph{under} the current request. At $b=0$, remove the current
+request and set $b$ to one. Testing for zero closes and restores the marker.
+\item Once the left marker is exposed, remove one right copy per move.
+When both markers are exposed, close them together.
+\end{itemize}
+
+The matching conditions force the sequence. Resolving a request maps
+$b$ to $q_k(b)$, where
+\[
+ q_0(b)=n+b,\qquad q_{k+1}(b)=\iter{q_k}{b}(1).
+\]
+Indeed, the current request leaves $b$ lower requests above the older
+stack. Since $q_1(b)=nb+1$, induction gives $q_{k+1}(b)\ge\ar{n}{k}{b}$.
+The final countdown alone needs $q_{n-1}(n)$ moves before the last tile.
+
+\bclaim{Fourteenth record.} At $n=A_{13}$, $A_{14}=D(n)>q_{n-1}(n)\ge J(n)$.
+\cert{$A_{14}$ is \lean{fourteenthEntry}. See \lean{Duet.attained},
+\lean{Duet.Engine.unique}, \lean{Duet.Engine.play}, \lean{Duet.Engine.lower}
+and \lean{fourteenthWins}.}

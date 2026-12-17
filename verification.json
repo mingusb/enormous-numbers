@@ -1,14 +1,14 @@
 {
-  "record": 13,
-  "entry": "thirteenthEntry",
-  "checked_utc": "2026-12-17T08:43:00+00:00",
+  "record": 14,
+  "entry": "fourteenthEntry",
+  "checked_utc": "2026-12-17T08:47:11+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "a83b59b9dba646e176e6ccb41c47c6c5ae65e9c016fae1d59bc1b41ecda59e37",
-  "standalone_sha256": "1a5a5e8081cd8031a73fadb8720bd3531994ecbc5297b05f70965d60567de214",
+  "bundle_sha256": "1c5f2975fd43dd0537ceb493d5ca11161e76901a587ac49276618158511bf8c6",
+  "standalone_sha256": "83080b67a1b61f6c47647c288a7a9f3827e651109d0cec82a2011c3e8a0c5c09",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 101,
+  "standalone_reports": 111,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -482,7 +482,54 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain013": [
+    "TreeColors.fourteenthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fourteenthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Duet.attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Duet.Engine.size": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Duet.Engine.unique": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Duet.Engine.terminal": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Duet.Engine.play": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Duet.Engine.dominates": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Duet.Engine.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.fourteenthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain014": [
       "Classical.choice",
       "Quot.sound",
       "propext"

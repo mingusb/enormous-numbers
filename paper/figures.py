@@ -32,26 +32,26 @@ def graph(data):
     n = len(data)
     # A single scale for the entire sequence. The gaps are ordinal only.
     w = 427/(n-1)
-    h = 76/(n-1)
+    h = 64/(n-1)
     def p(i):
         return f'({i*w:.2f},{i*h:.2f})'
     tex = [r'\begin{tikzpicture}[x=1pt,y=1pt,baseline]',
            r'\definecolor{lineink}{HTML}{12677C}',
            r'\definecolor{tint}{HTML}{E6F1F2}',
-           r'\draw[mute!65,line width=.32pt] (-13,-8)--(440,-8);']
+           r'\draw[mute!65,line width=.32pt] (-13,-17)--(440,-17);']
     for i in range(n):
-        tex.append(rf'\draw[thin,black!16] ({w*i:.2f},-8) -- {p(i)};')
+        tex.append(rf'\draw[thin,black!16] ({w*i:.2f},-17) -- {p(i)};')
     for i,(label,bound,_) in enumerate(data):
         if i:
             a,b = p(i-1),p(i)
             seg = (a + f' .. controls +({w*.47:.2f},0) and +(-{w*.47:.2f},0) .. ' + b)
             tex.append(rf'\draw[lineink,line width=1.35pt] {seg};')
-            tex.append(rf'\node[text=lineink,fill=white,inner sep=1.2pt,font=\small\bfseries]'
-                       rf' at ({(i-.5)*w:.2f},{(i-.5)*h:.2f}) ' + r'{\(\boldsymbol{'+bound+r'}\)};')
+            tex.append(rf'\node[text=lineink,fill=white,inner sep=.8pt,font=\small\bfseries]'
+                       rf' at ({(i-.5)*w:.2f},{(i-.5)*h-10:.2f}) ' + r'{\(\boldsymbol{'+bound+r'}\)};')
         tex.append(rf'\filldraw[fill=lineink,draw=white,line width=.85pt] {p(i)} circle (3pt);')
         tex.append(rf'\node[above=2pt,font=\small] at {p(i)} '+r'{\hyperref[entry:'+str(i+1)+r']{$A_{'+str(i+1)+r'}$}};')
         if n<=11:
-            tex.append(rf'\node[below,font=\sffamily\footnotesize] at ({w*i:.2f},-9) '+r'{\hyperref[entry:'+str(i+1)+r']{'+label+r'}};')
+            tex.append(rf'\node[below,font=\sffamily\footnotesize] at ({w*i:.2f},-18) '+r'{\hyperref[entry:'+str(i+1)+r']{'+label+r'}};')
     return '\n'.join([*tex,r'\end{tikzpicture}'])+'\n'
 
 
