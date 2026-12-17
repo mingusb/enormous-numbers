@@ -670,5 +670,13 @@
       "ColorFreight:demands cost center budget",
       "ColorFreight:manifest service price;ColorEngines:Plan canopy;ColorRingFlow:run"
     ]
+  ],
+  [
+    "Storage",
+    "R85(n)",
+    [
+      "ColorSlots:Expr Fits need",
+      "ColorBlueprints:splitAt Writes;ColorArboretum:engine85;ColorArboretum:run"
+    ]
   ]
 ]

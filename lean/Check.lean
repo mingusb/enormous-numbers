@@ -252,6 +252,10 @@ import ColorEngines
 import ColorFreight
 import ColorMargins
 import ColorRingFlow
+import ColorSlots
+import ColorBlueprints
+import ColorCouncil
+import ColorArboretum
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -602,6 +606,10 @@ def curve084 (r : Nat) := step (Summit.count Summit.rank84) (curve083 r)
 theorem bound084 {r} (h : 2^r ≤ entry) :
     fits (curve084 r) eightyFourthEntry ∧ curve084 r < eightyFourthEntry :=
   Summit.transfer Summit.floor84 (bound083 h).1
+def curve085 (r : Nat) := step (Summit.count Summit.rank85) (curve084 r)
+theorem bound085 {r} (h : 2^r ≤ entry) :
+    fits (curve085 r) eightyFifthEntry ∧ curve085 r < eightyFifthEntry :=
+  Summit.transfer Summit.floor85 (bound084 h).1
 end
 end TreeColors.ArrowRows
 
@@ -897,10 +905,36 @@ theorem equalStart084 : Desk.Escapes Freight.run (Levels.control83 Freight.price
   intro n h p v l a
   have k := Summit.above h (Summit.floor83 n h) (Nat.le_refl n)
   exact method084 Freight.strict Pasture.run h (by omega) l a
-noncomputable def previousValue := eightyThirdEntry
-noncomputable def latestValue := eightyFourthEntry
+theorem link085 : eightyFourthEntry < eightyFifthEntry := eightyFifthWins
+theorem chain085 : entry < eightyFifthEntry := Nat.lt_trans chain084 link085
+theorem oracle085 : Desk.Escapes Slots.run Freight.run := Summit.escape85
+theorem value085 : eightyFifthEntry = Slots.run eightyFourthEntry := rfl
+theorem faster085 : Altitude.Wider eightyThirdEntry eightyFourthEntry eightyFifthEntry := eightyFifthWider
+theorem growth085 : Altitude.Clears 8 Slots.run := Altitude.stage85
+theorem comparison085 {x} (h : 256 ≤ x) :
+    repeatOp Freight.run (Freight.run x) x < Slots.run x :=
+  Desk.iteratePrevious oracle085 h
+theorem beyond085 : seventySixthEntry < eightyFifthEntry := Nat.lt_trans beyond084 link085
+theorem gain085 : Desk.Gain Freight.run eightyFourthEntry eightyFourthEntry eightyFifthEntry :=
+  Desk.Escapes.record oracle085 eightyFourthLarge
+theorem track085 : Summit.Track Summit.rank85 Slots.run := Summit.floor85
+theorem increase085 : Summit.Higher Summit.rank84 Summit.rank85 := Summit.higher85
+theorem more085 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank84 x < Summit.count Summit.rank85 x :=
+  Summit.strictCount increase085 h
+theorem leap085 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank84) x < Summit.rank85 x :=
+  Summit.beyond85 h
+theorem method085 : Levels.Outruns Levels.control85 Levels.control84 := Levels.faster85
+theorem common085 : Levels.Taller Levels.meter85 Levels.meter84 := Levels.taller85
+theorem equalStart085 : Desk.Escapes Slots.run (Levels.control84 Slots.price Freight.run) := by
+  intro n h p v l a
+  have k := Summit.above h (Summit.floor84 n h) (Nat.le_refl n)
+  exact method085 Slots.strict Freight.run h (by omega) l a
+noncomputable def previousValue := eightyFourthEntry
+noncomputable def latestValue := eightyFifthEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond083,link084⟩
+  ⟨beyond084,link085⟩
 end TreeColors.Certificate
 
 namespace TreeColors.StrictOrder
@@ -1008,9 +1042,10 @@ noncomputable def values : List Nat :=
    eightyFirstEntry,
    eightySecondEntry,
    eightyThirdEntry,
-   eightyFourthEntry]
+   eightyFourthEntry,
+   eightyFifthEntry]
 
-theorem count : values.length = 84 := rfl
+theorem count : values.length = 85 := rfl
 
 set_option maxRecDepth 8192 in
 theorem increasing : List.Pairwise Nat.lt values :=
@@ -1097,6 +1132,7 @@ theorem increasing : List.Pairwise Nat.lt values :=
   prepend Certificate.link082 <|
   prepend Certificate.link083 <|
   prepend Certificate.link084 <|
+  prepend Certificate.link085 <|
   List.pairwise_singleton _ _
 
 theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
@@ -2220,6 +2256,27 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Summit.escape84
 #print axioms TreeColors.PlotScale.eightyFourthJump
 #print axioms TreeColors.eightyFourthWider
+#print axioms TreeColors.eightyFifthEntry
+#print axioms TreeColors.eightyFifthWins
+#print axioms TreeColors.Slots.exactNeed
+#print axioms TreeColors.Slots.determined
+#print axioms TreeColors.Slots.enough
+#print axioms TreeColors.Slots.fullNeed
+#print axioms TreeColors.Slots.generate
+#print axioms TreeColors.Blueprints.uniquePlan
+#print axioms TreeColors.Blueprints.reads
+#print axioms TreeColors.Blueprints.includesCanopy
+#print axioms TreeColors.Blueprints.hasCanopy
+#print axioms TreeColors.Levels.Menu.result
+#print axioms TreeColors.Levels.allEngines
+#print axioms TreeColors.Levels.beatsMember
+#print axioms TreeColors.Levels.everyPlan85
+#print axioms TreeColors.Levels.covers84Plan
+#print axioms TreeColors.Slots.strict
+#print axioms TreeColors.Levels.sound85
+#print axioms TreeColors.Summit.escape85
+#print axioms TreeColors.PlotScale.eightyFifthJump
+#print axioms TreeColors.eightyFifthWider
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -2304,6 +2361,7 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.ArrowRows.bound082
 #print axioms TreeColors.ArrowRows.bound083
 #print axioms TreeColors.ArrowRows.bound084
+#print axioms TreeColors.ArrowRows.bound085
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -2346,6 +2404,12 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.growth084
 #print axioms TreeColors.Certificate.comparison084
 #print axioms TreeColors.Certificate.beyond084
+#print axioms TreeColors.Certificate.oracle085
+#print axioms TreeColors.Certificate.value085
+#print axioms TreeColors.Certificate.faster085
+#print axioms TreeColors.Certificate.growth085
+#print axioms TreeColors.Certificate.comparison085
+#print axioms TreeColors.Certificate.beyond085
 #print axioms TreeColors.Certificate.gain078
 #print axioms TreeColors.Certificate.gain079
 #print axioms TreeColors.Certificate.gain080
@@ -2353,6 +2417,7 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.gain082
 #print axioms TreeColors.Certificate.gain083
 #print axioms TreeColors.Certificate.gain084
+#print axioms TreeColors.Certificate.gain085
 #print axioms TreeColors.Certificate.track080
 #print axioms TreeColors.Certificate.increase080
 #print axioms TreeColors.Certificate.more080
@@ -2368,10 +2433,14 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.track084
 #print axioms TreeColors.Certificate.increase084
 #print axioms TreeColors.Certificate.more084
+#print axioms TreeColors.Certificate.track085
+#print axioms TreeColors.Certificate.increase085
+#print axioms TreeColors.Certificate.more085
 #print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.leap082
 #print axioms TreeColors.Certificate.leap083
 #print axioms TreeColors.Certificate.leap084
+#print axioms TreeColors.Certificate.leap085
 #print axioms TreeColors.Certificate.method082
 #print axioms TreeColors.Certificate.common082
 #print axioms TreeColors.Certificate.equalStart082
@@ -2381,8 +2450,11 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.method084
 #print axioms TreeColors.Certificate.common084
 #print axioms TreeColors.Certificate.equalStart084
+#print axioms TreeColors.Certificate.method085
+#print axioms TreeColors.Certificate.common085
+#print axioms TreeColors.Certificate.equalStart085
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain084
+#print axioms TreeColors.Certificate.chain085
 namespace TreeColors.ArrowRows
 theorem measured001 : curve001 rayoBits ≤ entry := (bound001 GameComparison.exponential).2
 theorem measured002 : curve002 rayoBits < secondEntry :=
@@ -2551,6 +2623,8 @@ theorem measured083 : curve083 rayoBits < eightyThirdEntry :=
   (bound083 GameComparison.exponential).2
 theorem measured084 : curve084 rayoBits < eightyFourthEntry :=
   (bound084 GameComparison.exponential).2
+theorem measured085 : curve085 rayoBits < eightyFifthEntry :=
+  (bound085 GameComparison.exponential).2
 end TreeColors.ArrowRows
 #print axioms TreeColors.ArrowRows.measured001
 #print axioms TreeColors.ArrowRows.measured002
@@ -2636,3 +2710,4 @@ end TreeColors.ArrowRows
 #print axioms TreeColors.ArrowRows.measured082
 #print axioms TreeColors.ArrowRows.measured083
 #print axioms TreeColors.ArrowRows.measured084
+#print axioms TreeColors.ArrowRows.measured085

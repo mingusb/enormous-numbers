@@ -1,0 +1,42 @@
+\recpage{How many temporary results must stay live?}
+A machine evaluates a binary expression. Each leaf needs one storage
+slot. At a fork the machine finishes one subtree, keeps its answer,
+then evaluates the other. The parent overwrites one of the two answers.
+Which side should go first? This is a register allocation problem
+related to that of Sethi and Ullman~\cite{sethi}.
+
+\begin{method}{Find the minimum number of slots}
+\inputline{A finite binary expression $t$}
+\outputline{The smallest number of slots sufficient to evaluate $t$}
+\If{$t$ is a leaf} \State \Return 1 \EndIf
+\State Recursively find the two costs $a,b$
+\If{$a=b$} \State \Return $a+1$ \EndIf
+\State \Return $\max(a,b)$, evaluating the more expensive side first
+\end{method}
+
+\subsection*{Why an equal split costs an extra slot}
+The second side has one fewer slot available. If the costs differ,
+the smaller task fits in that reduced space. If they agree, either order
+needs an extra slot. In particular a perfect tree of height $v$ needs $v+1$.
+
+Use a program of depth at most $2n$ to decide whether each node branches.
+Supply $n$, the depth and the node's position at that depth. Only finite
+expressions enter the storage problem. A program of depth at most $n$
+returning $v$ can be extended to branch precisely below depth $v$.
+The operator $U$ is the least budget for all these expressions.
+
+\subsection*{Every plan within the description budget}
+A second program receives the path length, the child indices along
+the path and a final zero. It may call the numerical rule $f$ of
+Section~84. A positive top result means branch, with one child per
+natural number. Without such a result the node is a leaf. A tree with
+an infinite descent is replaced by a leaf. Testing whether the path
+length exceeds its first index gives Section~84's tree.
+
+\bclaim{Record 85.} Put $n=A_{84}$. Each program of depth at most
+$f(n)+1$ supplies a plan. Apply it to Section~84's method, then use
+the nesting of Section~82. Take the greatest result. It beats even a
+program of depth at most $n$ allowed to call any one of the individual
+methods before nesting.
+\cert{$A_{85}$ is \lean{eightyFifthEntry}. See \lean{Slots.exactNeed},
+\lean{Blueprints.hasCanopy}, \lean{Levels.everyPlan85} and \lean{eightyFifthWins}.}

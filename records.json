@@ -2107,5 +2107,44 @@
     ],
     "primitive": "Freight.price",
     "lift": "Freight.strict"
+  },
+  {
+    "title": "How many temporary results must stay live?",
+    "entry": "eightyFifthEntry",
+    "win": "eightyFifthWins",
+    "rule": "Slots.run",
+    "escape": "Summit.escape85",
+    "clears": "Altitude.stage85",
+    "modules": [
+      "ColorSlots",
+      "ColorBlueprints",
+      "ColorCouncil",
+      "ColorArboretum"
+    ],
+    "idea": "Short programs describe finite binary expressions and, separately, countably branching plans. The first task minimizes peak temporary storage when a whole subtree is evaluated first. The second ranges over every well-founded plan presented within the incoming budget. A single finite maximum covers all of them.",
+    "proof": "Equal subtree costs require one additional slot. Otherwise evaluating the more expensive subtree first is optimal. A program returning v specifies a perfect tree needing v+1 slots. The outer proof admits every well-founded plan in the given stack language, proves each presentation unambiguous and includes the precise plan of Section 84. The result beats even programs that can consult an individual admitted method.",
+    "audit": [
+      "Slots.exactNeed",
+      "Slots.determined",
+      "Slots.enough",
+      "Slots.fullNeed",
+      "Slots.generate",
+      "Blueprints.uniquePlan",
+      "Blueprints.reads",
+      "Blueprints.includesCanopy",
+      "Blueprints.hasCanopy",
+      "Levels.Menu.result",
+      "Levels.allEngines",
+      "Levels.beatsMember",
+      "Levels.everyPlan85",
+      "Levels.covers84Plan",
+      "Slots.strict",
+      "Levels.sound85",
+      "Summit.escape85",
+      "PlotScale.eightyFifthJump",
+      "eightyFifthWider"
+    ],
+    "primitive": "Slots.price",
+    "lift": "Slots.strict"
   }
 ]

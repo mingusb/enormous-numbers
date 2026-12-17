@@ -31650,6 +31650,414 @@ theorem eightyFourthLarge : 256 ≤ eightyFourthEntry :=
 end
 end TreeColors
 
+/- ColorSlots.lean -/
+/-! A binary expression needs one slot for each currently live result.
+A parent overwrites a child's slot. Either subtree may be evaluated first. -/
+namespace TreeColors
+noncomputable section
+namespace Slots
+open Desk
+
+inductive Expr where
+  | tip
+  | pair (a b : Expr)
+open Expr
+
+inductive Fits : Expr → Nat → Prop where
+  | leaf {k} : 0 < k → Fits tip k
+  | first {a b k} : Fits a k → Fits b (k-1) → Fits (pair a b) k
+  | second {a b k} : Fits b k → Fits a (k-1) → Fits (pair a b) k
+
+def need : Expr → Nat
+  | tip => 1
+  | pair a b =>
+    if need a = need b then need a+1 else max (need a) (need b)
+
+theorem positive (t : Expr) : 0 < need t := by
+  induction t with
+  | tip => exact Nat.zero_lt_one
+  | pair a b ha hb => rw [need];split <;> omega
+
+theorem exactNeed (t : Expr) (k) : Fits t k ↔ need t ≤ k := by
+  induction t generalizing k with
+  | tip =>
+    exact ⟨fun p => by cases p with | leaf h => exact h, Fits.leaf⟩
+  | pair a b u v =>
+    have g := positive a
+    have j := positive b
+    rw [need]
+    constructor
+    · intro p
+      cases p with
+      | first l r =>
+        have x := (u _).mp l
+        have y := (v _).mp r
+        split <;> omega
+      | second r l =>
+        have x := (u _).mp l
+        have y := (v _).mp r
+        split <;> omega
+    intro p
+    by_cases h : need b ≤ need a
+    · apply Fits.first ((u _).mpr _) ((v _).mpr _) <;> split at p <;> omega
+    apply Fits.second ((v _).mpr _) ((u _).mpr _) <;> split at p <;> omega
+
+def branch (f : Rate) (n : Nat) (p : Cmd) (d i : Nat) :=
+  ∃ k s, Run f p [n,d,i] ((k+1)::s)
+
+inductive Draws (f : Rate) (n : Nat) (p : Cmd) : Nat → Nat → Expr → Prop where
+  | leaf {d i} : ¬ branch f n p d i → Draws f n p d i tip
+  | pair {d i a b} : branch f n p d i →
+      Draws f n p (d+1) (2*i) a → Draws f n p (d+1) (2*i+1) b →
+      Draws f n p d i (.pair a b)
+
+theorem determined {f n p d i a} (h : Draws f n p d i a) :
+    ∀ {b}, Draws f n p d i b → a = b := by
+  induction h with
+  | leaf h =>
+    intro b z
+    cases z with
+    | leaf => rfl
+    | pair e => exact False.elim (h e)
+  | pair h _ _ l r =>
+    intro b z
+    cases z with
+    | leaf e => exact False.elim (e h)
+    | pair _ w t => rw [l w,r t]
+
+def complete (f n k) :=
+  ∀ p t, depth p ≤ 2*n → Draws f n p 0 0 t → Fits t k
+def price (f n) := minimum (complete f n)
+
+theorem enough (f n) :
+    complete f n (price f n) ∧ ∀ k, complete f n k → price f n ≤ k := by
+  let S (p : Cmd) (m : Nat) := ∃ a, Draws f n p 0 0 a ∧ need a = m
+  have e (p x y) : S p x → S p y → x = y := by
+    rintro ⟨a,u,rfl⟩ ⟨b,v,rfl⟩
+    rw [determined u v]
+  obtain ⟨b,j⟩ := Machine.boundOn (pool (2*n)) S e
+  apply minimumSpec
+  exact ⟨b,fun p t w h => (exactNeed t b).mpr (j p (covers w) _ ⟨t,h,rfl⟩)⟩
+
+def full : Nat → Expr
+  | 0 => tip
+  | k+1 => pair (full k) (full k)
+
+theorem fullNeed (k) : need (full k) = k+1 := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [full,need,ih]
+
+def test (p : Cmd) := Cmd.seq (.call p) (.seq .swap .sub)
+
+theorem opens {n f p v} (a : Solves f p n v) (d i) :
+    branch f n (test p) d i ↔ d < v := by
+  have r : Run f (test p) [n,d,i] [v-d,i] :=
+    .seq (.call a) (.seq .swap .sub)
+  constructor
+  · rintro ⟨k,s,u⟩
+    have e := (List.cons.inj (unique r u)).1
+    omega
+  intro h
+  refine ⟨v-d-1,[i],?_⟩
+  rw [show v-d-1+1=v-d by omega]
+  exact r
+
+theorem generate {n f p v} (a : Solves f p n v)
+    (k d i) (h : d+k=v) : Draws f n (test p) d i (full k) := by
+  induction k generalizing d i with
+  | zero => exact .leaf (fun u => (Nat.not_lt_of_ge (by omega)) ((opens a d i).mp u))
+  | succ k ih =>
+    exact .pair ((opens a d i).mpr (by omega)) (ih _ _ (by omega)) (ih _ _ (by omega))
+
+theorem strict : Summit.Lift price := by
+  intro f n h p v l a
+  have u := (enough f n).1 _ _ (by simp only [test,depth];omega)
+    (generate a v 0 0 (by omega))
+  have k := (exactNeed _ _).mp u
+  rwa [fullNeed] at k
+
+end Slots
+
+end
+end TreeColors
+
+/- ColorBlueprints.lean -/
+/-! One short program can specify an entire countably branching tree.
+Only plans with well-founded presentations are admitted. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Blueprints
+open Levels Desk
+
+def splitAt (h : Rate) (p : Cmd) (s : List Nat) :=
+  ∃ k t, Run h p (s.length::(s++[0])) ((k+1)::t)
+
+inductive Writes (h : Rate) (p : Cmd) : List Nat → Plan → Prop where
+  | bud {s} : ¬ splitAt h p s → Writes h p s .bud
+  | fan {s a} : splitAt h p s →
+      (∀ i, Writes h p (s++[i]) (a i)) → Writes h p s (.fan a)
+
+theorem uniquePlan {h p s t} (a : Writes h p s t) :
+    ∀ {u}, Writes h p s u → t = u := by
+  induction a with
+  | bud a =>
+    intro u b
+    cases b with
+    | bud => rfl
+    | fan z => exact False.elim (a z)
+  | fan z _ ih =>
+    intro u b
+    cases b with
+    | bud a => exact False.elim (a z)
+    | fan _ e => exact congrArg Plan.fan (funext (fun i => ih i (e i)))
+
+def plan (h p) :=
+  if e : ∃ t, Writes h p [] t then choose e else Plan.bud
+
+theorem reads {h p t} (a : Writes h p [] t) : plan h p = t := by
+  have w : ∃ t, Writes h p [] t := ⟨_,a⟩
+  rw [plan,dite_eq_left w]
+  exact uniquePlan (choose_spec w) a
+
+def umbrella := Cmd.seq (.seq .swap .inc) (.seq .swap .sub)
+
+theorem opens (h) (s : List Nat) {x l} (u : s++[0] = x::l) :
+    splitAt h umbrella s ↔ s.length ≤ x := by
+  have q : Run h umbrella (s.length::(s++[0])) ((x+1-s.length)::l) := by
+    rw [u]
+    exact .seq (.seq .swap .inc) (.seq .swap .sub)
+  constructor
+  · rintro ⟨k,t,p⟩
+    have b := (List.cons.inj (unique q p)).1
+    omega
+  intro a
+  exact ⟨x-s.length,l,by rw [show x-s.length+1=x+1-s.length by omega];exact q⟩
+
+theorem uniformCase (h) (k i) (l : List Nat) (q : l.length+k=i) :
+    Writes h umbrella (i::l) (uniform k) := by
+  induction k generalizing l with
+  | zero =>
+    apply Writes.bud
+    rw [opens h _ (x:=i) (l:=l++[0]) rfl,List.length_cons]
+    omega
+  | succ k ih =>
+    rw [uniform]
+    apply Writes.fan
+    · rw [opens h _ (x:=i) (l:=l++[0]) rfl,List.length_cons]
+      omega
+    intro j
+    rw [List.cons_append]
+    apply ih
+    simp only [List.length_append,List.length_cons,List.length_nil]
+    omega
+
+theorem includesCanopy (h) : Writes h umbrella [] canopy := by
+  refine .fan ((opens h [] (x:=0) (l:=[]) rfl).mpr (Nat.le_refl _)) ?_
+  intro i
+  exact uniformCase h i i [] (Nat.zero_add i)
+
+theorem hasCanopy (h) : plan h umbrella = canopy := reads (includesCanopy h)
+
+end Blueprints
+
+end
+end TreeColors
+
+/- ColorCouncil.lean -/
+/-! Compare all eligible growth methods on the same data. A finite
+budget can still include presentations of infinite well-founded plans. -/
+namespace TreeColors
+noncomputable section
+namespace Levels
+open Summit Desk
+
+variable {A : Type}
+
+def elect (u : Nat → A → Prop) (n : Nat) (g : A → Nat) :=
+  peak (fun v => ∃ a, u n a ∧ g a = v)
+
+def assemble (u : Nat → A → Prop) (X : A → Engine) : Engine :=
+  fun T U f n => elect u (f n+1) (fun a => amplify (X a T) U f n)
+
+def assess (u : Nat → A → Prop) (Y : A → Gauge) : Gauge :=
+  fun P B x d => elect u (span x d) (fun a => reflect (Y a P) B x d)
+
+structure Menu (u : Nat → A → Prop) : Prop where
+  includeOne : ∀ n, 0 < n → ∃ a, u n a
+  extendsTo : ∀ {m n a}, m ≤ n → u m a → u n a
+  bounded : ∀ n (g : A → Nat), ∃ b, ∀ a, u n a → g a ≤ b
+
+variable {u : Nat → A → Prop} {X : A → Engine} {Y : A → Gauge}
+
+theorem Menu.result (e : Menu u) {n} (l : 0 < n) (g : A → Nat) :
+    Peak (fun v => ∃ a, u n a ∧ g a = v) (elect u n g) := by
+  obtain ⟨b,p⟩ := e.bounded n g
+  obtain ⟨a,h⟩ := e.includeOne n l
+  apply hasPeak (b:=b) _ ⟨_,a,h,rfl⟩
+  rintro v ⟨c,w,rfl⟩
+  exact p c w
+
+theorem Menu.wins (e : Menu u) {n} (l : 0 < n) (g : A → Nat) {a}
+    (h : u n a) : g a ≤ elect u n g := (e.result l g).2 _ ⟨a,h,rfl⟩
+
+theorem allEngines (e : Menu u) (r : ∀ a, Improves (X a) (Y a)) :
+    Improves (assemble u X) (assess u Y) := by
+  have z (a) {T P} (t : Sound T P) := faster ((r a).preserves t)
+  constructor
+  · intro T P t
+    constructor
+    · intro U B q
+      constructor
+      · intro f n h p v w b
+        obtain ⟨a,k⟩ := e.includeOne (f n+1) (Nat.succ_pos _)
+        exact Nat.lt_of_lt_of_le (((z a t).valid q).lifts f h w b)
+          (e.wins (Nat.succ_pos _) (fun c => amplify (X c T) U f n) k)
+      · intro x h d
+        obtain ⟨a,k⟩ := e.includeOne (span x d) (Nat.succ_pos _)
+        exact Nat.lt_of_lt_of_le (((z a t).valid q).grows x h d)
+          (e.wins (Nat.succ_pos _) (fun c => reflect (Y c P) B x d) k)
+      intro x d f h m y l
+      obtain ⟨a,k,b⟩ := (e.result (n:=span x d) (Nat.succ_pos _)
+        (fun c => reflect (Y c P) B x d)).1
+      have j : span x d ≤ f y+1 := Nat.le_trans (limitVal h m l) (Nat.le_succ _)
+      have w : reflect (Y a P) B x d = assess u Y P B x d := b
+      rw [← w]
+      exact Nat.lt_of_lt_of_le (((z a t).valid q).tracks h m y l)
+        (e.wins (Nat.succ_pos _) (fun c => amplify (X c T) U f y) (e.extendsTo j k))
+    · intro U a f n h j p v l b
+      obtain ⟨c,k⟩ := e.includeOne (f n+1) (Nat.succ_pos _)
+      exact Nat.lt_of_lt_of_le ((z c t).fast a f h j l b)
+        (e.wins (Nat.succ_pos _) (fun i => amplify (X i T) U f n) k)
+    intro B a x h d
+    obtain ⟨c,k⟩ := e.includeOne (span x d) (Nat.succ_pos _)
+    exact Nat.le_trans ((z c t).cover a h d)
+      (e.wins (Nat.succ_pos _) (fun i => reflect (Y i P) B x d) k)
+  · intro T P t U a f n h j p v l b
+    obtain ⟨c,k⟩ := e.includeOne (f n+1) (Nat.succ_pos _)
+    have w := (r c).preserves t
+    exact Nat.lt_of_lt_of_le (Nat.lt_trans ((r c).outruns t a f h j l b)
+      (Outruns.more (leap w) a f h j))
+      (e.wins (Nat.succ_pos _) (fun i => amplify (X i T) U f n) k)
+  intro T P t B a x h d
+  obtain ⟨c,k⟩ := e.includeOne (span x d) (Nat.succ_pos _)
+  have w := (r c).preserves t
+  exact Nat.lt_of_lt_of_le (Nat.lt_trans ((r c).taller t a h d)
+    (leapMeter (Sound.advances w) a h d))
+    (e.wins (Nat.succ_pos _) (fun i => reflect (Y i P) B x d) k)
+
+theorem beatsMember (e : Menu u) (r : ∀ a, Improves (X a) (Y a))
+    {T P} (t : Sound T P) {U} (w : Lift U) (f) {n} (h : 256 ≤ n) (g : 0 < f n)
+    {a} (l : u (f n+1) a) {p v} (z : depth p ≤ n) (c : Solves (X a T U f) p n v) :
+    v < assemble u X T U f n :=
+  Nat.lt_of_lt_of_le (leap ((r a).preserves t) w f h g z c)
+    (e.wins (Nat.succ_pos _) (fun i => amplify (X i T) U f n) l)
+
+def short (n : Nat) (p : Cmd) := depth p ≤ n
+
+theorem shortMenu : Menu short := by
+  constructor
+  · exact fun _ h => ⟨.ask,h⟩
+  · exact fun h l => Nat.le_trans l h
+  intro n g
+  obtain ⟨b,a⟩ := Machine.boundOn (pool n) (fun p i => g p = i)
+    (fun _ _ _ x y => x.symm.trans y)
+  exact ⟨b,fun p w => a p (covers w) _ rfl⟩
+
+end Levels
+
+end
+end TreeColors
+
+/- ColorArboretum.lean -/
+namespace TreeColors
+noncomputable section
+namespace Levels
+open Summit Desk Blueprints
+
+def planned (f : Rate) (X : Engine) (p : Cmd) := (plan f p).act X
+def indexed (f : Rate) (Y : Gauge) (p : Cmd) := (plan f p).read Y
+
+def engine85 := assemble short (planned Freight.run engine84)
+def gauge85 := assess short (indexed Freight.run gauge84)
+def control85 := engine85 control84
+def meter85 := gauge85 meter84
+
+theorem plannedOK {X Y} (e : Improves X Y) (f p) :
+    Improves (planned f X p) (indexed f Y p) :=
+  (plan f p).builds.gives e
+
+theorem imp85 : Improves engine85 gauge85 :=
+  allEngines shortMenu (plannedOK imp84 Freight.run)
+
+theorem sound85 : Sound control85 meter85 := imp85.preserves sound84
+theorem faster85 : Outruns control85 control84 := imp85.outruns sound84
+theorem taller85 : Taller meter85 meter84 := imp85.taller sound84
+
+theorem everyPlan85 {U} (w : Lift U) (f : Rate) {n} (h : 256 ≤ n)
+    (g : 0 < f n) {d t} (s : Writes Freight.run d [] t) (l : depth d ≤ f n+1)
+    {p v} (z : depth p ≤ n)
+    (q : Solves (t.act engine84 control84 U f) p n v) :
+    v < control85 U f n := by
+  rw [← reads s] at q
+  exact beatsMember shortMenu (plannedOK imp84 Freight.run) sound84 w f h g (a:=d) l z q
+
+theorem covers84Plan {U} (w : Lift U) (f : Rate) {n}
+    (h : 256 ≤ n) (g : n ≤ f n) :
+    canopy.act engine84 control84 U f n < control85 U f n :=
+  everyPlan85 w f h (by omega) (includesCanopy _)
+    (by change 3 ≤ f n+1;omega) (p:=.ask) (by change 1 ≤ n;omega) .ask
+
+end Levels
+
+namespace Slots
+def run := Levels.control85 price Freight.run
+end Slots
+
+namespace Summit
+open Levels
+
+def rank85 : Rate := fun x => meter85 one x (rank84 x)
+
+theorem floor85 : Track rank85 Slots.run :=
+  track (sound85.valid (basic Slots.strict)) floor84
+
+theorem higher85 : Higher rank84 rank85 :=
+  fun x h => Nat.lt_of_lt_of_le (sweepGain (basic Slots.strict).grows h (rank84 x))
+    (sound85.cover (basic Slots.strict).grows h _)
+
+theorem beyond85 {x} (h : 256 ≤ x) :
+    ArrowRows.step (count rank84) x < rank85 x :=
+  Nat.lt_of_lt_of_le (beyondValue (basic Slots.strict).grows h (rank84 x))
+    (sound85.cover (basic Slots.strict).grows h _)
+
+theorem escape85 : Desk.Escapes Slots.run Freight.run := sound85.acts Slots.strict _
+end Summit
+
+def eightyFifthEntry := Slots.run eightyFourthEntry
+
+theorem Altitude.stage85 : Altitude.Clears 8 Slots.run :=
+  Altitude.advance Altitude.stage84 (Summit.escape85)
+
+namespace PlotScale
+theorem eightyFifthJump :
+    repeatOp unit (Summit.count Summit.rank85 eightyFourthEntry) eightyFourthEntry < eightyFifthEntry :=
+  Summit.floor85 _ eightyFourthLarge _ (Nat.le_refl _)
+end PlotScale
+
+theorem eightyFifthWins : eightyFourthEntry < eightyFifthEntry :=
+  Altitude.wins Altitude.stage85 eightyFourthLarge
+
+theorem eightyFifthWider : Altitude.Wider eightyThirdEntry eightyFourthEntry eightyFifthEntry :=
+  Altitude.wider Altitude.stage85 eightyThirdLarge eightyFourthWins
+
+theorem eightyFifthLarge : 256 ≤ eightyFifthEntry :=
+  Nat.le_trans eightyFourthLarge (Nat.le_of_lt eightyFifthWins)
+
+end
+end TreeColors
+
 namespace TreeColors.ArrowRows
 open PlotScale
 noncomputable section
@@ -31987,6 +32395,10 @@ def curve084 (r : Nat) := step (Summit.count Summit.rank84) (curve083 r)
 theorem bound084 {r} (h : 2^r ≤ entry) :
     fits (curve084 r) eightyFourthEntry ∧ curve084 r < eightyFourthEntry :=
   Summit.transfer Summit.floor84 (bound083 h).1
+def curve085 (r : Nat) := step (Summit.count Summit.rank85) (curve084 r)
+theorem bound085 {r} (h : 2^r ≤ entry) :
+    fits (curve085 r) eightyFifthEntry ∧ curve085 r < eightyFifthEntry :=
+  Summit.transfer Summit.floor85 (bound084 h).1
 end
 end TreeColors.ArrowRows
 
@@ -32282,10 +32694,36 @@ theorem equalStart084 : Desk.Escapes Freight.run (Levels.control83 Freight.price
   intro n h p v l a
   have k := Summit.above h (Summit.floor83 n h) (Nat.le_refl n)
   exact method084 Freight.strict Pasture.run h (by omega) l a
-noncomputable def previousValue := eightyThirdEntry
-noncomputable def latestValue := eightyFourthEntry
+theorem link085 : eightyFourthEntry < eightyFifthEntry := eightyFifthWins
+theorem chain085 : entry < eightyFifthEntry := Nat.lt_trans chain084 link085
+theorem oracle085 : Desk.Escapes Slots.run Freight.run := Summit.escape85
+theorem value085 : eightyFifthEntry = Slots.run eightyFourthEntry := rfl
+theorem faster085 : Altitude.Wider eightyThirdEntry eightyFourthEntry eightyFifthEntry := eightyFifthWider
+theorem growth085 : Altitude.Clears 8 Slots.run := Altitude.stage85
+theorem comparison085 {x} (h : 256 ≤ x) :
+    repeatOp Freight.run (Freight.run x) x < Slots.run x :=
+  Desk.iteratePrevious oracle085 h
+theorem beyond085 : seventySixthEntry < eightyFifthEntry := Nat.lt_trans beyond084 link085
+theorem gain085 : Desk.Gain Freight.run eightyFourthEntry eightyFourthEntry eightyFifthEntry :=
+  Desk.Escapes.record oracle085 eightyFourthLarge
+theorem track085 : Summit.Track Summit.rank85 Slots.run := Summit.floor85
+theorem increase085 : Summit.Higher Summit.rank84 Summit.rank85 := Summit.higher85
+theorem more085 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank84 x < Summit.count Summit.rank85 x :=
+  Summit.strictCount increase085 h
+theorem leap085 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank84) x < Summit.rank85 x :=
+  Summit.beyond85 h
+theorem method085 : Levels.Outruns Levels.control85 Levels.control84 := Levels.faster85
+theorem common085 : Levels.Taller Levels.meter85 Levels.meter84 := Levels.taller85
+theorem equalStart085 : Desk.Escapes Slots.run (Levels.control84 Slots.price Freight.run) := by
+  intro n h p v l a
+  have k := Summit.above h (Summit.floor84 n h) (Nat.le_refl n)
+  exact method085 Slots.strict Freight.run h (by omega) l a
+noncomputable def previousValue := eightyFourthEntry
+noncomputable def latestValue := eightyFifthEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond083,link084⟩
+  ⟨beyond084,link085⟩
 end TreeColors.Certificate
 
 namespace TreeColors.StrictOrder
@@ -32393,9 +32831,10 @@ noncomputable def values : List Nat :=
    eightyFirstEntry,
    eightySecondEntry,
    eightyThirdEntry,
-   eightyFourthEntry]
+   eightyFourthEntry,
+   eightyFifthEntry]
 
-theorem count : values.length = 84 := rfl
+theorem count : values.length = 85 := rfl
 
 set_option maxRecDepth 8192 in
 theorem increasing : List.Pairwise Nat.lt values :=
@@ -32482,6 +32921,7 @@ theorem increasing : List.Pairwise Nat.lt values :=
   prepend Certificate.link082 <|
   prepend Certificate.link083 <|
   prepend Certificate.link084 <|
+  prepend Certificate.link085 <|
   List.pairwise_singleton _ _
 
 theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
@@ -33605,6 +34045,27 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Summit.escape84
 #print axioms TreeColors.PlotScale.eightyFourthJump
 #print axioms TreeColors.eightyFourthWider
+#print axioms TreeColors.eightyFifthEntry
+#print axioms TreeColors.eightyFifthWins
+#print axioms TreeColors.Slots.exactNeed
+#print axioms TreeColors.Slots.determined
+#print axioms TreeColors.Slots.enough
+#print axioms TreeColors.Slots.fullNeed
+#print axioms TreeColors.Slots.generate
+#print axioms TreeColors.Blueprints.uniquePlan
+#print axioms TreeColors.Blueprints.reads
+#print axioms TreeColors.Blueprints.includesCanopy
+#print axioms TreeColors.Blueprints.hasCanopy
+#print axioms TreeColors.Levels.Menu.result
+#print axioms TreeColors.Levels.allEngines
+#print axioms TreeColors.Levels.beatsMember
+#print axioms TreeColors.Levels.everyPlan85
+#print axioms TreeColors.Levels.covers84Plan
+#print axioms TreeColors.Slots.strict
+#print axioms TreeColors.Levels.sound85
+#print axioms TreeColors.Summit.escape85
+#print axioms TreeColors.PlotScale.eightyFifthJump
+#print axioms TreeColors.eightyFifthWider
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -33689,6 +34150,7 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.ArrowRows.bound082
 #print axioms TreeColors.ArrowRows.bound083
 #print axioms TreeColors.ArrowRows.bound084
+#print axioms TreeColors.ArrowRows.bound085
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -33731,6 +34193,12 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.growth084
 #print axioms TreeColors.Certificate.comparison084
 #print axioms TreeColors.Certificate.beyond084
+#print axioms TreeColors.Certificate.oracle085
+#print axioms TreeColors.Certificate.value085
+#print axioms TreeColors.Certificate.faster085
+#print axioms TreeColors.Certificate.growth085
+#print axioms TreeColors.Certificate.comparison085
+#print axioms TreeColors.Certificate.beyond085
 #print axioms TreeColors.Certificate.gain078
 #print axioms TreeColors.Certificate.gain079
 #print axioms TreeColors.Certificate.gain080
@@ -33738,6 +34206,7 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.gain082
 #print axioms TreeColors.Certificate.gain083
 #print axioms TreeColors.Certificate.gain084
+#print axioms TreeColors.Certificate.gain085
 #print axioms TreeColors.Certificate.track080
 #print axioms TreeColors.Certificate.increase080
 #print axioms TreeColors.Certificate.more080
@@ -33753,10 +34222,14 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.track084
 #print axioms TreeColors.Certificate.increase084
 #print axioms TreeColors.Certificate.more084
+#print axioms TreeColors.Certificate.track085
+#print axioms TreeColors.Certificate.increase085
+#print axioms TreeColors.Certificate.more085
 #print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.leap082
 #print axioms TreeColors.Certificate.leap083
 #print axioms TreeColors.Certificate.leap084
+#print axioms TreeColors.Certificate.leap085
 #print axioms TreeColors.Certificate.method082
 #print axioms TreeColors.Certificate.common082
 #print axioms TreeColors.Certificate.equalStart082
@@ -33766,5 +34239,8 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.method084
 #print axioms TreeColors.Certificate.common084
 #print axioms TreeColors.Certificate.equalStart084
+#print axioms TreeColors.Certificate.method085
+#print axioms TreeColors.Certificate.common085
+#print axioms TreeColors.Certificate.equalStart085
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain084
+#print axioms TreeColors.Certificate.chain085

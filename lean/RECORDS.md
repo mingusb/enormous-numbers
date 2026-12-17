@@ -1,4 +1,4 @@
-# 84 finite records
+# 85 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -88,6 +88,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 82 | Paying every large bill in many ways | `eightySecondEntry` | `eightySecondWins` |
 | 83 | The most land a fence can enclose | `eightyThirdEntry` | `eightyThirdWins` |
 | 84 | The least work to move freight around a ring | `eightyFourthEntry` | `eightyFourthWins` |
+| 85 | How many temporary results must stay live? | `eightyFifthEntry` | `eightyFifthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -738,3 +739,11 @@ A list gives signed shipments on a ring. Redistribute the traffic while preservi
 Every feasible rerouting subtracts one constant from the flows. The optimal constants are precisely the integer medians. A two-link instance forces more work than any short program can name. Lean checks the tree construction for arbitrary well-founded branching plans. It also proves a new lower bound on both the difference and the ratio of successive entries from 78 onward.
 
 Lean verifies `eightyThirdEntry < eightyFourthEntry` by `eightyFourthWins`. The proof bundle includes `ColorEngines.lean`, `ColorFreight.lean`, `ColorMargins.lean`, `ColorRingFlow.lean`.
+
+## 85. How many temporary results must stay live?
+
+Short programs describe finite binary expressions and, separately, countably branching plans. The first task minimizes peak temporary storage when a whole subtree is evaluated first. The second ranges over every well-founded plan presented within the incoming budget. A single finite maximum covers all of them.
+
+Equal subtree costs require one additional slot. Otherwise evaluating the more expensive subtree first is optimal. A program returning v specifies a perfect tree needing v+1 slots. The outer proof admits every well-founded plan in the given stack language, proves each presentation unambiguous and includes the precise plan of Section 84. The result beats even programs that can consult an individual admitted method.
+
+Lean verifies `eightyFourthEntry < eightyFifthEntry` by `eightyFifthWins`. The proof bundle includes `ColorSlots.lean`, `ColorBlueprints.lean`, `ColorCouncil.lean`, `ColorArboretum.lean`.
