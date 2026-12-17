@@ -7489,6 +7489,425 @@ theorem nineteenthWins : eighteenthEntry < nineteenthEntry := by
 end
 end TreeColors
 
+/- ColorIdeals.lean -/
+/-! Polynomials over the two-element field. A coefficient function
+is a polynomial when its support is finite. Ideal membership is the
+closure under binary sums and arbitrary monomial multiples. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Ideals
+open Vectors
+
+abbrev Poly (d : Nat) := Vec d → Bool
+variable {d : Nat}
+
+def add (p q : Poly d) : Poly d := fun u => xor (p u) (q u)
+def plus (a b : Vec d) : Vec d := fun i => a i + b i
+def gap (b a : Vec d) : Vec d := fun i => b i - a i
+def shift (a : Vec d) (p : Poly d) : Poly d :=
+  fun u => if Fits a u then p (gap u a) else false
+
+inductive Span (G : Poly d → Prop) : Poly d → Prop
+  | nil : Span G (fun _ => false)
+  | gen {p} : G p → Span G p
+  | sum {p q} : Span G p → Span G q → Span G (add p q)
+  | mul {p} (a : Vec d) : Span G p → Span G (shift a p)
+
+def Small (b : Nat) (p : Poly d) := ∀ u, p u = true → Box b u
+def Past (f : Nat → Poly d) (i : Nat) (p : Poly d) := ∃ j < i, f j = p
+def Chain (d n k : Nat) (f : Nat → Poly d) :=
+  ∀ i, i < k → Small (n+i) (f i) ∧ ¬Span (Past f i) (f i)
+def run (d n : Nat) := peak (fun k => ∃ f, Chain d n k f)
+
+end Ideals
+
+def twentiethEntry := Ideals.run nineteenthEntry nineteenthEntry
+
+namespace Ideals
+open Vectors
+
+variable {d : Nat} {x y z : Vec d} {p q : Poly d}
+
+def Before (x y : Vec d) :=
+  ∃ i, x i < y i ∧ ∀ j, i.val < j.val → x j = y j
+
+theorem trans (a : Before x y) (b : Before y z) : Before x z := by
+  obtain ⟨i,s,u⟩ := a
+  obtain ⟨j,t,v⟩ := b
+  by_cases e : i.val = j.val
+  · obtain rfl := Fin.ext e
+    exact ⟨i,Nat.lt_trans s t,fun k l => (u k l).trans (v k l)⟩
+  by_cases w : i.val < j.val
+  · exact ⟨j,by rw [u _ w]; exact t,fun k l => (u k (by omega)).trans (v k l)⟩
+  exact ⟨i,by rw [← v i (by omega)]; exact s,fun k l => (u k l).trans (v k (by omega))⟩
+
+theorem trichotomy (x y : Vec d) : x = y ∨ Before x y ∨ Before y x := by
+  by_cases t : x = y
+  · exact .inl t
+  let P := fun i => ∃ h : i < d, x ⟨i,h⟩ ≠ y ⟨i,h⟩
+  have u : ∃ i, P i := by
+    obtain ⟨i,a⟩ := Classical.not_forall.mp (fun h => t (funext h))
+    exact ⟨_,i.isLt,a⟩
+  obtain ⟨⟨h,e⟩,v⟩ := hasPeak (P:=P) (b:=d) (fun i ⟨g,_⟩ => Nat.le_of_lt g) u
+  let i : Fin d := ⟨peak P,h⟩
+  have z (j : Fin d) (l : i.val < j.val) : x j = y j :=
+    Classical.byContradiction (fun a => Nat.not_le_of_lt l (v _ ⟨j.isLt,a⟩))
+  change x i ≠ y i at e
+  by_cases k : x i < y i
+  · exact .inr (.inl ⟨i,k,z⟩)
+  exact .inr (.inr ⟨i,by omega,fun j l => (z j l).symm⟩)
+
+def coords (x : Vec d) : Rate := fun i => if h : i < d then x ⟨i,h⟩ else 0
+
+theorem well (d : Nat) : WellFounded (@Before d) := by
+  have map {x y : Vec d} (h : Before x y) : Reactor.Lower d (coords x) (coords y) := by
+    obtain ⟨i,l,e⟩ := h
+    refine ⟨i.val,i.isLt,by simpa [coords] using l,?_⟩
+    intro j t u
+    simp [coords,u,e ⟨j,u⟩ t]
+  have key (v) (a : Acc (Reactor.Lower d) v) : ∀ x : Vec d, coords x = v → Acc Before x := by
+    induction a with
+    | intro v _ ih =>
+      rintro x rfl
+      exact .intro _ fun y g => ih _ (map g) y rfl
+  exact ⟨fun x => key _ ((Reactor.well d).apply _) x rfl⟩
+
+def Lead (p : Poly d) (x : Vec d) :=
+  p x = true ∧ ∀ z, p z = true → z = x ∨ Before z x
+def Bounded (p : Poly d) := ∃ b, Small b p
+
+theorem leadList (l : List (Vec d)) (p : Poly d) :
+    (∀ x ∈ l, p x = false) ∨
+      ∃ x, p x = true ∧ ∀ z ∈ l, p z = true → z = x ∨ Before z x := by
+  induction l with
+  | nil => exact .inl (by simp)
+  | cons a l ih =>
+    cases e : p a with
+    | false =>
+      rcases ih with t|⟨x,h,t⟩
+      · exact .inl (by simp [e]; exact t)
+      right
+      refine ⟨x,h,?_⟩
+      intro z m g
+      rcases List.mem_cons.mp m with rfl|w
+      · simp [e] at g
+      exact t _ w g
+    | true =>
+      right
+      rcases ih with t|⟨x,h,t⟩
+      · refine ⟨a,e,?_⟩
+        intro z m g
+        rcases List.mem_cons.mp m with rfl|w
+        · exact .inl rfl
+        simp [t _ w] at g
+      by_cases u : a = x ∨ Before a x
+      · refine ⟨x,h,?_⟩
+        intro z m g
+        rcases List.mem_cons.mp m with rfl|w
+        · exact u
+        exact t _ w g
+      have r := (trichotomy a x).resolve_left (fun v => u (.inl v))
+      have b := r.resolve_left (fun v => u (.inr v))
+      refine ⟨a,e,?_⟩
+      intro z m g
+      rcases List.mem_cons.mp m with rfl|w
+      · exact .inl rfl
+      rcases t _ w g with rfl|l
+      · exact .inr b
+      exact .inr (trans l b)
+
+theorem leading {G} (r : Bounded p) (h : ¬ Span G p) : ∃ x, Lead p x := by
+  obtain ⟨b,u⟩ := r
+  obtain ⟨V,e⟩ := boxes d b
+  rcases leadList V p with t|⟨x,g,t⟩
+  · have eq : p = fun _ => false := by
+      funext v
+      cases z : p v with
+      | false => rfl
+      | true => exact (z.symm.trans (t v (e v (u v z))))
+    exact False.elim (h (eq.symm ▸ Span.nil))
+  exact ⟨x,g,fun z v => t z (e z (u z v)) v⟩
+
+theorem shifted {a : Vec d} (h : Lead p x) : Lead (shift a p) (plus a x) := by
+  constructor
+  · have w : Fits a (plus a x) := fun i => Nat.le_add_right _ _
+    have eq : gap (plus a x) a = x := funext (fun _ => Nat.add_sub_cancel_left ..)
+    rw [shift,ite_eq_left w,eq,h.1]
+  intro z e
+  unfold shift at e
+  split at e
+  next u =>
+    rcases h.2 _ e with q|⟨i,l,v⟩
+    · left
+      funext j
+      have r := congrFun q j
+      have := u j
+      unfold gap at r
+      unfold plus
+      omega
+    right
+    refine ⟨i,?_,?_⟩
+    · unfold gap at l
+      unfold plus
+      omega
+    intro j t
+    have g := v _ t
+    have := u j
+    unfold gap at g
+    unfold plus
+    omega
+  contradiction
+
+theorem support (h : add p q x = true) : p x = true ∨ q x = true := by
+  unfold add at h
+  cases e : p x <;> cases v : q x <;> simp_all
+
+theorem cancel (a : Lead p x) (b : Lead q x) (g : Lead (add p q) y) : Before y x := by
+  have h : y ≠ x := by
+    rintro rfl
+    have t := g.1
+    rw [add,a.1,b.1] at t
+    contradiction
+  rcases support g.1 with v|v
+  · exact (a.2 _ v).resolve_left h
+  exact (b.2 _ v).resolve_left h
+
+theorem boundVec (a : Vec d) : ∃ b, Box b a := by
+  obtain ⟨b,h⟩ := Machine.boundOn (List.finRange d) (fun i j => a i = j)
+    (fun _ _ _ p q => p.symm.trans q)
+  exact ⟨b,fun i => h i (List.mem_finRange i) _ rfl⟩
+
+theorem finiteSpan {G} (h : ∀ p, G p → Bounded p) (t : Span G p) : Bounded p := by
+  induction t with
+  | nil => exact ⟨0,fun _ e => by contradiction⟩
+  | gen b => exact h _ b
+  | sum _ _ l r =>
+    obtain ⟨a,x⟩ := l
+    obtain ⟨b,y⟩ := r
+    refine ⟨a+b,?_⟩
+    intro z e i
+    rcases support e with g|g
+    · exact Nat.le_trans (x z g i) (Nat.le_add_right ..)
+    exact Nat.le_trans (y z g i) (Nat.le_add_left ..)
+  | mul a _ u =>
+    obtain ⟨t,k⟩ := boundVec a
+    obtain ⟨b,l⟩ := u
+    refine ⟨b+t,?_⟩
+    intro z e i
+    unfold shift at e
+    split at e
+    · have y := l _ e i
+      have := k i
+      unfold gap at y
+      omega
+    contradiction
+
+theorem liftSpan {G H} (s : ∀ p, G p → H p) (t : Span G p) : Span H p := by
+  induction t with
+  | nil => exact .nil
+  | gen h => exact .gen (s _ h)
+  | sum _ _ a b => exact .sum a b
+  | mul v _ a => exact .mul v a
+
+theorem recover {G} (g : Span G (add p q)) (t : Span G q) : Span G p := by
+  have e : add (add p q) q = p := by
+    funext x
+    unfold add
+    cases p x <;> cases q x <;> rfl
+  exact e ▸ Span.sum g t
+
+end Ideals
+
+end
+end TreeColors
+
+/- ColorHilbert.lean -/
+/-! A least possible leading exponent at each strict extension
+cannot be divisible by an earlier leading exponent. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Ideals
+open Vectors
+
+variable {d : Nat} {f : Nat → Poly d} {i j : Nat}
+
+def Added (f : Nat → Poly d) (i : Nat) (x : Vec d) :=
+  ∃ p, Span (Past f (i+1)) p ∧ ¬Span (Past f i) p ∧ Lead p x
+
+theorem least (P : Vec d → Prop) (h : ∃ x, P x) :
+    ∃ x, P x ∧ ∀ y, Before y x → ¬P y := by
+  obtain ⟨x,e⟩ := h
+  induction x using (well d).induction with
+  | h x ih =>
+    by_cases g : ∃ y, Before y x ∧ P y
+    · obtain ⟨y,a,b⟩ := g
+      exact ih y a b
+    exact ⟨x,e,fun y l t => g ⟨y,l,t⟩⟩
+
+theorem incompatible {x y : Vec d} (b : ∀ p, Past f (j+1) p → Bounded p)
+    (l : i < j) (e : Added f i x) (g : Added f j y)
+    (m : ∀ z, Before z y → ¬Added f j z) : ¬Fits x y := by
+  intro h
+  obtain ⟨p,u,_,a⟩ := e
+  obtain ⟨q,v,r,s⟩ := g
+  have up : Span (Past f j) p :=
+    liftSpan (fun _ ⟨k,w,t⟩ => ⟨k,by omega,t⟩) u
+  let t := shift (gap y x) p
+  have w : Span (Past f j) t := .mul _ up
+  have mt : Span (Past f (j+1)) t :=
+    liftSpan (fun _ ⟨k,w,t⟩ => ⟨k,by omega,t⟩) w
+  have lt : Lead t y := by
+    have z : plus (gap y x) x = y := funext (fun i => Nat.sub_add_cancel (h i))
+    have u := shifted (a:=gap y x) a
+    rw [z] at u
+    exact u
+  have n : ¬ Span (Past f j) (add q t) := fun z => r (recover z w)
+  have z := Span.sum v mt
+  obtain ⟨u,d⟩ := leading (finiteSpan b z) n
+  exact m u (cancel s lt d) ⟨_,z,n,d⟩
+
+theorem stabilizes {f : Nat → Poly d} (b : ∀ i, Bounded (f i)) :
+    ∃ i, Span (Past f i) (f i) := by
+  apply Classical.byContradiction
+  intro h
+  have t (i) : ∃ x, Added f i x := by
+    have z : ¬Span (Past f i) (f i) := fun e => h ⟨i,e⟩
+    obtain ⟨x,r⟩ := leading (b i) z
+    exact ⟨x,_,.gen ⟨i,Nat.lt_succ_self _,rfl⟩,z,r⟩
+  obtain ⟨g,m⟩ := Classical.axiomOfChoice (fun i => least _ (t i))
+  obtain ⟨i,j,l,e⟩ := dickson d g
+  exact incompatible (f:=f) (j:=j) (fun _ ⟨k,_,v⟩ => v ▸ b k) l (m i).1 (m j).1 (m j).2 e
+
+theorem finiteBasis (G : Poly d → Prop) (h : ∀ p, G p → Bounded p) :
+    ∃ l : List (Poly d), (∀ p ∈ l, G p) ∧
+      ∀ p, G p → Span (fun q => q ∈ l) p := by
+  apply Classical.byContradiction
+  intro t
+  let L := {s : List (Poly d) // ∀ p ∈ s, G p}
+  have next (s : L) : ∃ p, G p ∧ ¬ Span (fun q => q ∈ s.val) p := by
+    apply Classical.byContradiction
+    intro m
+    exact t ⟨s.val,s.property,fun p e => Classical.byContradiction (fun b => m ⟨p,e,b⟩)⟩
+  let new := fun s => choose (next s)
+  let grow := fun s : L => (⟨new s :: s.val,by
+    intro p r
+    rcases List.mem_cons.mp r with rfl|z
+    · exact (choose_spec (next s)).1
+    exact s.property _ z⟩ : L)
+  let z : Nat → L := Nat.rec ⟨[],by simp⟩ (fun _ s => grow s)
+  let f := fun i => new (z i)
+  have cover {j i} (e : j < i) : f j ∈ (z i).val := by
+    induction e with
+    | refl => exact List.mem_cons_self
+    | step _ ih => exact List.mem_cons_of_mem _ ih
+  obtain ⟨i,w⟩ := stabilizes (f:=f) (fun j => h _ (choose_spec (next (z j))).1)
+  apply (choose_spec (next (z i))).2
+  refine liftSpan ?_ w
+  rintro _ ⟨j,p,rfl⟩
+  exact cover p
+
+def mask (l : List (Vec d)) (p : Poly d) : Poly d :=
+  fun v => if v ∈ l then p v else false
+
+theorem masks (l : List (Vec d)) :
+    ∃ L : List (Poly d), ∀ p, mask l p ∈ L := by
+  induction l with
+  | nil => exact ⟨[fun _ => false],fun _ => List.mem_singleton.mpr (funext (fun _ => by simp [mask]))⟩
+  | cons a l ih =>
+    obtain ⟨L,h⟩ := ih
+    let set := fun (p : Poly d) b v => if v = a then b else p v
+    refine ⟨L.flatMap (fun p => [set p true,set p false]),?_⟩
+    intro p
+    have e : mask (a::l) p = set (mask l p) (p a) := by
+      funext v
+      by_cases c : v = a <;> simp [mask,set,c]
+    rw [e]
+    exact List.mem_flatMap.mpr ⟨_,h p,by cases p a <;> simp⟩
+
+theorem menus (d n) : Menus (Chain d n) := by
+  constructor
+  · intro k m f g a e r i l
+    obtain ⟨s,t⟩ := r i (by omega)
+    rw [← e i l]
+    exact ⟨s,fun b => t (liftSpan (fun _ ⟨j,w,u⟩ => ⟨j,w,(e j (by omega)).trans u⟩) b)⟩
+  intro i
+  obtain ⟨l,h⟩ := boxes d (n+i)
+  obtain ⟨L,u⟩ := masks l
+  refine ⟨L,?_⟩
+  intro k f a p
+  have e : mask l (f i) = f i := by
+    funext v
+    unfold mask
+    split
+    · rfl
+    next z =>
+      cases y : f i v with
+      | false => rfl
+      | true => exact False.elim (z (h _ ((p _ a).1 v y)))
+  exact e ▸ u (f i)
+
+theorem exactRun (d n : Nat) :
+    Peak (fun k => ∃ f, Chain d n k f) (run d n) := by
+  apply finitePlay (menus d n) ⟨default,fun _ h => by omega⟩
+  intro f h
+  have g (i) := h (i+1) i (Nat.lt_succ_self i)
+  obtain ⟨i,e⟩ := stabilizes (f:=f) (fun j => ⟨_,(g j).1⟩)
+  exact (g i).2 e
+
+def lone (x : Vec d) : Poly d := fun y => decide (y = x)
+
+theorem divisor {x : Nat → Vec d} {p : Poly d} {m}
+    (h : Span (Past (lone ∘ x) m) p) {y} (w : p y = true) :
+    ∃ j < m, Fits (x j) y := by
+  induction h generalizing y with
+  | nil => contradiction
+  | gen a =>
+    obtain ⟨j,b,rfl⟩ := a
+    obtain rfl : y = x j := of_decide_eq_true w
+    exact ⟨_,b,fun _ => Nat.le_refl _⟩
+  | sum _ _ a b => exact (support w).elim a b
+  | mul v _ ih =>
+    unfold shift at w
+    split at w
+    · obtain ⟨j,t,u⟩ := ih w
+      exact ⟨j,t,fun i => Nat.le_trans (u i) (Nat.sub_le ..)⟩
+    contradiction
+
+theorem fromVectors (d n) : Vectors.run d n ≤ run d n := by
+  obtain ⟨x,a,b⟩ := (Vectors.exactRun d n).1
+  apply (exactRun d n).2
+  refine ⟨lone ∘ x,?_⟩
+  intro i v
+  constructor
+  · intro y e
+    obtain rfl : y = x i := of_decide_eq_true e
+    exact a i v
+  intro g
+  obtain ⟨j,t,l⟩ := divisor g (y:=x i) (decide_eq_true rfl)
+  exact b j i t v l
+
+end Ideals
+
+theorem nineteenthLarge : 256 ≤ nineteenthEntry :=
+  Nat.le_trans eighteenthLarge (Nat.le_of_lt nineteenthWins)
+
+namespace PlotScale
+
+theorem twentiethJump : unit nineteenthEntry < twentiethEntry :=
+  Nat.lt_of_lt_of_le (Vectors.above _ (Nat.le_trans (by decide : 4 ≤ 256) nineteenthLarge))
+    (Ideals.fromVectors _ _)
+
+end PlotScale
+
+theorem twentiethWins : nineteenthEntry < twentiethEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide : 4 ≤ 256) nineteenthLarge))
+    PlotScale.twentiethJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -7526,6 +7945,8 @@ theorem link018 : seventeenthEntry < eighteenthEntry := eighteenthWins
 theorem chain018 : entry < eighteenthEntry := Nat.lt_trans chain017 link018
 theorem link019 : eighteenthEntry < nineteenthEntry := nineteenthWins
 theorem chain019 : entry < nineteenthEntry := Nat.lt_trans chain018 link019
+theorem link020 : nineteenthEntry < twentiethEntry := twentiethWins
+theorem chain020 : entry < twentiethEntry := Nat.lt_trans chain019 link020
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -7698,4 +8119,15 @@ end TreeColors.Certificate
 #print axioms TreeColors.Suite.need
 #print axioms TreeColors.Suite.lower
 #print axioms TreeColors.PlotScale.nineteenthJump
-#print axioms TreeColors.Certificate.chain019
+#print axioms TreeColors.twentiethEntry
+#print axioms TreeColors.twentiethWins
+#print axioms TreeColors.Ideals.well
+#print axioms TreeColors.Ideals.shifted
+#print axioms TreeColors.Ideals.cancel
+#print axioms TreeColors.Ideals.incompatible
+#print axioms TreeColors.Ideals.stabilizes
+#print axioms TreeColors.Ideals.finiteBasis
+#print axioms TreeColors.Ideals.exactRun
+#print axioms TreeColors.Ideals.fromVectors
+#print axioms TreeColors.PlotScale.twentiethJump
+#print axioms TreeColors.Certificate.chain020

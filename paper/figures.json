@@ -150,5 +150,13 @@
       "ColorSuite:Bad Enough",
       "ColorLot:mass;ColorSuite:needed nineteenthEntry"
     ]
+  ],
+  [
+    "Ideals",
+    "1",
+    [
+      "ColorIdeals:Span",
+      "ColorIdeals:Chain run twentiethEntry"
+    ]
   ]
 ]

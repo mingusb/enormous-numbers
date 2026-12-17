@@ -355,5 +355,27 @@
       "Suite.lower",
       "PlotScale.nineteenthJump"
     ]
+  },
+  {
+    "title": "Growing polynomial ideals",
+    "entry": "twentiethEntry",
+    "win": "twentiethWins",
+    "modules": [
+      "ColorIdeals",
+      "ColorHilbert"
+    ],
+    "idea": "At n equal to the nineteenth entry, use polynomials over the two-element field in n variables. At step i each exponent is at most n+i. A polynomial is admissible exactly when no sum of monomial multiples of earlier generators equals it. The number measures the longest strict chain under this control.",
+    "proof": "Choose the least possible leading exponent from each ideal difference. If an earlier one divides a later one, shifting and adding cancels the leading term in the later difference, contradicting minimality. Dickson's lemma excludes an infinite chain. Lean also proves the finite basis theorem in this setting. Monomials from the vector game of Section 4 give the lower bound.",
+    "audit": [
+      "Ideals.well",
+      "Ideals.shifted",
+      "Ideals.cancel",
+      "Ideals.incompatible",
+      "Ideals.stabilizes",
+      "Ideals.finiteBasis",
+      "Ideals.exactRun",
+      "Ideals.fromVectors",
+      "PlotScale.twentiethJump"
+    ]
   }
 ]

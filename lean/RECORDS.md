@@ -1,4 +1,4 @@
-# 19 finite records
+# 20 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -23,6 +23,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 17 | Counting reachable reaction states | `seventeenthEntry` | `seventeenthWins` |
 | 18 | Coloring words with independent blanks | `eighteenthEntry` | `eighteenthWins` |
 | 19 | Random tests that distinguish every controller | `nineteenthEntry` | `nineteenthWins` |
+| 20 | Growing polynomial ideals | `twentiethEntry` | `twentiethWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -153,3 +154,11 @@ At budget n equal to the eighteenth entry, test every total Boolean controller o
 A finite common prefix length exists. The proof counts ordered suites exactly and bounds the risk that any prefix is missing. Conversely, an OR over the very long window of Section 9 disagrees with the constant true controller only when all bits in the window are zero. Lean proves that a window of w bits forces at least 2^(w−1) tests, even to reach one-half success.
 
 Lean verifies `eighteenthEntry < nineteenthEntry` by `nineteenthWins`. The proof bundle includes `ColorLot.lean`, `ColorMass.lean`, `ColorSuite.lean`, `ColorRare.lean`.
+
+## 20. Growing polynomial ideals
+
+At n equal to the nineteenth entry, use polynomials over the two-element field in n variables. At step i each exponent is at most n+i. A polynomial is admissible exactly when no sum of monomial multiples of earlier generators equals it. The number measures the longest strict chain under this control.
+
+Choose the least possible leading exponent from each ideal difference. If an earlier one divides a later one, shifting and adding cancels the leading term in the later difference, contradicting minimality. Dickson's lemma excludes an infinite chain. Lean also proves the finite basis theorem in this setting. Monomials from the vector game of Section 4 give the lower bound.
+
+Lean verifies `nineteenthEntry < twentiethEntry` by `twentiethWins`. The proof bundle includes `ColorIdeals.lean`, `ColorHilbert.lean`.
