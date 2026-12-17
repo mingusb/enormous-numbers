@@ -1,4 +1,4 @@
-# 25 finite records
+# 26 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -29,6 +29,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 23 | The shortest word match | `twentyThirdEntry` | `twentyThirdWins` |
 | 24 | When a matrix product vanishes | `twentyFourthEntry` | `twentyFourthWins` |
 | 25 | Four states and exact mixing | `twentyFifthEntry` | `twentyFifthWins` |
+| 26 | Avoiding earlier permutations | `twentySixthEntry` | `twentySixthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -207,3 +208,11 @@ Choose a schedule of positive doubly stochastic matrices on four states that sen
 Any schedule contracts the largest absolute difference between distributions by at least a factor of four at each step. An encoding in three differences of coordinates nevertheless realizes each integer matrix of Section 24 up to a nonzero scalar. The encoded schedules mix exactly at precisely the lengths for which a zero product exists, giving the bound.
 
 Lean verifies `twentyFourthEntry < twentyFifthEntry` by `twentyFifthWins`. The proof bundle includes `ColorMix.lean`, `ColorEstimate.lean`, `ColorBalance.lean`, `ColorSchedule.lean`.
+
+## 26. Avoiding earlier permutations
+
+Choose nonempty separable permutations. At turn i the length is at most (n+i+2) squared, where n is the previous entry. An earlier permutation cannot be obtained from a later one by deleting entries and taking relative ranks. Take the longest list.
+
+A minimal infinite bad sequence would yield one among the children of its binary joins, contradicting minimality. Encode a word by decreasing runs with an increasing high marker. The word part avoids pattern 231, forcing the marker to stay in its own block. This gives n rounds of the word game and preserves a growing budget.
+
+Lean verifies `twentyFifthEntry < twentySixthEntry` by `twentySixthWins`. The proof bundle includes `ColorPattern.lean`, `ColorLayers.lean`, `ColorOrderScale.lean`.

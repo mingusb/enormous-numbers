@@ -1,0 +1,48 @@
+\recpage{Avoiding earlier permutations}
+Delete entries of a permutation and replace the survivors by their ranks.
+For example, deleting $1$ from $3142$ gives $342$, whose pattern is $231$.
+A separable permutation starts from singletons. At each join put the
+left block entirely below or entirely above the right block in value,
+preserving both internal orders~\cite{perm}.
+
+\begin{method}{Longest list avoiding every earlier pattern}
+\inputline{Initial budget $n$}
+\outputline{Largest possible length $Y(n)$}
+\State $\mathcal S\gets\{()\}$,\quad $i\gets0$
+\Loop
+  \State $B\gets$ all nonempty separable permutations of length at most $(n+i+2)^2$
+  \State $\mathcal S'\gets\{(s,p)\mid s\in\mathcal S,\ p\in B,\
+    \text{no member of }s\text{ is a pattern of }p\}$
+  \If{$\mathcal S'=\varnothing$} \State \Return $i$ \EndIf
+  \State $\mathcal S\gets\mathcal S'$, appending $p$ to $s$ in each pair
+  \State $i\gets i+1$
+\EndLoop
+\end{method}
+
+\subsection*{Why every list ends}
+Lean compares positions and all pairwise inversions, so the player may
+delete entries across any number of block boundaries. Suppose an infinite
+legal list existed. Choose each permutation as short as possible while
+keeping an infinite continuation. The proper children of its joins
+admit no infinite list that avoids earlier patterns.
+Otherwise replacing the first parent of a bad subsequence by its child
+contradicts minimality. Extract a subsequence with matching left children,
+then matching right children, then a common join direction. This
+forces a pattern. Finite branching gives a maximum.
+
+\subsection*{A marker that survives deletion}
+Represent a word by decreasing runs of lengths $a+1$ for its letters
+$a$, with later runs above earlier ones. Append a final high singleton.
+An embedding must map different runs to distinct runs in order.
+The target's final singleton must be reserved for the end or left unused.
+
+Prepend an increasing run of $j+1$ entries above the entire word, $j>0$.
+Two marker entries and one later entry form $231$. The word part alone
+avoids $231$, so an embedding must start in the marker. Its increasing
+run cannot cross the drop. Thus markers compare by length, and the words
+embed as in Section~5. Count $j$ down from $n$ to one to pack $n$ rounds.
+
+\bclaim{Twenty-sixth record.} At $n=A_{25}$, $A_{26}=Y(n)>\iter{J}{n}(n)$.
+\cert{$A_{26}$ is \lean{twentySixthEntry}. See \lean{Orders.ranks},
+\lean{Orders.ordered}, \lean{Orders.forces}, \lean{Orders.packed}
+and \lean{twentySixthWins}.}

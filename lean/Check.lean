@@ -69,6 +69,9 @@ import ColorMix
 import ColorEstimate
 import ColorBalance
 import ColorSchedule
+import ColorPattern
+import ColorLayers
+import ColorOrderScale
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -131,6 +134,8 @@ theorem link024 : twentyThirdEntry < twentyFourthEntry := twentyFourthWins
 theorem chain024 : entry < twentyFourthEntry := Nat.lt_trans chain023 link024
 theorem link025 : twentyFourthEntry < twentyFifthEntry := twentyFifthWins
 theorem chain025 : entry < twentyFifthEntry := Nat.lt_trans chain024 link025
+theorem link026 : twentyFifthEntry < twentySixthEntry := twentySixthWins
+theorem chain026 : entry < twentySixthEntry := Nat.lt_trans chain025 link026
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -367,4 +372,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Mix.attained
 #print axioms TreeColors.Mix.lower
 #print axioms TreeColors.PlotScale.twentyFifthJump
-#print axioms TreeColors.Certificate.chain025
+#print axioms TreeColors.twentySixthEntry
+#print axioms TreeColors.twentySixthWins
+#print axioms TreeColors.Orders.ordered
+#print axioms TreeColors.Orders.exactRun
+#print axioms TreeColors.Orders.aligned
+#print axioms TreeColors.Orders.avoids
+#print axioms TreeColors.Orders.forces
+#print axioms TreeColors.Orders.below
+#print axioms TreeColors.Orders.ranks
+#print axioms TreeColors.Orders.packed
+#print axioms TreeColors.Orders.lower
+#print axioms TreeColors.PlotScale.twentySixthJump
+#print axioms TreeColors.Certificate.chain026

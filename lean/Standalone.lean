@@ -9794,6 +9794,436 @@ theorem twentyFifthWins : twentyFourthEntry < twentyFifthEntry :=
 end
 end TreeColors
 
+/- ColorPattern.lean -/
+/-! Pattern containment for separable permutations. A fork places
+the left block first in position order, and either below (false) or
+above (true) the right block in value order. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Orders
+
+inductive Perm
+  | point
+  | fork (down : Bool) (u v : Perm)
+  deriving Inhabited
+open Perm
+
+def width : Perm → Nat
+  | point => 1
+  | fork _ u v => width u + width v
+
+/-- For i < j, does the earlier position have the higher value? -/
+def inv : Perm → Nat → Nat → Bool
+  | point, _, _ => false
+  | fork s u v, i, j =>
+    if j < width u then inv u i j
+    else if i < width u then s
+    else inv v (i-width u) (j-width u)
+
+def Witness (p q : Perm) (f : Rate) :=
+  (∀ i, i < width p → f i < width q) ∧
+    ∀ i j, i < j → j < width p →
+      f i < f j ∧ inv p i j = inv q (f i) (f j)
+
+def Pattern (p q : Perm) := ∃ f, Witness p q f
+def Small (t : Nat) (p : Perm) := width p ≤ (t+2)^2
+def run (n : Nat) := record Pattern (fun i => Small (n+i))
+
+end Orders
+
+def twentySixthEntry := Orders.run twentyFifthEntry
+
+namespace Orders
+open Perm
+
+theorem positive (x : Perm) : 0 < width x := by
+  induction x with
+  | point => exact Nat.zero_lt_one
+  | fork _ a b ih jh => rw [width]; omega
+
+theorem prior {p q f} (h : Witness p q f) (i : Nat) (e : i < width p) : i ≤ f i := by
+  induction i with
+  | zero => exact Nat.zero_le _
+  | succ i ih => exact Nat.lt_of_le_of_lt (ih (by omega)) (h.2 _ _ (Nat.lt_succ_self i) e).1
+
+theorem short {p q} (h : Pattern p q) : width p ≤ width q := by
+  obtain ⟨f,t⟩ := h
+  have u := positive p
+  have e : width p - 1 < width p := by omega
+  have c := prior t _ e
+  have d := t.1 _ e
+  omega
+
+theorem self (p) : Pattern p p := ⟨id,fun _ h => h,fun _ _ l _ => ⟨l,rfl⟩⟩
+
+theorem left {a b} (h : Pattern a b) (s c) : Pattern a (fork s b c) := by
+  obtain ⟨f,bound,e⟩ := h
+  refine ⟨f,fun i l => Nat.lt_of_lt_of_le (bound i l) (Nat.le_add_right ..),?_⟩
+  intro i j l t
+  rw [inv,ite_eq_left (bound j t)]
+  exact e _ _ l t
+
+theorem right {a c} (h : Pattern a c) (s b) : Pattern a (fork s b c) := by
+  obtain ⟨f,bound,e⟩ := h
+  refine ⟨fun i => width b + f i,fun i l => Nat.add_lt_add_left (bound i l) _,?_⟩
+  intro i j l t
+  obtain ⟨u,v⟩ := e i j l t
+  simp only [inv,ite_eq_right (by omega : ¬ width b + f j < width b),
+    ite_eq_right (by omega : ¬ width b + f i < width b),Nat.add_sub_cancel_left]
+  exact ⟨Nat.add_lt_add_left u _,v⟩
+
+theorem both {a b x y} (h : Pattern a x) (g : Pattern b y) (s) :
+    Pattern (fork s a b) (fork s x y) := by
+  obtain ⟨f,t,u⟩ := h
+  obtain ⟨k,r,e⟩ := g
+  let v := fun i => if i < width a then f i else width x+k (i-width a)
+  refine ⟨v,?_,?_⟩
+  · intro i l
+    rw [width] at l ⊢
+    unfold v
+    split
+    · exact Nat.lt_of_lt_of_le (t i (by omega)) (Nat.le_add_right ..)
+    exact Nat.add_lt_add_left (r _ (by omega)) _
+  intro i j l p
+  rw [width] at p
+  by_cases w : j < width a
+  · have z : i < width a := by omega
+    simp only [v,ite_eq_left w,ite_eq_left z,inv,ite_eq_left (t j w)]
+    exact u i j l w
+  have mid : ¬ width x + k (j-width a) < width x := by omega
+  by_cases d : i < width a
+  · have m := t i d
+    simp only [v,ite_eq_right w,ite_eq_left d,inv,ite_eq_right mid,ite_eq_left m]
+    exact ⟨by omega,trivial⟩
+  have low : ¬ width x + k (i-width a) < width x := by omega
+  simp only [v,ite_eq_right w,ite_eq_right d,inv,ite_eq_right mid,ite_eq_right low,
+    Nat.add_sub_cancel_left]
+  obtain ⟨c,z⟩ := e (i-width a) (j-width a) (by omega) (by omega)
+  exact ⟨Nat.add_lt_add_left c _,z⟩
+
+inductive Sub : Perm → Perm → Prop
+  | l (a b s) : Sub a (fork s a b)
+  | r (a b s) : Sub b (fork s a b)
+
+theorem smallChild {a b} (e : Sub a b) : width a < width b := by
+  cases e with
+  | l a b _ => exact Nat.lt_add_of_pos_right (positive b)
+  | r a b _ => exact Nat.lt_add_of_pos_left (positive a)
+
+theorem ordered : Inevitable Pattern := by
+  apply inevitableMinimal width
+  intro x b
+  have s : Inevitable (fun p q : Under Sub x => Pattern p.val q.val) := by
+    apply childrenGood b smallChild
+    intro a c d p e
+    cases e with
+    | l => exact left p _ _
+    | r => exact right p _ _
+  have node (i) : ∃ u v : Under Sub x, ∃ t, x i = fork t u.val v.val := by
+    cases e : x i with
+    | point =>
+      apply False.elim
+      apply b.1 i (i+1) (Nat.lt_succ_self _)
+      rw [e]
+      exact ⟨fun _ => 0,fun _ _ => positive _,fun i j _ p => by change j < 1 at p;omega⟩
+    | fork t a c => exact ⟨⟨a,i,e.symm ▸ Sub.l a c t⟩,⟨c,i,e.symm ▸ Sub.r a c t⟩,t,rfl⟩
+  let u := fun i => choose (node i)
+  let v := fun i => choose (choose_spec (node i))
+  let t := fun i => choose (choose_spec (choose_spec (node i)))
+  have e (i) : x i = fork (t i) (u i).val (v i).val :=
+    choose_spec (choose_spec (choose_spec (node i)))
+  obtain ⟨f,inc,fg⟩ := goodPart s u
+  obtain ⟨g,jmp,gg⟩ := goodPart s (fun i => v (f i))
+  obtain ⟨p,l,_,r⟩ := Ramsey.infiniteFiber (d:=2)
+    (fun i => (t (f (g i))).toNat) (fun i => by cases t (f (g i)) <;> decide)
+  have same : t (f (g (p 0))) = t (f (g (p 1))) := by
+    have c := (r 0).trans (r 1).symm
+    cases h : t (f (g (p 0))) <;> cases k : t (f (g (p 1))) <;>
+      simp [h,k,Bool.toNat] at c ⊢
+  have d := l (Nat.lt_succ_self 0)
+  apply b.1 _ _ (inc (jmp d))
+  rw [e,e (f (g (p 1))),same]
+  exact both (fg (jmp d)) (gg d) _
+
+def pool : Nat → List Perm
+  | 0 => []
+  | t+1 => point :: [false,true].flatMap (fun s =>
+      (pool t).flatMap (fun a => (pool t).map (fork s a)))
+
+theorem generated {x t} (e : width x ≤ t) : x ∈ pool t := by
+  induction t generalizing x with
+  | zero => exact False.elim (Nat.not_le_of_lt (positive _) e)
+  | succ t ih =>
+    rw [pool]
+    cases x with
+    | point => exact List.mem_cons_self
+    | fork s a b =>
+      have u := positive a
+      have v := positive b
+      rw [width] at e
+      apply List.mem_cons_of_mem
+      exact List.mem_flatMap.mpr ⟨s,by cases s <;> simp,List.mem_flatMap.mpr
+        ⟨a,ih (by omega),List.mem_map.mpr ⟨b,ih (by omega),rfl⟩⟩⟩
+
+theorem exactRun (n : Nat) :
+    Peak (fun k => ∃ x, Avoid Pattern (fun i => Small (n+i)) k x) (run n) :=
+  recordExact ordered (fun i => ⟨pool ((n+i+2)^2),fun _ h => generated h⟩)
+
+end Orders
+
+end
+end TreeColors
+
+/- ColorLayers.lean -/
+namespace TreeColors
+noncomputable section
+namespace Orders
+open Perm
+
+def line (s : Bool) : Nat → Perm
+  | 0 => point
+  | n+1 => fork s point (line s n)
+
+theorem length (s n) : width (line s n) = n+1 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [line,width,ih,width]; omega
+
+theorem slope {n i j} (s) (l : i < j) (t : j < n+1) :
+    inv (line s n) i j = s := by
+  induction n generalizing i j with
+  | zero => omega
+  | succ n ih =>
+    rw [line,inv,width,ite_eq_right (by omega : ¬j < 1)]
+    split
+    · rfl
+    exact ih (by omega) (by omega)
+
+theorem intoRight {p q t s f} (h : Witness p (fork s q t) f)
+    (e : width q ≤ f 0) : Witness p t (fun i => f i-width q) := by
+  have m (j) (l : j < width p) : width q ≤ f j := by
+    cases j with
+    | zero => exact e
+    | succ j => exact Nat.le_trans e (Nat.le_of_lt (h.2 0 _ (Nat.succ_pos _) l).1)
+  constructor
+  · intro i l
+    have u := h.1 i l
+    rw [width] at u
+    dsimp only
+    have v := m _ l
+    omega
+  intro i j l r
+  have a := m i (by omega)
+  have b := m j r
+  obtain ⟨c,v⟩ := h.2 i j l r
+  rw [inv,ite_eq_right (Nat.not_lt.mpr b),ite_eq_right (Nat.not_lt.mpr a)] at v
+  exact ⟨by dsimp only; omega,v⟩
+
+/-- If an embedding starts in the first run of the target, the entire
+first run stays there. The rest must go into the second block. -/
+theorem aligned {a b u v s f}
+    (h : Witness (fork s (line (!s) a) u) (fork s (line (!s) b) v) f)
+    (e : f 0 < b+1) : a ≤ b ∧ Pattern u v := by
+  have base : width (fork s (line (!s) a) u) = a+1+width u := by rw [width,length]
+  have top : width (fork s (line (!s) b) v) = b+1+width v := by rw [width,length]
+  have head (i) (l : i < a+1) : f i < b+1 := by
+    by_cases w : i = 0
+    · rw [w]; exact e
+    apply Nat.lt_of_not_ge
+    intro c
+    have z := (h.2 0 i (by omega) (by omega)).2
+    rw [inv,length,ite_eq_left l,slope (!s) (by omega) l,
+      inv,length,ite_eq_right (by omega : ¬ f i < b+1),ite_eq_left e] at z
+    cases s <;> cases z
+  have tail (i) (l : i < width u) : b+1 ≤ f (a+1+i) := by
+    apply Nat.le_of_not_lt
+    intro c
+    obtain ⟨m,z⟩ := h.2 0 (a+1+i) (by omega) (by omega)
+    rw [inv,length,ite_eq_right (by omega : ¬a+1+i < a+1),
+      ite_eq_left (Nat.succ_pos _),inv,length,ite_eq_left c,slope (!s) m c] at z
+    cases s <;> cases z
+  refine ⟨?_,fun i => f (a+1+i) - (b+1),?_,?_⟩
+  · have r := head a (by omega)
+    have t := prior h a (by omega)
+    omega
+  · intro i l
+    dsimp only
+    have g := tail i l
+    have q := h.1 (a+1+i) (by omega)
+    omega
+  intro i j l z
+  obtain ⟨m,c⟩ := h.2 (a+1+i) (a+1+j) (by omega) (by omega)
+  have g := tail i (by omega)
+  have k := tail j z
+  rw [inv,length,ite_eq_right (by omega : ¬a+1+j < a+1),
+    ite_eq_right (by omega : ¬a+1+i < a+1),Nat.add_sub_cancel_left,Nat.add_sub_cancel_left,
+    inv,length,ite_eq_right (Nat.not_lt.mpr k),ite_eq_right (Nat.not_lt.mpr g)] at c
+  exact ⟨by dsimp only;omega,c⟩
+
+def layers : List Nat → Perm
+  | [] => point
+  | a::w => fork false (line true a) (layers w)
+
+def code (j : Nat) (w : List Nat) := fork true (line false j) (layers w)
+
+theorem reflect {x y} (h : Pattern (layers x) (layers y)) : Words.Fits x y := by
+  induction y generalizing x with
+  | nil =>
+    cases x with
+    | nil => exact .nil
+    | cons a x =>
+      have c := short h
+      rw [layers,layers,width,width,length] at c
+      have p := positive (layers x)
+      omega
+  | cons b y ih =>
+    cases x with
+    | nil => exact Embeds.empty _
+    | cons a x =>
+      obtain ⟨f,e⟩ := h
+      by_cases t : f 0 < b+1
+      · obtain ⟨p,q⟩ := aligned (s:=false) (a:=a) (b:=b) (u:=layers x) (v:=layers y) e t
+        exact .keep p (ih q)
+      have z := intoRight (s:=false) (q:=line true b) (t:=layers y)
+        (p:=layers (a::x)) e (by rw [length]; omega)
+      exact .drop (ih ⟨_,z⟩)
+
+theorem avoids {x i j k} (l : i < j) (m : j < k) (t : k < width (layers x))
+    (e : inv (layers x) i j = false) : inv (layers x) i k = false := by
+  induction x generalizing i j k with
+  | nil => change k < 1 at t; omega
+  | cons a x ih =>
+    rw [layers,width,length] at t
+    rw [layers,inv,length] at e ⊢
+    by_cases r : j < a+1
+    · rw [ite_eq_left r,slope true l r] at e
+      cases e
+    rw [ite_eq_right r] at e
+    rw [ite_eq_right (by omega : ¬k < a+1)]
+    by_cases p : i < a+1
+    · rw [ite_eq_left p]
+    rw [ite_eq_right p] at e ⊢
+    exact ih (by omega) (by omega) (by omega) e
+
+theorem forces {i j x y} (h : 0 < i) (p : Pattern (code i x) (code j y)) :
+    i ≤ j ∧ Words.Fits x y := by
+  obtain ⟨f,e⟩ := p
+  by_cases t : f 0 < j+1
+  · obtain ⟨l,r⟩ := aligned (s:=true) (a:=i) (b:=j) (u:=layers x) (v:=layers y) e t
+    exact ⟨l,reflect r⟩
+  have r := intoRight (s:=true) (q:=line false j) (t:=layers y)
+    (p:=code i x) e (by rw [length]; omega)
+  have len : i+1 < width (code i x) := by
+    rw [code,width,length]; exact Nat.lt_add_of_pos_right (positive _)
+  obtain ⟨l,b⟩ := r.2 0 1 (by decide) (by omega)
+  obtain ⟨m,_⟩ := r.2 1 (i+1) (by omega) len
+  have a := (r.2 0 (i+1) (by omega) len).2
+  rw [code,inv,length,ite_eq_left (by omega : 1 < i+1),slope false (by decide : 0 < 1)
+    (by omega : 1 < i+1)] at b
+  rw [code,inv,length,ite_eq_right (Nat.lt_irrefl _),ite_eq_left (Nat.succ_pos _)] at a
+  have z := avoids l m (r.1 _ len) b.symm
+  exact False.elim (Bool.noConfusion (a.trans z))
+
+end Orders
+
+end
+end TreeColors
+
+/- ColorOrderScale.lean -/
+namespace TreeColors
+noncomputable section
+namespace Orders
+open Perm
+
+/-- The array of values. In an upward join, translate the second
+block. In a downward join, translate the first one. -/
+def value : Perm → Nat → Nat
+  | point,_ => 0
+  | fork s u v,i =>
+      if i < width u then value u i + (if s then width v else 0)
+      else value v (i-width u) + (if s then 0 else width u)
+
+theorem below {p i} (h : i < width p) : value p i < width p := by
+  induction p generalizing i with
+  | point => exact Nat.zero_lt_one
+  | fork s a b x y =>
+    rw [width] at h ⊢
+    rw [value]
+    by_cases t : i < width a
+    · have l := x t
+      rw [ite_eq_left t]; cases s <;> simp only [Bool.false_eq_true,ite_true,ite_false] <;> omega
+    have l := y (show i-width a < width b by omega)
+    rw [ite_eq_right t]; cases s <;> simp only [Bool.false_eq_true,ite_true,ite_false] <;> omega
+
+theorem ranks {p i j} (l : i < j) (t : j < width p) :
+    if inv p i j then value p j < value p i else value p i < value p j := by
+  induction p generalizing i j with
+  | point => change j < 1 at t;omega
+  | fork s a b x y =>
+    rw [width] at t
+    rw [inv,value,value]
+    by_cases h : j < width a
+    · rw [ite_eq_left h,ite_eq_left h,ite_eq_left (show i < width a by omega)]
+      have e := x l h
+      split at e <;> split <;> first | omega | contradiction
+    rw [ite_eq_right h,ite_eq_right h]
+    by_cases m : i < width a
+    · rw [ite_eq_left m,ite_eq_left m]
+      have u := below m
+      have v := below (show j-width a < width b by omega)
+      cases s <;> simp only [Bool.false_eq_true,ite_false,ite_true] <;> omega
+    rw [ite_eq_right m,ite_eq_right m]
+    have e := y (show i-width a < j-width a by omega) (by omega)
+    split at e <;> split <;> first | omega | contradiction
+
+theorem space {t x} (p : ∀ a ∈ x, a ≤ t) :
+    width (layers x) ≤ 1 + (t+1)*x.length := by
+  induction x with
+  | nil => exact Nat.le_of_eq (by simp [layers,width])
+  | cons a x ih =>
+    have k := ih (fun _ e => p _ (List.mem_cons_of_mem _ e))
+    have q := p a List.mem_cons_self
+    rw [layers,width,length,List.length_cons,Nat.mul_succ]
+    omega
+
+theorem coding : Coding Words.Fits Words.Small Pattern Small code 0 := by
+  constructor
+  · intro t j x _ _ l s
+    have q := Nat.le_trans (space s.2) (Nat.add_le_add_left (Nat.mul_le_mul_left _ s.1) _)
+    rw [Small,code,width,length,Nat.pow_two,Nat.add_mul,Nat.mul_add]
+    rw [Nat.add_mul] at q
+    omega
+  intro i j x y h _ p
+  exact forces h p
+
+theorem packed (n : Nat) : bank Words.run n n - n ≤ run n := by
+  obtain ⟨x,e,_⟩ := pack coding (fun t => (Words.exactRun t).1) n n (Nat.zero_le _) (Nat.le_refl _)
+  exact (exactRun n).2 _ ⟨x,e⟩
+
+theorem lower {n} (p : 4 ≤ n) : repeatOp PlotScale.unit n n < run n :=
+  Nat.lt_of_lt_of_le (PlotScale.manyBlocks (fun _ e => PlotScale.wordsGrow e) p
+    (by omega : 0 < n)) (packed n)
+
+end Orders
+
+theorem twentyFifthLarge : 256 ≤ twentyFifthEntry :=
+  Nat.le_trans twentyFourthLarge (Nat.le_of_lt twentyFifthWins)
+
+namespace PlotScale
+theorem twentySixthJump : repeatOp unit twentyFifthEntry twentyFifthEntry < twentySixthEntry :=
+  Orders.lower (Nat.le_trans (by decide : 4 ≤ 256) twentyFifthLarge)
+end PlotScale
+
+theorem twentySixthWins : twentyFifthEntry < twentySixthEntry := by
+  have h : 4 ≤ twentyFifthEntry := Nat.le_trans (by decide) twentyFifthLarge
+  exact Nat.lt_trans (PlotScale.steps h (by omega : 0 < twentyFifthEntry))
+    PlotScale.twentySixthJump
+
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -9843,6 +10273,8 @@ theorem link024 : twentyThirdEntry < twentyFourthEntry := twentyFourthWins
 theorem chain024 : entry < twentyFourthEntry := Nat.lt_trans chain023 link024
 theorem link025 : twentyFourthEntry < twentyFifthEntry := twentyFifthWins
 theorem chain025 : entry < twentyFifthEntry := Nat.lt_trans chain024 link025
+theorem link026 : twentyFifthEntry < twentySixthEntry := twentySixthWins
+theorem chain026 : entry < twentySixthEntry := Nat.lt_trans chain025 link026
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -10079,4 +10511,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Mix.attained
 #print axioms TreeColors.Mix.lower
 #print axioms TreeColors.PlotScale.twentyFifthJump
-#print axioms TreeColors.Certificate.chain025
+#print axioms TreeColors.twentySixthEntry
+#print axioms TreeColors.twentySixthWins
+#print axioms TreeColors.Orders.ordered
+#print axioms TreeColors.Orders.exactRun
+#print axioms TreeColors.Orders.aligned
+#print axioms TreeColors.Orders.avoids
+#print axioms TreeColors.Orders.forces
+#print axioms TreeColors.Orders.below
+#print axioms TreeColors.Orders.ranks
+#print axioms TreeColors.Orders.packed
+#print axioms TreeColors.Orders.lower
+#print axioms TreeColors.PlotScale.twentySixthJump
+#print axioms TreeColors.Certificate.chain026

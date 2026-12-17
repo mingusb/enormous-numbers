@@ -198,5 +198,13 @@
       "ColorMix:flat evolve near Fair",
       "ColorMix:Mixed size twentyFifthEntry"
     ]
+  ],
+  [
+    "Permutations",
+    "n",
+    [
+      "ColorPattern:Perm inv",
+      "ColorPattern:Witness Pattern run twentySixthEntry"
+    ]
   ]
 ]

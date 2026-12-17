@@ -493,5 +493,29 @@
       "Mix.lower",
       "PlotScale.twentyFifthJump"
     ]
+  },
+  {
+    "title": "Avoiding earlier permutations",
+    "entry": "twentySixthEntry",
+    "win": "twentySixthWins",
+    "modules": [
+      "ColorPattern",
+      "ColorLayers",
+      "ColorOrderScale"
+    ],
+    "idea": "Choose nonempty separable permutations. At turn i the length is at most (n+i+2) squared, where n is the previous entry. An earlier permutation cannot be obtained from a later one by deleting entries and taking relative ranks. Take the longest list.",
+    "proof": "A minimal infinite bad sequence would yield one among the children of its binary joins, contradicting minimality. Encode a word by decreasing runs with an increasing high marker. The word part avoids pattern 231, forcing the marker to stay in its own block. This gives n rounds of the word game and preserves a growing budget.",
+    "audit": [
+      "Orders.ordered",
+      "Orders.exactRun",
+      "Orders.aligned",
+      "Orders.avoids",
+      "Orders.forces",
+      "Orders.below",
+      "Orders.ranks",
+      "Orders.packed",
+      "Orders.lower",
+      "PlotScale.twentySixthJump"
+    ]
   }
 ]
