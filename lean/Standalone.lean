@@ -624,6 +624,433 @@ example : stack 3 1 = 27 := by decide
 end
 end TreeColors
 
+/- ColorCompact.lean -/
+/-! Uniform bounds for finite searches, and compactness of a tree with
+a finite menu at each position. No computability assumption on the menus. -/
+namespace TreeColors
+open Classical
+noncomputable section
+
+def Peak (P : Nat → Prop) (n : Nat) := P n ∧ ∀ m, P m → m ≤ n
+
+/-- The maximum, with zero as fallback when no maximum exists. -/
+def peak (P : Nat → Prop) : Nat :=
+  if h : ∃ n, Peak P n then choose h else 0
+
+theorem hasPeak {P : Nat → Prop} {b : Nat} (f : ∀ n, P n → n ≤ b)
+    (e : ∃ n, P n) : Peak P (peak P) := by
+  have h : ∃ n, Peak P n := by
+    induction b with
+    | zero =>
+      obtain ⟨n,q⟩ := e
+      exact ⟨n,q,fun m p => Nat.le_trans (f m p) (Nat.zero_le n)⟩
+    | succ b ih =>
+      by_cases q : P (b+1)
+      · exact ⟨_,q,f⟩
+      apply ih
+      intro n p
+      exact Nat.le_of_lt_succ (Nat.lt_of_le_of_ne (f n p) (fun u => q (Eq.mp (congrArg P u) p)))
+  unfold peak
+  rw [dite_eq_left h]
+  exact choose_spec h
+
+theorem selectOften {A : Type} (l : List A) (P : A → Nat → Prop)
+    (h : ∀ k, ∃ a ∈ l, ∃ n ≥ k, P a n) :
+    ∃ a ∈ l, ∀ k, ∃ n ≥ k, P a n := by
+  induction l with
+  | nil => obtain ⟨_,m,_⟩ := h 0; cases m
+  | cons a l ih =>
+    by_cases ha : ∀ k, ∃ n ≥ k, P a n
+    · exact ⟨a,List.mem_cons_self,ha⟩
+    obtain ⟨k,hk⟩ := Classical.not_forall.mp ha
+    have rem (j : Nat) : ∃ x ∈ l, ∃ n ≥ j, P x n := by
+      obtain ⟨x,hx,n,hn,p⟩ := h (k+j)
+      refine ⟨x,?_,n,by omega,p⟩
+      apply (List.mem_cons.mp hx).resolve_left
+      rintro rfl
+      exact hk ⟨n,by omega,p⟩
+    obtain ⟨x,hx,p⟩ := ih rem
+    exact ⟨x,List.mem_cons_of_mem _ hx,p⟩
+
+def Agree {A : Type} (k : Nat) (x y : Nat → A) := ∀ i, i < k → x i = y i
+
+/-- A legal prefix is determined by its first k terms. -/
+structure Menus {A : Type} (P : Nat → (Nat → A) → Prop) : Prop where
+  cut : ∀ {k m x y}, k ≤ m → Agree k x y → P m x → P k y
+  menu : ∀ i, ∃ xs : List A, ∀ {m x}, i < m → P m x → x i ∈ xs
+
+def Viable {A : Type} (P : Nat → (Nat → A) → Prop) (k : Nat) (x : Nat → A) :=
+  ∀ j, ∃ m ≥ j, ∃ y, P m y ∧ Agree k y x
+
+theorem extendViable {A : Type} {P : Nat → (Nat → A) → Prop} (r : Menus P)
+    {k : Nat} (x : Subtype (Viable P k)) :
+    ∃ y : Subtype (Viable P (k+1)), Agree k y.val x.val := by
+  obtain ⟨xs,hxs⟩ := r.menu k
+  let ok := fun a m => ∃ y, P m y ∧ Agree k y x.val ∧ y k = a
+  have many (j : Nat) : ∃ a ∈ xs, ∃ m ≥ j, ok a m := by
+    obtain ⟨m,hm,y,p,e⟩ := x.property (j+k+1)
+    exact ⟨_,hxs (by omega : k < m) p,m,by omega,y,p,e,rfl⟩
+  obtain ⟨a,_,ha⟩ := selectOften xs ok many
+  let z := fun i => if i = k then a else x.val i
+  have old : Agree k z x.val := fun i hi => ite_eq_right (Nat.ne_of_lt hi)
+  refine ⟨⟨z,?_⟩,old⟩
+  intro j
+  obtain ⟨m,hm,y,p,e,w⟩ := ha j
+  refine ⟨m,hm,y,p,?_⟩
+  intro i hi
+  by_cases h : i = k
+  · subst i; exact w.trans (ite_eq_left rfl).symm
+  exact (e i (by omega)).trans (old i (by omega)).symm
+
+/-- Arbitrarily long legal prefixes yield a single infinite play. -/
+theorem compactPlay {A : Type} {P : Nat → (Nat → A) → Prop} (r : Menus P)
+    (h : ∀ j, ∃ m ≥ j, ∃ y, P m y) : ∃ f, ∀ k, P k f := by
+  obtain ⟨_,_,x,_⟩ := h 0
+  have v : Viable P 0 x := by
+    intro j
+    obtain ⟨m,hm,y,p⟩ := h j
+    exact ⟨m,hm,y,p,fun _ hi => False.elim (Nat.not_lt_zero _ hi)⟩
+  let z : (i : Nat) → Subtype (Viable P i) :=
+    Nat.rec ⟨x,v⟩ (fun _ t => choose (extendViable r t))
+  have step (i : Nat) : Agree i (z (i+1)).val (z i).val :=
+    choose_spec (extendViable r (z i))
+  let f := fun i => (z (i+1)).val i
+  have keep (i k : Nat) (e : i < k) : (z k).val i = f i := by
+    change i+1 ≤ k at e
+    induction e with
+    | refl => rfl
+    | step l ih => exact (step _ i l).trans ih
+  refine ⟨f,fun k => ?_⟩
+  obtain ⟨m,hm,y,p,e⟩ := (z k).property k
+  exact r.cut hm (fun i hi => (e i hi).trans (keep i k hi)) p
+
+theorem finitePlay {A : Type} {P : Nat → (Nat → A) → Prop} (r : Menus P)
+    (z : ∃ x, P 0 x) (h : ∀ f, (∀ k, P k f) → False) :
+    Peak (fun k => ∃ f, P k f) (peak fun k => ∃ f, P k f) := by
+  have d : ¬∀ j, ∃ m ≥ j, ∃ y, P m y := by
+    intro u
+    obtain ⟨f,p⟩ := compactPlay r u
+    exact h f p
+  obtain ⟨j,hj⟩ := Classical.not_forall.mp d
+  exact hasPeak (b := j) (fun m p => Nat.le_of_not_ge (fun ge => hj ⟨m,ge,p⟩)) ⟨0,z⟩
+
+/-- A relation has no infinite bad sequence. -/
+def Inevitable {A : Type} (R : A → A → Prop) :=
+  ∀ x : Nat → A, ∃ i j, i < j ∧ R (x i) (x j)
+
+/-- The objects are small at their time of appearance. No earlier
+object can be embedded into any later one. -/
+def Avoid {A : Type} (R : A → A → Prop) (S : Nat → A → Prop)
+    (k : Nat) (x : Nat → A) :=
+  (∀ i, i < k → S i (x i)) ∧ ∀ i j, i < j → j < k → ¬ R (x i) (x j)
+
+def record {A : Type} (R : A → A → Prop) (S : Nat → A → Prop) :=
+  peak (fun k => ∃ x, Avoid R S k x)
+
+def Limited {A : Type} (S : Nat → A → Prop) :=
+  ∀ i, ∃ xs : List A, ∀ a, S i a → a ∈ xs
+
+theorem recordExact {A : Type} [Inhabited A] {R : A → A → Prop} {S : Nat → A → Prop}
+    (r : Inevitable R) (s : Limited S) :
+    Peak (fun k => ∃ x, Avoid R S k x) (record R S) := by
+  refine finitePlay ⟨?_,?_⟩ ⟨default,fun _ h => by omega,fun _ _ _ h => by omega⟩ ?_
+  · intro k m x y le e p
+    constructor
+    · intro i l
+      rw [← e i l]
+      exact p.1 i (by omega)
+    intro i j a b
+    rw [← e i (by omega),← e j b]
+    exact p.2 i j a (by omega)
+  · intro i
+    obtain ⟨xs,h⟩ := s i
+    exact ⟨xs,fun l p => h _ (p.1 i l)⟩
+  intro f h
+  obtain ⟨i,j,a,b⟩ := r f
+  exact (h (j+1)).2 i j a (Nat.lt_succ_self _) b
+
+theorem naturalsLeast (P : Nat → Prop) (h : ∃ j, P j) :
+    ∃ i, P i ∧ ∀ j, P j → i ≤ j := by
+  obtain ⟨j,p⟩ := h
+  induction j using Nat.strongRecOn with
+  | ind j ih =>
+    by_cases q : ∃ k, k < j ∧ P k
+    · obtain ⟨k,l,u⟩ := q
+      exact ih k l u
+    exact ⟨j,p,fun k u => Nat.le_of_not_lt (fun l => q ⟨k,l,u⟩)⟩
+
+def Increases (f : Rate) := ∀ ⦃i j⦄, i < j → f i < f j
+
+theorem increasesOfStep {f : Rate} (h : ∀ i, f i < f (i+1)) : Increases f := by
+  intro i j l
+  induction l with
+  | refl => exact h i
+  | step _ ih => exact Nat.lt_trans ih (h _)
+
+/-- Successively visit a minimum of the remaining tail. -/
+theorem risingPart (a : Rate) :
+    ∃ f, Increases f ∧ ∀ ⦃i j⦄, i < j → a (f i) ≤ a (f j) := by
+  have step (k : Nat) : ∃ i, k ≤ i ∧ ∀ j, k ≤ j → a i ≤ a j := by
+    obtain ⟨_,⟨i,h,rfl⟩,l⟩ := naturalsLeast (fun n => ∃ i, k ≤ i ∧ a i = n)
+      ⟨_,k,Nat.le_refl _,rfl⟩
+    exact ⟨i,h,fun j p => l _ ⟨j,p,rfl⟩⟩
+  let m := fun k => choose (step k)
+  let f : Rate := Nat.rec (m 0) (fun _ prev => m (prev+1))
+  have inc : Increases f :=
+    increasesOfStep (fun k => (choose_spec (step (f k+1))).1)
+  refine ⟨f,inc,?_⟩
+  intro i j l
+  cases i with
+  | zero => exact (choose_spec (step 0)).2 _ (Nat.zero_le _)
+  | succ i => exact (choose_spec (step (f i+1))).2 _ (inc (by omega))
+
+end
+end TreeColors
+
+/- ColorVectors.lean -/
+/-! Controlled Dickson sequences. At move i the largest permitted
+coordinate is n + i. An earlier vector may never fit in a later vector. -/
+namespace TreeColors
+noncomputable section
+namespace Vectors
+
+abbrev Vec (d : Nat) := Fin d → Nat
+def Fits {d} (a b : Vec d) := ∀ i, a i ≤ b i
+def Box {d} (n : Nat) (a : Vec d) := ∀ i, a i ≤ n
+
+def run (d n : Nat) := record (@Fits d) (fun t => Box (n+t))
+
+end Vectors
+
+/-- The length of the longest legal play in a square box, initially
+allowing one unit of coordinate value per dimension. -/
+def fourthEntry := Vectors.run thirdEntry thirdEntry
+
+namespace Vectors
+
+def consV {d} (a : Nat) (v : Vec d) : Vec (d+1) := Fin.cases a v
+
+theorem boxes (d n : Nat) : ∃ l : List (Vec d), ∀ v, Box n v → v ∈ l := by
+  induction d with
+  | zero =>
+    refine ⟨[default],fun v _ => ?_⟩
+    exact List.mem_singleton.mpr (funext fun i => Fin.elim0 i)
+  | succ d ih =>
+    obtain ⟨xs,h⟩ := ih
+    refine ⟨(List.range (n+1)).flatMap (fun i => xs.map (consV i)),fun v b => ?_⟩
+    let w := fun i : Fin d => v i.succ
+    have e : consV (v 0) w = v := by
+      funext i
+      induction i using Fin.cases with
+      | zero => rfl
+      | succ i => rfl
+    exact List.mem_flatMap.mpr ⟨v 0,List.mem_range.mpr (Nat.lt_succ_of_le (b 0)),
+      List.mem_map.mpr ⟨w,h w (fun i => b i.succ),e⟩⟩
+
+theorem dickson (d : Nat) : Inevitable (@Fits d) := by
+  induction d with
+  | zero => exact fun _ => ⟨0,1,by decide,fun i => Fin.elim0 i⟩
+  | succ d ih =>
+    intro x
+    obtain ⟨f,h,g⟩ := risingPart (fun i => x i 0)
+    obtain ⟨i,j,l,e⟩ := ih (fun k a => x (f k) a.succ)
+    refine ⟨f i,f j,h l,?_⟩
+    intro a
+    induction a using Fin.cases with
+    | zero => exact g l
+    | succ a => exact e a
+
+theorem exactRun (d n : Nat) :
+    Peak (fun k => ∃ x, Avoid (@Fits d) (fun i => Box (n+i)) k x) (run d n) :=
+  recordExact (dickson d) (fun i => boxes d (n+i))
+
+/-- A bad sequence indexed by its current budget, from n through m−1. -/
+def Path (d n m : Nat) :=
+  ∃ x : Nat → Vec d, (∀ t, n ≤ t → t < m → Box t (x t)) ∧
+    ∀ s t, n ≤ s → s < t → t < m → ¬Fits (x s) (x t)
+
+theorem pathLength {d n m} (p : Path d n m) : m - n ≤ run d n := by
+  obtain ⟨x,b,h⟩ := p
+  apply (exactRun d n).2
+  exact ⟨fun i => x (n+i),fun i l => b (n+i) (by omega) (by omega),
+    fun i j a c => h (n+i) (n+j) (by omega) (by omega) (by omega)⟩
+
+/-- The endpoint of the strategy, expressed in units of the current budget. -/
+def finish : Nat → Rate
+  | 0 => fun n => n+1
+  | d+1 => fun n => repeatOp (finish d) (n+1) n
+
+theorem iterGE {f : Rate} (h : ∀ n, n < f n) (i n : Nat) :
+    n + i ≤ repeatOp f i n := by
+  induction i with
+  | zero => exact Nat.le_refl _
+  | succ i ih => exact Nat.lt_of_le_of_lt ih (h _)
+
+theorem further (d n : Nat) : n < finish d n := by
+  induction d generalizing n with
+  | zero => exact Nat.lt_succ_self _
+  | succ d ih =>
+    rw [finish]
+    exact Nat.lt_of_le_of_lt (Nat.le_trans (Nat.le_add_right n n)
+      (iterGE ih n n)) (ih _)
+
+theorem turn {A : Type} (f : A → A) (i : Nat) (n : A) :
+    repeatOp f (i+1) n = repeatOp f i (f n) := by
+  induction i with
+  | zero => rfl
+  | succ i ih => exact congrArg f ih
+
+/-- A new coordinate separates successive blocks. Inside a block
+we spend the entire available budget in the other coordinates. -/
+theorem blocks {d : Nat} (paths : ∀ n, Path d n (finish d n))
+    (k n : Nat) (l : k ≤ n+1) :
+    let m := repeatOp (finish d) k n
+    ∃ x : Nat → Vec (d+1), (∀ t, n ≤ t → t < m → Box t (x t) ∧ x t 0 < k) ∧
+      ∀ s t, n ≤ s → s < t → t < m → ¬Fits (x s) (x t) := by
+  induction k generalizing n with
+  | zero =>
+    simp only [repeatOp]
+    exact ⟨default,fun _ _ _ => by omega,fun _ _ _ _ _ => by omega⟩
+  | succ k ih =>
+    rw [turn]
+    let m := finish d n
+    have r : n < m := further d n
+    obtain ⟨x,b,h⟩ := paths n
+    obtain ⟨y,c,g⟩ := ih m (by omega)
+    let z := fun i => if i < m then consV k (x i) else y i
+    refine ⟨z,?_,?_⟩
+    · intro t a e
+      unfold z
+      by_cases w : t < m
+      · rw [ite_eq_left w]
+        refine ⟨?_,Nat.lt_succ_self k⟩
+        intro i
+        induction i using Fin.cases with
+        | zero => exact (show k ≤ t by omega)
+        | succ i => exact b t a w i
+      rw [ite_eq_right w]
+      have v := c t (by omega) e
+      exact ⟨v.1,Nat.lt_succ_of_lt v.2⟩
+    intro s t a e u
+    unfold z
+    by_cases v : t < m
+    · rw [ite_eq_left v,ite_eq_left (show s < m by omega)]
+      exact fun p => h s t a e v (fun j => p j.succ)
+    rw [ite_eq_right v]
+    by_cases w : s < m
+    · rw [ite_eq_left w]
+      exact fun p => Nat.not_le_of_lt (c t (by omega) u).2 (p 0)
+    rw [ite_eq_right w]
+    exact g s t (by omega) e u
+
+theorem strategy (d n : Nat) : Path d n (finish d n) := by
+  induction d generalizing n with
+  | zero =>
+    change Path 0 n (n+1)
+    exact ⟨default,fun _ _ _ i => Fin.elim0 i,fun _ _ _ _ _ => by omega⟩
+  | succ d ih =>
+    obtain ⟨x,b,h⟩ := blocks ih (n+1) n (Nat.le_refl _)
+    rw [finish]
+    exact ⟨x,fun t a e => (b t a e).1,h⟩
+
+theorem lower (d n : Nat) : finish d n - n ≤ run d n :=
+  pathLength (strategy d n)
+
+theorem double (d n : Nat) : n+n+1 ≤ finish (d+1) n := by
+  rw [finish]
+  exact iterGE (further d) (n+1) n
+
+theorem rectangular (d n : Nat) : n < run (d+1) n := by
+  have a := double d n
+  have b := lower (d+1) n
+  omega
+
+theorem square (n : Nat) (h : 0 < n) : n < run n n := by
+  cases n with
+  | zero => omega
+  | succ k => exact rectangular _ _
+
+theorem grows (d : Nat) : Grows (finish (d+2)) := by
+  intro n
+  have aux (i : Nat) : 2^i ≤ repeatOp (finish (d+1)) (i+1) n := by
+    induction i with
+    | zero => exact Nat.le_trans (Nat.le_add_left 1 n) (iterGE (further _) 1 n)
+    | succ i ih =>
+      rw [Nat.pow_succ,repeatOp]
+      have l := double d (repeatOp (finish (d+1)) (i+1) n)
+      omega
+  rw [finish]
+  exact aux n
+
+end Vectors
+
+set_option exponentiation.threshold 600 in
+theorem thirdLarge : 4 ≤ thirdEntry :=
+  Nat.le_trans (by decide +kernel : 4 ≤ 2^512)
+    (Nat.le_trans (Nat.le_of_lt (rises secondGrowth _)) (Nat.le_of_lt thirdWins))
+
+theorem fourthWins : thirdEntry < fourthEntry :=
+  Vectors.square _ (Nat.lt_of_lt_of_le (by decide : 0 < 4) thirdLarge)
+
+end
+end TreeColors
+
+/- ColorVectorScale.lean -/
+/- The count of rounds in the vector game beats an arrow expression
+involving almost as many arrows as there are coordinates. -/
+namespace TreeColors
+noncomputable section
+namespace Vectors
+
+theorem scale {a : Nat} (ha : 4 ≤ a) (r s : Nat) :
+    ∀ x y, x ≤ y → a ≤ y → arrows a r x ≤ finish (s+r+2) y := by
+  induction r with
+  | zero =>
+    intro x y l w
+    exact Nat.le_trans (Nat.mul_le_mul w l)
+      (Nat.le_trans (squareBound y (Nat.le_trans ha w)) (grows s y))
+  | succ r ih =>
+    intro x y l w
+    have g := grows (s+r)
+    have p := compareRepeats g ih (show 1 ≤ y by omega) w x
+    rw [arrows,finish]
+    exact Nat.le_trans p (longer g y (show x ≤ y+1 by omega))
+
+theorem surplus (r s n : Nat) (h : 4 ≤ n) :
+    arrows n (r+1) n < run (s+r+3) n := by
+  let t := repeatOp (finish (s+r+2)) n n
+  have g := grows (s+r)
+  have a : arrows n (r+1) n ≤ t :=
+    compareRepeats g (scale h r s) (by omega : 1 ≤ n) (Nat.le_refl n) n
+  have b : n ≤ t := longer g n (Nat.zero_le n)
+  have c : t+t+1 ≤ finish (s+r+3) n := by
+    rw [finish]
+    exact double (s+r+1) t
+  have e := lower (s+r+3) n
+  omega
+
+theorem above (n : Nat) (h : 4 ≤ n) : arrows n (n-2) n < run n n := by
+  have e := surplus (n-3) 0 n h
+  rw [show 0+(n-3)+3 = n by omega,show n-3+1 = n-2 by omega] at e
+  exact e
+
+end Vectors
+
+theorem fourthScale :
+    arrows thirdEntry (thirdEntry-2) thirdEntry < fourthEntry :=
+  Vectors.above _ thirdLarge
+
+end
+end TreeColors
+
+/- Direct checks of the named entries and the complete chain. -/
+namespace TreeColors.Certificate
+theorem link002 : entry < secondEntry := secondWins
+theorem link003 : secondEntry < thirdEntry := thirdWins
+theorem chain003 : entry < thirdEntry := Nat.lt_trans link002 link003
+theorem link004 : thirdEntry < fourthEntry := fourthWins
+theorem chain004 : entry < fourthEntry := Nat.lt_trans chain003 link004
+end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
 #print axioms TreeColors.arrowComparison
@@ -631,3 +1058,12 @@ end TreeColors
 #print axioms TreeColors.thirdCount
 #print axioms TreeColors.thirdScale
 #print axioms TreeColors.towerComparison
+#print axioms TreeColors.fourthEntry
+#print axioms TreeColors.fourthWins
+#print axioms TreeColors.compactPlay
+#print axioms TreeColors.recordExact
+#print axioms TreeColors.Vectors.dickson
+#print axioms TreeColors.Vectors.exactRun
+#print axioms TreeColors.Vectors.strategy
+#print axioms TreeColors.fourthScale
+#print axioms TreeColors.Certificate.chain004

@@ -1,5 +1,8 @@
 import TreeColorsVictory
 import ColorThirdScale
+import ColorCompact
+import ColorVectors
+import ColorVectorScale
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -12,9 +15,28 @@ open Completion.Protection.Direct.Compact.Certification
 #check TreeColors.thirdScale
 #print axioms GameComparison.victory
 #print axioms GameComparison.exponential
+
+/- Direct checks of the named entries and the complete chain. -/
+namespace TreeColors.Certificate
+theorem link002 : entry < secondEntry := secondWins
+theorem link003 : secondEntry < thirdEntry := thirdWins
+theorem chain003 : entry < thirdEntry := Nat.lt_trans link002 link003
+theorem link004 : thirdEntry < fourthEntry := fourthWins
+theorem chain004 : entry < fourthEntry := Nat.lt_trans chain003 link004
+end TreeColors.Certificate
 #print axioms TreeColors.secondWins
-#print axioms TreeColors.towerComparison
+#print axioms TreeColors.dominatesLevels
 #print axioms TreeColors.arrowComparison
 #print axioms TreeColors.thirdWins
 #print axioms TreeColors.thirdCount
 #print axioms TreeColors.thirdScale
+#print axioms TreeColors.towerComparison
+#print axioms TreeColors.fourthEntry
+#print axioms TreeColors.fourthWins
+#print axioms TreeColors.compactPlay
+#print axioms TreeColors.recordExact
+#print axioms TreeColors.Vectors.dickson
+#print axioms TreeColors.Vectors.exactRun
+#print axioms TreeColors.Vectors.strategy
+#print axioms TreeColors.fourthScale
+#print axioms TreeColors.Certificate.chain004

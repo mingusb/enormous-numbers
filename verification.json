@@ -1,0 +1,103 @@
+{
+  "record": 4,
+  "entry": "fourthEntry",
+  "checked_utc": "2026-12-17T07:25:00+00:00",
+  "lean": "4.36.0",
+  "bundle_sha256": "547fd49f2747936f9818ed57655c7a60659e70426c5d08d1d0cbe0875c8a55df",
+  "standalone_sha256": "9af1b6976bd3f4718ac5201eac45bb36bc8f6a3e07a130f65288283d70322713",
+  "fresh_azure_build": true,
+  "warnings_as_errors": true,
+  "all_hashes_verified": true,
+  "standalone_reports": 16,
+  "module_axioms": {
+    "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Completion.Protection.Direct.Compact.Certification.GameComparison.exponential": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.secondWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.dominatesLevels": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.arrowComparison": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.thirdWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.thirdCount": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.thirdScale": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.towerComparison": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fourthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fourthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.compactPlay": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.recordExact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Vectors.dickson": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Vectors.exactRun": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Vectors.strategy": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fourthScale": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain004": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  }
+}

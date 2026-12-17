@@ -1,0 +1,57 @@
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+STANDALONE
+'TreeColors.secondWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.dominatesLevels' depends on axioms: [propext, Quot.sound]
+'TreeColors.arrowComparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirdWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirdCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirdScale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.towerComparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fourthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fourthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.compactPlay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.recordExact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Vectors.dickson' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Vectors.exactRun' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Vectors.strategy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fourthScale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain004' depends on axioms: [propext, Classical.choice, Quot.sound]
+MODULES
+BENCHMARK
+Completion.Protection.Direct.Compact.Certification.GameComparison.comparison (b d : ℕ) (big : 10 < b) (room : b ≤ d) :
+  2 ^ rayoAt mathlibSets b ≤ TreeColors.mask d
+Completion.Protection.Direct.Compact.Certification.GameComparison.exponential : 2 ^ rayoBits ≤ TreeColors.entry
+Completion.Protection.Direct.Compact.Certification.GameComparison.victory : rayoBits < TreeColors.entry
+TreeColors.secondWins : TreeColors.entry < TreeColors.secondEntry
+TreeColors.towerComparison : TreeColors.tower TreeColors.entry < TreeColors.secondEntry
+TreeColors.arrowComparison :
+  TreeColors.arrows TreeColors.entry TreeColors.entry TreeColors.entry < TreeColors.secondEntry
+TreeColors.thirdCount :
+  TreeColors.thirdEntry =
+    TreeColors.repeatOp TreeColors.diagonal (TreeColors.stack TreeColors.secondEntry TreeColors.secondEntry)
+      (TreeColors.diagonal TreeColors.mask) (2 ^ 512)
+TreeColors.thirdScale :
+  TreeColors.arrows TreeColors.secondEntry TreeColors.secondEntry TreeColors.secondEntry < TreeColors.thirdEntry
+'Completion.Protection.Direct.Compact.Certification.GameComparison.victory' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Completion.Protection.Direct.Compact.Certification.GameComparison.exponential' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'TreeColors.secondWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.dominatesLevels' depends on axioms: [propext, Quot.sound]
+'TreeColors.arrowComparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirdWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirdCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirdScale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.towerComparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fourthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fourthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.compactPlay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.recordExact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Vectors.dickson' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Vectors.exactRun' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Vectors.strategy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.fourthScale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain004' depends on axioms: [propext, Classical.choice, Quot.sound]
+VERIFIED

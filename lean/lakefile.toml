@@ -9,4 +9,4 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
 [[lean_lib]]
 name = "Check"
-roots = ["Check", "TreeColors", "ColorDiagonal", "ColorScale", "ColorTypes", "ColorThirdScale", "RankRayoModel", "TreeColorsVictory"]
+roots = ["Check", "TreeColors", "ColorDiagonal", "ColorTypes", "ColorScale", "ColorThirdScale", "ColorCompact", "ColorVectors", "ColorVectorScale", "RankRayoModel", "TreeColorsVictory"]

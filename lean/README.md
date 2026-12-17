@@ -1,6 +1,6 @@
-# Three finite numbers from a tree game
+# Finite numbers in pure Lean
 
-The entries are natural numbers defined in Lean 4.36.0. All three definitions and the comparisons between them use only Lean's built-in library. Their proofs are symbolic. The game allows arbitrary well-founded trees with small branching, so there is no claim that a computer can evaluate the entries.
+The entries are natural numbers defined in Lean 4.36.0. All number definitions and the comparisons between them use only Lean's built-in library. Their proofs are symbolic. The game allows arbitrary well-founded trees with small branching, so there is no claim that a computer can evaluate the entries.
 
 | Entry | Lean name | Verified comparison |
 |---|---|---|
@@ -8,7 +8,7 @@ The entries are natural numbers defined in Lean 4.36.0. All three definitions an
 | $M$ | `TreeColors.secondEntry` | $M>N\uparrow^{N}N$ |
 | $P$ | `TreeColors.thirdEntry` | $P>M\uparrow^{M}M$ |
 
-Here $a\uparrow^k b$ means $k$ Knuth arrows. One arrow gives exponentiation, two give a power tower, and each new arrow repeats the preceding operation. The arrows occur only in the comparison files.
+Here $a\uparrow^k b$ means $k$ Knuth arrows. One arrow gives exponentiation, two give a power tower, and each new arrow repeats the preceding operation. These arrows measure the growth of the entries. See [RECORDS.md](RECORDS.md) for the full sequence of records, their constructions and the names of the checked theorems.
 
 ## First appearances
 
@@ -26,8 +26,8 @@ The third construction moves up a hierarchy of types. Level zero consists of fun
 
 ## Check the files
 
-Run `lean -DwarningAsError=true Standalone.lean` with Lean 4.36.0 for the three entries and all comparisons between them. This file combines the proof sources. It needs no Mathlib or other checkout.
+Run `lean -DwarningAsError=true Standalone.lean` with Lean 4.36.0 for all entries and all comparisons between them. This file combines the proof sources. It needs no Mathlib or other checkout.
 
 For the extra comparison with $R$, unpack `TreeColors.zip` and run `lake update`, `lake exe cache get` and `lake build` there. The lakefile pins Mathlib. The bundle retains the existing benchmark declarations, excluding unrelated project imports and a result about puzzle rows. `Check.lean` displays the statements and prints their axiom dependencies. The two modes can be checked independently.
 
-The study's `tree-colors/assemble.py` regenerates the standalone file and bundle from the proof directory. Edit the source modules there first.
+The study's `tree-colors/assemble.py` stages the bundle from the original `proof` directory, the `tree-colors/entries` modules and `records.json`. The study's `tree-colors/verify.py` publishes the standalone file and bundle locally after checking a fresh build on the existing Azure worker. The history directory preserves the bundles by record number. The mathematical constructions are independent of the optional set-theoretic benchmark.
