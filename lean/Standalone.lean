@@ -12303,6 +12303,379 @@ theorem thirtiethWins : twentyNinthEntry < thirtiethEntry :=
 end
 end TreeColors
 
+/- ColorMosaic.lean -/
+/-! Finite oriented Wang tiles. The components of an edge colour are
+just names. The only interior constraint is exact matching. -/
+namespace TreeColors
+noncomputable section
+namespace Mosaic
+open Cells Cell
+
+abbrev Side := Cell × Cell × Bool
+abbrev Rim := Cell × Bool
+abbrev Tile := (Side × Side) × Rim × Rim
+abbrev Rails := Int → Nat → Side
+abbrev Boards := Int → Nat → Rim
+
+def rim : Side := (blank,blank,false)
+def edges {A : Type} (l : List A) :=
+  l.flatMap fun a => [(a,false),(a,true)]
+def stock (n : Nat) :=
+  (Duet.pairs (edges (Duet.pairs (alphabet n)))).flatMap fun s =>
+    (Duet.pairs (edges (alphabet n))).map fun t =>
+      (((s.1.1.1,s.1.1.2,s.1.2),(s.2.1.1,s.2.1.2,s.2.2)),t)
+def atSq (X : Rails) (Y : Boards) (i : Int) (j : Nat) : Tile :=
+  ((X i j,X (i+1) j),Y i j,Y i (j+1))
+structure Fits (n : Nat) (T : List Tile) (s : Tape) (w h : Nat)
+    (l : Int) (X : Rails) (Y : Boards) : Prop where
+  tall : 0 < h
+  left : l ≤ -1
+  right : (n : Int) < l+w
+  ends : ∀ j, j < h → X l j = rim ∧ X (l+w) j = rim
+  foot : ∀ i, l ≤ i → i < l+w → Y i 0 = (s i,true)
+  roof : ∀ i, l ≤ i → i < l+w → (Y i h).1 = blank
+  use : ∀ i j, l ≤ i → i < l+w → j < h → atSq X Y i j ∈ T
+
+def Possible (n : Nat) (T : List Tile) (s : Tape) (w : Nat) :=
+  ∃ h l X Y, Fits n T s w h l X Y
+def First (n : Nat) (T : List Tile) (s : Tape) (w : Nat) :=
+  T ∈ words (stock n) (stock n).length ∧ Cells.Limited (sites n) (alphabet n) s ∧
+  Possible n T s w ∧ ∀ v, Possible n T s v → w ≤ v
+def width (n : Nat) := peak (fun w => ∃ T s, First n T s w)
+
+end Mosaic
+
+def thirtyFirstEntry := Mosaic.width thirtiethEntry
+
+namespace Mosaic
+open Cells Cell
+
+theorem attained {n} (e : ∃ T s w, First n T s w) :
+    Peak (fun w => ∃ T s, First n T s w) (width n) := by
+  obtain ⟨Z,r⟩ := tables (sites n) (alphabet n)
+  let L := (words (stock n) (stock n).length).flatMap (fun T => Z.map (Prod.mk T))
+  obtain ⟨b,u⟩ := Machine.boundOn L (fun p w => First n p.1 p.2 w)
+    (fun _ _ _ a b => Nat.le_antisymm (a.2.2.2 _ b.2.2.1) (b.2.2.2 _ a.2.2.1))
+  obtain ⟨T,s,w,h⟩ := e
+  apply hasPeak (b:=b) _ ⟨w,T,s,h⟩
+  rintro k ⟨D,t,m⟩
+  exact u _ (List.mem_flatMap.mpr ⟨_,m.1,List.mem_map.mpr ⟨_,r t m.2.1,rfl⟩⟩) _ m
+
+def bit (b : Bool) : Nat := if b then 1 else 0
+def Accept (R : Rule) (p : Tile) : Prop :=
+  let ((a,b,r),(c,d,t)) := p.1
+  b = c ∧ b = p.2.1.1 ∧ R (a,b,d) = p.2.2.1 ∧
+  bit r + bit p.2.1.2 = bit t + 2 * bit p.2.2.2
+
+open Classical
+def tiles (n : Nat) (R : Rule) := (stock n).filter (fun p => decide (Accept R p))
+
+theorem legal (n : Nat) (R) : tiles n R ∈ words (stock n) (stock n).length :=
+  wordsMem (List.length_filter_le _ _) (fun _ h => (List.mem_filter.mp h).1)
+
+theorem forced {n R p} (h : p ∈ tiles n R) : Accept R p :=
+  of_decide_eq_true (List.mem_filter.mp h).2
+
+end Mosaic
+
+end
+end TreeColors
+
+/- ColorPeriod.lean -/
+namespace TreeColors
+noncomputable section
+namespace Mosaic
+open Cells Cell
+
+def mass (Y : Boards) (l : Int) (j : Nat) : Nat → Nat
+  | 0 => 0
+  | k+1 => mass Y l j k + bit (Y (l+k) j).2
+
+variable {n w h : Nat} {R : Rule} {s : Tape} {l : Int} {X : Rails} {Y : Boards}
+
+theorem row (p : Fits n (tiles n R) s w h l X Y) (j : Nat) (a : j < h)
+    (k : Nat) (u : k ≤ w) :
+    mass Y l j k = bit (X (l+k) j).2.2 + 2 * mass Y l (j+1) k := by
+  induction k with
+  | zero => simp [mass,(p.ends _ a).1,rim,bit]
+  | succ k ih =>
+    have q : bit (X (l+k) j).2.2 + bit (Y (l+k) j).2 =
+        bit (X (l+k+1) j).2.2 + 2 * bit (Y (l+k) (j+1)).2 :=
+      (forced (p.use (l+k) j (by omega) (by omega) a)).2.2.2
+    rw [mass,mass,show l+(↑(k+1 : Nat) : Int) = l+k+1 by omega]
+    have := ih (by omega)
+    omega
+
+theorem period (p : Fits n (tiles n R) s w h l X Y) :
+    w = 2^h * mass Y l h w := by
+  have start (k : Nat) (u : k ≤ w) : mass Y l 0 k = k := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [mass,p.foot (l+k) (by omega) (by omega),ih (by omega)]
+      rfl
+  suffices ∀ j, j ≤ h → w = 2^j * mass Y l j w from this _ (Nat.le_refl _)
+  intro j a
+  induction j with
+  | zero => simp [start _ (Nat.le_refl w)]
+  | succ j ih =>
+    have b := row p j a w (Nat.le_refl _)
+    rw [(p.ends _ a).2,show bit rim.2.2 = 0 from rfl,Nat.zero_add] at b
+    exact (ih (by omega)).trans (by rw [b,Nat.pow_succ,Nat.mul_assoc])
+
+theorem wide (p : Fits n (tiles n R) s w h l X Y) : 2^h ≤ w := by
+  have a := period p
+  have q := p.right
+  have v := p.left
+  have b : 0 < mass Y l h w := by
+    by_cases t : mass Y l h w = 0
+    · rw [t,Nat.mul_zero] at a;omega
+    omega
+  exact Nat.le_trans (Nat.le_mul_of_pos_right _ b) (Nat.le_of_eq a.symm)
+
+def quotient (m : Nat) : Nat → Nat
+  | 0 => m
+  | j+1 => quotient m j / 2
+def digit (m j : Nat) := decide (quotient m j % 2 = 1)
+def carry (m j : Nat) := decide (quotient m j < quotient (m+1) j)
+
+theorem column (m j : Nat) :
+    bit (digit m j) + bit (carry m j) = bit (digit (m+1) j) + 2 * bit (carry m (j+1)) := by
+  have close (t : Nat) :
+      quotient m t ≤ quotient (m+1) t ∧ quotient (m+1) t ≤ quotient m t + 1 := by
+    induction t with
+    | zero => simp [quotient]
+    | succ t ih => simp only [quotient];omega
+  have := close j
+  simp [bit,digit,carry,quotient]
+  grind
+
+theorem cycleEnd (b h j : Nat) (t : j < h) : digit (b*2^h) j = false := by
+  have a : quotient (b*2^h) j = b*2^(h-j) := by
+    induction j with
+    | zero => rfl
+    | succ i ih =>
+      rw [quotient,ih (by omega),show h-i = (h-(i+1))+1 by omega,Nat.pow_succ,
+          ← Nat.mul_assoc,Nat.mul_div_cancel _ (by decide : 0 < 2)]
+  unfold digit
+  rw [a,show h-j = (h-j-1)+1 by omega,Nat.pow_succ,← Nat.mul_assoc]
+  simp
+
+theorem firstDigit (j) : digit 0 j = false := by
+  have a : quotient 0 j = 0 := by
+    induction j with
+    | zero => rfl
+    | succ i ih => simp [quotient,ih]
+  simp [digit,a]
+
+end Mosaic
+
+end
+end TreeColors
+
+/- ColorOverlap.lean -/
+namespace TreeColors
+noncomputable section
+namespace Mosaic
+open Cells Cell Rewrite
+
+def readRow (Y : Boards) (l : Int) (w j : Nat) : Tape := fun i =>
+  if l ≤ i ∧ i < l+w then (Y i j).1 else blank
+
+variable {n w h : Nat} {R : Rule} {s : Tape} {l : Int} {X : Rails} {Y : Boards}
+
+theorem overlaps (p : Fits n (tiles n R) s w h l X Y)
+    {j} (a : j < h) {i : Int} (u : l ≤ i) (v : i ≤ l+w) :
+    (X i j).1 = readRow Y l w j (i-1) ∧ (X i j).2.1 = readRow Y l w j i := by
+  constructor
+  · by_cases e : i = l
+    · subst i
+      rw [(p.ends j a).1,readRow,ite_eq_right (by omega)];rfl
+    have t := forced (p.use (i-1) j (by omega) (by omega) a)
+    have d : (X (i-1+1) j).1 = (Y (i-1) j).1 := t.1.symm.trans t.2.1
+    rw [show i-1+1 = i by omega] at d
+    exact d.trans (ite_eq_left (by omega)).symm
+  by_cases e : i = l+w
+  · subst i
+    rw [(p.ends j a).2,readRow,ite_eq_right (by omega)];rfl
+  have d : (X i j).2.1 = (Y i j).1 := (forced (p.use i j u (by omega) a)).2.1
+  exact d.trans (ite_eq_left (by omega)).symm
+
+theorem decoded (p : Fits n (tiles n R) s w h l X Y) (zero : R (blank,blank,blank) = blank)
+    {j} (a : j < h) : tick R (readRow Y l w j) = readRow Y l w (j+1) := by
+  funext i
+  unfold tick
+  by_cases box : l ≤ i ∧ i < l+w
+  · have u := overlaps p a box.1 (Int.le_of_lt box.2)
+    have v := overlaps p a (i:=i+1) (by omega) (by omega)
+    rw [← u.1,← u.2,← v.2,readRow,ite_eq_left box]
+    exact (forced (p.use _ _ box.1 box.2 a)).2.2.1
+  have b (k : Int) (e : k ≤ l ∨ l+w ≤ k+1) : readRow Y l w j k = blank := by
+    have z : l < l+w := Int.lt_of_le_of_lt p.left (by have := p.right;omega)
+    by_cases q : l ≤ k ∧ k < l+w
+    · rcases (show l = k ∨ k = l+w-1 by omega) with a₀|a₀
+      · rw [← a₀,← (overlaps p a (i:=l) (by omega) (by omega)).2,(p.ends j a).1];rfl
+      rw [a₀,← (overlaps p a (i:=l+w) (by omega) (by omega)).1,(p.ends j a).2];rfl
+    exact ite_eq_right q
+  rw [b (i-1) (by omega),b i (by omega),b (i+1) (by omega),zero]
+  exact (ite_eq_right box).symm
+
+theorem replay (p : Fits n (tiles n R) s w h l X Y) (b : Budget n R s) :
+    repeatOp (tick R) h s = dead := by
+  have start : s = readRow Y l w 0 := by
+    funext i
+    by_cases e : l ≤ i ∧ i < l+w
+    · rw [readRow,ite_eq_left e,p.foot i e.1 e.2]
+    rw [readRow,ite_eq_right e]
+    apply (b.2.2 i).2
+    intro q
+    have a := p.left
+    have t := p.right
+    rcases List.mem_cons.mp q with rfl|m
+    · omega
+    obtain ⟨k,u,rfl⟩ := List.mem_map.mp m
+    have := List.mem_range.mp u
+    change ¬(l ≤ (k:Int) ∧ (k:Int) < l+w) at e
+    omega
+  have line (j) (a : j ≤ h) : repeatOp (tick R) j s = readRow Y l w j := by
+    induction j with
+    | zero => exact start
+    | succ j ih => exact (congrArg (tick R) (ih (by omega))).trans (decoded p b.1 a)
+  rw [line _ (Nat.le_refl _)]
+  funext i
+  unfold readRow
+  split
+  · exact p.roof i (by omega) (by omega)
+  rfl
+
+theorem follows {k t} (e : Path (Move R) k s t) : repeatOp (tick R) k s = t := by
+  induction e with
+  | stay => rfl
+  | via a _ ih =>
+    rw [show _ + 1 = 1 + _ from Nat.add_comm _ 1,repeatAdd]
+    exact (congrArg (repeatOp (tick R) _) a.2).trans ih
+
+theorem wait {k} (e : Path (Move R) k s dead)
+    (a : repeatOp (tick R) h s = dead) : k ≤ h := by
+  induction k generalizing s h with
+  | zero => omega
+  | succ k ih =>
+    cases e with
+    | via m q =>
+      cases h with
+      | zero => exact False.elim (m.1 a)
+      | succ h =>
+        rw [Nat.add_comm h 1,repeatAdd] at a
+        exact Nat.succ_le_succ (ih q ((congrArg (repeatOp (tick R) h) m.2).symm.trans a))
+
+end Mosaic
+
+end
+end TreeColors
+
+/- ColorTiling.lean -/
+namespace TreeColors
+noncomputable section
+namespace Mosaic
+open Cells Cell Rewrite Classical
+
+theorem color {A : Type} {a : A} {L} (h : a ∈ L) (b : Bool) :
+    (a,b) ∈ edges L := by
+  cases b <;> exact List.mem_flatMap.mpr ⟨_,h,by simp⟩
+
+theorem enough {n R a b c d x y z t}
+    (l : a ∈ alphabet n) (m : b ∈ alphabet n)
+    (r : c ∈ alphabet n) (f : d ∈ alphabet n)
+    (e : R (a,b,c) = d) (v : bit x + bit z = bit y + 2 * bit t) :
+    (((a,b,x),(b,c,y)),(b,z),(d,t)) ∈ tiles n R := by
+  apply List.mem_filter.mpr
+  refine ⟨List.mem_flatMap.mpr ⟨_,Duet.pair (color (Duet.pair l m) x)
+    (color (Duet.pair m r) y),List.mem_map.mpr ⟨_,
+      Duet.pair (color m z) (color f t),rfl⟩⟩,?_⟩
+  exact decide_eq_true (show Accept R _ from ⟨rfl,rfl,e,v⟩)
+
+variable {n : Nat} {R : Rule} {s : Tape}
+
+theorem history (b : Budget n R s) (j : Nat) (i : Int) :
+    repeatOp (tick R) j s i ∈ alphabet n ∧
+    (i < -1 - j ∨ (n : Int)+j < i → repeatOp (tick R) j s i = blank) := by
+  induction j generalizing i with
+  | zero =>
+    by_cases q : i ∈ sites n
+    · refine ⟨(b.2.2 _).1 q,fun d => ?_⟩
+      rcases List.mem_cons.mp q with rfl|m
+      · omega
+      obtain ⟨k,u,rfl⟩ := List.mem_map.mp m
+      have := List.mem_range.mp u
+      change (k:Int) < -1 - 0 ∨ (n : Int) + 0 < (k:Int) at d
+      omega
+    have z := (b.2.2 i).2 q
+    exact ⟨by rw [repeatOp,z]; exact List.mem_cons_self,fun _ => z⟩
+  | succ j ih =>
+    have u := ih (i-1)
+    have v := ih i
+    have w := ih (i+1)
+    exact ⟨(b.2.1 _).1 (Vanish.triple u.1 v.1 w.1),fun d => by
+      rw [repeatOp,tick,u.2 (by omega),v.2 (by omega),w.2 (by omega),b.1]⟩
+
+def posts (R : Rule) (s : Tape) (l : Int) : Rails := fun i j =>
+  let v := repeatOp (tick R) j s
+  (v (i-1),v i,digit (i-l).toNat j)
+def runs (R : Rule) (s : Tape) (l : Int) : Boards := fun i j =>
+  (repeatOp (tick R) j s i,carry (i-l).toNat j)
+
+theorem existsGrid {k} (b : Budget n R s) (e : Path (Move R) k s dead) (a : 0 < k) :
+    ∃ w, Possible n (tiles n R) s w := by
+  let l : Int := -3-k
+  let w := (n+2*k+7) * 2^k
+  have t : n+2*k+7 ≤ w := Nat.le_mul_of_pos_right _ (Nat.pow_pos (by decide))
+  refine ⟨w,k,l,posts R s l,runs R s l,a,by unfold l;omega,by unfold l;omega,
+      fun j q => ?_,fun i _ _ => ?_,fun i _ _ => ?_,fun i j u _ _ => ?_⟩
+  · have ll : l < -1-(j:Int) := by unfold l;omega
+    have rr : (n:Int)+j < l+w-1 := by unfold l;omega
+    unfold posts
+    dsimp only
+    rw [(history b j (l-1)).2 (by omega),(history b j l).2 (by omega),
+      (history b j (l+w-1)).2 (by omega),(history b j (l+w)).2 (by omega),
+      show (l-l).toNat = 0 by omega,firstDigit,show (l+w-l).toNat = w by omega,
+      cycleEnd (n+2*k+7) k j q]
+    exact ⟨rfl,rfl⟩
+  · simp [runs,carry,quotient,repeatOp]
+  · rw [runs,follows e];rfl
+  · unfold atSq posts runs
+    dsimp only
+    rw [show i+1-1=i by omega,show (i+1-l).toNat = (i-l).toNat+1 by omega]
+    exact enough (history b j (i-1)).1 (history b j i).1 (history b j (i+1)).1
+      (history b (j+1) i).1 rfl (column _ _)
+
+theorem lower (n : Nat) : 2^Cells.run n ≤ width n := by
+  obtain ⟨R,s,b,e⟩ := (Cells.attained n).1
+  obtain ⟨w,q,m⟩ := naturalsLeast (Possible n (tiles n R) s)
+    (existsGrid b e (Nat.lt_of_le_of_lt (Nat.zero_le _) (duration n)))
+  have f : First n (tiles n R) s w := ⟨legal n R,b.2.2,q,m⟩
+  have upper := (attained ⟨_,_,_,f⟩).2 w ⟨_,_,f⟩
+  obtain ⟨h,l,X,Y,g⟩ := q
+  exact Nat.le_trans (Nat.pow_le_pow_right (by decide) (wait e (replay g b)))
+    (Nat.le_trans (wide g) upper)
+
+end Mosaic
+
+theorem thirtiethLarge : 256 ≤ thirtiethEntry :=
+  Nat.le_trans twentyNinthLarge (Nat.le_of_lt thirtiethWins)
+
+namespace PlotScale
+theorem thirtyFirstJump : unit thirtiethEntry < thirtyFirstEntry := by
+  have a := Cells.lower (Nat.le_trans (by decide : 4 ≤ 256) thirtiethLarge)
+  exact Nat.lt_of_lt_of_le (Nat.lt_trans a (Nat.lt_two_pow_self))
+    (Mosaic.lower _)
+end PlotScale
+
+theorem thirtyFirstWins : thirtiethEntry < thirtyFirstEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) thirtiethLarge)) PlotScale.thirtyFirstJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -12362,6 +12735,8 @@ theorem link029 : twentyEighthEntry < twentyNinthEntry := twentyNinthWins
 theorem chain029 : entry < twentyNinthEntry := Nat.lt_trans chain028 link029
 theorem link030 : twentyNinthEntry < thirtiethEntry := thirtiethWins
 theorem chain030 : entry < thirtiethEntry := Nat.lt_trans chain029 link030
+theorem link031 : thirtiethEntry < thirtyFirstEntry := thirtyFirstWins
+theorem chain031 : entry < thirtyFirstEntry := Nat.lt_trans chain030 link031
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -12656,4 +13031,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Cells.fast
 #print axioms TreeColors.Cells.lower
 #print axioms TreeColors.PlotScale.thirtiethJump
-#print axioms TreeColors.Certificate.chain030
+#print axioms TreeColors.thirtyFirstEntry
+#print axioms TreeColors.thirtyFirstWins
+#print axioms TreeColors.Mosaic.attained
+#print axioms TreeColors.Mosaic.period
+#print axioms TreeColors.Mosaic.wide
+#print axioms TreeColors.Mosaic.column
+#print axioms TreeColors.Mosaic.overlaps
+#print axioms TreeColors.Mosaic.decoded
+#print axioms TreeColors.Mosaic.replay
+#print axioms TreeColors.Mosaic.history
+#print axioms TreeColors.Mosaic.existsGrid
+#print axioms TreeColors.Mosaic.lower
+#print axioms TreeColors.PlotScale.thirtyFirstJump
+#print axioms TreeColors.Certificate.chain031

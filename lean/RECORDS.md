@@ -1,4 +1,4 @@
-# 30 finite records
+# 31 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -34,6 +34,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 28 | Blocks whose entries choose their size | `twentyEighthEntry` | `twentyEighthWins` |
 | 29 | Multiplying by the first fraction that fits | `twentyNinthEntry` | `twentyNinthWins` |
 | 30 | The last light on an infinite line | `thirtiethEntry` | `thirtiethWins` |
+| 31 | How narrow can a tiled rectangle be? | `thirtyFirstEntry` | `thirtyFirstWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -252,3 +253,11 @@ On an infinite line, each cell updates from itself and its two neighbours. Use 4
 An active request at level k acts on a row of b marks. A pending request lives in the cell immediately behind the current one. The response produces exactly the Ackermann value a_k(b) in marks. Level 2n reaches at least E_n(n) marks, then a wave erases one per tick.
 
 Lean verifies `twentyNinthEntry < thirtiethEntry` by `thirtiethWins`. The proof bundle includes `ColorCells.lean`, `ColorSignal.lean`, `ColorFrameStep.lean`, `ColorSweep.lean`, `ColorAck.lean`.
+
+## 31. How narrow can a tiled rectangle be?
+
+Choose a set of oriented square tiles and a bottom word. Touching edges must match. The left and right edges have a fixed color and only two colors are allowed on the top. For each solvable specification take the smallest possible width across all positive heights and all padding. Maximize that minimum.
+
+Overlapping side colors force the rows to agree with an entire line of cells, including the blank exterior. Binary carries force the width to be divisible by two raised to the height. Conversely every finite positive extinction time permits a rectangle of that height with sufficient horizontal padding.
+
+Lean verifies `thirtiethEntry < thirtyFirstEntry` by `thirtyFirstWins`. The proof bundle includes `ColorMosaic.lean`, `ColorPeriod.lean`, `ColorOverlap.lean`, `ColorTiling.lean`.

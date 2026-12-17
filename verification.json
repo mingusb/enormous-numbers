@@ -1,14 +1,14 @@
 {
-  "record": 30,
-  "entry": "thirtiethEntry",
-  "checked_utc": "2026-12-17T10:27:20+00:00",
+  "record": 31,
+  "entry": "thirtyFirstEntry",
+  "checked_utc": "2026-12-17T10:32:19+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "856f03e9aa94983c32b6053bcd24f50951d7850c31cf1afae634ec5fc4e8c1de",
-  "standalone_sha256": "2588290095dfedbc515e372b49f56eb19263fb49f7a9cce75f1a27e283a86026",
+  "bundle_sha256": "fd4d1fc45398682fd9e2c4ad897068b3c2e9f1d1adcae37111d4d02735e66ac0",
+  "standalone_sha256": "ad7c595c622828f8871002dc80c578f8a008bd0732021ab9bbefc7d53dbcff37",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 294,
+  "standalone_reports": 307,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -1395,7 +1395,72 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain030": [
+    "TreeColors.thirtyFirstEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.thirtyFirstWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Mosaic.attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Mosaic.period": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Mosaic.wide": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Mosaic.column": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Mosaic.overlaps": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Mosaic.decoded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Mosaic.replay": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Mosaic.history": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Mosaic.existsGrid": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Mosaic.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.thirtyFirstJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain031": [
       "Classical.choice",
       "Quot.sound",
       "propext"

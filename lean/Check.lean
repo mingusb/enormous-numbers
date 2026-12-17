@@ -90,6 +90,10 @@ import ColorSignal
 import ColorFrameStep
 import ColorSweep
 import ColorAck
+import ColorMosaic
+import ColorPeriod
+import ColorOverlap
+import ColorTiling
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -162,6 +166,8 @@ theorem link029 : twentyEighthEntry < twentyNinthEntry := twentyNinthWins
 theorem chain029 : entry < twentyNinthEntry := Nat.lt_trans chain028 link029
 theorem link030 : twentyNinthEntry < thirtiethEntry := thirtiethWins
 theorem chain030 : entry < thirtiethEntry := Nat.lt_trans chain029 link030
+theorem link031 : thirtiethEntry < thirtyFirstEntry := thirtyFirstWins
+theorem chain031 : entry < thirtyFirstEntry := Nat.lt_trans chain030 link031
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -456,4 +462,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Cells.fast
 #print axioms TreeColors.Cells.lower
 #print axioms TreeColors.PlotScale.thirtiethJump
-#print axioms TreeColors.Certificate.chain030
+#print axioms TreeColors.thirtyFirstEntry
+#print axioms TreeColors.thirtyFirstWins
+#print axioms TreeColors.Mosaic.attained
+#print axioms TreeColors.Mosaic.period
+#print axioms TreeColors.Mosaic.wide
+#print axioms TreeColors.Mosaic.column
+#print axioms TreeColors.Mosaic.overlaps
+#print axioms TreeColors.Mosaic.decoded
+#print axioms TreeColors.Mosaic.replay
+#print axioms TreeColors.Mosaic.history
+#print axioms TreeColors.Mosaic.existsGrid
+#print axioms TreeColors.Mosaic.lower
+#print axioms TreeColors.PlotScale.thirtyFirstJump
+#print axioms TreeColors.Certificate.chain031

@@ -617,5 +617,31 @@
       "Cells.lower",
       "PlotScale.thirtiethJump"
     ]
+  },
+  {
+    "title": "How narrow can a tiled rectangle be?",
+    "entry": "thirtyFirstEntry",
+    "win": "thirtyFirstWins",
+    "modules": [
+      "ColorMosaic",
+      "ColorPeriod",
+      "ColorOverlap",
+      "ColorTiling"
+    ],
+    "idea": "Choose a set of oriented square tiles and a bottom word. Touching edges must match. The left and right edges have a fixed color and only two colors are allowed on the top. For each solvable specification take the smallest possible width across all positive heights and all padding. Maximize that minimum.",
+    "proof": "Overlapping side colors force the rows to agree with an entire line of cells, including the blank exterior. Binary carries force the width to be divisible by two raised to the height. Conversely every finite positive extinction time permits a rectangle of that height with sufficient horizontal padding.",
+    "audit": [
+      "Mosaic.attained",
+      "Mosaic.period",
+      "Mosaic.wide",
+      "Mosaic.column",
+      "Mosaic.overlaps",
+      "Mosaic.decoded",
+      "Mosaic.replay",
+      "Mosaic.history",
+      "Mosaic.existsGrid",
+      "Mosaic.lower",
+      "PlotScale.thirtyFirstJump"
+    ]
   }
 ]

@@ -1,0 +1,46 @@
+\recpage{How narrow can a tiled rectangle be?}
+A Wang tile~\cite{wang} is a square with a color on each edge. Place
+copies without rotation so that touching edges agree. Choose any set
+of tiles and any bottom word. Among the rectangles they can form, how
+wide must even the narrowest be?
+
+\begin{method}{Largest minimum width}
+\inputline{An alphabet $S$ of $4n+6$ symbols including a blank $\circ$}
+\outputline{Width $W(n)$}
+\State Give vertical edges colors in $S^2\times\{0,1\}$ and horizontal edges colors in $S\times\{0,1\}$
+\State $v\gets0$
+\ForAll{tile sets and bottom words of length $n+2$ over $S$}
+  \State Permit blank padding on either side of the word. Set all bottom bits to one.
+  \State Require both side walls to be $(\circ,\circ,0)$ and the top symbols to be blank.
+  \If{any rectangle of positive height fits}
+    \State $v\gets\max(v,\min\{w:\text{a width-}w\text{ rectangle fits}\})$
+  \EndIf
+\EndFor
+\State \Return $v$ \Comment{Existence is a symbolic test}
+\end{method}
+
+\subsection*{Height forces width}
+Choose a rule $R$ and seed attaining $C(n)$ in Section~30. Include
+exactly the tiles with west and east colors $(a,b,r),(b,c,t)$ and
+south and north colors $(b,u),(R(a,b,c),v)$ satisfying
+\[
+                         r+u=t+2v .
+\]
+The overlapping pairs reconstruct each row of cells. Each wall forces
+the adjacent cell and its outside neighbour to be blank. Extending
+each row by blanks therefore gives a valid update on the entire line.
+The blank roof forces the height $h$ to be at least $C(n)$.
+
+Sum the bit equation across one row. The side bits cancel because the
+walls have bit zero. The sum below the row equals twice the sum above.
+Since all bottom bits are one, $w=2^h$ times the number of ones on
+the roof. A rectangle exists. Take $h=C(n)$ and
+$w=(n+2h+7)2^h$, leaving more than $h$ blanks on each side.
+The cells spread at most one place per tick. In the bit layer, write
+the column index in binary on each vertical cut, least significant
+bit at the bottom. Adding one per column supplies the carries and
+returns every side bit to zero at the far wall.
+
+\bclaim{Thirty-first record.} At $n=A_{30}$, $A_{31}=W(n)\ge2^{C(n)}>2^{J(n)}$.
+\cert{$A_{31}$ is \lean{thirtyFirstEntry}. See \lean{Mosaic.period},
+\lean{Mosaic.replay}, \lean{Mosaic.existsGrid}, \lean{Mosaic.lower} and \lean{thirtyFirstWins}.}

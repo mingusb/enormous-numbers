@@ -238,5 +238,13 @@
       "ColorCells:Cell tick Move",
       "ColorCells:Budget Life run thirtiethEntry"
     ]
+  ],
+  [
+    "Tiles",
+    "1",
+    [
+      "ColorMosaic:Side Rim Tile atSq",
+      "ColorMosaic:Possible First width thirtyFirstEntry"
+    ]
   ]
 ]
