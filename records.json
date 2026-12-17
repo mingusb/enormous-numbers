@@ -671,5 +671,33 @@
       "Grove.lower",
       "PlotScale.thirtySecondJump"
     ]
+  },
+  {
+    "title": "One color for every merger of blocks",
+    "entry": "thirtyThirdEntry",
+    "win": "thirtyThirdWins",
+    "modules": [
+      "ColorRigid",
+      "ColorLoom",
+      "ColorTag",
+      "ColorFusion",
+      "ColorCoarsen"
+    ],
+    "idea": "Name blocks in order of first appearance, starting at zero. Color all partitions into n blocks of all initial segments shorter than N. Seek a partition with 2n+j blocks, where j is the first position of block one. At each cut just before a new block, and at the end, every merger into n blocks must have one common color. Maximize N for which this can still be avoided.",
+    "proof": "A branching word tree stabilizes the color of every completion after a given last block first appears. A sequence of compatible refinements handles all positions. Induction on the number of blocks then proves the infinite prefix theorem. Taking the first positions of blocks one through n−1 and the final endpoint realizes every n-subset of a sequence of cuts, transferring the bound from Section 7.",
+    "audit": [
+      "Dual.Partition.merge",
+      "Dual.realize",
+      "Dual.weave",
+      "Dual.smooth",
+      "Dual.advance",
+      "Dual.fuse",
+      "Dual.infinite",
+      "Dual.exactRun",
+      "Dual.chooseCuts",
+      "Dual.fromRamsey",
+      "Dual.lower",
+      "PlotScale.thirtyThirdJump"
+    ]
   }
 ]

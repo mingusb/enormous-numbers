@@ -100,6 +100,11 @@ import ColorWordEllis
 import ColorAbsorb
 import ColorBranch
 import ColorGrove
+import ColorRigid
+import ColorLoom
+import ColorTag
+import ColorFusion
+import ColorCoarsen
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -176,6 +181,8 @@ theorem link031 : thirtiethEntry < thirtyFirstEntry := thirtyFirstWins
 theorem chain031 : entry < thirtyFirstEntry := Nat.lt_trans chain030 link031
 theorem link032 : thirtyFirstEntry < thirtySecondEntry := thirtySecondWins
 theorem chain032 : entry < thirtySecondEntry := Nat.lt_trans chain031 link032
+theorem link033 : thirtySecondEntry < thirtyThirdEntry := thirtyThirdWins
+theorem chain033 : entry < thirtyThirdEntry := Nat.lt_trans chain032 link033
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -496,4 +503,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Grove.long
 #print axioms TreeColors.Grove.lower
 #print axioms TreeColors.PlotScale.thirtySecondJump
-#print axioms TreeColors.Certificate.chain032
+#print axioms TreeColors.thirtyThirdEntry
+#print axioms TreeColors.thirtyThirdWins
+#print axioms TreeColors.Dual.Partition.merge
+#print axioms TreeColors.Dual.realize
+#print axioms TreeColors.Dual.weave
+#print axioms TreeColors.Dual.smooth
+#print axioms TreeColors.Dual.advance
+#print axioms TreeColors.Dual.fuse
+#print axioms TreeColors.Dual.infinite
+#print axioms TreeColors.Dual.exactRun
+#print axioms TreeColors.Dual.chooseCuts
+#print axioms TreeColors.Dual.fromRamsey
+#print axioms TreeColors.Dual.lower
+#print axioms TreeColors.PlotScale.thirtyThirdJump
+#print axioms TreeColors.Certificate.chain033

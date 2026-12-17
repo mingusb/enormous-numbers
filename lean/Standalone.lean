@@ -13382,6 +13382,616 @@ theorem thirtySecondWins : thirtyFirstEntry < thirtySecondEntry := by
 end
 end TreeColors
 
+/- ColorRigid.lean -/
+/-! A partition of the natural numbers with infinitely many blocks,
+numbered in order of first occurrence. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Dual
+open Alphabet Ramsey
+
+structure Partition where
+  name : Rate
+  cut : Rate
+  hit : ∀ i, name (cut i) = i
+  before : ∀ i j, i < cut j → name i < j
+
+namespace Partition
+variable {p q : Partition}
+
+theorem inc (p : Partition) : Increases p.cut := by
+  intro i j h
+  apply Nat.lt_of_not_ge
+  intro r
+  rcases Nat.eq_or_lt_of_le r with e|e
+  · exact Nat.ne_of_lt h (by rw [← p.hit i,← e,p.hit])
+  have g := p.before (p.cut j) i e
+  rw [p.hit] at g
+  omega
+
+theorem first (p : Partition) : p.cut 0 = 0 :=
+  Nat.eq_zero_of_not_pos (fun h => Nat.not_lt_zero _ (p.before 0 0 h))
+
+theorem slow (p : Partition) (i) : i ≤ p.cut i := by
+  have := Front.order p.inc i
+  omega
+
+theorem early (p : Partition) (i) : p.name i ≤ i :=
+  Nat.le_of_lt_succ (p.before i (i+1) (Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (p.slow _)))
+
+def trivial : Partition := ⟨id,id,fun _ => rfl,fun _ _ h => h⟩
+def comp (q p : Partition) : Partition where
+  name := q.name ∘ p.name
+  cut := p.cut ∘ q.cut
+  hit := fun i => by simp [p.hit,q.hit]
+  before := fun i j h => q.before _ _ (p.before _ _ h)
+
+theorem assoc (r q p : Partition) : (r.comp q).comp p = r.comp (q.comp p) := rfl
+
+def pre (p : Partition) (k : Nat) : Word := chunk (p.cut k) p.name
+
+theorem len (p : Partition) (k) : (p.pre k).length = p.cut k := lengthChunk ..
+
+theorem atPre (p : Partition) {i k} (e : i < p.cut k) :
+    (p.pre k).getD i 0 = p.name i := KeySet.atIndex _ e
+
+theorem colors (p : Partition) (k) : Good k (p.pre k) := by
+  intro i h
+  obtain ⟨j,b,rfl⟩ := Alphabet.indexChunk h
+  exact p.before j k b
+
+theorem cutEq {k} (e : p.pre k = q.pre k) : p.cut k = q.cut k := by
+  rw [← p.len,e,q.len]
+
+theorem agree {k} (e : p.pre k = q.pre k) :
+    Agree (p.cut k) p.name q.name := by
+  intro i b
+  rw [← p.atPre b,e,q.atPre ((cutEq e) ▸ b)]
+
+def expand (p : Partition) (w : Word) : Word :=
+  (p.pre w.length).map (fun i => w.getD i 0)
+
+theorem merge (p q : Partition) (k : Nat) :
+    p.expand (q.pre k) = (q.comp p).pre k := by
+  rw [expand,q.len]
+  change (chunk (p.cut (q.cut k)) p.name).map _ = chunk _ _
+  rw [mapChunk]
+  apply KeySet.sameChunk
+  intro i h
+  exact q.atPre (p.before _ _ h)
+
+def Fixed (p : Partition) (d : Nat) := ∀ i, i < d → p.cut i = i
+
+theorem fixedName {d} (e : p.Fixed d) (i) (h : i < d) : p.name i = i := by
+  have s := p.hit i
+  rwa [e _ h] at s
+
+theorem keep {d k} (e : p.Fixed d) (a : q.cut k < d) :
+    (q.comp p).pre k = q.pre k := by
+  change chunk (p.cut (q.cut k)) (q.name ∘ p.name) = chunk _ _
+  rw [e _ a]
+  apply KeySet.sameChunk
+  exact fun i h => congrArg q.name (fixedName e i (by omega))
+
+end Partition
+
+end Dual
+
+end
+end TreeColors
+
+/- ColorLoom.lean -/
+namespace TreeColors
+noncomputable section
+namespace Dual
+open Alphabet Ramsey
+
+def Threads (w : Nat → Word) :=
+  (∀ j, Good j (w j)) ∧ ∀ j, ∃ u, w (j+1) = w j ++ j :: u
+
+theorem realize {w} (t : Threads w) : ∃ p : Partition, ∀ j, p.pre j = w j := by
+  let r := fun j => (w j).length
+  have inc : Increases r := by
+    apply increasesOfStep
+    intro j
+    obtain ⟨u,e⟩ := t.2 j
+    simp [r,e]
+  have keep (i j k) (m : i < r j) (b : j ≤ k) :
+      (w k).getD i 0 = (w j).getD i 0 := by
+    induction b with
+    | refl => rfl
+    | @step l h ih =>
+      obtain ⟨u,e⟩ := t.2 l
+      have q : i < (w l).length := Nat.lt_of_lt_of_le m (weak inc h)
+      rw [e,List.getD_eq_getElem?_getD,List.getElem?_append_left q,
+        ← List.getD_eq_getElem?_getD,ih]
+  let f := fun i => (w (i+1)).getD i 0
+  have law (j i) (b : i < r j) : f i = (w j).getD i 0 := by
+    have a := Front.order inc (i+1)
+    have y : i < r (i+1) := by omega
+    exact (keep i (i+1) (j+i+1) y (by omega)).symm.trans (keep i j _ b (by omega))
+  have hit (j) : f (r j) = j := by
+    obtain ⟨u,e⟩ := t.2 j
+    rw [law (j+1) _ (inc (Nat.lt_succ_self _)),e,List.getD_eq_getElem?_getD,
+        List.getElem?_append_right (Nat.le_refl _),Nat.sub_self]
+    rfl
+  have before (i j) (b : i < r j) : f i < j := by
+    have l : i < (w j).length := b
+    rw [law _ _ b,List.getD_eq_getElem?_getD,List.getElem?_eq_getElem l]
+    exact t.1 _ _ (List.getElem_mem ..)
+  refine ⟨⟨f,r,hit,before⟩,?_⟩
+  intro j
+  change chunk (r j) f = w j
+  apply List.ext_getElem (lengthChunk _ _)
+  intro i a b
+  have z := (KeySet.atIndex f (show i < r j from b)).trans (law _ _ b)
+  rw [List.getD_eq_getElem?_getD,List.getD_eq_getElem?_getD,
+      List.getElem?_eq_getElem a,List.getElem?_eq_getElem b] at z
+  exact z
+
+def loom (a : Nat) (w : Word) (v : Nat → Word) (j : Nat) :=
+  if j < a then List.range j else
+  List.range a ++ Grove.level a w v (fun i => a+i) (j-a)
+
+theorem ordered {a w v} (t : Grove.Tree a w v) : Threads (loom a w v) := by
+  have ok (j) : Good (a+j) (Grove.level a w v (fun i => a+i) j) := by
+    induction j with
+    | zero => exact t.1
+    | succ j ih =>
+      rw [Grove.level]
+      apply join (fun _ e => Nat.lt_succ_of_lt (ih _ e))
+      intro x e
+      obtain ⟨i,m,rfl⟩ := List.mem_map.mp e
+      have b := (t.2 j).1 i m
+      unfold Stone.put
+      split <;> omega
+  have line (i) : Good i (List.range i) := fun _ m => List.mem_range.mp m
+  constructor
+  · intro j
+    unfold loom
+    split
+    · exact line _
+    have e := ok (j-a)
+    rw [show a+(j-a)=j by omega] at e
+    exact join (fun x m => Nat.lt_of_lt_of_le (line a x m) (by omega)) e
+  intro j
+  by_cases q : j+1 < a
+  · exact ⟨[],by rw [loom,ite_eq_left q,loom,ite_eq_left (by omega),List.range_succ]⟩
+  by_cases l : j < a
+  · obtain rfl : a = j+1 := by omega
+    exact ⟨w,by simp [loom, List.range_succ,Grove.level]⟩
+  obtain ⟨u,m⟩ := (t.2 (j-a)).2
+  refine ⟨u.map (Stone.put a j),?_⟩
+  rw [loom,ite_eq_right q,loom,ite_eq_right l,show j+1-a=j-a+1 by omega,
+    Grove.level,Grove.plug,m,List.map_cons,show a+(j-a)=j by omega,List.append_assoc]
+  simp [Stone.put]
+
+theorem weave {a w v} (t : Grove.Tree a w v) :
+    ∃ p : Partition, p.Fixed a ∧ ∀ j, p.pre (a+j) =
+      List.range a ++ Grove.level a w v (fun i => a+i) j := by
+  obtain ⟨p,h⟩ := realize (ordered t)
+  refine ⟨p,fun i b => ?_,fun j => ?_⟩
+  · rw [← p.len,h,loom,ite_eq_left b,List.length_range]
+  rw [h,loom,ite_eq_right (by omega),Nat.add_sub_cancel_left]
+
+end Dual
+
+end
+end TreeColors
+
+/- ColorTag.lean -/
+/-! Stabilize the colour after the last block is introduced.
+One word tree handles every assignment to the earlier positions. -/
+namespace TreeColors
+noncomputable section
+namespace Dual
+open Alphabet Ramsey
+
+def tag (p : Partition) (a : Nat) := (List.range a).map p.name
+def paint (C : Paint) (w u : Word) := C (u ++ w.map (fun i => u.getD i 0))
+
+theorem tagEntry (p : Partition) {i a} (b : i < a) : (tag p a).getD i 0 = p.name i := by
+  simp [List.getD_eq_getElem?_getD,tag,b]
+
+theorem sameTag {p q : Partition} {k d} (cut : p.cut k = d) (e : p.pre k = q.pre k) :
+    tag p (d+1) = tag q (d+1) := by
+  apply List.map_congr_left
+  intro i m
+  have a := List.mem_range.mp m
+  by_cases b : i = p.cut k
+  · rw [b,p.hit,Partition.cutEq e,q.hit]
+  exact Partition.agree e i (by omega)
+
+theorem tagMenu {p : Partition} {k d} (cut : p.cut k = d) :
+    tag p (d+1) ∈ menu (k+1) (d+1) := by
+  apply has _ (by simp [tag])
+  intro i m
+  obtain ⟨x,r,rfl⟩ := List.mem_map.mp m
+  have a := List.mem_range.mp r
+  have b : p.cut k < p.cut (k+1) := p.inc (Nat.lt_succ_self k)
+  exact p.before _ _ (by omega)
+
+theorem place {a w v} {C : Paint} (p : Partition) (t : Grove.Tree a w v) (f j) (u : ∀ i, i < j → f i < a) :
+    paint C (Grove.level a w v f j) (tag p a) =
+    C (tag p a ++ (Grove.level a w v f j).map p.name)
+    := by
+  unfold paint
+  apply congrArg (fun z => C (tag p a ++ z))
+  apply List.map_congr_left
+  intro i m
+  exact tagEntry p (Grove.sound t j u i m)
+
+theorem interchangeable {a w v} (p : Partition) (f g : Rate)
+    (e : ∀ i, p.name (f i) = p.name (g i)) (j) :
+    (Grove.level a w v f j).map p.name = (Grove.level a w v g j).map p.name := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [Grove.level,Grove.level,List.map_append,List.map_append,ih]
+    apply congrArg (List.append _)
+    unfold Grove.plug
+    rw [List.map_map,List.map_map]
+    apply List.map_congr_left
+    intro i _
+    simp only [Function.comp_apply,Stone.put]
+    split
+    · exact e _
+    rfl
+
+theorem trace {k d w v} {C : Paint} {p H : Partition}
+    (t : Grove.Tree (d+1) w v)
+    (m : ∀ j, H.pre (d+1+j) =
+      List.range (d+1) ++ Grove.level (d+1) w v (fun i => d+1+i) j)
+    (cut : p.cut k = d) :
+    ∃ j f, (∀ i, i < j → f i < d+1) ∧
+      C ((p.comp H).pre (k+1)) = paint C (Grove.level (d+1) w v f j) (tag p (d+1)) := by
+  have b : p.cut k < p.cut (k+1) := p.inc (Nat.lt_succ_self k)
+  let j := p.cut (k+1) - (d+1)
+  let f := fun i => p.cut (p.name (d+1+i))
+  have u (i) (h : i < j) : f i < d+1 := by
+    have z := p.before (d+1+i) (k+1) (by unfold j at h; omega)
+    exact Nat.lt_succ_of_le (Nat.le_trans (weak p.inc (Nat.le_of_lt_succ z)) (Nat.le_of_eq cut))
+  have y : d+1+j = p.cut (k+1) := by unfold j;omega
+  refine ⟨j,f,u,?_⟩
+  have r : (p.comp H).pre (k+1) = (H.pre (p.cut (k+1))).map p.name := by
+    unfold Partition.pre
+    rw [mapChunk];rfl
+  rw [r,← y,m,List.map_append,place p t f j u,
+    interchangeable (a:=d+1) (w:=w) (v:=v) p (fun i => d+1+i) f (fun i => (p.hit _).symm) j]
+  rfl
+
+def Clear (C : Paint) (k d : Nat) (H : Partition) :=
+  ∀ p q : Partition, p.cut k = d → p.pre k = q.pre k →
+    C ((p.comp H).pre (k+1)) = C ((q.comp H).pre (k+1))
+
+theorem smooth (k d n : Nat) (C : Paint) (b : ∀ w, C w < n) :
+    ∃ H : Partition, H.Fixed (d+1) ∧ Clear C k d H := by
+  let L := menu (k+1) (d+1)
+  let D := fun w => L.map (paint C w)
+  have col (w) : D w ∈ charts (List.range n) L :=
+    chart _ _ (fun _ => List.mem_range.mpr (b _))
+  obtain ⟨w,v,t,c,u⟩ := Grove.infinite (d+1) D _ col
+  obtain ⟨H,r,m⟩ := weave t
+  refine ⟨H,r,?_⟩
+  intro p q e z
+  have y := (Partition.cutEq z).symm.trans e
+  obtain ⟨i,f,a,l⟩ := trace (C:=C) t m e
+  obtain ⟨j,g,s,h⟩ := trace (C:=C) t m y
+  rw [l,h,sameTag e z]
+  exact List.map_inj_left.mp ((u i f a).trans (u j g s).symm) _ (tagMenu y)
+
+end Dual
+
+end
+end TreeColors
+
+/- ColorFusion.lean -/
+/-! Fuse the successive refinements. Stage d stabilizes every cut at
+or below d. The final partition is determined by its finite prefixes. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Dual
+open Alphabet Ramsey Partition
+
+theorem chunkSplit (f : Rate) (i j) (h : i < j) :
+    ∃ u, chunk j f = chunk i f ++ f i :: u := by
+  induction i generalizing f j with
+  | zero =>
+    cases j with
+    | zero => omega
+    | succ j => exact ⟨_,rfl⟩
+  | succ i ih =>
+    cases j with
+    | zero => omega
+    | succ j =>
+      obtain ⟨u,e⟩ := ih (fun t => f (t+1)) j (by omega)
+      exact ⟨u,by rw [chunk,chunk,e];rfl⟩
+
+theorem threads (p : Partition) : Threads p.pre := by
+  refine ⟨p.colors,?_⟩
+  intro i
+  obtain ⟨u,e⟩ := chunkSplit p.name (p.cut i) (p.cut (i+1)) (p.inc (Nat.lt_succ_self i))
+  rw [p.hit] at e
+  exact ⟨u,e⟩
+
+def Stable (C : Paint) (k d : Nat) (p : Partition) :=
+  ∀ i, i < d → Clear C k i p
+
+theorem advance {C k d n} (b : ∀ w, C w < n)
+    {P} (h : Stable C k d P) :
+    ∃ T, Stable C k (d+1) T ∧ ∀ i, i ≤ d → T.pre i = P.pre i := by
+  obtain ⟨H,m,s⟩ := smooth k d n (C ∘ P.expand) (fun _ => b _)
+  refine ⟨H.comp P,?_,?_⟩
+  · intro i l p q a e
+    rcases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ l) with rfl|r
+    · have g := s p q a e
+      simp only [Function.comp_apply,merge] at g
+      exact g
+    have j := (cutEq e).symm.trans a
+    exact h _ r (p.comp H) (q.comp H) (by
+      rw [← len,keep m (show p.cut k < d+1 by omega),len,a])
+      (by rw [keep m (show p.cut k < d+1 by omega),keep m (show q.cut k < d+1 by omega),e])
+  intro i a
+  rw [← merge,show H.pre i = List.range i from ?_]
+  · rw [expand,List.length_range]
+    exact List.map_congr_left (f:=fun j => (List.range i).getD j 0) (g:=id)
+      (l:=P.pre i) (by
+        intro j t
+        have u := P.colors i j t
+        simp [List.getD_eq_getElem?_getD,u]) |>.trans (List.map_id _)
+  unfold pre
+  rw [m i (by omega)]
+  apply List.ext_getElem (by simp [lengthChunk])
+  intro j x y
+  have u := List.length_range (n:=i)
+  have w : j < i := by omega
+  have r := KeySet.atIndex H.name w
+  rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem x,fixedName m j (by omega)] at r
+  exact r.trans (List.getElem_range y).symm
+
+theorem fuse {n} (k : Nat) (C : Paint) (b : ∀ w, C w < n) :
+    ∃ p : Partition, ∀ i, Clear C k i p := by
+  let Stage := fun d => Subtype (Stable C k d)
+  let step := fun d (s : Stage d) => advance b s.property
+  let state : (d : Nat) → Stage d := Nat.rec
+    (motive:=Stage) ⟨Partition.trivial,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
+    (fun d s => ⟨choose (step d s),(choose_spec (step d s)).1⟩)
+  let p := fun d => (state d).val
+  have next (d i) (a : i ≤ d) : (p (d+1)).pre i = (p d).pre i :=
+    (choose_spec (step d (state d))).2 i a
+  have late (i d) (a : i ≤ d) : (p d).pre i = (p i).pre i := by
+    induction a with
+    | refl => rfl
+    | step _ ih => exact (next _ _ (by omega)).trans ih
+  have t : Threads (fun i => (p i).pre i) := by
+    refine ⟨fun i => (p i).colors i,?_⟩
+    intro i
+    obtain ⟨u,r⟩ := (threads (p (i+1))).2 i
+    exact ⟨u,r.trans (by rw [next i i (Nat.le_refl _)])⟩
+  obtain ⟨P,e⟩ := realize t
+  have link (q : Partition) (d) (h : q.cut (k+1) ≤ d) :
+      (q.comp P).pre (k+1) = (q.comp (p d)).pre (k+1) := by
+    rw [← merge,← merge,expand,expand,len,e,late _ _ h]
+  refine ⟨P,?_⟩
+  intro i q r a g
+  let d := q.cut (k+1)+r.cut (k+1)+i+1
+  rw [link q d (by unfold d;omega),link r d (by unfold d;omega)]
+  exact (state d).property i (by unfold d;omega) q r a g
+
+def Mono (C : Paint) (k : Nat) (p : Partition) (c : Nat) :=
+  ∀ q : Partition, C ((q.comp p).pre k) = c
+
+theorem infinite (k : Nat) {n} (C : Paint) (b : ∀ w, C w < n) :
+    ∃ p c, Mono C k p c := by
+  induction k generalizing C with
+  | zero =>
+    refine ⟨Partition.trivial,C [],?_⟩
+    intro q
+    rw [pre,first,chunk]
+  | succ k ih =>
+    obtain ⟨P,t⟩ := fuse k C b
+    let rep := fun w : Word => if h : ∃ q : Partition, q.pre k = w then choose h else Partition.trivial
+    let D := fun w => C (((rep w).comp P).pre (k+1))
+    obtain ⟨Q,c,u⟩ := ih D (fun _ => b _)
+    refine ⟨Q.comp P,c,?_⟩
+    intro q
+    let w := (q.comp Q).pre k
+    have z : ∃ r : Partition, r.pre k = w := ⟨q.comp Q,rfl⟩
+    have y : (rep w).pre k = w := by
+      unfold rep
+      rw [dite_eq_left z]
+      exact choose_spec z
+    exact (t _ (q.comp Q) (rep w) rfl y.symm).trans (u q)
+
+end Dual
+
+end
+end TreeColors
+
+/- ColorCoarsen.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Dual
+open Alphabet Ramsey
+
+def marks (p : Partition) (i : Nat) := p.cut (i+1)
+def bound (n k : Nat) (p : Partition) := n + p.cut 1 + k
+def Found (n k N : Nat) (C : Paint) :=
+  ∃ p : Partition, p.cut (bound n k p) < N ∧
+    ∃ c, ∀ q : Partition, q.cut k ≤ bound n k p → C ((q.comp p).pre k) = c
+def Counter (n k d N : Nat) :=
+  ∃ C, (∀ w, C w < d) ∧ ¬Found n k N C
+def run (n k d : Nat) := peak (Counter n k d)
+
+end Dual
+
+def thirtyThirdEntry := Dual.run thirtySecondEntry thirtySecondEntry thirtySecondEntry
+
+namespace Dual
+open Alphabet Ramsey
+
+def display (X : Nat → Paint) : Paint := fun w => X w.length w
+def Prefix (n k d N : Nat) (X : Nat → Paint) :=
+  (∀ i, i < N → ∃ C, (∀ w, C w < d) ∧ X i = clip (menu k i) C) ∧
+    ¬Found n k N (display X)
+
+theorem menus (n k d) : Menus (Prefix n k d) := by
+  constructor
+  · intro i m x y le e z
+    constructor
+    · intro j h
+      rw [← e _ h]
+      exact z.1 j (by omega)
+    rintro ⟨p,g,c,s⟩
+    apply z.2
+    refine ⟨p,Nat.lt_of_lt_of_le g le,c,?_⟩
+    intro q b
+    have a : ((q.comp p).pre k).length < i := by
+      rw [Partition.len]
+      exact Nat.lt_of_le_of_lt (weak p.inc b) g
+    unfold display
+    rw [e _ a]
+    exact s _ b
+  intro i
+  obtain ⟨L,t⟩ := tables (menu k i) d
+  refine ⟨L,?_⟩
+  intro m x l p
+  obtain ⟨C,b,e⟩ := p.1 i l
+  rw [e];exact t C b
+
+theorem exactRun {d} (n k) (h : 0 < d) : Peak (Counter n k d) (run n k d) := by
+  have stop : ¬∀ j, ∃ N ≥ j, Counter n k d N := by
+    intro u
+    have many (j : Nat) : ∃ m ≥ j, ∃ X, Prefix n k d m X := by
+      obtain ⟨m,a,C,b,t⟩ := u j
+      refine ⟨m,a,fun i => clip (menu k i) C,fun _ _ => ⟨C,b,rfl⟩,?_⟩
+      rintro ⟨p,e,c,y⟩
+      apply t
+      refine ⟨p,e,c,?_⟩
+      intro q b
+      have a := y q b
+      simp only [display,clip] at a
+      rwa [ite_eq_left (has ((q.comp p).colors k) (Nat.le_refl _))] at a
+    obtain ⟨X,H⟩ := compactPlay (menus n k d) many
+    have b (w) : display X w < d := by
+      obtain ⟨C,t,e⟩ := (H (w.length+1)).1 w.length (Nat.lt_succ_self _)
+      unfold display
+      rw [e]
+      unfold clip;split
+      · exact t _
+      exact h
+    obtain ⟨p,c,y⟩ := infinite k _ b
+    exact (H (p.cut (bound n k p)+1)).2 ⟨p,Nat.lt_succ_self _,c,fun q _ => y q⟩
+  obtain ⟨m,b⟩ := Classical.not_forall.mp stop
+  apply hasPeak (b:=m)
+  · exact fun j v => Nat.le_of_not_ge (fun e => b ⟨j,e,v⟩)
+  exact ⟨0,fun _ => 0,fun _ => h,fun ⟨_,w,_⟩ => Nat.not_lt_zero _ w⟩
+
+theorem chooseCuts {f : Rate} (l : Increases f) :
+    ∃ p : Partition, ∀ i, p.cut (i+1) = f i+1 := by
+  let u := fun i => if h : ∃ j, f j+1 = i then choose h + 1 else 0
+  let v := fun i => match i with
+    | 0 => 0
+    | j+1 => f j + 1
+  have hit (i) : u (v i) = i := by
+    cases i with
+    | zero => simp [u,v]
+    | succ i =>
+      have s : ∃ j, f j+1 = f i+1 := ⟨i,rfl⟩
+      change u (f i+1) = i+1
+      rw [show u (f i+1) = choose s + 1 from dite_eq_left s]
+      have a := choose_spec s
+      rcases Nat.lt_trichotomy (choose s) i with b|b|b
+      · have := l b;omega
+      · rw [b]
+      have := l b;omega
+  have before (i j) (e : i < v j) : u i < j := by
+    cases j with
+    | zero => exact False.elim (Nat.not_lt_zero _ e)
+    | succ j =>
+      change i < f j+1 at e
+      unfold u
+      split
+      · rename_i t
+        have a := choose_spec t
+        exact Nat.succ_lt_succ (reflect l (by omega))
+      omega
+  exact ⟨⟨u,v,hit,before⟩,fun _ => rfl⟩
+
+theorem indices {p q : Partition} {k} (e : p.pre k = q.pre k) {i} (l : i < k) :
+    p.cut i ≤ q.cut i := by
+  apply Nat.le_of_not_gt
+  intro t
+  have z := p.before (q.cut i) i t
+  rw [Partition.agree e _ (Nat.lt_trans t (p.inc l)),q.hit] at z
+  exact Nat.lt_irrefl _ z
+
+theorem sameMarks {p q : Partition} {k} (e : p.pre k = q.pre k) :
+    chunk k (marks p) = chunk k (marks q) := by
+  apply KeySet.sameChunk
+  intro i b
+  rcases Nat.eq_or_lt_of_le b with a|a
+  · change i+1 = k at a
+    unfold marks
+    rw [a,Partition.cutEq e]
+  exact Nat.le_antisymm (indices e a) (indices e.symm a)
+
+def read (C : Paint) (k : Nat) : Paint := fun w =>
+  if h : ∃ p : Partition, p.pre k = w then C (chunk k (marks (choose h))) else 0
+
+theorem readOff (C k p) : read C k (Partition.pre p k) = C (chunk k (marks p)) := by
+  have e : ∃ q : Partition, q.pre k = p.pre k := ⟨p,rfl⟩
+  rw [read,dite_eq_left e,sameMarks (choose_spec e)]
+
+theorem fromRamsey {n k d} (a : 0 < k) (b : 0 < d) : Ramsey.run n k d ≤ run n k d := by
+  obtain ⟨C,z,h⟩ := (Ramsey.exactRun (n:=n) a b).1
+  apply (exactRun n k b).2
+  refine ⟨read C k,fun w => ?_,?_⟩
+  · unfold read;split
+    · exact z _
+    exact b
+  rintro ⟨p,e,c,v⟩
+  apply h
+  have same : demand n k (marks p) = bound n k p := rfl
+  have u : 0 < bound n k p := by unfold bound;omega
+  refine ⟨marks p,fun _ _ i => p.inc (Nat.succ_lt_succ i),?_,c,?_⟩
+  · rw [same,marks,Nat.sub_add_cancel u]
+    exact e
+  intro g l r
+  obtain ⟨q,t⟩ := chooseCuts l
+  have y : q.cut k ≤ bound n k p := by
+    rw [same] at r
+    have j := t (k-1)
+    rw [Nat.sub_add_cancel a] at j
+    omega
+  have w := v q y
+  have m : marks (q.comp p) = marks p ∘ g :=
+    funext (fun i => congrArg p.cut (t i))
+  rwa [readOff,m] at w
+
+theorem lower {n} (p : 4 ≤ n) : PlotScale.unit n < run n n n :=
+  Nat.lt_of_lt_of_le (Vectors.above n p) (Nat.le_trans
+    (Ramsey.fromVector (by omega : 0 < n) (by omega : 2 ≤ n)) (fromRamsey (by omega) (by omega)))
+
+end Dual
+
+theorem thirtySecondLarge : 256 ≤ thirtySecondEntry :=
+  Nat.le_trans thirtyFirstLarge (Nat.le_of_lt thirtySecondWins)
+
+namespace PlotScale
+theorem thirtyThirdJump : unit thirtySecondEntry < thirtyThirdEntry :=
+  Dual.lower (Nat.le_trans (by decide : 4 ≤ 256) thirtySecondLarge)
+end PlotScale
+
+theorem thirtyThirdWins : thirtySecondEntry < thirtyThirdEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) thirtySecondLarge)) PlotScale.thirtyThirdJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -13445,6 +14055,8 @@ theorem link031 : thirtiethEntry < thirtyFirstEntry := thirtyFirstWins
 theorem chain031 : entry < thirtyFirstEntry := Nat.lt_trans chain030 link031
 theorem link032 : thirtyFirstEntry < thirtySecondEntry := thirtySecondWins
 theorem chain032 : entry < thirtySecondEntry := Nat.lt_trans chain031 link032
+theorem link033 : thirtySecondEntry < thirtyThirdEntry := thirtyThirdWins
+theorem chain033 : entry < thirtyThirdEntry := Nat.lt_trans chain032 link033
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -13765,4 +14377,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Grove.long
 #print axioms TreeColors.Grove.lower
 #print axioms TreeColors.PlotScale.thirtySecondJump
-#print axioms TreeColors.Certificate.chain032
+#print axioms TreeColors.thirtyThirdEntry
+#print axioms TreeColors.thirtyThirdWins
+#print axioms TreeColors.Dual.Partition.merge
+#print axioms TreeColors.Dual.realize
+#print axioms TreeColors.Dual.weave
+#print axioms TreeColors.Dual.smooth
+#print axioms TreeColors.Dual.advance
+#print axioms TreeColors.Dual.fuse
+#print axioms TreeColors.Dual.infinite
+#print axioms TreeColors.Dual.exactRun
+#print axioms TreeColors.Dual.chooseCuts
+#print axioms TreeColors.Dual.fromRamsey
+#print axioms TreeColors.Dual.lower
+#print axioms TreeColors.PlotScale.thirtyThirdJump
+#print axioms TreeColors.Certificate.chain033

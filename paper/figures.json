@@ -254,5 +254,13 @@
       "ColorBranch:plug level Tree",
       "ColorGrove:Found Counter run thirtySecondEntry"
     ]
+  ],
+  [
+    "Partitions",
+    "1",
+    [
+      "ColorRigid:Partition comp pre",
+      "ColorCoarsen:bound Found run thirtyThirdEntry"
+    ]
   ]
 ]
