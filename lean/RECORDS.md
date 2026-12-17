@@ -1,4 +1,4 @@
-# 72 finite records
+# 73 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -76,6 +76,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 70 | Let the first answer schedule the second call | `seventiethEntry` | `seventiethWins` |
 | 71 | The shortest closed tour of all binary windows | `seventyFirstEntry` | `seventyFirstWins` |
 | 72 | When is it safe to reserve a seat? | `seventySecondEntry` | `seventySecondWins` |
+| 73 | Colouring windows that overlap | `seventyThirdEntry` | `seventyThirdWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -630,3 +631,11 @@ Each person can take their own seat. A signal can also let them move forward as 
 Compactness rules out arbitrarily long seatings whose first choices have no infinite extension. If permission ends at person t, the precise cutoff for retaining any d positive number of choices is the maximum of d and 2t+2. One shift ending at the most distant seat proves necessity. This cutoff transfers the program output bound at every level.
 
 Lean verifies `seventyFirstEntry < seventySecondEntry` by `seventySecondWins`. The proof bundle includes `ColorQueue.lean`.
+
+## 73. Colouring windows that overlap
+
+Colour the increasing tuples of length n+1 from an ordered set. The first and last windows in each increasing tuple of length n+2 must receive different colours. How long can the ordered set be? The number of colours is the queue deadline of Section 72 at n.
+
+Replace each vertex by its outgoing labels and everything below them. This removes one shift and changes the label order to inclusion of downward-closed sets. The transformation works both ways for arbitrary directed graphs and partially ordered labels. Repetition gives the exact answer by a reverse linear extension. The first step yields all subsets, and the empty set supplies an extra element at each subsequent step.
+
+Lean verifies `seventySecondEntry < seventyThirdEntry` by `seventyThirdWins`. The proof bundle includes `ColorArcDual.lean`.

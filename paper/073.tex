@@ -1,0 +1,39 @@
+\recpage{Colouring windows that overlap}
+Colour every increasing $(n+1)$-tuple from $N$ ordered positions.
+Within any increasing $(n+2)$-tuple the first and last windows of
+length $n+1$ must have different colours. What is the largest possible
+$N$? This is the two-edge case of a monotone path problem~\cite{partitions}.
+
+\begin{method}{Trade one position in the window for a family of sets}
+\inputline{Number of shifts $n$ and number of colours $m$}
+\outputline{Largest admissible $N$}
+\State $P\gets m$ elements ordered only by equality
+\For{$i=1,\ldots,n$}
+  \State Form all subsets $S$ of $P$ with $b\in S,\ a\le b\Rightarrow a\in S$
+  \State Replace $P$ by these subsets ordered by inclusion
+\EndFor
+\State \Return $|P|$
+\end{method}
+
+\subsection*{Why each change preserves the problem}
+Direct an edge from each position to every later one. Make the edges
+into new vertices, joining $uv$ to $vw$. Repeating $n$ times produces
+the overlapping windows. In a general label order forbid an edge whose
+first label is at most its second.
+
+Suppose the edges of a graph carry labels satisfying this rule on
+consecutive edges. Give each vertex $v$ the set $S_v$ of elements below
+or equal to some label leaving $v$. For every $uv$ the label on $uv$
+belongs to $S_u$ and lies outside $S_v$. Conversely, pick a label on
+each $uv$ from $S_u\setminus S_v$. If that label were at most the label
+on $vw$, downward closure would put it in $S_v$.
+
+After $n$ such changes we label the original ordered positions. No label
+can repeat. All labels fit by listing larger elements before smaller ones.
+Initially all $2^m$ subsets qualify. Thereafter each element gives a
+different set of elements at or below it, and the empty set adds one.
+
+\bclaim{Seventy-third record.} For $n=A_{72}$, let $m$ be the value of
+Section~72 at $n$. Then $A_{73}\ge 2^m+n-1>\iter{J}{Z(n)}(n)$.
+\cert{$A_{73}$ is \lean{seventyThirdEntry}. See \lean{Shifts.step},
+\lean{Shifts.sharp}, \lean{Shifts.exponential} and \lean{seventyThirdWins}.}

@@ -574,5 +574,13 @@
       "ColorQueue:allowed rows reliable",
       "ColorQueue:safe deadline table wait seventySecondEntry"
     ]
+  ],
+  [
+    "Overlaps",
+    "Z(n)",
+    [
+      "ColorArcDual:Graph line chain",
+      "ColorArcDual:possible limit width seventyThirdEntry"
+    ]
   ]
 ]

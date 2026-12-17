@@ -1741,5 +1741,30 @@
       "Queue.lower",
       "PlotScale.seventySecondJump"
     ]
+  },
+  {
+    "title": "Colouring windows that overlap",
+    "entry": "seventyThirdEntry",
+    "win": "seventyThirdWins",
+    "modules": [
+      "ColorArcDual"
+    ],
+    "idea": "Colour the increasing tuples of length n+1 from an ordered set. The first and last windows in each increasing tuple of length n+2 must receive different colours. How long can the ordered set be? The number of colours is the queue deadline of Section 72 at n.",
+    "proof": "Replace each vertex by its outgoing labels and everything below them. This removes one shift and changes the label order to inclusion of downward-closed sets. The transformation works both ways for arbitrary directed graphs and partially ordered labels. Repetition gives the exact answer by a reverse linear extension. The first step yields all subsets, and the empty set supplies an extra element at each subsequent step.",
+    "audit": [
+      "Shifts.step",
+      "Shifts.reduce",
+      "Shifts.sort",
+      "Shifts.lift",
+      "Shifts.fit",
+      "Shifts.place",
+      "Shifts.extra",
+      "Shifts.existsStage",
+      "Shifts.sharp",
+      "Shifts.subsets",
+      "Shifts.exponential",
+      "Shifts.lower",
+      "PlotScale.seventyThirdJump"
+    ]
   }
 ]
