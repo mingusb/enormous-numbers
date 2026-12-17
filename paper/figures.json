@@ -414,5 +414,13 @@
       "ColorPlans:Rel tag answer Plan",
       "ColorPlans:matchesAt allowed run fiftySecondEntry"
     ]
+  ],
+  [
+    "Reset",
+    "1",
+    [
+      "ColorReset:plus empty sumOf back free",
+      "ColorReset:read last fiftyThirdEntry"
+    ]
   ]
 ]

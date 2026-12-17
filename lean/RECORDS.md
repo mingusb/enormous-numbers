@@ -1,4 +1,4 @@
-# 52 finite records
+# 53 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -56,6 +56,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 50 | One colour between groups of powers | `fiftiethEntry` | `fiftiethWins` |
 | 51 | Recovering a reading after half the sensors fail | `fiftyFirstEntry` | `fiftyFirstWins` |
 | 52 | Alternating challenges on branching plans | `fiftySecondEntry` | `fiftySecondWins` |
+| 53 | Waiting for a simultaneous reset | `fiftyThirdEntry` | `fiftyThirdWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -450,3 +451,11 @@ Compare two finite plans. Choose a move in the later plan and demand a move with
 A comparison property indexed by overlapping increasing tuples survives either direction of the move rule. A bad tuple yields an unmatched move, with one extra index needed to describe the obstruction. Ramsey thinning makes the labels agree. Complete binary subtrees represent all coordinates of an exponentially wide vector, so a top-level menu simulates the monomial ideal game in that many variables.
 
 Lean verifies `fiftyFirstEntry < fiftySecondEntry` by `fiftySecondWins`. The proof bundle includes `ColorPlans.lean`, `ColorBranches.lean`.
+
+## 53. Waiting for a simultaneous reset
+
+At each level a player chooses moves on several cyclic counters. Stop when some nonempty selection of moves cancels on all counters. Every new move starts a fresh child game before the reset test. The starting time fixes the number of bits per counter at that level.
+
+An exact zero-sum threshold follows by taking Boolean differences of the indicator of the origin. In each axis the period annihilates that many differences. Arbitrary directions consume the same total budget. A maximal list of separate unit moves realizes the bound. Monotonicity then gives an exact recursive clock for the entire nested game.
+
+Lean verifies `fiftySecondEntry < fiftyThirdEntry` by `fiftyThirdWins`. The proof bundle includes `ColorReset.lean`, `ColorDifferences.lean`, `ColorResetClock.lean`.

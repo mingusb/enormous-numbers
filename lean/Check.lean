@@ -174,6 +174,9 @@ import ColorPlotkin
 import ColorRigidity
 import ColorPlans
 import ColorBranches
+import ColorReset
+import ColorDifferences
+import ColorResetClock
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -290,6 +293,8 @@ theorem link051 : fiftiethEntry < fiftyFirstEntry := fiftyFirstWins
 theorem chain051 : entry < fiftyFirstEntry := Nat.lt_trans chain050 link051
 theorem link052 : fiftyFirstEntry < fiftySecondEntry := fiftySecondWins
 theorem chain052 : entry < fiftySecondEntry := Nat.lt_trans chain051 link052
+theorem link053 : fiftySecondEntry < fiftyThirdEntry := fiftyThirdWins
+theorem chain053 : entry < fiftyThirdEntry := Nat.lt_trans chain052 link053
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -911,4 +916,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Plans.payload
 #print axioms TreeColors.Plans.lower
 #print axioms TreeColors.PlotScale.fiftySecondJump
-#print axioms TreeColors.Certificate.chain052
+#print axioms TreeColors.fiftyThirdEntry
+#print axioms TreeColors.fiftyThirdWins
+#print axioms TreeColors.Reset.long
+#print axioms TreeColors.Reset.final
+#print axioms TreeColors.Reset.vanish
+#print axioms TreeColors.Reset.binary
+#print axioms TreeColors.Reset.fixed
+#print axioms TreeColors.Reset.odd
+#print axioms TreeColors.Reset.lengthBound
+#print axioms TreeColors.Reset.exactTime
+#print axioms TreeColors.Reset.sharp
+#print axioms TreeColors.Reset.ample
+#print axioms TreeColors.Reset.lower
+#print axioms TreeColors.PlotScale.fiftyThirdJump
+#print axioms TreeColors.Certificate.chain053

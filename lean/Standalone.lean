@@ -21430,6 +21430,411 @@ theorem fiftySecondWins : fiftyFirstEntry < fiftySecondEntry := by
 end
 end TreeColors
 
+/- ColorReset.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Reset
+open Vectors Lot
+
+variable {d : Nat}
+def plus (a b : Vec d) : Vec d := fun i => a i + b i
+def empty : Vec d := fun _ => 0
+def sumOf : List (Vec d) → Vec d
+  | [] => empty
+  | x::l => plus x (sumOf l)
+def back (k) (a : Vec d) := ∀ i, 2^k ∣ a i
+def free (k) (l : List (Vec d)) :=
+  ∀ s : List (Vec d), s.Sublist l → s ≠ [] → ¬back k (sumOf s)
+
+def read (d : Nat) : Nat → Nat → Nat → Prop
+  | 0,t,u => u = t+1
+  | r+1,t,u => ∃ (l : List (Vec d)) (a : Vec d),
+      free t l ∧ ¬free t (a::l) ∧
+      Rewrite.Path (fun i j => read d r (i+1) j) (l.length+1) t u
+
+def last (n) := peak (read n n n)
+
+end Reset
+
+def fiftyThirdEntry := Reset.last fiftySecondEntry
+
+namespace Reset
+open Vectors Lot
+variable {d : Nat}
+def axis (i : Fin d) : Vec d := fun j => if j=i then 1 else 0
+def norm (v : Vec d) := sum (List.finRange d) v
+
+theorem unique {l : List (Fin d)} (h : l.Nodup) (i : Fin d) :
+    sum l (axis i) = if i ∈ l then 1 else 0 := by
+  induction l with
+  | nil => simp [sum]
+  | cons j l ih =>
+    have t := List.nodup_cons.mp h
+    rw [sumStep,ih t.2,axis]
+    simp only [List.mem_cons]
+    split <;> split <;> split <;> grind
+
+theorem mass (i : Fin d) : norm (axis i) = 1 := by
+  rw [norm,unique (List.nodup_finRange _),ite_eq_left (List.mem_finRange i)]
+
+theorem normAdd (a b : Vec d) : norm (plus a b) = norm a + norm b := sumAdd ..
+theorem zeroNorm : norm (empty (d:=d)) = 0 := by
+  unfold norm empty
+  rw [Wire.const,Nat.mul_zero]
+
+theorem take {v : Vec d} {i} (h : 0 < v i) : ∃ u, v = plus u (axis i) := by
+  refine ⟨fun j => if j=i then v j-1 else v j,?_⟩
+  funext j
+  by_cases e : j = i
+  · subst j;simp [plus,axis];omega
+  simp [plus,axis,e]
+
+def batch (d) := (List.finRange d).map axis
+
+theorem across (i : Fin d) : sumOf (batch d) i = 1 := by
+  have e (l : List (Fin d)) : sumOf (l.map axis) i = sum l (axis i) := by
+    induction l with
+    | nil => rfl
+    | cons j l ih => rw [List.map_cons,sumOf,plus,ih,sumStep];simp [axis,eq_comm]
+  exact (e (List.finRange d)).trans (mass i)
+
+def batches (d : Nat) : Nat → List (Vec d)
+  | 0 => []
+  | k+1 => batch d ++ batches d k
+
+theorem together (l s : List (Vec d)) : sumOf (l++s) = plus (sumOf l) (sumOf s) := by
+  induction l with
+  | nil => funext;simp [sumOf,plus,empty]
+  | cons a l ih =>
+    rw [List.cons_append,sumOf,ih,sumOf]
+    funext;simp [plus,Nat.add_assoc]
+
+theorem counted (d k) : (batches d k).length = d*k ∧
+    (∀ i, sumOf (batches d k) i = k) ∧ ∀ v ∈ batches d k, ∃ i, v i = 1 := by
+  induction k with
+  | zero => simp [batches,sumOf,empty]
+  | succ k ih =>
+    rw [batches,List.length_append,ih.1,together]
+    refine ⟨by simp [batch,Nat.mul_succ,Nat.add_comm],?_,?_⟩
+    · intro i;rw [plus,ih.2.1,across,Nat.add_comm]
+    intro v h
+    rcases List.mem_append.mp h with a|a
+    · obtain ⟨i,_,rfl⟩ := List.mem_map.mp a
+      exact ⟨i,by simp [axis]⟩
+    exact ih.2.2 v a
+
+theorem smaller {s l : List (Vec d)} (e : s.Sublist l) (i) : sumOf s i ≤ sumOf l i := by
+  induction e with
+  | slnil => exact Nat.le_refl _
+  | cons _ _ ih => exact Nat.le_trans ih (Nat.le_add_left ..)
+  | cons_cons _ _ ih => exact Nat.add_le_add_left ih _
+
+theorem long (d t) : free t (batches d (2^t-1)) := by
+  rintro (_|⟨v,l⟩) e p q
+  · contradiction
+  obtain ⟨_,u,g⟩ := counted d (2^t-1)
+  obtain ⟨i,f⟩ := g _ (e.subset List.mem_cons_self)
+  have r := smaller e i
+  rw [u] at r
+  have a : 0 < sumOf (v::l) i := by rw [sumOf,plus,f];omega
+  have b := Nat.le_of_dvd a (q i)
+  omega
+
+theorem final (t) (l : List (Vec d)) : ¬free t (empty::l) := by
+  intro h
+  apply h [empty] (List.Sublist.cons_cons _ (List.nil_sublist _)) (by simp)
+  intro i
+  exact Nat.dvd_zero _
+
+end Reset
+
+end
+end TreeColors
+
+/- ColorDifferences.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Reset
+open Vectors
+
+abbrev Signal (d) := Vec d → Bool
+variable {d : Nat}
+def silent : Signal d := fun _ => false
+def delta (a : Vec d) (f : Signal d) : Signal d := fun x => f (plus x a) ^^ f x
+def applyAll : List (Vec d) → Signal d → Signal d
+  | [],f => f
+  | a::l,f => delta a (applyAll l f)
+
+theorem swap (a b : Vec d) (f) :
+    delta a (delta b f) = delta b (delta a f) := by
+  funext x
+  have e : plus (plus x a) b = plus (plus x b) a := by
+    funext;simp [plus,Nat.add_right_comm]
+  simp only [delta,e]
+  cases f (plus x a) <;> cases f (plus x b) <;> simp
+
+theorem cross (a : Vec d) (l) (f) : applyAll l (delta a f) = delta a (applyAll l f) := by
+  induction l with
+  | nil => rfl
+  | cons b l ih => rw [applyAll,ih,swap,applyAll]
+
+theorem commute (a b : Vec d) (m) (f) :
+    repeatOp (delta a) m (delta b f) = delta b (repeatOp (delta a) m f) := by
+  induction m with
+  | zero => rfl
+  | succ m ih => rw [repeatOp,ih,swap,repeatOp]
+
+theorem flat (f : Signal d) (h : ∀ i, delta (axis i) f = silent) (a) :
+    delta a f = silent := by
+  suffices ∀ x, f (plus x a) = f x by funext;simp [delta,this,silent]
+  intro x
+  generalize e : norm a = k
+  induction k using Nat.strongRecOn generalizing a with
+  | ind k ih =>
+    by_cases t : ∃ i, 0 < a i
+    · obtain ⟨i,v⟩ := t
+      obtain ⟨u,rfl⟩ := take v
+      rw [normAdd,mass] at e
+      have q := congrFun (h i) (plus x u)
+      simp [delta,silent] at q
+      rw [show plus x (plus u (axis i)) = plus (plus x u) (axis i) by
+        funext; simp [plus,Nat.add_assoc],q]
+      exact ih (norm u) (by omega) _ rfl
+    have u : plus x a = x := by
+      funext i
+      have y : a i = 0 := Nat.eq_zero_of_not_pos (fun j => t ⟨_,j⟩)
+      simp [plus,y]
+    rw [u]
+
+def bound (b : Vec d) (f : Signal d) :=
+  ∀ i, repeatOp (delta (axis i)) (b i+1) f = silent
+
+theorem vanish {b : Vec d} {f} (h : bound b f) (l) (t : norm b < l.length) :
+    applyAll l f = silent := by
+  induction l generalizing b f with
+  | nil => simp at t
+  | cons a l ih =>
+    rw [applyAll]
+    apply flat
+    intro i
+    rw [← cross]
+    by_cases s : 0 < b i
+    · obtain ⟨v,rfl⟩ := take s
+      rw [normAdd,mass,List.length_cons] at t
+      apply ih (b:=v) _ (by omega)
+      intro j
+      have r := h j
+      by_cases e : j=i
+      · subst j
+        rw [plus,axis,ite_eq_left rfl,turn] at r
+        exact r
+      rw [commute]
+      rw [plus,axis,ite_eq_right e,Nat.add_zero] at r
+      rw [r]
+      rfl
+    have z := h i
+    rw [Nat.eq_zero_of_not_pos s] at z
+    change delta (axis i) f = silent at z
+    rw [z]
+    have q (w : List (Vec d)) : applyAll w silent = silent := by
+      induction w with
+      | nil => rfl
+      | cons a w v => rw [applyAll,v];rfl
+    exact q l
+
+def scale (a : Vec d) (m : Nat) : Vec d := fun i => m*a i
+
+theorem twice (a : Vec d) (f) :
+    delta a (delta a f) = delta (plus a a) f := by
+  funext x
+  have e : plus (plus x a) a = plus x (plus a a) := by funext;simp [plus,Nat.add_assoc]
+  simp only [delta,e,Bool.xor_assoc]
+  cases f (plus x a) <;> simp
+
+theorem additive {A : Type} (g : A → A) (m n) (x) :
+    repeatOp g (m+n) x = repeatOp g n (repeatOp g m x) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [← Nat.add_assoc,repeatOp,ih,repeatOp]
+
+theorem binary (a : Vec d) (t) (f) :
+    repeatOp (delta a) (2^t) f = delta (scale a (2^t)) f := by
+  induction t generalizing f with
+  | zero => rw [show scale a (2^0) = a by funext;simp [scale]];rfl
+  | succ t ih =>
+    have e : scale a (2^t+2^t) = plus (scale a (2^t)) (scale a (2^t)) := by
+      funext;simp [scale,plus,Nat.add_mul]
+    rw [Nat.pow_succ,Nat.mul_two,additive,ih,ih,twice,e]
+
+def pulse (t : Nat) : Signal d := fun x => decide (back t x)
+
+theorem fixed (a : Vec d) (t) : repeatOp (delta a) (2^t) (pulse t) = silent := by
+  rw [binary]
+  funext x
+  have e : back t (plus x (scale a (2^t))) ↔ back t x :=
+    forall_congr' (fun i => (Nat.dvd_add_iff_left (Nat.dvd_mul_right _ (a i))).symm)
+  simp [delta,pulse,e,silent]
+
+theorem whenNone (l : List (Vec d)) (f : Signal d) (x : Vec d)
+    (h : ∀ s, s.Sublist l → f (plus x (sumOf s)) = false) : applyAll l f x = false := by
+  induction l generalizing x with
+  | nil =>
+    have e := h [] (List.Sublist.refl _)
+    rw [sumOf,show plus x empty = x by funext;simp [plus,empty]] at e
+    exact e
+  | cons a l ih =>
+    have e : applyAll l f (plus x a) = false := by
+      apply ih
+      intro s p
+      have r := h (a::s) (p.cons_cons _)
+      rw [show plus (plus x a) (sumOf s) = plus x (plus a (sumOf s)) by funext;simp [plus,Nat.add_assoc]]
+      exact r
+    rw [applyAll,delta,e,ih x (fun s p => h s (p.cons a))]
+    rfl
+
+theorem odd {t} {l : List (Vec d)} (h : free t l) :
+    applyAll l (pulse t) empty = true := by
+  induction l with
+  | nil => simp [applyAll,pulse,back,empty]
+  | cons a l ih =>
+    have q : applyAll l (pulse t) (plus empty a) = false := by
+      apply whenNone
+      intro s p
+      have z := h (a::s) (p.cons_cons _) (by simp)
+      rw [show plus empty a = a by funext;simp [plus,empty]]
+      simp [pulse,show ¬back t (plus a (sumOf s)) from z]
+    rw [applyAll,delta,q,ih (fun s p => h s (p.cons a))]
+    rfl
+
+theorem lengthBound {t} {l : List (Vec d)} (h : free t l) :
+    l.length ≤ d*(2^t-1) := by
+  have r : 0 < 2^t := Nat.two_pow_pos _
+  have q : bound (fun _ : Fin d => 2^t-1) (pulse t) := by
+    intro i
+    rw [Nat.sub_add_cancel r]
+    exact fixed _ _
+  apply Nat.le_of_not_lt
+  intro p
+  have e := vanish q l (by simpa [norm,Wire.const] using p)
+  have w := odd h
+  rw [e] at w
+  contradiction
+
+end Reset
+
+end
+end TreeColors
+
+/- ColorResetClock.lean -/
+namespace TreeColors
+noncomputable section
+namespace Reset
+open Vectors
+
+def count (d t : Nat) := d*(2^t-1)+1
+def clock (d : Nat) : Nat → Rate
+  | 0 => fun t => t+1
+  | r+1 => fun t => repeatOp (fun x => clock d r (x+1)) (count d t) t
+
+theorem past (d r t) : t < clock d r t := by
+  induction r generalizing t with
+  | zero => exact Nat.lt_succ_self _
+  | succ r ih =>
+    rw [clock]
+    exact Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.succ_pos _))
+      (iterGE (f:=fun x => clock d r (x+1)) (fun x => Nat.lt_trans (Nat.lt_succ_self _) (ih _)) _ _)
+
+theorem loop {f g : Rate} (step : ∀ a b, a ≤ b → f a ≤ g b) (grow : ∀ a, a < g a)
+    {s t m k : Nat} (u : s ≤ t) (v : m ≤ k) : repeatOp f m s ≤ repeatOp g k t := by
+  induction v with
+  | refl =>
+    induction m with
+    | zero => exact u
+    | succ m ih => exact step _ _ ih
+  | step _ ih => exact Nat.le_trans ih (Nat.le_of_lt (grow _))
+
+theorem mono (d r) {s t} (u : s ≤ t) : clock d r s ≤ clock d r t := by
+  induction r generalizing s t with
+  | zero => exact Nat.succ_le_succ u
+  | succ r ih =>
+    rw [clock]
+    exact loop (fun a b p => ih (Nat.succ_le_succ p))
+      (fun a => Nat.lt_trans (Nat.lt_succ_self _) (past _ _ _)) u
+      (Nat.succ_le_succ (Nat.mul_le_mul_left _ (Nat.sub_le_sub_right
+        (Nat.pow_le_pow_right (by decide) u) _)))
+
+theorem exactTime (d r t) : Peak (read d r t) (clock d r t) := by
+  induction r generalizing t with
+  | zero => simp [Peak,clock,read]
+  | succ r ih =>
+    let f := fun i => clock d r (i+1)
+    let p := fun i j => read d r (i+1) j
+    have real (k i) : Rewrite.Path p k i (repeatOp f k i) := by
+      induction k generalizing i with
+      | zero => exact .stay
+      | succ k it => rw [turn];exact .via (ih (i+1)).1 (it _)
+    have cost {k i j} (e : Rewrite.Path p k i j) : j ≤ repeatOp f k i := by
+      induction e with
+      | stay => exact Nat.le_refl _
+      | @via k a b c u _ it =>
+        rw [turn]
+        exact Nat.le_trans it (loop (f:=f) (g:=f)
+          (fun _ _ h => mono _ _ (Nat.succ_le_succ h))
+          (fun _ => Nat.lt_trans (Nat.lt_succ_self _) (past _ _ _))
+          ((ih (a+1)).2 b u) (Nat.le_refl k))
+    rw [clock]
+    constructor
+    · rw [read]
+      refine ⟨_,_,long d t,final t _,?_⟩
+      rw [(counted d _).1]
+      exact real _ _
+    intro j e
+    rw [read] at e
+    obtain ⟨l,a,h,_,path⟩ := e
+    exact Nat.le_trans (cost path) (loop (f:=f) (g:=f)
+      (fun _ _ v => mono _ _ (Nat.succ_le_succ v))
+      (fun _ => Nat.lt_trans (Nat.lt_succ_self _) (past _ _ _))
+      (Nat.le_refl _) (Nat.succ_le_succ (lengthBound h)))
+
+theorem sharp (n) : last n = clock n n n := by
+  have q := exactTime n n n
+  have e : Peak (read n n n) (last n) := hasPeak q.2 ⟨_,q.1⟩
+  exact Nat.le_antisymm (q.2 _ e.1) (e.2 _ q.1)
+
+theorem ample {d} (p : 0 < d) (r t) : finish r t ≤ clock d r t := by
+  induction r generalizing t with
+  | zero => exact Nat.le_refl _
+  | succ r ih =>
+    rw [finish,clock]
+    apply loop _ _ (Nat.le_refl _)
+    · exact Nat.succ_le_succ (Nat.le_trans (by have := Nat.lt_two_pow_self (n:=t);omega :
+        t ≤ 2^t-1) (Nat.le_mul_of_pos_left _ p))
+    · exact fun a b h => Nat.le_trans (ih a) (mono _ _ (Nat.le_succ_of_le h))
+    exact fun _ => Nat.lt_trans (Nat.lt_succ_self _) (past _ _ _)
+
+theorem lower {n} (h : 4 ≤ n) : PlotScale.unit n < last n := by
+  rw [sharp]
+  exact Nat.lt_of_le_of_lt (Nat.le_add_right _ _)
+    (Nat.lt_of_lt_of_le (Reactor.payoff h) (ample (by omega) _ _))
+
+end Reset
+
+theorem fiftySecondLarge : 256 ≤ fiftySecondEntry :=
+  Nat.le_trans fiftyFirstLarge (Nat.le_of_lt fiftySecondWins)
+
+namespace PlotScale
+theorem fiftyThirdJump : unit fiftySecondEntry < fiftyThirdEntry :=
+  Reset.lower (Nat.le_trans (by decide) fiftySecondLarge)
+end PlotScale
+
+theorem fiftyThirdWins : fiftySecondEntry < fiftyThirdEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) fiftySecondLarge)) PlotScale.fiftyThirdJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -21533,6 +21938,8 @@ theorem link051 : fiftiethEntry < fiftyFirstEntry := fiftyFirstWins
 theorem chain051 : entry < fiftyFirstEntry := Nat.lt_trans chain050 link051
 theorem link052 : fiftyFirstEntry < fiftySecondEntry := fiftySecondWins
 theorem chain052 : entry < fiftySecondEntry := Nat.lt_trans chain051 link052
+theorem link053 : fiftySecondEntry < fiftyThirdEntry := fiftyThirdWins
+theorem chain053 : entry < fiftyThirdEntry := Nat.lt_trans chain052 link053
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -22154,4 +22561,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Plans.payload
 #print axioms TreeColors.Plans.lower
 #print axioms TreeColors.PlotScale.fiftySecondJump
-#print axioms TreeColors.Certificate.chain052
+#print axioms TreeColors.fiftyThirdEntry
+#print axioms TreeColors.fiftyThirdWins
+#print axioms TreeColors.Reset.long
+#print axioms TreeColors.Reset.final
+#print axioms TreeColors.Reset.vanish
+#print axioms TreeColors.Reset.binary
+#print axioms TreeColors.Reset.fixed
+#print axioms TreeColors.Reset.odd
+#print axioms TreeColors.Reset.lengthBound
+#print axioms TreeColors.Reset.exactTime
+#print axioms TreeColors.Reset.sharp
+#print axioms TreeColors.Reset.ample
+#print axioms TreeColors.Reset.lower
+#print axioms TreeColors.PlotScale.fiftyThirdJump
+#print axioms TreeColors.Certificate.chain053

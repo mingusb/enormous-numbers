@@ -1226,5 +1226,31 @@
       "Plans.lower",
       "PlotScale.fiftySecondJump"
     ]
+  },
+  {
+    "title": "Waiting for a simultaneous reset",
+    "entry": "fiftyThirdEntry",
+    "win": "fiftyThirdWins",
+    "modules": [
+      "ColorReset",
+      "ColorDifferences",
+      "ColorResetClock"
+    ],
+    "idea": "At each level a player chooses moves on several cyclic counters. Stop when some nonempty selection of moves cancels on all counters. Every new move starts a fresh child game before the reset test. The starting time fixes the number of bits per counter at that level.",
+    "proof": "An exact zero-sum threshold follows by taking Boolean differences of the indicator of the origin. In each axis the period annihilates that many differences. Arbitrary directions consume the same total budget. A maximal list of separate unit moves realizes the bound. Monotonicity then gives an exact recursive clock for the entire nested game.",
+    "audit": [
+      "Reset.long",
+      "Reset.final",
+      "Reset.vanish",
+      "Reset.binary",
+      "Reset.fixed",
+      "Reset.odd",
+      "Reset.lengthBound",
+      "Reset.exactTime",
+      "Reset.sharp",
+      "Reset.ample",
+      "Reset.lower",
+      "PlotScale.fiftyThirdJump"
+    ]
   }
 ]
