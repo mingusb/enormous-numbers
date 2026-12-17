@@ -10224,6 +10224,560 @@ theorem twentySixthWins : twentyFifthEntry < twentySixthEntry := by
 end
 end TreeColors
 
+/- ColorCanonical.lean -/
+/-! A finite canonical Ramsey threshold. Any number of labels is
+allowed. Equality of labels must come to mean agreement in exactly
+a fixed set of positions. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace KeySet
+open Ramsey
+
+def Label (r : Nat) (C : Paint) (f : Rate) := C (chunk r f)
+
+def Rule (r : Nat) (C : Paint) (f : Rate) (I : Nat → Prop) (x y : Rate) :=
+  (Label r C (f ∘ x) = Label r C (f ∘ y)) ↔
+    ∀ i, i < r → I i → x i = y i
+
+def Found (n r N : Nat) (C : Paint) :=
+  ∃ f, Increases f ∧ f (demand n r f - 1) < N ∧
+    ∃ I, ∀ x y, Increases x → Increases y →
+      x (r-1) < demand n r f → y (r-1) < demand n r f → Rule r C f I x y
+
+def Counter (n r N : Nat) := ∃ C, ¬Found n r N C
+def run (n r : Nat) := peak (Counter n r)
+
+end KeySet
+
+def twentySeventhEntry := KeySet.run twentySixthEntry twentySixthEntry
+
+namespace KeySet
+open Ramsey
+
+/-- Cover a finite list, including duplicates, by the first positions
+of an increasing stream. -/
+theorem cover (l : List Nat) :
+    ∃ f, Increases f ∧ ∀ a ∈ l, ∃ i < l.length, f i = a := by
+  induction l with
+  | nil => exact ⟨id,increasingId,fun _ p => by cases p⟩
+  | cons a l ih =>
+    obtain ⟨f,p,e⟩ := ih
+    by_cases d : ∃ i < l.length, f i = a
+    · obtain ⟨i,t,rfl⟩ := d
+      refine ⟨f,p,List.forall_mem_cons.mpr ⟨⟨i,Nat.lt_succ_of_lt t,rfl⟩,?_⟩⟩
+      intro b m
+      obtain ⟨j,u,g⟩ := e _ m
+      exact ⟨j,Nat.lt_succ_of_lt u,g⟩
+    obtain ⟨k,w,b⟩ := naturalsLeast (fun i => i = l.length ∨ a ≤ f i)
+      ⟨l.length,.inl rfl⟩
+    have m : k ≤ l.length := b _ (.inl rfl)
+    have lo (i : Nat) (t : i < k) : f i < a :=
+      Nat.lt_of_not_ge (fun z => Nat.not_le_of_lt t (b i (.inr z)))
+    have hi (t : k < l.length) : a < f k :=
+      Nat.lt_of_le_of_ne (w.resolve_left (by omega)) (fun z => d ⟨k,t,z.symm⟩)
+    let g := fun i => if i < k then f i else if i = k then a
+      else if k < l.length then f (i-1) else a+(i-k)
+    have inc : Increases g := by
+      apply increasesOfStep
+      intro i
+      unfold g
+      by_cases u : i+1 < k
+      · rw [ite_eq_left u,ite_eq_left (show i < k by omega)]
+        exact p (Nat.lt_succ_self _)
+      by_cases v : i+1 = k
+      · rw [ite_eq_right u,ite_eq_left v,ite_eq_left (show i < k by omega)]
+        exact lo _ (by omega)
+      rw [ite_eq_right u,ite_eq_right v,ite_eq_right (by omega : ¬i < k)]
+      by_cases t : i = k
+      · subst i
+        rw [ite_eq_left rfl]
+        split
+        · exact hi (by omega)
+        omega
+      rw [ite_eq_right t]
+      by_cases s : k < l.length
+      · rw [ite_eq_left s,ite_eq_left s]
+        exact p (by omega)
+      rw [ite_eq_right s,ite_eq_right s]
+      omega
+    refine ⟨g,inc,List.forall_mem_cons.mpr ⟨⟨k,Nat.lt_succ_of_le m,by simp [g]⟩,?_⟩⟩
+    intro y h
+    obtain ⟨i,l,rfl⟩ := e _ h
+    by_cases u : i < k
+    · exact ⟨i,Nat.lt_succ_of_lt l,ite_eq_left u⟩
+    exact ⟨i+1,Nat.succ_lt_succ l,by simp [g,show ¬i+1<k by omega,show i+1 ≠ k by omega,
+      show k < _ by exact Nat.lt_of_le_of_lt (Nat.le_of_not_lt u) l]⟩
+
+theorem stable {A : Type} (test : A → Paint) (b : ∀ a z, test a z < 2) (k)
+    (l : List A) :
+    ∃ f, Increases f ∧ ∀ a ∈ l, ∀ x y, Increases x → Increases y →
+      test a (chunk k (f ∘ x)) = test a (chunk k (f ∘ y)) := by
+  induction l with
+  | nil => exact ⟨id,increasingId,fun _ p => by cases p⟩
+  | cons a l ih =>
+    obtain ⟨g,h,u⟩ := ih
+    obtain ⟨v,p,c,e⟩ := Ramsey.infinite k 2 (fun w => test a (w.map g)) (fun _ => b _ _)
+    refine ⟨g ∘ v,compose h p,?_⟩
+    intro t m x y s r
+    rcases List.mem_cons.mp m with rfl|m
+    · have a := (e x s).trans (e y r).symm
+      rw [mapChunk,mapChunk] at a
+      exact a
+    exact u _ m _ _ (compose p s) (compose p r)
+
+abbrev Mask := List Nat × List Nat
+
+def test (C : Paint) (a : Mask) (z : List Nat) :=
+  let read := fun i => z.getD i 0
+  if C (a.1.map read) = C (a.2.map read) then 1 else 0
+
+theorem atIndex {k i : Nat} (f : Rate) (l : i < k) : (chunk k f).getD i 0 = f i := by
+  induction k generalizing f i with
+  | zero => omega
+  | succ k ih =>
+    cases i with
+    | zero => rfl
+    | succ i =>
+      rw [chunk,List.getD_cons_succ]
+      exact ih _ (by omega)
+
+theorem positions {l : List Nat} {f : Rate} {m : Nat}
+    (b : ∀ a ∈ l, ∃ i < m, f i = a) :
+    ∃ w : List Nat, w.length = l.length ∧ (∀ i ∈ w, i < m) ∧ w.map f = l := by
+  induction l with
+  | nil => exact ⟨[],rfl,fun _ h => (by cases h),rfl⟩
+  | cons a l ih =>
+    obtain ⟨i,t,rfl⟩ := b _ List.mem_cons_self
+    obtain ⟨w,e,h,rfl⟩ := ih (fun _ m => b _ (List.mem_cons_of_mem _ m))
+    exact ⟨i::w,by simp,List.forall_mem_cons.mpr ⟨t,h⟩,rfl⟩
+
+theorem recover {k : Nat} {w : List Nat} (a : ∀ i ∈ w, i < k) (x f : Rate) :
+    w.map (fun i => (chunk k (f ∘ x)).getD i 0) = (w.map x).map f := by
+  rw [List.map_map]
+  exact List.map_congr_left (fun i e => atIndex _ (a i e))
+
+def Stable (D : Rate → Nat) :=
+  ∀ x y g, Increases g → (D (g ∘ x) = D (g ∘ y) ↔ D x = D y)
+
+theorem thin (r : Nat) (C : Paint) :
+    ∃ f, Increases f ∧ Stable (fun x => Label r C (f ∘ x)) := by
+  let L := words (List.range (r+r)) r
+  obtain ⟨f,p,h⟩ := stable (test C) (fun _ _ => by unfold test;dsimp only;split <;> decide)
+    (r+r) (Duet.pairs L)
+  refine ⟨f,p,?_⟩
+  intro x y g inc
+  obtain ⟨z,t,e⟩ := cover (chunk r x ++ chunk r y)
+  rw [List.length_append,lengthChunk,lengthChunk] at e
+  obtain ⟨u,a,b,c⟩ := positions (l:=chunk r x) (fun _ m => e _ (List.mem_append_left _ m))
+  obtain ⟨v,d,q,w⟩ := positions (l:=chunk r y) (fun _ m => e _ (List.mem_append_right _ m))
+  have left : u ∈ L := wordsMem (Nat.le_of_eq (a.trans (lengthChunk _ _)))
+    (fun _ m => List.mem_range.mpr (b _ m))
+  have right : v ∈ L := wordsMem (Nat.le_of_eq (d.trans (lengthChunk _ _)))
+    (fun _ m => List.mem_range.mpr (q _ m))
+  have s := h _ (Duet.pair left right) _ _ (compose inc t) t
+  have eq (k : List Nat) : k.map (g ∘ z) = (k.map z).map g := List.map_map.symm
+  simp only [test,recover b,recover q,eq,c,w,mapChunk] at s
+  change (Label r C (f ∘ g ∘ x) = Label r C (f ∘ g ∘ y)) ↔ _
+  unfold Label
+  split at s <;> split at s <;> simp_all only [iff_self,reduceCtorEq]
+
+end KeySet
+
+end
+end TreeColors
+
+/- ColorCoordinates.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace KeySet
+open Ramsey
+
+/-- Insert one gap, either just before coordinate i or just after it. -/
+def skip (a : Nat) : Rate := fun j => if j < a then j else j+1
+def Essential (D : Rate → Nat) (i : Nat) := D (skip (i+1)) ≠ D (skip i)
+def Local (r : Nat) (D : Rate → Nat) := ∀ x y, Agree r x y → D x = D y
+
+theorem place {r i : Nat} {x y : Rate} (a : Increases x) (b : Increases y)
+    (e : ∀ j, j < r → j ≠ i → x j = y j) (l : x i < y i) :
+    ∃ g, Increases g ∧ Agree r (g ∘ skip (i+1)) x ∧ Agree r (g ∘ skip i) y := by
+  let g := fun k => if k ≤ i then x k else y (k-1)
+  have t : Increases g := by
+    apply increasesOfStep
+    intro j
+    by_cases w : j < i
+    · simp only [g,ite_eq_left (by omega : j ≤ i),ite_eq_left (by omega : j+1 ≤ i)]
+      exact a (Nat.lt_succ_self _)
+    by_cases u : j = i
+    · subst j;simpa [g,show ¬i+1 ≤ i by omega] using l
+    simp only [g,ite_eq_right (by omega : ¬j ≤ i),ite_eq_right (by omega : ¬j+1 ≤ i)]
+    exact b (by omega)
+  refine ⟨g,t,?_,?_⟩
+  · intro j p
+    by_cases w : j < i+1
+    · simp [skip,w,g,show j ≤ i by omega]
+    simp [skip,w,g,show ¬j+1 ≤ i by omega,e j p (by omega)]
+  intro j p
+  by_cases w : j < i
+  · simp [skip,w,g,show j ≤ i by omega,e j p (by omega)]
+  simp [skip,w,g,show ¬j+1 ≤ i by omega]
+
+theorem oneChange {D : Rate → Nat} {r i x y} (d : Stable D) (q : Local r D)
+    (a : Increases x) (b : Increases y) (e : ∀ j, j < r → j ≠ i → x j = y j)
+    (l : x i < y i) : D x = D y ↔ ¬Essential D i := by
+  obtain ⟨g,t,p,h⟩ := place a b e l
+  rw [← q _ _ p,← q _ _ h,d _ _ _ t]
+  simp [Essential]
+
+theorem flexible {D : Rate → Nat} {r i x y} (d : Stable D) (q : Local r D)
+    (a : Increases x) (b : Increases y) (e : ∀ j, j < r → j ≠ i → x j = y j)
+    (u : ¬Essential D i) : D x = D y := by
+  rcases Nat.lt_trichotomy (x i) (y i) with l|l|l
+  · exact (oneChange d q a b e l).mpr u
+  · apply q;intro j t
+    by_cases h : j = i
+    · rw [h];exact l
+    exact e _ t h
+  exact ((oneChange d q b a (fun j t ne => (e j t ne).symm) l).mpr u).symm
+
+def stretch (c : Nat) (v : Nat) (i : Nat) := if i = v then 2*i+c else 2*i
+
+theorem rises {c v} (l : c ≤ 1) : Increases (stretch c v) := by
+  intro i j h
+  simp only [stretch]
+  split <;> split <;> omega
+
+/-- If an essential entry moved upwards, its old value must occur at
+an earlier essential index on the other side. Iterating is impossible. -/
+theorem forced {D : Rate → Nat} {r x y} (d : Stable D) (q : Local r D)
+    (a : Increases x) (b : Increases y) (h : D x = D y) (i : Nat)
+    (l : i < r) (p : Essential D i) : y i ≤ x i := by
+  induction i using Nat.strongRecOn with
+  | ind i ih =>
+    apply Nat.le_of_not_lt
+    intro u
+    let f := stretch 0 (x i)
+    let g := stretch 1 (x i)
+    have s : Increases f := rises (by decide)
+    have t : Increases g := rises (by decide)
+    have off (v : Nat) (m : v ≠ x i) : f v = g v := by simp [f,g,stretch,m]
+    have same : D (f ∘ y) = D (g ∘ y) := by
+      by_cases e : ∃ j < r, y j = x i
+      · obtain ⟨j,e,z⟩ := e
+        have w : j < i := reflect b (z ▸ u)
+        apply flexible (i:=j) d q (compose s b) (compose t b)
+        · intro k _ ne
+          apply off
+          intro r
+          have v := r.trans z.symm
+          rcases Nat.lt_trichotomy k j with g|g|g
+          · exact Nat.ne_of_lt (b g) v
+          · exact ne g
+          exact Nat.ne_of_lt (b g) v.symm
+        intro m
+        have c := ih j w e m
+        have v := a w
+        omega
+      exact q _ _ (fun j r => off _ (fun z => e ⟨j,r,z⟩))
+    have eq : D (f ∘ x) = D (g ∘ x) :=
+      ((d x y f s).mpr h).trans (same.trans ((d x y g t).mpr h).symm)
+    have step : (f ∘ x) i < (g ∘ x) i := by simp [f,g,stretch]
+    have z : ∀ j, j < r → j ≠ i → (f ∘ x) j = (g ∘ x) j := by
+      intro j _ r
+      apply off
+      rcases Nat.lt_trichotomy j i with v|v|v
+      · exact Nat.ne_of_lt (a v)
+      · exact False.elim (r v)
+      exact Ne.symm (Nat.ne_of_lt (a v))
+    exact ((oneChange d q (compose s a) (compose t a) z step).mp eq) p
+
+/-- Replace entries from left to right by smaller target entries. -/
+theorem reduce {D : Rate → Nat} {r x y} (d : Stable D) (q : Local r D)
+    (a : Increases x) (b : Increases y) (m : ∀ i, y i ≤ x i)
+    (h : ∀ i, i < r → Essential D i → x i = y i) : D x = D y := by
+  let z := fun k i => if i < k then y i else x i
+  have inc (k) : Increases (z k) := by
+    intro i j l
+    unfold z
+    split <;> split
+    · exact b l
+    · exact Nat.lt_of_le_of_lt (m i) (a l)
+    · omega
+    exact a l
+  have u (k) (e : k ≤ r) : D x = D (z k) := by
+    induction k with
+    | zero => simp [z]
+    | succ k ih =>
+      rw [ih (by omega)]
+      have same (j) (_ : j < r) (t : j ≠ k) : z k j = z (k+1) j := by
+        unfold z;split <;> split <;> first | rfl | omega
+      by_cases w : Essential D k
+      · apply q
+        intro j p
+        by_cases l : j = k
+        · subst j;simp [z,h k (by omega) w]
+        exact same j p l
+      exact flexible d q (inc k) (inc (k+1)) same w
+  exact (u r (Nat.le_refl _)).trans (q _ _ (fun i l => ite_eq_left l))
+
+theorem criterion {D : Rate → Nat} {r x y} (d : Stable D) (q : Local r D)
+    (a : Increases x) (b : Increases y) :
+    D x = D y ↔ ∀ i, i < r → Essential D i → x i = y i := by
+  constructor
+  · exact fun h i l p => Nat.le_antisymm (forced d q b a h.symm i l p) (forced d q a b h i l p)
+  intro h
+  let z := fun j => min (x j) (y j)
+  have u : Increases z := by
+    intro i j l
+    have r := a l
+    have t := b l
+    unfold z;omega
+  have e : D x = D z := reduce d q a u (fun _ => Nat.min_le_left ..)
+    (fun i l p => by simp [z,h i l p])
+  exact e.trans (reduce d q b u (fun _ => Nat.min_le_right ..)
+    (fun i l p => by simp [z,h i l p])).symm
+
+theorem sameChunk {r x y} (h : Agree r x y) : chunk r x = chunk r y := by
+  induction r generalizing x y with
+  | zero => rfl
+  | succ r ih =>
+    rw [chunk,chunk,h 0 (Nat.succ_pos _)]
+    exact congrArg _ (ih (fun i e => h (i+1) (Nat.succ_lt_succ e)))
+
+theorem erdosRado (r : Nat) (C : Paint) :
+    ∃ f, Increases f ∧ ∃ I, ∀ x y, Increases x → Increases y → Rule r C f I x y := by
+  obtain ⟨f,p,h⟩ := thin r C
+  let D := fun x => Label r C (f ∘ x)
+  have q : Local r D := by
+    intro x y h
+    unfold D Label
+    rw [← mapChunk,← mapChunk,sameChunk h]
+  exact ⟨f,p,Essential D,fun _ _ a b => criterion h q a b⟩
+
+end KeySet
+
+end
+end TreeColors
+
+/- ColorNames.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace KeySet
+open Ramsey
+
+/-- Rename colours by the least code of any word of that colour.
+Each entry of the resulting table has its own finite bound. -/
+def serial : List Nat → Nat
+  | [] => 0
+  | a::w => (a + serial w)^2 + a + 1
+
+theorem intervals {a b c d : Nat} (h : a+b < c+d) :
+    (a+b)^2+a+1 < (c+d)^2+c+1 := by
+  have l := Nat.mul_le_mul h h
+  rw [Nat.succ_mul,Nat.mul_succ] at l
+  rw [Nat.pow_two,Nat.pow_two];omega
+
+theorem serialUnique {x y} (h : serial x = serial y) : x = y := by
+  induction x generalizing y with
+  | nil => cases y <;> simp [serial] at *
+  | cons a x ih =>
+    cases y with
+    | nil => simp [serial] at h
+    | cons b y =>
+      rw [serial,serial] at h
+      have e : a+serial x = b+serial y := by
+        rcases Nat.lt_trichotomy (a+serial x) (b+serial y) with z|z|z
+        · exact False.elim (Nat.ne_of_lt (intervals z) h)
+        · exact z
+        exact False.elim (Nat.ne_of_lt (intervals z) h.symm)
+      rw [e] at h
+      have f : a = b := by omega
+      rw [f,ih (by omega : serial x = serial y)]
+
+def rename (C : Paint) : Paint :=
+  fun w => minimum (fun k => ∃ v, serial v = k ∧ C v = C w)
+
+theorem tag (C : Paint) (w : List Nat) :
+    (∃ v, serial v = rename C w ∧ C v = C w) ∧ rename C w ≤ serial w := by
+  have s := minimumSpec (P:=fun k => ∃ v, serial v = k ∧ C v = C w) ⟨_,w,rfl,rfl⟩
+  exact ⟨s.1,s.2 _ ⟨w,rfl,rfl⟩⟩
+
+theorem renamed {C : Paint} {u v} : rename C u = rename C v ↔ C u = C v := by
+  constructor
+  · intro h
+    obtain ⟨x,b,r⟩ := (tag C u).1
+    obtain ⟨y,c,q⟩ := (tag C v).1
+    have w := serialUnique (b.trans (h.trans c.symm))
+    rw [← r,w,q]
+  intro h; unfold rename;rw [h]
+
+theorem finiteMenu (l : List (List Nat)) :
+    ∃ L : List Paint, ∀ C, clip l (rename C) ∈ L := by
+  obtain ⟨v,e⟩ := Machine.boundOn l (fun x k => serial x = k)
+    (fun _ _ _ a h => a.symm.trans h)
+  obtain ⟨L,h⟩ := tables l (v+1)
+  refine ⟨L,fun C => ?_⟩
+  let F := clip l (rename C)
+  have t : clip l F = F := by
+    funext w
+    by_cases b : w ∈ l <;> simp [F,clip,b]
+  have a : ∀ w, F w < v+1 := by
+    intro w
+    unfold F clip
+    split
+    · exact Nat.lt_succ_of_le (Nat.le_trans (tag _ _).2 (e _ (by assumption) _ rfl))
+    exact Nat.succ_pos _
+  have w := h _ a
+  rw [t] at w
+  exact w
+
+def Prefix (n r N : Nat) (X : Nat → Paint) :=
+  (∀ i, i < N → ∃ C, X i = clip (tuples r i) (rename C)) ∧
+    ¬ Found n r N (observe r X)
+
+theorem menus {r} (p : 0 < r) (n : Nat) : Menus (Prefix n r) := by
+  constructor
+  · intro k m x y le e t
+    constructor
+    · intro i l
+      rw [← e i l]
+      exact t.1 i (by omega)
+    rintro ⟨f,a,l,I,g⟩
+    apply t.2
+    refine ⟨f,a,Nat.lt_of_lt_of_le l le,I,?_⟩
+    have same (w) (b : w (r-1) < demand n r f) :
+        Label r (observe r x) (f ∘ w) = Label r (observe r y) (f ∘ w) := by
+      unfold Label observe
+      rw [endChunk p]
+      have u : (f ∘ w) (r-1) < k := Nat.lt_of_le_of_lt (weak a (by omega)) l
+      rw [e _ u]
+    intro u v s h b c
+    unfold Rule
+    rw [same u b,same v c]
+    exact g u v s h b c
+  intro i
+  obtain ⟨L,b⟩ := finiteMenu (tuples r i)
+  refine ⟨L,?_⟩
+  intro m x l t
+  obtain ⟨C,w⟩ := t.1 _ l
+  rw [w];exact b C
+
+theorem project {r n N : Nat} (p : 0 < r) (t : Counter n r N) :
+    ∃ X, Prefix n r N X := by
+  obtain ⟨C,b⟩ := t
+  let X := fun i => clip (tuples r i) (rename C)
+  refine ⟨X,fun _ _ => ⟨C,rfl⟩,?_⟩
+  rintro ⟨f,a,l,I,g⟩
+  apply b
+  refine ⟨f,a,l,I,?_⟩
+  have same (w) (h : Increases w) :
+      Label r (observe r X) w = rename C (chunk r w) := by
+    have v : chunk r w ∈ tuples r (w (r-1)) :=
+      wordsMem (Nat.le_of_eq (lengthChunk _ _)) (fun _ e => List.mem_range.mpr
+        (Nat.lt_succ_of_le (leChunk h _ e)))
+    unfold Label observe X
+    rw [endChunk p]
+    exact ite_eq_left v
+  intro u v s t d e
+  have q := g u v s t d e
+  unfold Rule at q
+  rw [same _ (compose a s),same _ (compose a t),renamed] at q
+  exact q
+
+theorem exactRun {n r} (p : 0 < r) : Peak (Counter n r) (run n r) := by
+  have stop : ¬∀ j, ∃ N ≥ j, Counter n r N := by
+    intro u
+    have many (j) : ∃ m ≥ j, ∃ X, Prefix n r m X := by
+      obtain ⟨m,e,q⟩ := u j
+      exact ⟨m,e,project p q⟩
+    obtain ⟨X,q⟩ := compactPlay (menus p n) many
+    obtain ⟨f,a,I,h⟩ := erdosRado r (observe r X)
+    exact (q (f (demand n r f-1)+1)).2 ⟨f,a,Nat.lt_succ_self _,I,
+      fun x y l b _ _ => h x y l b⟩
+  obtain ⟨m,b⟩ := Classical.not_forall.mp stop
+  apply hasPeak (b:=m)
+  · exact fun j v => Nat.le_of_not_ge (fun e => b ⟨j,e,v⟩)
+  exact ⟨0,fun _ => 0,fun ⟨_,_,w,_⟩ => Nat.not_lt_zero _ w⟩
+
+end KeySet
+
+end
+end TreeColors
+
+/- ColorKeyScale.lean -/
+namespace TreeColors
+noncomputable section
+namespace KeySet
+open Ramsey
+
+theorem room {l : List Nat} {k} {f : Rate} (b : ∀ i, i < k → f i ∈ l)
+    (u : ∀ i j, i < k → j < k → f i = f j → i = j) : k ≤ l.length := by
+  induction k generalizing f l with
+  | zero => exact Nat.zero_le _
+  | succ k ih =>
+    have h := b k (Nat.lt_succ_self _)
+    have t : k ≤ (l.erase (f k)).length := by
+      apply ih (f:=f)
+      · intro i e
+        have d : f i ≠ f k := fun z => Nat.ne_of_lt e (u i k (by omega) (by omega) z)
+        exact (List.mem_erase_of_ne d).mpr (b i (by omega))
+      exact fun i j a p => u i j (by omega) (by omega)
+    have z := List.length_pos_of_mem h
+    rw [List.length_erase_of_mem h] at t
+    omega
+
+theorem constant {n r N C} (p : 0 < r) (b : ∀ w, C w < n)
+    (h : Found n r N C) : Large n r N C := by
+  obtain ⟨f,a,c,I,g⟩ := h
+  let shift := fun (i j : Nat) => i+j
+  have step (i) : Increases (shift i) := fun _ _ t => Nat.add_lt_add_left t _
+  have bound {i} (t : i < n+1) : shift i (r-1) < demand n r f := by
+    unfold shift demand;omega
+  have miss (m) (l : m < r) : ¬ I m := by
+    intro e
+    let A := fun i => Label r C (f ∘ shift i)
+    have d : n+1 ≤ (List.range n).length := by
+      apply room (f:=A)
+      · exact fun _ _ => List.mem_range.mpr (b _)
+      intro i j v w z
+      have u := (g _ _ (step i) (step j) (bound v) (bound w)).mp z m l e
+      exact Nat.add_right_cancel u
+    rw [List.length_range] at d
+    omega
+  refine ⟨f,a,c,Label r C (f ∘ shift 0),?_⟩
+  intro z t w
+  exact (g _ _ t (step 0) w (bound (Nat.succ_pos _))).mpr
+    (fun _ l s => False.elim (miss _ l s))
+
+theorem embeds {n r} (a : 0 < n) (b : 0 < r) :
+    Ramsey.run n r n ≤ run n r := by
+  obtain ⟨C,h,e⟩ := (Ramsey.exactRun (n:=n) b a).1
+  exact (exactRun b).2 _ ⟨C,fun p => e (constant b h p)⟩
+
+theorem lower {n} (h : 4 ≤ n) : PlotScale.unit n < run n n :=
+  Nat.lt_of_lt_of_le (Vectors.above _ h) (Nat.le_trans
+    (Ramsey.fromVector (by omega : 0 < n) (by omega : 2 ≤ n))
+    (embeds (by omega : 0 < n) (by omega : 0 < n)))
+
+end KeySet
+
+theorem twentySixthLarge : 256 ≤ twentySixthEntry :=
+  Nat.le_trans twentyFifthLarge (Nat.le_of_lt twentySixthWins)
+
+namespace PlotScale
+theorem twentySeventhJump : unit twentySixthEntry < twentySeventhEntry :=
+  KeySet.lower (Nat.le_trans (by decide : 4 ≤ 256) twentySixthLarge)
+end PlotScale
+
+theorem twentySeventhWins : twentySixthEntry < twentySeventhEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) twentySixthLarge)) PlotScale.twentySeventhJump
+
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -10275,6 +10829,8 @@ theorem link025 : twentyFourthEntry < twentyFifthEntry := twentyFifthWins
 theorem chain025 : entry < twentyFifthEntry := Nat.lt_trans chain024 link025
 theorem link026 : twentyFifthEntry < twentySixthEntry := twentySixthWins
 theorem chain026 : entry < twentySixthEntry := Nat.lt_trans chain025 link026
+theorem link027 : twentySixthEntry < twentySeventhEntry := twentySeventhWins
+theorem chain027 : entry < twentySeventhEntry := Nat.lt_trans chain026 link027
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -10523,4 +11079,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Orders.packed
 #print axioms TreeColors.Orders.lower
 #print axioms TreeColors.PlotScale.twentySixthJump
-#print axioms TreeColors.Certificate.chain026
+#print axioms TreeColors.twentySeventhEntry
+#print axioms TreeColors.twentySeventhWins
+#print axioms TreeColors.KeySet.thin
+#print axioms TreeColors.KeySet.oneChange
+#print axioms TreeColors.KeySet.forced
+#print axioms TreeColors.KeySet.criterion
+#print axioms TreeColors.KeySet.erdosRado
+#print axioms TreeColors.KeySet.renamed
+#print axioms TreeColors.KeySet.exactRun
+#print axioms TreeColors.KeySet.embeds
+#print axioms TreeColors.KeySet.lower
+#print axioms TreeColors.PlotScale.twentySeventhJump
+#print axioms TreeColors.Certificate.chain027

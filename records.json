@@ -517,5 +517,30 @@
       "Orders.lower",
       "PlotScale.twentySixthJump"
     ]
+  },
+  {
+    "title": "Which positions determine the color?",
+    "entry": "twentySeventhEntry",
+    "win": "twentySeventhWins",
+    "modules": [
+      "ColorCanonical",
+      "ColorCoordinates",
+      "ColorNames",
+      "ColorKeyScale"
+    ],
+    "idea": "Give every r-element subset of an initial interval an arbitrary natural label. A set of size n plus its least member plus r is canonical when label equality on its r-subsets means agreement in a fixed set of positions. Take the last interval size admitting no such set for some labelling, with n and r both the previous entry.",
+    "proof": "Lean proves the infinite canonical Ramsey theorem using the equality tests on pairs of subsets. Essential coordinates must agree by a descent on their indices. Naming labels by least word codes gives compactness. With at most n labels every canonical set of the required size is monochromatic, so Section 7 gives the lower bound.",
+    "audit": [
+      "KeySet.thin",
+      "KeySet.oneChange",
+      "KeySet.forced",
+      "KeySet.criterion",
+      "KeySet.erdosRado",
+      "KeySet.renamed",
+      "KeySet.exactRun",
+      "KeySet.embeds",
+      "KeySet.lower",
+      "PlotScale.twentySeventhJump"
+    ]
   }
 ]

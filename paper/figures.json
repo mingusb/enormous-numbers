@@ -206,5 +206,13 @@
       "ColorPattern:Perm inv",
       "ColorPattern:Witness Pattern run twentySixthEntry"
     ]
+  ],
+  [
+    "Positions",
+    "1",
+    [
+      "ColorCanonical:Label Rule Found",
+      "ColorCanonical:Counter run twentySeventhEntry"
+    ]
   ]
 ]

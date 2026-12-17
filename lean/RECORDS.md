@@ -1,4 +1,4 @@
-# 26 finite records
+# 27 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -30,6 +30,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 24 | When a matrix product vanishes | `twentyFourthEntry` | `twentyFourthWins` |
 | 25 | Four states and exact mixing | `twentyFifthEntry` | `twentyFifthWins` |
 | 26 | Avoiding earlier permutations | `twentySixthEntry` | `twentySixthWins` |
+| 27 | Which positions determine the color? | `twentySeventhEntry` | `twentySeventhWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -216,3 +217,11 @@ Choose nonempty separable permutations. At turn i the length is at most (n+i+2) 
 A minimal infinite bad sequence would yield one among the children of its binary joins, contradicting minimality. Encode a word by decreasing runs with an increasing high marker. The word part avoids pattern 231, forcing the marker to stay in its own block. This gives n rounds of the word game and preserves a growing budget.
 
 Lean verifies `twentyFifthEntry < twentySixthEntry` by `twentySixthWins`. The proof bundle includes `ColorPattern.lean`, `ColorLayers.lean`, `ColorOrderScale.lean`.
+
+## 27. Which positions determine the color?
+
+Give every r-element subset of an initial interval an arbitrary natural label. A set of size n plus its least member plus r is canonical when label equality on its r-subsets means agreement in a fixed set of positions. Take the last interval size admitting no such set for some labelling, with n and r both the previous entry.
+
+Lean proves the infinite canonical Ramsey theorem using the equality tests on pairs of subsets. Essential coordinates must agree by a descent on their indices. Naming labels by least word codes gives compactness. With at most n labels every canonical set of the required size is monochromatic, so Section 7 gives the lower bound.
+
+Lean verifies `twentySixthEntry < twentySeventhEntry` by `twentySeventhWins`. The proof bundle includes `ColorCanonical.lean`, `ColorCoordinates.lean`, `ColorNames.lean`, `ColorKeyScale.lean`.

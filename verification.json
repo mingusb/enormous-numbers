@@ -1,14 +1,14 @@
 {
-  "record": 26,
-  "entry": "twentySixthEntry",
-  "checked_utc": "2026-12-17T09:59:06+00:00",
+  "record": 27,
+  "entry": "twentySeventhEntry",
+  "checked_utc": "2026-12-17T10:05:04+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "eba5a702994c6ac6f8a9f4cd21c93cc2e84b69817056788f7dbc1850731968f8",
-  "standalone_sha256": "778b539f7e22ece00a6deaa5c02c00e6f0b4b916b2f434f8ec96a2c7487efd23",
+  "bundle_sha256": "19500bf53122fccbae36f014ad411c07a16d5ed9bad7d49f84cf7a7ec6450677",
+  "standalone_sha256": "076f02d94c04ca9ce1a4f9f4ff49896d1af7d4b0bec4ca8d3606dcec393cf226",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 248,
+  "standalone_reports": 260,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -1180,7 +1180,65 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain026": [
+    "TreeColors.twentySeventhEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.twentySeventhWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.KeySet.thin": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.KeySet.oneChange": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.KeySet.forced": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.KeySet.criterion": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.KeySet.erdosRado": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.KeySet.renamed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.KeySet.exactRun": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.KeySet.embeds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.KeySet.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.twentySeventhJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain027": [
       "Classical.choice",
       "Quot.sound",
       "propext"
