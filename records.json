@@ -1593,5 +1593,32 @@
       "Pairs.far",
       "PlotScale.sixtySixthJump"
     ]
+  },
+  {
+    "title": "Which positions determine a colour match?",
+    "entry": "sixtySeventhEntry",
+    "win": "sixtySeventhWins",
+    "modules": [
+      "ColorPosition",
+      "ColorErdos",
+      "ColorWindows"
+    ],
+    "idea": "Colour k-element subsets with an unrestricted palette. Seek a large set on which two subsets have the same colour precisely when their ordered elements agree at a fixed selection of positions. Record the last interval on which a colouring can defeat every selection.",
+    "proof": "The inductive canonical Ramsey argument identifies rows that agree on a large set in a free ultrafilter. Stable rows can forget a new position. Other rows must remember it. A second use of the ultrafilter transfers finitely many comparisons back to a finite interval. In a vector colouring, overlapping windows rule out all nonempty selections and then force too many drops in one coordinate.",
+    "audit": [
+      "Positions.signature",
+      "Positions.often",
+      "Positions.compare",
+      "Positions.append",
+      "Positions.erdosRado",
+      "Positions.longEnough",
+      "Positions.transfer",
+      "Positions.exactRun",
+      "Positions.atPos",
+      "Positions.plain",
+      "Positions.hard",
+      "Positions.lower",
+      "PlotScale.sixtySeventhJump"
+    ]
   }
 ]

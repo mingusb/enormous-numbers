@@ -26043,6 +26043,452 @@ theorem sixtySixthWins : sixtyFifthEntry < sixtySixthEntry := by
 end
 end TreeColors
 
+/- ColorPosition.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Positions
+open Blocks
+
+abbrev Word := List Nat
+abbrev Mask := Nat → Prop
+def same (k : Nat) (I : Mask) (w v : Word) :=
+  ∀ j, j < k → I j → w[j]? = v[j]?
+def part (k) (l w : Word) := w.Sublist l ∧ w.length = k
+def canonical {A : Type} (k) (I) (C : Word → A) (l) :=
+  ∀ w v, part k l w → part k l v → (C w = C v ↔ same k I w v)
+def long (n k : Nat) (l : Word) := ∃ a ∈ l, n+a+k+1 ≤ l.length
+def found (n k N) (C : Ramsey.Paint) :=
+  ∃ l : Word, l.Pairwise (· > ·) ∧ (∀ a ∈ l, a < N) ∧ long n k l ∧
+    ∃ I, canonical k I C l
+def avoids (n k N) := ∃ C, ¬found n k N C
+def endPoint (n k) := peak (avoids n k)
+
+end Positions
+
+def sixtySeventhEntry := Positions.endPoint sixtySixthEntry sixtySixthEntry
+
+namespace Positions
+open Blocks
+variable {A : Type} {U : Collection}
+
+def sig (U : Collection) (f : Nat → A) := fun g : Nat → A => U (fun t => f t = g t)
+def row (C : Word → A) (w : Word) := fun t => C (t::w)
+def steady (U : Collection) (C : Word → A) (w) := ∃ y, U (fun t => row C w t = y)
+def majority (U : Collection) (P : Word → Prop) (w : Word) := U (fun t => P (t::w))
+def vote (U : Collection) : Nat → (Word → Prop) → Prop
+  | 0,P => P []
+  | k+1,P => vote U k (majority U P)
+def extendMask (p : Prop) (I : Mask) : Mask
+  | 0 => p
+  | i+1 => I i
+
+theorem heads {k I p a b w v} :
+    same (k+1) (extendMask p I) (a::w) (b::v) ↔ (p → a=b) ∧ same k I w v := by
+  constructor
+  · intro h
+    exact ⟨fun t => Option.some.inj (h 0 (by omega) t),fun j l q =>
+      h (j+1) (by omega) q⟩
+  rintro ⟨h,g⟩ (_|j) t u
+  · exact congrArg some (h u)
+  exact g j (by omega) u
+
+theorem symmetric {k I w v} (h : same k I w v) : same k I v w :=
+  fun j l p => (h j l p).symm
+
+theorem signature (u : Ultra U) (f g : Nat → A) :
+    sig U f = sig U g ↔ U (fun t => f t = g t) := by
+  constructor
+  · intro e
+    change sig U f g
+    rw [e]
+    exact u.all (fun _ => rfl)
+  intro e
+  funext h
+  exact propext ⟨fun w => u.up (u.meet e w) (fun _ l => l.1.symm.trans l.2),
+    fun w => u.up (u.meet e w) (fun _ l => l.1.trans l.2)⟩
+
+theorem correct (u : Ultra U) (P : SetN) : U (fun t => P t ↔ U P) := by
+  by_cases h : U P
+  · exact u.up h (fun _ a => ⟨fun _ => h,fun _ => a⟩)
+  exact u.up (u.compl h) (fun _ a => iff_of_false a h)
+
+theorem allOf {B : Type} (u : Ultra U) (l : List B) (P : B → SetN)
+    (h : ∀ b ∈ l, U (P b)) : U (fun t => ∀ b ∈ l, P b t) := by
+  induction l with
+  | nil => exact u.all (by simp)
+  | cons b l ih =>
+    have a := ih (fun w e => h w (List.mem_cons_of_mem _ e))
+    exact u.up (u.meet (h b List.mem_cons_self) a) (by simp [Maximal.Sub,both])
+
+def subs : Word → List Word
+  | [] => [[]]
+  | a::l => subs l ++ (subs l).map (List.cons a)
+
+theorem listed {w l} (h : List.Sublist w l) : w ∈ subs l := by
+  induction h with
+  | slnil => exact List.mem_cons_self
+  | cons _ _ ih => exact List.mem_append_left _ ih
+  | cons_cons _ _ ih => exact List.mem_append_right _ (List.mem_map.mpr ⟨_,ih,rfl⟩)
+
+theorem faces (u : Ultra U) {k l} (P : Word → SetN) (a : ∀ w, U (P w)) :
+    U (fun t => ∀ w, part k l w → P w t) :=
+  u.up (allOf u (subs l) P (fun w _ => a w)) (fun _ e _ p => e _ (listed p.1))
+
+def limit (U : Collection) (C : Word → A) := fun w => sig U (row C w)
+abbrev Tests := List (Word → Prop)
+def lift (U : Collection) (C : Word → A) (L : Tests) :=
+  steady U C :: L.map (majority U)
+def picked (U : Collection) (C : Word → A) (k : Nat) (I) :=
+  extendMask (¬ vote U k (steady U C)) I
+
+def agrees (U : Collection) (k) (L : Tests) (l) :=
+  ∀ w, part k l w → ∀ P ∈ L, P w ↔ vote U k P
+
+def realized (U : Collection) (C : Word → A) (w : Word) (t : Nat) :=
+  steady U C w → U (fun s => row C w s = C (t::w))
+def stored (U : Collection) (k) (C : Word → A) (l) :=
+  ∀ t w, part k l (t::w) → realized U C w t
+
+structure Ready (U : Collection) (k) (I) (C : Word → A) (L l) : Prop where
+  colors : canonical k I C l
+  flags : agrees U k L l
+  kept : stored U k C l
+
+structure Offer (U : Collection) (k) (C : Word → A) (L : Tests) (l : Word) (t : Nat) : Prop where
+  fresh : ∀ b ∈ l, t > b
+  actual : ∀ w, part k l w → realized U C w t
+  flags : ∀ w, part k l w → ∀ P ∈ L, P (t::w) ↔ majority U P w
+  sync : ∀ w v, part k l w → part k l v →
+    (C (t::w) = C (t::v) ↔ limit U C w = limit U C v)
+  old : ∀ w v, part k l w → part (k+1) l v →
+    (C (t::w) = C v ↔ U (fun j => C (j::w) = C v))
+
+theorem often (u : Ultra U) (k) (C : Word → A) (L l) : U (Offer U k C L l) := by
+  have a := allOf u l (fun b t => t > b) (fun b _ => u.tail (b+1))
+  have b : U (fun t => ∀ w, part k l w → realized U C w t) := by
+    apply faces u
+    intro w
+    by_cases h : steady U C w
+    · obtain ⟨x,r⟩ := h
+      exact u.up r (fun t p _ => by change row C w t = x at p;unfold row at p;rw [p];exact r)
+    exact u.all (fun _ p => False.elim (h p))
+  have c : U (fun t => ∀ w, part k l w → ∀ P ∈ L, P (t::w) ↔ majority U P w) := by
+    apply faces u
+    intro w
+    apply allOf u L
+    exact fun P _ => correct u (fun t => P (t::w))
+  have d : U (fun t => ∀ w, part k l w → ∀ v, part k l v →
+      (C (t::w) = C (t::v) ↔ limit U C w = limit U C v)) := by
+    apply faces u
+    intro w
+    apply faces u
+    intro v
+    simp only [limit,signature u]
+    exact correct u _
+  have e : U (fun t => ∀ w, part k l w → ∀ v, part (k+1) l v →
+      (C (t::w) = C v ↔ U (fun j => C (j::w) = C v))) := by
+    apply faces u
+    intro w
+    apply faces u
+    intro v
+    exact correct u _
+  apply u.up (u.meet a (u.meet b (u.meet c (u.meet d e))))
+  rintro _ ⟨i,j,m,p,q⟩
+  exact ⟨i,j,m,fun w v s => p w s v,fun w v s => q w s v⟩
+
+end Positions
+
+end
+end TreeColors
+
+/- ColorErdos.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Positions
+open Blocks
+
+variable {A : Type} {U : Collection} {k : Nat} {I : Mask} {C : Word → A}
+    {L : Tests} {l w v : Word} {t b : Nat}
+
+theorem either (h : part (k+1) (t::l) w) :
+    part (k+1) l w ∨ ∃ v, w = t::v ∧ part k l v := by
+  obtain ⟨g,f⟩ := h
+  rcases List.sublist_cons_iff.mp g with q|⟨v,rfl,r⟩
+  · exact .inl ⟨q,f⟩
+  exact .inr ⟨v,rfl,r,Nat.succ.inj f⟩
+
+theorem down (h : part (k+1) l (b::v)) : part k l v :=
+  ⟨(List.tail_sublist _).trans h.1,Nat.succ.inj h.2⟩
+
+theorem compare (u : Ultra U) (q : Ready U k I (limit U C) (lift U C L) l)
+    (g : Ready U (k+1) (picked U C k I) C L l) (a : Offer U k C L l t)
+    (f : part k l w) (e : part (k+1) l (b::v)) :
+    C (t::w) = C (b::v) ↔ same (k+1) (picked U C k I) (t::w) (b::v) := by
+  have j := down e
+  have ne := Nat.ne_of_gt (a.fresh b (e.1.subset List.mem_cons_self))
+  have r := q.flags v j _ List.mem_cons_self
+  have p := q.flags w f _ List.mem_cons_self
+  rw [a.old _ _ f e,picked,heads,← q.colors w v f j,limit,limit,signature u]
+  constructor
+  · intro m
+    have d := p.mp ⟨C (b::v),m⟩
+    have z := g.kept b v e (r.mpr d)
+    exact ⟨fun n => False.elim (n d),u.up (u.meet m z) (fun _ h => h.1.trans h.2.symm)⟩
+  rintro ⟨h,z⟩
+  have d : vote U k (steady U C) := by
+    apply Classical.byContradiction
+    exact fun n => ne (h n)
+  have m := g.kept b v e (r.mpr d)
+  exact u.up (u.meet z m) (fun _ h => h.1.trans h.2)
+
+theorem append (u : Ultra U) (q : Ready U k I (limit U C) (lift U C L) l)
+    (g : Ready U (k+1) (picked U C k I) C L l) (a : Offer U k C L l t) :
+    Ready U (k+1) (picked U C k I) C L (t::l) := by
+  have mix (w v) (f : part k l w) (e : part (k+1) l v) :
+      C (t::w) = C v ↔ same (k+1) (picked U C k I) (t::w) v := by
+    cases v with
+    | nil => have := e.2; simp at this
+    | cons b v => exact compare u q g a f e
+  constructor
+  · intro w v f e
+    rcases either f with p|⟨w,rfl,r⟩ <;> rcases either e with h|⟨v,rfl,s⟩
+    · exact g.colors w v p h
+    · exact ⟨fun b => symmetric ((mix _ _ s p).mp b.symm),
+        fun b => ((mix _ _ s p).mpr (symmetric b)).symm⟩
+    · exact mix _ _ r h
+    rw [a.sync _ _ r s,q.colors w v r s,picked,heads]
+    simp
+  · intro w f P e
+    rcases either f with p|⟨w,rfl,r⟩
+    · exact g.flags w p P e
+    exact (a.flags w r P e).trans
+      (q.flags w r _ (List.mem_cons_of_mem _ (List.mem_map.mpr ⟨_,e,rfl⟩)))
+  intro b w e
+  rcases either e with p|⟨v,d,s⟩
+  · exact g.kept b w p
+  cases d
+  exact a.actual _ s
+
+def Tree (U : Collection) (G : Word → Prop) :=
+  G [] ∧ ∀ l, G l → U (fun t => G (t::l) ∧ ∀ b ∈ l, t > b)
+
+theorem erdosRado (u : Ultra U) (k) (C : Word → A) (L) :
+    ∃ I G, Tree U G ∧ ∀ l, G l → Ready U k I C L l := by
+  induction k generalizing A L with
+  | zero =>
+    refine ⟨fun _ => False,fun _ => True,⟨trivial,?_⟩,?_⟩
+    · intro l _
+      exact u.up (allOf u l (fun b t => t>b) (fun b _ => u.tail (b+1)))
+        (fun _ a => ⟨trivial,a⟩)
+    intro l _
+    constructor
+    · intro w v f e
+      obtain rfl := List.eq_nil_of_length_eq_zero f.2
+      obtain rfl := List.eq_nil_of_length_eq_zero e.2
+      exact ⟨fun _ _ _ _ => rfl,fun _ => rfl⟩
+    · intro w h P _
+      obtain rfl := List.eq_nil_of_length_eq_zero h.2
+      exact Iff.rfl
+    intro t w h
+    have := h.2
+    simp at this
+  | succ k ih =>
+    obtain ⟨I,G,g,p⟩ := ih (limit U C) (lift U C L)
+    let J := picked U C k I
+    refine ⟨J,fun l => G l ∧ Ready U (k+1) J C L l,⟨⟨g.1,?_⟩,?_⟩,fun _ e => e.2⟩
+    · have q (w) (a : part (k+1) [] w) : False := by
+        have d := a.1.length_le
+        rw [a.2,List.length_nil] at d
+        omega
+      exact ⟨fun _ _ h => False.elim (q _ h),fun _ h => False.elim (q _ h),
+        fun _ _ h => False.elim (q _ h)⟩
+    intro l a
+    apply u.up (u.meet (g.2 l a.1) (often u k C L l))
+    exact fun _ e => ⟨⟨e.1.1,append u (p _ a.1) a.2 e.2⟩,e.1.2⟩
+
+theorem longEnough {G} (u : Ultra U) (g : Tree U G) (n k) :
+    ∃ l, G l ∧ List.Pairwise (· > ·) l ∧ long n k l := by
+  obtain ⟨a,_,e,_⟩ := u.wide _ (g.2 [] g.1) 0
+  have b (j : Nat) : ∃ l, G l ∧ List.Pairwise (· > ·) l ∧ a ∈ l ∧ j+1 = l.length := by
+    induction j with
+    | zero => exact ⟨[a],e,by simp,List.mem_cons_self,rfl⟩
+    | succ j ih =>
+      obtain ⟨l,h,p,q,s⟩ := ih
+      obtain ⟨t,_,x,y⟩ := u.wide _ (g.2 l h) 0
+      exact ⟨t::l,x,List.pairwise_cons.mpr ⟨y,p⟩,List.mem_cons_of_mem _ q,congrArg Nat.succ s⟩
+  obtain ⟨l,h,p,q,s⟩ := b (n+a+k)
+  exact ⟨l,h,p,a,q,Nat.le_of_eq s⟩
+
+theorem transfer (u : Ultra U) (w : Word) (C : Nat → Ramsey.Paint) :
+    U (fun t => ∀ x ∈ subs w, ∀ y ∈ subs w,
+      (C t x = C t y ↔ sig U (fun i => C i x) = sig U (fun i => C i y))) := by
+  apply allOf u (subs w)
+  intro x _
+  apply allOf u (subs w)
+  intro y _
+  rw [signature u]
+  exact correct u (fun t => C t x = C t y)
+
+theorem exactRun (n k : Nat) : Peak (avoids n k) (endPoint n k) := by
+  obtain ⟨U,u,_⟩ := Blocks.idempotent
+  have stop : ¬∀ t, ∃ N ≥ t, avoids n k N := by
+    intro g
+    let C : Nat → Ramsey.Paint := fun j => choose (choose_spec (g j)).2
+    obtain ⟨I,G,p,z⟩ := erdosRado u k (fun x => sig U (fun j => C j x)) []
+    obtain ⟨l,a,h,b⟩ := longEnough u p n k
+    have cover := allOf u l (fun x i => x < i) (fun x _ => u.tail (x+1))
+    obtain ⟨t,_,v,q⟩ := u.wide _ (u.meet cover (transfer u l C)) 0
+    apply choose_spec (choose_spec (g t)).2
+    refine ⟨l,h,fun x e => Nat.lt_of_lt_of_le (v x e) (choose_spec (g t)).1,b,I,?_⟩
+    intro x y r s
+    exact (q x (listed r.1) y (listed s.1)).trans ((z _ a).colors x y r s)
+  obtain ⟨b,e⟩ := Classical.not_forall.mp stop
+  apply hasPeak (b:=b)
+  · exact fun v h => Nat.le_of_not_ge (fun p => e ⟨_,p,h⟩)
+  exact ⟨0,fun _ => 0,fun ⟨_,_,h,⟨a,e,_⟩,_⟩ => Nat.not_lt_zero _ (h a e)⟩
+
+end Positions
+
+end
+end TreeColors
+
+/- ColorWindows.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Positions
+
+def window (w : Word) (k i : Nat) := ((w.drop i).take k).reverse
+
+variable {w : Word} {n k i j : Nat}
+
+theorem len (h : i+k ≤ w.length) : ((w.drop i).take k).length = k := by
+  simp only [List.length_take,List.length_drop]
+  exact Nat.min_eq_left (by omega)
+
+theorem selected (h : i+k ≤ w.length) : part k w.reverse (window w k i) :=
+  ⟨((List.take_sublist _ _).trans (List.drop_sublist _ _)).reverse,
+    List.length_reverse.trans (len h)⟩
+
+theorem atPos (h : i+k ≤ w.length) (g : j < k) :
+    (window w k i)[j]? = some (w[i+(k-1-j)]' (by omega)) := by
+  have p : j < (window w k i).length := by rw [(selected h).2]; exact g
+  unfold window at p ⊢
+  rw [List.getElem?_eq_getElem p,List.getElem_reverse,List.getElem_take,List.getElem_drop]
+  congr 2
+  rw [len h]
+
+theorem asc (p : w.Pairwise (· < ·)) {a b : Nat} (h : a < b) (t : b < w.length) :
+    w[a] < w[b] := List.pairwise_iff_getElem.mp p _ _ (by omega) t h
+
+theorem plain {C : Ramsey.Paint} {I}
+    (p : w.Pairwise (· < ·)) (b : ∀ v, C v < n) (l : n+k ≤ w.length)
+    (r : canonical k I C w.reverse) :
+    ∀ j, j < k → ¬ I j := by
+  intro t g h
+  let f i := C (window w k i)
+  have d : ((List.range (n+1)).map f).Nodup := by
+    apply List.pairwise_map.mpr
+    apply List.Pairwise.imp_of_mem _ List.pairwise_lt_range
+    intro i j a e v
+    have m := List.mem_range.mp e
+    have x : i+k ≤ w.length := by omega
+    have y : j+k ≤ w.length := by omega
+    intro eq
+    have u := (r _ _ (selected x) (selected y)).mp eq t g h
+    rw [atPos x g,atPos y g] at u
+    exact Nat.ne_of_lt (asc p (Nat.add_lt_add_right v (k-1-t)) (by omega)) (Option.some.inj u)
+  have a : (List.range (n+1)).map f ⊆ List.range n := by
+    intro x u
+    obtain ⟨j,_,rfl⟩ := List.mem_map.mp u
+    exact List.mem_range.mpr (b _)
+  have z := d.length_le_of_subset a
+  simp at z
+  omega
+
+def read (w : Word) : Rate := fun j => w.getD j 0
+theorem gets (e : i < w.length) : read w i = w[i] := by
+  rw [read,List.getD_eq_getElem?_getD,List.getElem?_eq_getElem e];rfl
+
+theorem views (h : i+k ≤ w.length) (p : 2 ≤ k) :
+    read (window w k i) (k-1) = read w i ∧
+    read (window w k i) (k-2) = read w (i+1) := by
+  have a := atPos h (show k-1 < k by omega)
+  have b := atPos h (show k-2 < k by omega)
+  simp only [read,List.getD_eq_getElem?_getD,a,b,Nat.sub_self,Nat.add_zero,
+    show k-1-(k-2) = 1 by omega,
+    List.getElem?_eq_getElem (show i < w.length by omega),
+    List.getElem?_eq_getElem (show i+1 < w.length by omega),Option.getD_some,true_and]
+
+theorem hard {n k} (h : 4 ≤ n) (p : 2 ≤ k) : Vectors.run n n ≤ endPoint n k := by
+  obtain ⟨x,b,q⟩ := (Vectors.exactRun n n).1
+  let N := Vectors.run n n
+  have mark (i j : Nat) : ∃ a : Fin n, i < j → j < N → x j a < x i a := by
+    by_cases v : i < j ∧ j < N
+    · obtain ⟨a,e⟩ := Classical.not_forall.mp (q _ _ v.1 v.2)
+      exact ⟨a,fun _ _ => Nat.lt_of_not_ge e⟩
+    exact ⟨⟨0,by omega⟩,fun r s => False.elim (v ⟨r,s⟩)⟩
+  let m := fun i j => choose (mark i j)
+  let C : Ramsey.Paint := fun w => (m (read w (k-1)) (read w (k-2))).val
+  apply (exactRun n k).2
+  refine ⟨C,?_⟩
+  rintro ⟨l,r,u,⟨a,e,t⟩,I,g⟩
+  let v := l.reverse
+  have z : v.reverse = l := List.reverse_reverse _
+  have y : v.Pairwise (· < ·) := List.pairwise_reverse.mpr r
+  rw [← z,List.length_reverse] at t
+  rw [← z] at g
+  have free := plain y (C:=C) (n:=n) (fun _ => Fin.isLt _) (by omega) g
+  have small (i) (s : i < v.length) : read v i < N := by
+    rw [gets s]
+    exact u _ (List.mem_reverse.mp (List.getElem_mem s))
+  have d (i j) (g : i < j) (r : j < v.length) : read v i < read v j := by
+    rw [gets (by omega : i < v.length),gets r]
+    exact asc y g r
+  have low : read v 0 ≤ a := by
+    have ev : a ∈ v := List.mem_reverse.mpr e
+    obtain ⟨i,l,w⟩ := List.mem_iff_getElem.mp ev
+    rw [← w,← gets l]
+    cases i with
+    | zero => exact Nat.le_refl _
+    | succ i => exact Nat.le_of_lt (d _ _ (by omega) l)
+  have view (i) (e : i+k ≤ v.length) :
+      C (window v k i) = (m (read v i) (read v (i+1))).val := by
+    unfold C
+    rw [(views e p).1,(views e p).2]
+  let c := m (read v 0) (read v 1)
+  have falls (i) (s : i < n+a+1) : x (read v (i+1)) c < x (read v i) c := by
+    have s0 : 0+k ≤ v.length := by omega
+    have si : i+k ≤ v.length := by omega
+    have eq := (g _ _ (selected s0) (selected si)).mpr (fun j f t => False.elim (free j f t))
+    rw [view _ s0,view _ si] at eq
+    have r : c = m (read v i) (read v (i+1)) := Fin.ext eq
+    rw [r]
+    exact choose_spec (mark _ _) (d _ _ (by omega) (by omega)) (small _ (by omega))
+  have bound := b _ (small 0 (by omega)) c
+  have no := Ramsey.strictlyDown (x:=fun i => x (read v i) c) falls
+  omega
+
+theorem lower {n} (h : 4 ≤ n) : PlotScale.unit n < endPoint n n :=
+  Nat.lt_of_lt_of_le (Vectors.above _ h) (hard h (by omega))
+end Positions
+
+theorem sixtySixthLarge : 256 ≤ sixtySixthEntry :=
+  Nat.le_trans sixtyFifthLarge (Nat.le_of_lt sixtySixthWins)
+
+namespace PlotScale
+theorem sixtySeventhJump : unit sixtySixthEntry < sixtySeventhEntry :=
+  Positions.lower (Nat.le_trans (by decide) sixtySixthLarge)
+end PlotScale
+
+theorem sixtySeventhWins : sixtySixthEntry < sixtySeventhEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) sixtySixthLarge)) PlotScale.sixtySeventhJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -26174,6 +26620,8 @@ theorem link065 : sixtyFourthEntry < sixtyFifthEntry := sixtyFifthWins
 theorem chain065 : entry < sixtyFifthEntry := Nat.lt_trans chain064 link065
 theorem link066 : sixtyFifthEntry < sixtySixthEntry := sixtySixthWins
 theorem chain066 : entry < sixtySixthEntry := Nat.lt_trans chain065 link066
+theorem link067 : sixtySixthEntry < sixtySeventhEntry := sixtySeventhWins
+theorem chain067 : entry < sixtySeventhEntry := Nat.lt_trans chain066 link067
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -27000,4 +27448,19 @@ end TreeColors.Certificate
 #print axioms TreeColors.Pairs.sharp
 #print axioms TreeColors.Pairs.far
 #print axioms TreeColors.PlotScale.sixtySixthJump
-#print axioms TreeColors.Certificate.chain066
+#print axioms TreeColors.sixtySeventhEntry
+#print axioms TreeColors.sixtySeventhWins
+#print axioms TreeColors.Positions.signature
+#print axioms TreeColors.Positions.often
+#print axioms TreeColors.Positions.compare
+#print axioms TreeColors.Positions.append
+#print axioms TreeColors.Positions.erdosRado
+#print axioms TreeColors.Positions.longEnough
+#print axioms TreeColors.Positions.transfer
+#print axioms TreeColors.Positions.exactRun
+#print axioms TreeColors.Positions.atPos
+#print axioms TreeColors.Positions.plain
+#print axioms TreeColors.Positions.hard
+#print axioms TreeColors.Positions.lower
+#print axioms TreeColors.PlotScale.sixtySeventhJump
+#print axioms TreeColors.Certificate.chain067
