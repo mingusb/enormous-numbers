@@ -33,6 +33,10 @@ import ColorGoodstein
 import ColorCarries
 import ColorReserve
 import ColorRadixScale
+import ColorCalculus
+import ColorNormalize
+import ColorRealize
+import ColorTime
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -75,6 +79,8 @@ theorem link014 : thirteenthEntry < fourteenthEntry := fourteenthWins
 theorem chain014 : entry < fourteenthEntry := Nat.lt_trans chain013 link014
 theorem link015 : fourteenthEntry < fifteenthEntry := fifteenthWins
 theorem chain015 : entry < fifteenthEntry := Nat.lt_trans chain014 link015
+theorem link016 : fifteenthEntry < sixteenthEntry := sixteenthWins
+theorem chain016 : entry < sixteenthEntry := Nat.lt_trans chain015 link016
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -200,4 +206,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Radix.paysGroup
 #print axioms TreeColors.Radix.lower
 #print axioms TreeColors.PlotScale.fifteenthJump
-#print axioms TreeColors.Certificate.chain015
+#print axioms TreeColors.sixteenthEntry
+#print axioms TreeColors.sixteenthWins
+#print axioms TreeColors.Calculus.saturated
+#print axioms TreeColors.Calculus.strong
+#print axioms TreeColors.Calculus.attained
+#print axioms TreeColors.Calculus.iterate
+#print axioms TreeColors.Calculus.arrowWorks
+#print axioms TreeColors.Calculus.exactClock
+#print axioms TreeColors.Calculus.budget
+#print axioms TreeColors.Calculus.timerRun
+#print axioms TreeColors.Calculus.lower
+#print axioms TreeColors.PlotScale.sixteenthJump
+#print axioms TreeColors.Certificate.chain016

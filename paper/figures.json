@@ -118,5 +118,13 @@
       "ColorRadix:Term val change",
       "ColorGoodstein:seq duration run fifteenthEntry"
     ]
+  ],
+  [
+    "Reductions",
+    "G(n)",
+    [
+      "ColorCalculus:Lasts run sixteenthEntry",
+      "ColorTime:loop raiseBy clock timer"
+    ]
   ]
 ]

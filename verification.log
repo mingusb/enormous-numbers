@@ -124,7 +124,19 @@ STANDALONE
 'TreeColors.Radix.paysGroup' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Radix.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.fifteenthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain015' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.sixteenthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.sixteenthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Calculus.saturated' depends on axioms: [propext, Quot.sound]
+'TreeColors.Calculus.strong' depends on axioms: [propext, Quot.sound]
+'TreeColors.Calculus.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Calculus.iterate' does not depend on any axioms
+'TreeColors.Calculus.arrowWorks' depends on axioms: [Quot.sound]
+'TreeColors.Calculus.exactClock' depends on axioms: [Quot.sound]
+'TreeColors.Calculus.budget' depends on axioms: [propext]
+'TreeColors.Calculus.timerRun' depends on axioms: [propext, Quot.sound]
+'TreeColors.Calculus.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.sixteenthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain016' depends on axioms: [propext, Classical.choice, Quot.sound]
 MODULES
 BENCHMARK
 Completion.Protection.Direct.Compact.Certification.GameComparison.comparison (b d : ℕ) (big : 10 < b) (room : b ≤ d) :
@@ -271,5 +283,17 @@ TreeColors.thirdScale :
 'TreeColors.Radix.paysGroup' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Radix.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.fifteenthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain015' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.sixteenthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.sixteenthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Calculus.saturated' depends on axioms: [propext, Quot.sound]
+'TreeColors.Calculus.strong' depends on axioms: [propext, Quot.sound]
+'TreeColors.Calculus.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Calculus.iterate' does not depend on any axioms
+'TreeColors.Calculus.arrowWorks' depends on axioms: [Quot.sound]
+'TreeColors.Calculus.exactClock' depends on axioms: [Quot.sound]
+'TreeColors.Calculus.budget' depends on axioms: [propext]
+'TreeColors.Calculus.timerRun' depends on axioms: [propext, Quot.sound]
+'TreeColors.Calculus.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.sixteenthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain016' depends on axioms: [propext, Classical.choice, Quot.sound]
 VERIFIED

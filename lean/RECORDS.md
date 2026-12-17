@@ -1,4 +1,4 @@
-# 15 finite records
+# 16 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -19,6 +19,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 13 | Coloring all sums of separated blocks | `thirteenthEntry` | `thirteenthWins` |
 | 14 | Balancing two rows of brackets | `fourteenthEntry` | `fourteenthWins` |
 | 15 | A countdown that raises the base | `fifteenthEntry` | `fifteenthWins` |
+| 16 | The longest reduction of a typed program | `sixteenthEntry` | `sixteenthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -117,3 +118,11 @@ Start in base n at n raised to the power n^n, with n the fourteenth entry. Write
 A repeated embedding of the expression trees would contradict strict descent after both terms are read in the later base. The ordered tree theorem therefore guarantees termination. Raising the base is superadditive, so summands can cover successive intervals of the countdown. If J is the scale function and F(t) iterates J exactly t times starting at t, the duration exceeds J iterated F^[n](n) times from n.
 
 Lean verifies `fourteenthEntry < fifteenthEntry` by `fifteenthWins`. The proof bundle includes `ColorRadix.lean`, `ColorGoodstein.lean`, `ColorCarries.lean`, `ColorReserve.lean`, `ColorRadixScale.lean`.
+
+## 16. The longest reduction of a typed program
+
+For n equal to the fifteenth entry, consider every simply typed unary program of at most n syntax nodes built from zero, successor, two combinators and a higher-type iterator. Supply n as a unary numeral. Maximize the number of legal reductions in any order, including reductions inside an argument that is later discarded.
+
+A reducibility argument proves strong normalization for every typed term. Each step has finitely many possible outcomes, so the maximum is finite. A fixed program of at most 256 nodes evaluates diagonal arrow operations through higher-type iteration. A final countdown forces a legal path longer than the G(n)-fold scale bound of the previous section at the new input.
+
+Lean verifies `fifteenthEntry < sixteenthEntry` by `sixteenthWins`. The proof bundle includes `ColorCalculus.lean`, `ColorNormalize.lean`, `ColorRealize.lean`, `ColorTime.lean`.

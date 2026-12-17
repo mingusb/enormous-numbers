@@ -256,5 +256,30 @@
       "Radix.lower",
       "PlotScale.fifteenthJump"
     ]
+  },
+  {
+    "title": "The longest reduction of a typed program",
+    "entry": "sixteenthEntry",
+    "win": "sixteenthWins",
+    "modules": [
+      "ColorCalculus",
+      "ColorNormalize",
+      "ColorRealize",
+      "ColorTime"
+    ],
+    "idea": "For n equal to the fifteenth entry, consider every simply typed unary program of at most n syntax nodes built from zero, successor, two combinators and a higher-type iterator. Supply n as a unary numeral. Maximize the number of legal reductions in any order, including reductions inside an argument that is later discarded.",
+    "proof": "A reducibility argument proves strong normalization for every typed term. Each step has finitely many possible outcomes, so the maximum is finite. A fixed program of at most 256 nodes evaluates diagonal arrow operations through higher-type iteration. A final countdown forces a legal path longer than the G(n)-fold scale bound of the previous section at the new input.",
+    "audit": [
+      "Calculus.saturated",
+      "Calculus.strong",
+      "Calculus.attained",
+      "Calculus.iterate",
+      "Calculus.arrowWorks",
+      "Calculus.exactClock",
+      "Calculus.budget",
+      "Calculus.timerRun",
+      "Calculus.lower",
+      "PlotScale.sixteenthJump"
+    ]
   }
 ]

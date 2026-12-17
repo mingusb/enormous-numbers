@@ -5465,6 +5465,557 @@ theorem fifteenthWins : fourteenthEntry < fifteenthEntry := by
 end
 end TreeColors
 
+/- ColorCalculus.lean -/
+/-! An iterator calculus. Reduction may take place in either child,
+including arguments the outer function will discard. -/
+namespace TreeColors
+noncomputable section
+namespace Calculus
+
+inductive Ty
+  | nat
+  | fn (a b : Ty)
+
+inductive Code
+  | zero | inc | K | S | iter
+  | app (f x : Code)
+
+open Ty Code
+local infixr:30 " ⇒ₜ " => Ty.fn
+local infixl:68 " ⬝ " => Code.app
+
+inductive Typed : Code → Ty → Prop
+  | z : Typed zero nat
+  | s : Typed inc (nat ⇒ₜ nat)
+  | k {a b} : Typed K (a ⇒ₜ b ⇒ₜ a)
+  | sub {a b c} : Typed S ((a ⇒ₜ b ⇒ₜ c) ⇒ₜ (a ⇒ₜ b) ⇒ₜ a ⇒ₜ c)
+  | it {a} : Typed iter (a ⇒ₜ (a ⇒ₜ a) ⇒ₜ nat ⇒ₜ a)
+  | ap {f x a b} : Typed f (a ⇒ₜ b) → Typed x a → Typed (f ⬝ x) b
+
+inductive Step : Code → Code → Prop
+  | drop {a b} : Step a (K ⬝ a ⬝ b)
+  | dist {a b c} : Step (a ⬝ c ⬝ (b ⬝ c)) (S ⬝ a ⬝ b ⬝ c)
+  | stop {z f} : Step z (iter ⬝ z ⬝ f ⬝ zero)
+  | more {z f x} : Step (f ⬝ (iter ⬝ z ⬝ f ⬝ x)) (iter ⬝ z ⬝ f ⬝ (inc ⬝ x))
+  | left {a b c} : Step a b → Step (a ⬝ c) (b ⬝ c)
+  | right {a b c} : Step a b → Step (c ⬝ a) (c ⬝ b)
+
+def size : Code → Nat
+  | .app a b => size a + size b + 1
+  | _ => 1
+
+def numeral : Nat → Code
+  | 0 => zero
+  | n+1 => inc ⬝ numeral n
+
+def Forward (a b : Code) := Step b a
+
+def Lasts (n k : Nat) :=
+  ∃ f y, size f ≤ n ∧ Typed f (nat ⇒ₜ nat) ∧
+    Rewrite.Path Forward k (f ⬝ numeral n) y
+
+def run (n : Nat) := peak (Lasts n)
+
+end Calculus
+
+def sixteenthEntry := Calculus.run fifteenthEntry
+
+namespace Calculus
+open Ty Code
+local infixr:30 " ⇒ₜ " => Ty.fn
+local infixl:68 " ⬝ " => Code.app
+
+inductive Down : Code → Code → Prop
+  | step {a b} : Step a b → Down a b
+  | peel {a} : Down a (inc ⬝ a)
+
+def Red : Ty → Code → Prop
+  | nat,t => Acc Down t
+  | a ⇒ₜ b,t => ∀ x, Red a x → Red b (t ⬝ x)
+
+def Neutral (t : Code) :=
+  (∀ x, t ≠ inc ⬝ x) ∧ t ≠ inc ∧
+  (∀ x, t ≠ K ⬝ x) ∧ (∀ x y, t ≠ S ⬝ x ⬝ y) ∧
+  (∀ x y, t ≠ iter ⬝ x ⬝ y) ∧ t ≠ K ∧ t ≠ S ∧ t ≠ iter ∧
+  (∀ x, t ≠ S ⬝ x) ∧ (∀ x, t ≠ iter ⬝ x)
+
+variable {a b c : Ty} {t x y z : Code}
+
+theorem closed (e : Step x y) (r : Red a y) : Red a x := by
+  induction a generalizing x y with
+  | nat => exact (show Acc Down y from r).inv (Down.step e)
+  | fn a b _ ih => exact fun t s => ih (Step.left e) (r _ s)
+
+theorem smaller (h : Acc Down x) : Acc Step x := by
+  induction h with
+  | intro x _ ih => exact .intro _ (fun _ e => ih _ (.step e))
+
+theorem leftChild {x y} (h : Acc Step (x ⬝ y)) : Acc Step x := by
+  generalize eq : x ⬝ y = t at h
+  induction h generalizing x with
+  | intro t _ ih =>
+    subst t
+    exact .intro _ (fun p e => ih _ (.left e) rfl)
+
+theorem applied (h : Neutral t) (x) : Neutral (t ⬝ x) := by
+  obtain ⟨_,p,_,_,_,q,r,s,u,v⟩ := h
+  simp [Neutral,p,q,r,s,u,v]
+
+theorem saturated (a : Ty) :
+    (∀ t, Red a t → Acc Step t) ∧
+    (∀ t, Neutral t → (∀ x, Step x t → Red a x) → Red a t) := by
+  induction a with
+  | nat =>
+    refine ⟨fun _ h => smaller h,?_⟩
+    intro t h f
+    apply Acc.intro
+    intro x p
+    cases p with
+    | step e => exact f _ e
+    | peel => exact False.elim (h.1 _ rfl)
+  | fn a b ia ib =>
+    constructor
+    · intro t r
+      exact leftChild (ib.1 _ (r _ (ia.2 zero (by simp [Neutral]) (fun _ e => by cases e))))
+    intro t h f u r
+    have z := ia.1 u r
+    induction z with
+    | intro u _ ih =>
+      apply ib.2 _ (applied h u)
+      intro v p
+      cases p with
+      | drop => exact False.elim (h.2.2.1 _ rfl)
+      | dist => exact False.elim (h.2.2.2.1 _ _ rfl)
+      | stop | more => exact False.elim (h.2.2.2.2.1 _ _ rfl)
+      | left e => exact f _ e _ r
+      | right e => exact ih _ e (closed e r)
+
+theorem sn (r : Red a t) : Acc Step t := (saturated a).1 _ r
+theorem sat (h : Neutral t) (f : ∀ x, Step x t → Red a x) : Red a t :=
+  (saturated a).2 _ h f
+
+theorem successor (p : Acc Down t) : Acc Down (inc ⬝ t) := by
+  induction p with
+  | intro t u ih =>
+    constructor
+    intro x h
+    cases h with
+    | peel => exact .intro _ u
+    | step e =>
+      cases e with
+      | left e => cases e
+      | right e => exact ih _ (.step e)
+
+theorem constant (rx : Red a x) (ry : Red b y) : Red a (K ⬝ x ⬝ y) := by
+  induction sn rx generalizing y with
+  | intro x _ ix =>
+    induction sn ry with
+    | intro y _ iy =>
+      apply sat (by simp [Neutral])
+      intro u p
+      cases p with
+      | drop => exact rx
+      | left e =>
+        cases e with
+        | left e => cases e
+        | right e => exact ix _ e (closed e rx) ry
+      | right e => exact iy _ e (closed e ry)
+
+theorem substitute (rx : Red (a ⇒ₜ b ⇒ₜ c) x) (ry : Red (a ⇒ₜ b) y)
+    (rz : Red a z) : Red c (S ⬝ x ⬝ y ⬝ z) := by
+  induction sn rx generalizing y z with
+  | intro x _ ix =>
+    induction sn ry generalizing z with
+    | intro y _ iy =>
+      induction sn rz with
+      | intro z _ iz =>
+        apply sat (by simp [Neutral])
+        intro t p
+        cases p with
+        | dist => exact rx _ rz _ (ry _ rz)
+        | left e =>
+          cases e with
+          | left e =>
+            cases e with
+            | left e => cases e
+            | right e => exact ix _ e (closed e rx) ry rz
+          | right e => exact iy _ e (closed e ry) rz
+        | right e => exact iz _ e (closed e rz)
+
+theorem looping (rx : Red a x) (ry : Red (a ⇒ₜ a) y)
+    (rz : Acc Down z) : Red a (iter ⬝ x ⬝ y ⬝ z) := by
+  induction sn rx generalizing y z with
+  | intro x _ ix =>
+    induction sn ry generalizing z with
+    | intro y _ iy =>
+      induction rz with
+      | intro z prev iz =>
+        apply sat (by simp [Neutral])
+        intro t p
+        cases p with
+        | stop => exact rx
+        | more => exact ry _ (iz _ .peel)
+        | left e =>
+          cases e with
+          | left e =>
+            cases e with
+            | left e => cases e
+            | right e => exact ix _ e (closed e rx) ry (.intro _ prev)
+          | right e => exact iy _ e (closed e ry) (.intro _ prev)
+        | right e => exact iz _ (.step e)
+
+theorem reducible (p : Typed t a) : Red a t := by
+  induction p with
+  | z => exact sat (by simp [Neutral]) (fun _ e => by cases e)
+  | s => exact fun _ h => successor h
+  | k => exact fun _ u _ v => constant u v
+  | sub => exact fun _ u _ v _ w => substitute u v w
+  | it => exact fun _ u _ v _ w => looping u v w
+  | ap _ _ i j => exact i _ j
+
+theorem strong (p : Typed t a) : Acc Step t := sn (reducible p)
+
+end Calculus
+
+end
+end TreeColors
+
+/- ColorNormalize.lean -/
+/-! Finite branching turns normalization into a numerical bound. -/
+namespace TreeColors
+noncomputable section
+namespace Calculus
+open Ty Code Rewrite
+local infixr:30 " ⇒ₜ " => Ty.fn
+local infixl:68 " ⬝ " => Code.app
+
+def alphabet := [zero,inc,K,S,iter]
+def pool : Nat → List Code
+  | 0 => []
+  | n+1 => alphabet ++ (pool n).flatMap (fun x => (pool n).map (app x))
+
+theorem positive (f) : 0 < size f := by cases f <;> simp [size]
+
+theorem cover {n f} (h : size f ≤ n) : f ∈ pool n := by
+  induction n generalizing f with
+  | zero => exact False.elim (Nat.not_le_of_lt (positive f) h)
+  | succ n ih =>
+    rw [pool]
+    cases f with
+    | app x y =>
+      rw [size] at h
+      exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨x,ih (by omega),
+        List.mem_map.mpr ⟨y,ih (by omega),rfl⟩⟩)
+    | _ => simp [alphabet]
+
+theorem localBound {x y} (s : Step x y) : size x ≤ 2*size y := by
+  induction s <;> simp only [size] <;> omega
+
+theorem finiteMax {A : Type} (l : List A) (P : A → Nat → Prop)
+    (h : ∀ x ∈ l, ∃ b, ∀ i, P x i → i ≤ b) :
+    ∃ b, ∀ x ∈ l, ∀ i, P x i → i ≤ b := by
+  induction l with
+  | nil => exact ⟨0,by simp⟩
+  | cons a l ih =>
+    obtain ⟨u,m⟩ := h a List.mem_cons_self
+    obtain ⟨v,k⟩ := ih (fun x e => h x (List.mem_cons_of_mem _ e))
+    refine ⟨u+v,?_⟩
+    intro x b i z
+    rcases List.mem_cons.mp b with rfl|t
+    · exact Nat.le_trans (m i z) (Nat.le_add_right _ _)
+    exact Nat.le_trans (k x t i z) (Nat.le_add_left _ _)
+
+theorem bound {x} (h : Acc Step x) : ∃ b, ∀ k y, Path Forward k x y → k ≤ b := by
+  induction h with
+  | intro x _ ih =>
+    let P := fun t k => Step t x ∧ ∃ y, Path Forward k t y
+    have a : ∀ t ∈ pool (2*size x), ∃ b, ∀ i, P t i → i ≤ b := by
+      intro t _
+      by_cases e : Step t x
+      · obtain ⟨b,w⟩ := ih _ e
+        exact ⟨b,fun i ⟨_,_,p⟩ => w i _ p⟩
+      exact ⟨0,fun _ z => False.elim (e z.1)⟩
+    obtain ⟨b,g⟩ := finiteMax _ P a
+    refine ⟨b+1,?_⟩
+    intro k y t
+    cases t with
+    | stay => exact Nat.zero_le _
+    | via e p => exact Nat.succ_le_succ (g _ (cover (localBound e)) _ ⟨e,_,p⟩)
+
+theorem num (n) : Typed (numeral n) nat := by
+  induction n with
+  | zero => exact .z
+  | succ n ih => exact .ap .s ih
+
+theorem attained {n} (h : 1 ≤ n) : Peak (Lasts n) (run n) := by
+  let P := fun f k => Typed f (nat ⇒ₜ nat) ∧ ∃ y, Path Forward k (f ⬝ numeral n) y
+  have a : ∀ f ∈ pool n, ∃ b, ∀ i, P f i → i ≤ b := by
+    intro f _
+    by_cases t : Typed f (nat ⇒ₜ nat)
+    · obtain ⟨b,v⟩ := bound (strong (t.ap (num n)))
+      exact ⟨b,fun i ⟨_,_,p⟩ => v i _ p⟩
+    exact ⟨0,fun i z => False.elim (t z.1)⟩
+  obtain ⟨b,g⟩ := finiteMax _ P a
+  exact hasPeak (b:=b) (fun k ⟨f,y,s,t,p⟩ => g f (cover s) k ⟨t,y,p⟩) ⟨0,inc,_,h,.s,.stay⟩
+
+end Calculus
+
+end
+end TreeColors
+
+/- ColorRealize.lean -/
+/-! The program proof uses an interpretation by actual functions. At
+base type the meaning of a term requires a finite path to its numeral. -/
+namespace TreeColors
+noncomputable section
+namespace Calculus
+open Ty Code Rewrite
+local infixr:30 " ⇒ₜ " => Ty.fn
+local infixl:68 " ⬝ " => Code.app
+
+def Leads (x y : Code) := ∃ k, Path Forward k x y
+
+variable {p q r t u v : Code}
+
+theorem inLeft {k} (h : Path Forward k p q) (t) :
+    Path Forward k (p ⬝ t) (q ⬝ t) := by
+  induction h with
+  | stay => exact .stay
+  | via e _ ih => exact .via (Step.left e) ih
+
+theorem inRight {k} (t) (h : Path Forward k p q) :
+    Path Forward k (t ⬝ p) (t ⬝ q) := by
+  induction h with
+  | stay => exact .stay
+  | via e _ ih => exact .via (Step.right e) ih
+
+theorem Leads.trans (h : Leads p q) (e : Leads q r) : Leads p r := by
+  obtain ⟨_,a⟩ := h
+  obtain ⟨_,b⟩ := e
+  exact ⟨_,chain a b⟩
+
+theorem once (h : Step q p) : Leads p q := ⟨1,.via h .stay⟩
+
+def Den : Ty → Type
+  | nat => Nat
+  | fn a b => Den a → Den b
+
+def Real : (a : Ty) → Code → Den a → Prop
+  | nat,t,x => Leads t (numeral x)
+  | fn a b,t,f => ∀ u x, Real a u x → Real b (t ⬝ u) (f x)
+
+variable {a b c : Ty}
+
+theorem expand {x : Den a} (h : Leads p q) (e : Real a q x) : Real a p x := by
+  induction a generalizing p q with
+  | nat => exact h.trans e
+  | fn a b _ ih =>
+    obtain ⟨_,w⟩ := h
+    exact fun u y z => ih ⟨_,inLeft w u⟩ (e u y z)
+
+structure Works (a : Ty) (p : Code) (x : Den a) : Prop where
+  typed : Typed p a
+  real : Real a p x
+
+theorem Works.ap {f : Den (a ⇒ₜ b)} {x : Den a}
+    (h : Works (a ⇒ₜ b) p f) (e : Works a q x) : Works b (p ⬝ q) (f x) :=
+  ⟨h.typed.ap e.typed,h.real _ x e.real⟩
+
+theorem constantK (a b) : Works (a ⇒ₜ b ⇒ₜ a) K (fun x _ => x) :=
+  ⟨.k,fun _ _ u _ _ _ => expand (once .drop) u⟩
+
+theorem distribute (a b c) :
+    Works ((a ⇒ₜ b ⇒ₜ c) ⇒ₜ (a ⇒ₜ b) ⇒ₜ a ⇒ₜ c) S
+      (fun f g x => f x (g x)) :=
+  ⟨.sub,fun _ _ u _ _ v _ _ z => expand (once .dist) (u _ _ z _ _ (v _ _ z))⟩
+
+theorem marks (x : Nat) : Works nat (numeral x) x := ⟨num x,⟨0,.stay⟩⟩
+
+theorem succFunc : Works (nat ⇒ₜ nat) inc Nat.succ := by
+  refine ⟨.s,?_⟩
+  rintro _ _ ⟨_,e⟩
+  exact ⟨_,inRight inc e⟩
+
+theorem iterate (a) :
+    Works (a ⇒ₜ (a ⇒ₜ a) ⇒ₜ nat ⇒ₜ a) iter (fun z f n => repeatOp f n z) := by
+  refine ⟨.it,?_⟩
+  rintro z x h f g k t n ⟨_,d⟩
+  apply expand ⟨_,inRight (iter ⬝ z ⬝ f) d⟩
+  clear d
+  induction (show Nat from n) with
+  | zero => exact expand (once .stop) h
+  | succ i ih => exact expand (once .more) (k _ _ ih)
+
+def hold (t) := K ⬝ t
+def feed (p q) := S ⬝ p ⬝ q
+def ident := feed K K
+
+theorem Works.holdAt {x : Den b} (h : Works b p x) (a) :
+    Works (a ⇒ₜ b) (hold p) (fun _ => x) :=
+  (constantK b a).ap h
+
+theorem Works.feeding {f : Den (a ⇒ₜ b ⇒ₜ c)} {g : Den (a ⇒ₜ b)}
+    (h : Works (a ⇒ₜ b ⇒ₜ c) p f) (e : Works (a ⇒ₜ b) q g) :
+    Works (a ⇒ₜ c) (feed p q) (fun i => f i (g i)) :=
+  ((distribute a b c).ap h).ap e
+
+theorem identityAt (a) : Works (a ⇒ₜ a) ident (fun t => t) :=
+  (constantK a (a ⇒ₜ a)).feeding (constantK a a)
+
+abbrev NN := Ty.fn nat nat
+
+def plusBy := feed (feed (hold iter) ident) (hold inc)
+def timesBy := feed (hold (iter ⬝ zero)) plusBy
+def arrowCode :=
+  feed (feed (feed (feed (hold iter) timesBy) (hold (iter ⬝ numeral 1))) ident) ident
+
+theorem plusWorks : Works (nat ⇒ₜ NN) plusBy (fun (x y : Nat) => x+y) := by
+  have z := (((iterate nat).holdAt nat).feeding (identityAt nat)).feeding (succFunc.holdAt nat)
+  have eq : (fun x y => repeatOp Nat.succ y x) = (fun (x y : Nat) => x+y) := by
+    funext x y
+    induction y with
+    | zero => rfl
+    | succ y ih => rw [repeatOp,ih]; rfl
+  rw [← eq]
+  exact z
+
+theorem timesWorks : Works (nat ⇒ₜ NN) timesBy (fun (x y : Nat) => x*y) := by
+  have z := (((iterate nat).ap (marks 0)).holdAt nat).feeding plusWorks
+  have eq : (fun (x y : Nat) => repeatOp (fun v => x+v) y 0) = (fun (x y : Nat) => x*y) := by
+    funext x y
+    induction y with
+    | zero => rfl
+    | succ y ih => rw [repeatOp,ih,Nat.mul_succ,Nat.add_comm]
+  rw [← eq]
+  exact z
+
+def diagonalArrow (n : Nat) := arrows n n n
+
+theorem arrowWorks : Works NN arrowCode diagonalArrow := by
+  have p := ((iterate NN).holdAt nat).feeding timesWorks
+  have q := p.feeding (((iterate nat).ap (marks 1)).holdAt nat)
+  have t := (q.feeding (identityAt nat)).feeding (identityAt nat)
+  have r (x k : Nat) : repeatOp (fun f y => repeatOp f y 1)
+      k (fun y => x*y) = arrows x k := by
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [repeatOp,ih]; rfl
+  have eq : diagonalArrow = fun x =>
+      repeatOp (fun f y => repeatOp f y 1) x (fun y => x*y) x :=
+    funext (fun x => (congrFun (r x x) x).symm)
+  rw [eq]
+  exact t
+
+end Calculus
+
+end
+end TreeColors
+
+/- ColorTime.lean -/
+/-! A single input-independent program first computes an iteration
+count, then exposes that many separate iterator contractions. -/
+namespace TreeColors
+noncomputable section
+namespace Calculus
+open Ty Code Rewrite PlotScale
+local infixl:68 " ⬝ " => Code.app
+
+def loop (p k : Code) := feed (feed (feed (hold iter) ident) (hold p)) k
+def raiseBy (p) := loop p ident
+def clock := loop arrowCode (raiseBy (raiseBy arrowCode))
+def timer := feed (hold (iter ⬝ zero ⬝ ident)) clock
+def lift (f : Rate) := fun x => repeatOp f x x
+def tally (x) := repeatOp diagonalArrow (lift (lift diagonalArrow) x) x
+
+theorem loopingCode {p k f g} (u : Works NN p f) (v : Works NN k g) :
+    Works NN (loop p k) (fun x => repeatOp f (g x) x) :=
+  ((((iterate nat).holdAt nat).feeding (identityAt nat)).feeding (u.holdAt nat)).feeding v
+
+theorem liftCode {p f} (u : Works NN p f) : Works NN (raiseBy p) (lift f) :=
+  loopingCode u (identityAt nat)
+
+theorem exactClock : Works NN clock tally :=
+  loopingCode arrowWorks (liftCode (liftCode arrowWorks))
+
+theorem timerType : Typed timer NN :=
+  ((((iterate nat).ap (marks 0)).ap (identityAt nat)).holdAt nat).feeding exactClock |>.typed
+
+theorem budget : size timer ≤ 256 := by decide +kernel
+
+theorem burn (k : Nat) :
+    ∃ y, Path Forward k (iter ⬝ zero ⬝ ident ⬝ numeral k) y := by
+  induction k with
+  | zero => exact ⟨_,.stay⟩
+  | succ k ih =>
+    obtain ⟨y,g⟩ := ih
+    exact ⟨_,.via Step.more (inRight ident g)⟩
+
+theorem timerRun (n : Nat) :
+    ∃ k, tally n < k ∧ ∃ y, Path Forward k (timer ⬝ numeral n) y := by
+  obtain ⟨m,b⟩ := (show Leads (clock ⬝ numeral n) (numeral (tally n))
+    from (exactClock.ap (marks n)).real)
+  obtain ⟨y,e⟩ := burn (tally n)
+  have p := chain (inRight (iter ⬝ zero ⬝ ident) b) e
+  exact ⟨m+tally n+1+1,by omega,y,.via Step.dist (.via (Step.left Step.drop) p)⟩
+
+def Bounds (f g : Rate) := ∀ x y, 4 ≤ x → x ≤ y → f x ≤ g y
+
+theorem repeatBound {f g : Rate} (h : Bounds f g) (s : ∀ i, 4 ≤ i → i ≤ f i)
+    {x y} (u : 4 ≤ x) (v : x ≤ y) {j k : Nat} (l : j ≤ k) :
+    repeatOp f j x ≤ repeatOp g k y := by
+  have a (i) : 4 ≤ repeatOp f i x := by
+    induction i with
+    | zero => exact u
+    | succ i ih => exact Nat.le_trans ih (s _ ih)
+  have b (i) : repeatOp f i x ≤ repeatOp g i y := by
+    induction i with
+    | zero => exact v
+    | succ i ih => exact h _ _ (a i) ih
+  induction l with
+  | refl => exact b j
+  | @step m _ ih => exact Nat.le_trans (s _ (a j)) (h _ _ (a j) ih)
+
+theorem timerBound {n} (h : 4 ≤ n) : repeatOp unit (Radix.window n) n ≤ tally n := by
+  have a : Bounds unit diagonalArrow := fun x y t l => Nat.le_trans (monotone t l)
+    (levels (by omega : 2 ≤ y) (Nat.sub_le _ 2) y)
+  have z : ∀ i, 4 ≤ i → i ≤ unit i := fun _ u => Nat.le_of_lt (rise u)
+  have b : Bounds Radix.towerStep (lift diagonalArrow) := fun _ _ t l => repeatBound a z t l l
+  have c : ∀ i, 4 ≤ i → i ≤ Radix.towerStep i :=
+    fun i u => Nat.le_of_lt (steps u (by omega : 0 < i))
+  exact repeatBound a z h (Nat.le_refl _)
+    (repeatBound b c h (Nat.le_refl _) (Nat.le_refl _))
+
+theorem lower {n} (h : 256 ≤ n) : repeatOp unit (Radix.window n) n < run n := by
+  obtain ⟨k,r,y,p⟩ := timerRun n
+  have s := (attained (by omega : 1 ≤ n)).2 k
+    ⟨timer,y,Nat.le_trans budget h,timerType,p⟩
+  exact Nat.lt_of_le_of_lt (timerBound (by omega : 4 ≤ n)) (Nat.lt_of_lt_of_le r s)
+
+end Calculus
+
+theorem fifteenthLarge : 256 ≤ fifteenthEntry := by
+  have h := thirteenthLarge
+  have a : 256 ≤ thirteenthEntry * thirteenthEntry :=
+    Nat.le_trans (by decide : 256 ≤ 64*64) (Nat.mul_le_mul h h)
+  have b : 256 ≤ PlotScale.unit thirteenthEntry :=
+    Nat.le_trans a (PlotScale.levels (by omega : 2 ≤ thirteenthEntry) (Nat.zero_le _) _)
+  exact Nat.le_trans b (Nat.le_of_lt (Nat.lt_trans PlotScale.fourteenthJump fifteenthWins))
+
+namespace PlotScale
+
+theorem sixteenthJump : repeatOp unit (Radix.window fifteenthEntry) fifteenthEntry < sixteenthEntry :=
+  Calculus.lower fifteenthLarge
+
+end PlotScale
+
+theorem sixteenthWins : fifteenthEntry < sixteenthEntry := by
+  have h : 4 ≤ fifteenthEntry := Nat.le_trans (by decide : 4 ≤ 256) fifteenthLarge
+  exact Nat.lt_trans (PlotScale.steps h (Nat.lt_of_lt_of_le
+    (Nat.lt_of_lt_of_le (by decide : 0 < 4) h) (Radix.whole h))) PlotScale.sixteenthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -5494,6 +6045,8 @@ theorem link014 : thirteenthEntry < fourteenthEntry := fourteenthWins
 theorem chain014 : entry < fourteenthEntry := Nat.lt_trans chain013 link014
 theorem link015 : fourteenthEntry < fifteenthEntry := fifteenthWins
 theorem chain015 : entry < fifteenthEntry := Nat.lt_trans chain014 link015
+theorem link016 : fifteenthEntry < sixteenthEntry := sixteenthWins
+theorem chain016 : entry < sixteenthEntry := Nat.lt_trans chain015 link016
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -5619,4 +6172,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Radix.paysGroup
 #print axioms TreeColors.Radix.lower
 #print axioms TreeColors.PlotScale.fifteenthJump
-#print axioms TreeColors.Certificate.chain015
+#print axioms TreeColors.sixteenthEntry
+#print axioms TreeColors.sixteenthWins
+#print axioms TreeColors.Calculus.saturated
+#print axioms TreeColors.Calculus.strong
+#print axioms TreeColors.Calculus.attained
+#print axioms TreeColors.Calculus.iterate
+#print axioms TreeColors.Calculus.arrowWorks
+#print axioms TreeColors.Calculus.exactClock
+#print axioms TreeColors.Calculus.budget
+#print axioms TreeColors.Calculus.timerRun
+#print axioms TreeColors.Calculus.lower
+#print axioms TreeColors.PlotScale.sixteenthJump
+#print axioms TreeColors.Certificate.chain016
