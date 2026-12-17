@@ -1,14 +1,14 @@
 {
-  "record": 60,
-  "entry": "sixtiethEntry",
-  "checked_utc": "2026-12-17T13:25:06+00:00",
+  "record": 61,
+  "entry": "sixtyFirstEntry",
+  "checked_utc": "2026-12-17T13:29:42+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "d1e050fabb62fd4ac961f336c06e0493aac6f7481001912aeab5873168513c39",
-  "standalone_sha256": "8c1fa526a66bf92ee167b76171936229a656c363a88f4283254d6214f5232da4",
+  "bundle_sha256": "b68d2bd93e53bca126257434c7c6cdda3b5a206e94a68e326d4ce5c769f235e6",
+  "standalone_sha256": "d715f741f1a1686b275f0a88a0478d3c2520e3e50170aa630843e91db52072b2",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 734,
+  "standalone_reports": 748,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -3474,7 +3474,75 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain060": [
+    "TreeColors.sixtyFirstEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.sixtyFirstWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dice.fair": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dice.nonsingular": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dice.top": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dice.product": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dice.roots": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dice.triangle": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dice.count": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dice.oneDim": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dice.multiples": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dice.best": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Dice.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.sixtyFirstJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain061": [
       "Classical.choice",
       "Quot.sound",
       "propext"

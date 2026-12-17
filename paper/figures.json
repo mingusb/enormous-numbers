@@ -478,5 +478,13 @@
       "ColorOpen:Event sectionAt openEvent Plan same",
       "ColorBeacons:total fires steady start sixtiethEntry"
     ]
+  ],
+  [
+    "Dice",
+    "M(n)",
+    [
+      "ColorDice:Weights point moment faces equal",
+      "ColorDice:possible least cost sixtyFirstEntry;ColorDiceWeights:shift grow poly"
+    ]
   ]
 ]

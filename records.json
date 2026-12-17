@@ -1435,5 +1435,30 @@
       "Beacons.lower",
       "PlotScale.sixtiethJump"
     ]
+  },
+  {
+    "title": "Two dice with the same moments",
+    "entry": "sixtyFirstEntry",
+    "win": "sixtyFirstWins",
+    "modules": [
+      "ColorDice",
+      "ColorDiceWeights"
+    ],
+    "idea": "Two equally sized fair dice pay powers of two. A payout may appear repeatedly on one die but never on both. What is the fewest faces per die for which every moment up to a prescribed order agrees? Use the common observation length for bounded stream controllers as the order.",
+    "proof": "Signed face counts are coefficients of a polynomial vanishing at successive powers of two. Eliminating one payout at a time proves uniqueness up to an integer factor. Multiplication by the corresponding linear factors builds the monic solution. Its alternating sum reaches the triangle bound exactly and gives a product formula for the least number of faces.",
+    "audit": [
+      "Dice.fair",
+      "Dice.nonsingular",
+      "Dice.top",
+      "Dice.product",
+      "Dice.roots",
+      "Dice.triangle",
+      "Dice.count",
+      "Dice.oneDim",
+      "Dice.multiples",
+      "Dice.best",
+      "Dice.lower",
+      "PlotScale.sixtyFirstJump"
+    ]
   }
 ]

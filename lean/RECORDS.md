@@ -1,4 +1,4 @@
-# 60 finite records
+# 61 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -64,6 +64,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 58 | The least bid that forces a win | `fiftyEighthEntry` | `fiftyEighthWins` |
 | 59 | Hiding coordinates in unlabelled graphs | `fiftyNinthEntry` | `fiftyNinthWins` |
 | 60 | An infinite sequence that defeats every detector | `sixtiethEntry` | `sixtiethWins` |
+| 61 | Two dice with the same moments | `sixtyFirstEntry` | `sixtyFirstWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -522,3 +523,11 @@ A pair of short programs tests a sequence by looking for a successful finite par
 Any finite family of open events admits a common homogeneous sequence. A well-founded plan either forces an event by repeatedly offering large sets of choices, or its absence perpetuates itself on a large set. A free ultrafilter meets all active offers while retaining the option of skipping any term. Two short detectors then force the first gap and every subsequent gap above fast-growing thresholds.
 
 Lean verifies `fiftyNinthEntry < sixtiethEntry` by `sixtiethWins`. The proof bundle includes `ColorOpen.lean`, `ColorBeacons.lean`, `ColorOpenPrice.lean`.
+
+## 61. Two dice with the same moments
+
+Two equally sized fair dice pay powers of two. A payout may appear repeatedly on one die but never on both. What is the fewest faces per die for which every moment up to a prescribed order agrees? Use the common observation length for bounded stream controllers as the order.
+
+Signed face counts are coefficients of a polynomial vanishing at successive powers of two. Eliminating one payout at a time proves uniqueness up to an integer factor. Multiplication by the corresponding linear factors builds the monic solution. Its alternating sum reaches the triangle bound exactly and gives a product formula for the least number of faces.
+
+Lean verifies `sixtiethEntry < sixtyFirstEntry` by `sixtyFirstWins`. The proof bundle includes `ColorDice.lean`, `ColorDiceWeights.lean`.

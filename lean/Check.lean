@@ -198,6 +198,8 @@ import ColorShuffle
 import ColorOpen
 import ColorBeacons
 import ColorOpenPrice
+import ColorDice
+import ColorDiceWeights
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -330,6 +332,8 @@ theorem link059 : fiftyEighthEntry < fiftyNinthEntry := fiftyNinthWins
 theorem chain059 : entry < fiftyNinthEntry := Nat.lt_trans chain058 link059
 theorem link060 : fiftyNinthEntry < sixtiethEntry := sixtiethWins
 theorem chain060 : entry < sixtiethEntry := Nat.lt_trans chain059 link060
+theorem link061 : sixtiethEntry < sixtyFirstEntry := sixtyFirstWins
+theorem chain061 : entry < sixtyFirstEntry := Nat.lt_trans chain060 link061
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1064,4 +1068,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Beacons.fast
 #print axioms TreeColors.Beacons.lower
 #print axioms TreeColors.PlotScale.sixtiethJump
-#print axioms TreeColors.Certificate.chain060
+#print axioms TreeColors.sixtyFirstEntry
+#print axioms TreeColors.sixtyFirstWins
+#print axioms TreeColors.Dice.fair
+#print axioms TreeColors.Dice.nonsingular
+#print axioms TreeColors.Dice.top
+#print axioms TreeColors.Dice.product
+#print axioms TreeColors.Dice.roots
+#print axioms TreeColors.Dice.triangle
+#print axioms TreeColors.Dice.count
+#print axioms TreeColors.Dice.oneDim
+#print axioms TreeColors.Dice.multiples
+#print axioms TreeColors.Dice.best
+#print axioms TreeColors.Dice.lower
+#print axioms TreeColors.PlotScale.sixtyFirstJump
+#print axioms TreeColors.Certificate.chain061

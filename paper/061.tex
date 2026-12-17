@@ -1,0 +1,42 @@
+\recpage{Two dice with the same moments}
+Two fair dice have the same number of faces. Each face pays one of
+$1,2,4,\ldots,2^{d+1}$. A payout can repeat on one die but cannot
+appear on both. Find the smallest dice for which the averages of the
+$j$th powers of the payouts agree for every $1\le j\le d$.
+
+\begin{method}{Construct the two smallest dice}
+\inputline{Order $d$}
+\outputline{Face counts for each payout and the number of faces per die}
+\State $P(X)\gets 1$
+\For{$j=0,\ldots,d$}
+  \State $P(X)\gets (X-2^j)P(X)$
+\EndFor
+\For{$i=0,\ldots,d+1$}
+  \State $f_i\gets [X^i]P(X)$
+  \State Give $|f_i|$ copies of $2^i$ to die one if $f_i>0$ and to die two otherwise
+\EndFor
+\State \Return both dice, each with $\prod_{j=1}^{d}(1+2^j)$ faces
+\end{method}
+
+\subsection*{Why this is the minimum}
+Use positive counts for die one and negative counts for die two.
+The difference of the $j$th power sums is
+$\sum_i f_i(2^i)^j=P(2^j)$. The root at one ensures equal face
+counts. For example, with $d=2$ the polynomial is
+$X^3-7X^2+14X-8$. One die has fourteen twos and one eight.
+The other has eight ones and seven fours.
+
+For any solution, subtract its leading coefficient times the
+constructed polynomial. The remaining polynomial has degree at most
+$d$ and $d+1$ distinct roots, so it vanishes. Lean proves this by
+eliminating the highest payout from successive moment equations.
+All solutions are therefore integer multiples of the construction.
+
+The coefficients alternate in sign. Evaluating at $-1$ gives
+$\sum_i |f_i|=|P(-1)|=2\prod_{j=1}^{d}(1+2^j)$.
+Half of these faces belong to each die.
+
+\bclaim{Sixty-first record.} At $n=A_{60}$ take $d$ from Section~57.
+Then $A_{61}=\prod_{j=1}^{d}(1+2^j)\ge2^d>\iter{J}{M(n)}(n)$.
+\cert{$A_{61}$ is \lean{sixtyFirstEntry}. See \lean{Dice.fair},
+\lean{Dice.multiples}, \lean{Dice.best} and \lean{sixtyFirstWins}.}
