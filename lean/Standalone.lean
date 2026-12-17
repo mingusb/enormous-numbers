@@ -26827,6 +26827,454 @@ theorem sixtyEighthWins : sixtySeventhEntry < sixtyEighthEntry := by
 end
 end TreeColors
 
+/- ColorWave.lean -/
+namespace TreeColors
+noncomputable section
+namespace Wave
+
+abbrev Seq := Nat → Int
+def sum (f : Seq) : Seq
+  | 0 => 0
+  | i+1 => sum f i + f i
+def raw (f : Seq) (i r : Nat) := sum (fun j => f (i+j)) r
+def energy (f : Seq) (p r : Nat) := sum (fun i => raw f i r ^ 2) p
+def meter (m p : Nat) (f : Seq) : Seq :=
+  fun j => 4^(m+1-j) * energy f p (2^j)
+inductive mix (m : Nat) : Seq → Prop
+  | empty : mix m (fun _ => 0)
+  | one {p : Nat} {f : Seq} (pos : 0 < p) (cycle : ∀ i, f (i+p) = f i) : mix m (meter m p f)
+  | add {f g} : mix m f → mix m g → mix m (fun j => f j + g j)
+  | times {f} (a : Nat) : mix m f → mix m (fun j => a * f j)
+def loss (E : Seq) (j) := E j - E (j+1)
+def enough (m b : Nat) :=
+  ∀ E, mix m E → 0 < E 0 → ∃ j, j ≤ m ∧ 2^(j+1) ≤ b ∧ m*loss E j < E 0
+def required (m) := minimum (enough m)
+def cost (n) := required (Signals.time n)
+end Wave
+
+def sixtyNinthEntry := Wave.cost sixtyEighthEntry
+
+namespace Wave
+variable {m : Nat} {E : Seq}
+
+theorem nonneg (h : mix m E) (j : Nat) : 0 ≤ E j := by
+  induction h with
+  | empty => exact Int.le_refl _
+  | @one p f a c =>
+    apply Int.mul_nonneg (Int.pow_nonneg (by decide))
+    unfold energy
+    clear a c
+    induction p with
+    | zero => exact Int.le_refl _
+    | succ p ih => rw [sum];exact Int.add_nonneg ih (by rw [Int.pow_succ,Int.pow_one];exact Modes.square _)
+  | add _ _ u v => exact Int.add_nonneg u v
+  | times a _ ih => exact Int.mul_nonneg (Int.natCast_nonneg _) ih
+
+theorem upper (m) : enough m (2^(m+1)) := by
+  intro f h p
+  apply Classical.byContradiction
+  intro no
+  have step (j) (s : j ≤ m) : f 0 ≤ m*loss f j := by
+    apply Int.le_of_not_gt
+    exact fun t => no ⟨_,s,Nat.pow_le_pow_right (by decide) (by omega),t⟩
+  have rest (j) (g : j ≤ m+1) : (j:Int)*f 0 + m*f j ≤ m*f 0 := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      specialize ih (by omega)
+      have a := step j (by omega)
+      rw [loss,Int.mul_sub] at a
+      rw [Int.natCast_succ,Int.add_mul,Int.one_mul]
+      omega
+  have t := rest (m+1) (Nat.le_refl _)
+  rw [Int.natCast_succ,Int.add_mul,Int.one_mul] at t
+  have q := Int.mul_nonneg (Int.natCast_nonneg m) (nonneg h (m+1))
+  omega
+
+theorem split (f : Seq) (a b : Nat) : sum f (a+b) = sum f a + sum (fun i => f (a+i)) b := by
+  induction b with
+  | zero => simp [sum]
+  | succ b ih =>
+    rw [← Nat.add_assoc,sum,ih,sum]
+    omega
+
+theorem congr {f g : Seq} {a} (p : ∀ i, i < a → f i = g i) : sum f a = sum g a := by
+  induction a with
+  | zero => rfl
+  | succ a ih => rw [sum,sum,p a (by omega),ih (fun i v => p i (by omega))]
+
+theorem sumLe {f g : Seq} {a} (p : ∀ i, i < a → f i ≤ g i) : sum f a ≤ sum g a := by
+  induction a with
+  | zero => exact Int.le_refl _
+  | succ a ih =>
+    rw [sum,sum]
+    exact Int.add_le_add (ih (fun _ v => p _ (by omega))) (p a (by omega))
+
+theorem linear (f g : Seq) (u v : Int) (a) :
+    sum (fun i => u*f i + v*g i) a = u*sum f a + v*sum g a := by
+  induction a with
+  | zero => simp [sum]
+  | succ a ih => rw [sum,ih,sum,sum];grind
+
+theorem constant (v : Int) (n) : sum (fun _ => v) n = (n:Int)*v := by
+  induction n with
+  | zero => simp [sum]
+  | succ n ih => rw [sum,ih,Int.natCast_succ,Int.add_mul,Int.one_mul]
+
+theorem shift {f : Seq} {p} (e : ∀ i, f (i+p) = f i) (b) :
+    sum (fun i => f (b+i)) p = sum f p := by
+  have u := split f b p
+  rw [Nat.add_comm,split f p b] at u
+  have g : (fun i => f (p+i)) = f := funext (fun i => by rw [Nat.add_comm,e])
+  rw [g] at u
+  omega
+
+theorem pair (f : Seq) (i r : Nat) :
+    raw f i (2*r) = raw f i r + raw f (i+r) r := by
+  unfold raw
+  rw [Nat.two_mul,split]
+  simp only [Nat.add_assoc]
+
+theorem decreases {f : Seq} {p} (u : ∀ i, f (i+p) = f i) (r : Nat) :
+    energy f p (2*r) ≤ 4*energy f p r := by
+  let a i := raw f i r ^ 2
+  have h (i) : a (i+p) = a i := by
+    unfold a raw
+    simp only [Nat.add_right_comm i p,u]
+  have t : energy f p (2*r) ≤ sum (fun i => 2*a i + 2*a (r+i)) p := by
+    apply sumLe
+    intro i _
+    rw [pair,Nat.add_comm r i]
+    unfold a
+    have := Modes.square (raw f i r - raw f (i+r) r)
+    grind
+  change _ ≤ 4*sum a p
+  rw [linear a (fun i => a (r+i)),shift h] at t
+  omega
+
+end Wave
+
+end
+end TreeColors
+
+/- ColorPeriodic.lean -/
+namespace TreeColors
+noncomputable section
+namespace Wave
+
+def square (L : Nat) : Seq := fun i => if i % (L+L) < L then 1 else -1
+
+theorem period (L i : Nat) : square L (i+(L+L)) = square L i := by
+  simp [square]
+
+theorem half {L} (p : 0 < L) (i : Nat) : square L (i+L) = -square L i := by
+  have t := Nat.mod_lt i (by omega : 0 < L+L)
+  unfold square
+  rw [← Nat.mod_add_mod]
+  by_cases h : i % (L+L) < L
+  · rw [Nat.mod_eq_of_lt (by omega : i % (L+L)+L < L+L),
+      ite_eq_right (by omega),ite_eq_left h]
+  rw [show i%(L+L)+L = i%(L+L)-L+(L+L) by omega,Nat.add_mod_right,
+      Nat.mod_eq_of_lt (by omega : i%(L+L)-L < L+L),
+      ite_eq_left (by omega),ite_eq_right h]
+  rfl
+
+theorem negRaw {L} (p : 0 < L) (i r) : raw (square L) (i+L) r = -raw (square L) i r := by
+  induction r with
+  | zero => rfl
+  | succ j ih =>
+    unfold raw at *
+    rw [sum,sum,ih,Nat.add_right_comm i L,half p]
+    omega
+
+theorem gone {L} (p : 0 < L) : energy (square L) (L+L) (2*L) = 0 := by
+  have h (i) : raw (square L) i (2*L) = 0 := by rw [pair,negRaw p];omega
+  simp [energy,h,constant]
+
+theorem plate {L i r : Nat} (u : i+r ≤ L) : raw (square L) i r = r := by
+  induction r with
+  | zero => rfl
+  | succ r ih =>
+    specialize ih (by omega)
+    unfold raw at *
+    rw [sum,ih,square,Nat.mod_eq_of_lt (by omega : i+r < L+L),
+      ite_eq_left (by omega),Int.natCast_succ]
+
+theorem slope {L i r : Nat} (a : i ≤ L) (p : r ≤ L) (b : L ≤ i+r) :
+    raw (square L) i r = 2*((L:Int)-i)-r := by
+  induction r with
+  | zero =>
+    have := Nat.le_antisymm a (by omega)
+    simp [this,raw,sum]
+  | succ r ih =>
+    by_cases g : L ≤ i+r
+    · specialize ih (by omega) g
+      unfold raw at *
+      rw [sum,ih,square,Nat.mod_eq_of_lt (by omega : i+r < L+L),ite_eq_right (by omega)]
+      omega
+    rw [plate (by omega)]
+    omega
+
+theorem squares (n : Nat) (r : Int) :
+    3*sum (fun j => (r-2*(j:Int))^2) n =
+    3*n*r^2 - 6*r*n*(n-1: Int) + 2*n*(n-1:Int)*(2*n-1:Int) := by
+  induction n with
+  | zero => simp [sum]
+  | succ n ih => rw [sum,Int.natCast_succ];grind
+
+theorem spectrum {L r} (p : 0 < L) (h : r ≤ L) :
+    3*energy (square L) (L+L) r = 6*(L:Int)*r^2 - 4*((r:Int)^3-r) := by
+  let f i := raw (square L) i r ^ 2
+  have q : (fun j => f (L+j)) = f := by
+    funext j
+    simp only [f,Nat.add_comm L j,negRaw p]
+    grind
+  have a : sum f (L-r) = ((L:Int)-r)*r^2 := by
+    rw [← Int.ofNat_sub h,← constant]
+    apply congr
+    intro i b
+    unfold f
+    rw [plate (by omega)]
+  have b : sum (fun i => f (L-r+i)) r = sum (fun i => ((r:Int)-2*i)^2) r := by
+    apply congr
+    intro i t
+    unfold f
+    rw [slope (by omega) h (by omega)]
+    congr 1
+    omega
+  have k := split f (L-r) r
+  rw [Nat.sub_add_cancel h,a,b] at k
+  change 3*sum f (L+L) = _
+  rw [split,q,k]
+  have y := squares r r
+  grind
+
+theorem squareOff {d j : Nat} (h : d < j) :
+    energy (square (2^d)) (2^d+2^d) (2^j) = 0 := by
+  induction h with
+  | refl => rw [Nat.pow_succ,Nat.mul_comm];exact gone (Nat.pow_pos (by decide))
+  | @step j _ ih =>
+    rw [Nat.pow_succ,Nat.mul_comm (2^j)]
+    have s := decreases (period (2^d)) (2^j)
+    have b : 0 ≤ energy (square (2^d)) (2^d+2^d) (2*2^j) := by
+      have t := nonneg (mix.one (m:=j) (p:=2^d+2^d) (f:=square (2^d))
+        (by have := Nat.lt_two_pow_self (n:=d);omega) (period _)) (j+1)
+      simpa [meter,Nat.pow_succ,Nat.mul_comm] using t
+    omega
+
+end Wave
+
+end
+end TreeColors
+
+/- ColorSpectrum.lean -/
+namespace TreeColors
+noncomputable section
+namespace Wave
+
+def signal (m d : Nat) := meter m (2^d+2^d) (square (2^d))
+def drain (L r : Nat) :=
+  4*energy (square L) (L+L) r - energy (square L) (L+L) (2*r)
+theorem freq {L r} (p : 0 < L) (s : 2*r ≤ L) :
+    3*drain L r = 16*(r:Int)^3 + 8*r := by
+  have a := spectrum p (r:=r) (by omega)
+  have b := spectrum p s
+  rw [Int.natCast_mul, show ((↑(2:Nat)):Int) = 2 by rfl] at b
+  unfold drain
+  grind
+
+theorem last {L} (p : 0 < L) : 3*drain L L = 8*(L:Int)^3 + 16*L := by
+  have := spectrum p (Nat.le_refl L)
+  rw [drain,gone p]
+  grind
+
+theorem dbl {i d : Nat} (p : i < d) :
+    4*drain (2^d) (2^i) ≤ drain (2^d) (2^(i+1)) := by
+  have a : 0 < 2^d := Nat.pow_pos (by decide)
+  have b := freq (r:=2^i) a (by rw [Nat.mul_comm,← Nat.pow_succ];exact Nat.pow_le_pow_right (by decide) p)
+  rcases Nat.lt_or_eq_of_le p with f|f
+  · have c := freq (r:=2^(i+1)) a (by rw [Nat.mul_comm,← Nat.pow_succ]; exact Nat.pow_le_pow_right (by decide) f)
+    rw [Nat.pow_succ 2 i] at c ⊢
+    rw [Int.natCast_mul,show ((↑(2:Nat)):Int) = 2 by rfl] at c
+    have s : (1:Int) ≤ (↑(2^i:Nat):Int) := by have := Nat.lt_two_pow_self (n:=i);omega
+    have z := Int.mul_nonneg (by omega : (0:Int) ≤ (↑(2^i:Nat):Int) - 1)
+      (Int.mul_nonneg (by omega : (0:Int) ≤ (↑(2^i:Nat):Int))
+        (by omega : (0:Int) ≤ (↑(2^i:Nat):Int)+1))
+    grind
+  subst d
+  have c := last a
+  rw [Nat.pow_succ 2 i] at c b ⊢
+  rw [Int.natCast_mul,show ((↑(2:Nat)):Int) = 2 by rfl] at c
+  grind
+
+variable {d m i : Nat}
+theorem tick (h : i ≤ m) : loss (signal m d) i = 4^(m-i)*drain (2^d) (2^i) := by
+  unfold loss signal meter
+  simp only [show m+1-i = m-i+1 by omega, show m+1-(i+1) = m-i by omega,
+    Nat.pow_succ 2 i,Nat.mul_comm (2^i) 2,Int.pow_succ,drain]
+  grind
+
+theorem rising (h : d ≤ m) (l : i < d) :
+    loss (signal m d) i ≤ loss (signal m d) (i+1) := by
+  rw [tick (by omega),tick (by omega),show m-i = m-(i+1)+1 by omega,Int.pow_succ,Int.mul_assoc]
+  exact Int.mul_le_mul_of_nonneg_left (dbl l) (Int.pow_nonneg (by decide))
+
+theorem positive (h : d ≤ m) : 0 < loss (signal m d) d := by
+  rw [tick h]
+  apply Int.mul_pos (Int.pow_pos (by decide))
+  have p := Nat.lt_two_pow_self (n:=d)
+  have z := last (by omega : 0 < 2^d)
+  have q : 0 < (↑(2^d:Nat):Int)^3 := Int.pow_pos (by omega)
+  omega
+
+theorem dead (m) (h : d < i) : signal m d i = 0 := by simp [signal,meter,squareOff h]
+theorem allowed (m d) : mix m (signal m d) :=
+  .one (by have := Nat.lt_two_pow_self (n:=d);omega) (period _)
+
+end Wave
+
+end
+end TreeColors
+
+/- ColorFlatten.lean -/
+namespace TreeColors
+noncomputable section
+namespace Wave
+
+structure Level (m k : Nat) (E : Seq) (T : Int) : Prop where
+  real : mix m E
+  pos : 0 < T
+  off : E m = 0
+  upper : ∀ i, i < m → loss E i ≤ T
+  slope : ∀ i, i < k → loss E i ≤ loss E (i+1)
+  exactAt : ∀ i, k ≤ i → i < m → loss E i = T
+
+variable {m k : Nat} {E : Seq} {T : Int}
+
+def blend (D g : Int) (E F : Seq) : Seq := fun i => D*E i + g*F i
+theorem spec (D g E F i) :
+    loss (blend D g E F) i = D*loss E i + g*loss F i := by
+  simp only [loss,blend]
+  grind
+
+theorem added {D g E F} (p : 0 ≤ D) (q : 0 ≤ g) (a : mix m E) (b : mix m F) :
+    mix m (blend D g E F) := by
+  have h := mix.add (mix.times D.toNat a) (mix.times g.toNat b)
+  unfold blend
+  simpa only [Int.toNat_of_nonneg p,Int.toNat_of_nonneg q] using h
+
+theorem flatten (h : k < m) (a : Level m (k+1) E T) :
+    ∃ F U, Level m k F U := by
+  let s := signal m k
+  let D := loss s k
+  let g := T-loss E k
+  have p : 0 < D := positive (Nat.le_of_lt h)
+  have t := a.upper k h
+  have q : 0 ≤ g := by unfold g;omega
+  let B := blend D g E s
+  have peak : loss B k = D*T := by
+    unfold B
+    rw [spec]
+    change D*loss E k+g*D = _
+    unfold g
+    grind
+  have slope (i) (u : i < k) : loss B i ≤ loss B (i+1) := by
+    unfold B
+    rw [spec,spec]
+    exact Int.add_le_add (Int.mul_le_mul_of_nonneg_left (a.slope _ (by omega)) (by omega))
+      (Int.mul_le_mul_of_nonneg_left (rising (Nat.le_of_lt h) u) q)
+  have flat (i) (u : k ≤ i) (v : i < m) : loss B i = D*T := by
+    rcases Nat.lt_or_eq_of_le u with d|d
+    · unfold B
+      have z : loss s i = 0 := by
+        rw [loss];unfold s;rw [dead _ d,dead _ (show k < i+1 by omega)];omega
+      rw [spec,a.exactAt i d v,z,Int.mul_zero,Int.add_zero]
+    rwa [← d]
+  have mono (i j) (b : i ≤ j) (l : j ≤ k) : loss B i ≤ loss B j := by
+    induction b with
+    | refl => exact Int.le_refl _
+    | step _ ih => exact Int.le_trans (ih (by omega)) (slope _ (by omega))
+  refine ⟨B,D*T,added (by omega) q a.real (allowed _ _),Int.mul_pos p a.pos,?_,?_,slope,flat⟩
+  · change D*E m + g*signal m k m = 0
+    rw [a.off,dead _ h];simp
+  intro i d
+  rcases Nat.le_total i k with z|z
+  · exact Int.le_trans (mono _ _ z (Nat.le_refl _)) (Int.le_of_eq peak)
+  exact Int.le_of_eq (flat _ z d)
+
+theorem uniform (m) : ∃ E T, Level m 0 E T := by
+  have h (j : Nat) (u : j ≤ m) : ∃ E T, Level m (m-j) E T := by
+    induction j with
+    | zero =>
+      exact ⟨_,1,.empty,by decide,rfl,fun _ _ => by simp [loss],
+        fun _ _ => Int.le_refl _,fun _ q p => False.elim (by omega)⟩
+    | succ j ih =>
+      obtain ⟨E,T,a⟩ := ih (by omega)
+      rw [show m-j = m-(j+1)+1 by omega] at a
+      exact flatten (by omega) a
+  simpa using h m (Nat.le_refl m)
+
+theorem neverRise (h : mix m E) (j) (l : j ≤ m) : E (j+1) ≤ E j := by
+  induction h with
+  | empty => exact Int.le_refl _
+  | add _ _ a b => exact Int.add_le_add a b
+  | times _ _ a => exact Int.mul_le_mul_of_nonneg_left a (Int.natCast_nonneg _)
+  | @one p f s v =>
+    unfold meter
+    rw [show m+1-j = m-j+1 by omega,show m+1-(j+1) = m-j by omega,
+      Nat.pow_succ,Nat.mul_comm (2^j),Int.pow_succ,Int.mul_assoc]
+    exact Int.mul_le_mul_of_nonneg_left (decreases v _) (Int.pow_nonneg (by decide))
+
+theorem exactDrop (h : Level m 0 E T) : E 0 = m*T := by
+  have q (j) (p : j ≤ m) : E 0 = j*T + E j := by
+    induction j with
+    | zero => simp
+    | succ i ih =>
+      specialize ih (by omega)
+      have r := h.exactAt i (Nat.zero_le _) p
+      rw [loss] at r
+      rw [Int.natCast_succ,Int.add_mul,Int.one_mul]
+      omega
+  simpa [h.off] using q m (Nat.le_refl _)
+
+theorem necessary (p : 0 < m) {b} (h : enough m b) : 2^(m+1) ≤ b := by
+  obtain ⟨E,T,z⟩ := uniform m
+  have y := exactDrop z
+  have g : 0 < E 0 := by rw [y];exact Int.mul_pos (by omega) z.pos
+  obtain ⟨j,d,w,q⟩ := h _ z.real g
+  by_cases a : j < m
+  · rw [z.exactAt j (Nat.zero_le _) a,y] at q
+    exact False.elim (Int.lt_irrefl _ q)
+  rwa [show m=j by omega]
+
+theorem sharp (p : 0 < m) : required m = 2^(m+1) := by
+  have r := minimumSpec (P:=enough m) ⟨_,upper m⟩
+  exact Nat.le_antisymm (r.2 _ (upper m)) (necessary p r.1)
+
+theorem lower {n} (h : 256 ≤ n) : repeatOp PlotScale.unit (Signals.depth n) n < cost n := by
+  have u := Signals.lower h
+  rw [cost,sharp (by omega)]
+  exact Nat.lt_trans u (Nat.lt_trans (Nat.lt_succ_self _) Nat.lt_two_pow_self)
+end Wave
+
+theorem sixtyEighthLarge : 256 ≤ sixtyEighthEntry :=
+  Nat.le_trans sixtySeventhLarge (Nat.le_of_lt sixtyEighthWins)
+
+namespace PlotScale
+theorem sixtyNinthJump :
+    repeatOp unit (Signals.depth sixtyEighthEntry) sixtyEighthEntry < sixtyNinthEntry :=
+  Wave.lower sixtyEighthLarge
+end PlotScale
+
+theorem sixtyNinthWins : sixtyEighthEntry < sixtyNinthEntry := by
+  have h := sixtyEighthLarge
+  have b : sixtyEighthEntry ≤ Signals.depth sixtyEighthEntry := Signals.enough h _
+  exact Nat.lt_trans (PlotScale.steps (by omega) (by omega : 0 < Signals.depth sixtyEighthEntry))
+    PlotScale.sixtyNinthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -26962,6 +27410,8 @@ theorem link067 : sixtySixthEntry < sixtySeventhEntry := sixtySeventhWins
 theorem chain067 : entry < sixtySeventhEntry := Nat.lt_trans chain066 link067
 theorem link068 : sixtySeventhEntry < sixtyEighthEntry := sixtyEighthWins
 theorem chain068 : entry < sixtyEighthEntry := Nat.lt_trans chain067 link068
+theorem link069 : sixtyEighthEntry < sixtyNinthEntry := sixtyNinthWins
+theorem chain069 : entry < sixtyNinthEntry := Nat.lt_trans chain068 link069
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -27816,4 +28266,23 @@ end TreeColors.Certificate
 #print axioms TreeColors.Reciprocals.curtiss
 #print axioms TreeColors.Reciprocals.sharp
 #print axioms TreeColors.PlotScale.sixtyEighthJump
-#print axioms TreeColors.Certificate.chain068
+#print axioms TreeColors.sixtyNinthEntry
+#print axioms TreeColors.sixtyNinthWins
+#print axioms TreeColors.Wave.upper
+#print axioms TreeColors.Wave.decreases
+#print axioms TreeColors.Wave.half
+#print axioms TreeColors.Wave.spectrum
+#print axioms TreeColors.Wave.squareOff
+#print axioms TreeColors.Wave.freq
+#print axioms TreeColors.Wave.last
+#print axioms TreeColors.Wave.dbl
+#print axioms TreeColors.Wave.rising
+#print axioms TreeColors.Wave.positive
+#print axioms TreeColors.Wave.flatten
+#print axioms TreeColors.Wave.uniform
+#print axioms TreeColors.Wave.neverRise
+#print axioms TreeColors.Wave.exactDrop
+#print axioms TreeColors.Wave.necessary
+#print axioms TreeColors.Wave.sharp
+#print axioms TreeColors.PlotScale.sixtyNinthJump
+#print axioms TreeColors.Certificate.chain069

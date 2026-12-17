@@ -1,4 +1,4 @@
-# 68 finite records
+# 69 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -72,6 +72,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 66 | Reversible operations that change sign | `sixtySixthEntry` | `sixtySixthWins` |
 | 67 | Which positions determine a colour match? | `sixtySeventhEntry` | `sixtySeventhWins` |
 | 68 | Approaching one with unit fractions | `sixtyEighthEntry` | `sixtyEighthWins` |
+| 69 | How long can averaging keep removing energy? | `sixtyNinthEntry` | `sixtyNinthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -594,3 +595,11 @@ Among sums of k positive unit fractions strictly below one, find the greatest in
 We prove the sharp Sylvester bound using integer arithmetic. Any list improving on greedy must lag on all shorter prefixes. Summing the differences with increasing weights and applying an integer arithmetic-geometric mean inequality bounds the product of the competitor's denominators. The positive gap, multiplied by that product, is at least one.
 
 Lean verifies `sixtySeventhEntry < sixtyEighthEntry` by `sixtyEighthWins`. The proof bundle includes `ColorUnitSum.lean`, `ColorSylvester.lean`.
+
+## 69. How long can averaging keep removing energy?
+
+Take periodic integer signals and add up the squared moving averages over all cyclic starting points, allowing integer multiplicities. Keep doubling the window. How long a window can be necessary before the loss is strictly less than one m-th of the initial energy?
+
+A sum of nonnegative energies cannot lose that fraction more than m times. For sharpness use square waves. Before their final active scale the losses are nondecreasing, then all are zero. Working backwards and clearing denominators produces a mixture with equal positive losses at all m doublings. This requires the full window of length two to the power m plus one.
+
+Lean verifies `sixtyEighthEntry < sixtyNinthEntry` by `sixtyNinthWins`. The proof bundle includes `ColorWave.lean`, `ColorPeriodic.lean`, `ColorSpectrum.lean`, `ColorFlatten.lean`.

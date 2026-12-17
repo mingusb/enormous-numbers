@@ -1644,5 +1644,37 @@
       "Reciprocals.sharp",
       "PlotScale.sixtyEighthJump"
     ]
+  },
+  {
+    "title": "How long can averaging keep removing energy?",
+    "entry": "sixtyNinthEntry",
+    "win": "sixtyNinthWins",
+    "modules": [
+      "ColorWave",
+      "ColorPeriodic",
+      "ColorSpectrum",
+      "ColorFlatten"
+    ],
+    "idea": "Take periodic integer signals and add up the squared moving averages over all cyclic starting points, allowing integer multiplicities. Keep doubling the window. How long a window can be necessary before the loss is strictly less than one m-th of the initial energy?",
+    "proof": "A sum of nonnegative energies cannot lose that fraction more than m times. For sharpness use square waves. Before their final active scale the losses are nondecreasing, then all are zero. Working backwards and clearing denominators produces a mixture with equal positive losses at all m doublings. This requires the full window of length two to the power m plus one.",
+    "audit": [
+      "Wave.upper",
+      "Wave.decreases",
+      "Wave.half",
+      "Wave.spectrum",
+      "Wave.squareOff",
+      "Wave.freq",
+      "Wave.last",
+      "Wave.dbl",
+      "Wave.rising",
+      "Wave.positive",
+      "Wave.flatten",
+      "Wave.uniform",
+      "Wave.neverRise",
+      "Wave.exactDrop",
+      "Wave.necessary",
+      "Wave.sharp",
+      "PlotScale.sixtyNinthJump"
+    ]
   }
 ]

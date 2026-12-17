@@ -1,14 +1,14 @@
 {
-  "record": 68,
-  "entry": "sixtyEighthEntry",
-  "checked_utc": "2026-12-17T14:05:57+00:00",
+  "record": 69,
+  "entry": "sixtyNinthEntry",
+  "checked_utc": "2026-12-17T14:13:01+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "df90c96b07b4d208afd08a965721f0e909ff31038b98534cbe9f238248b1a15d",
-  "standalone_sha256": "06b40ed3609fcaa6b4a19fb09a8f0a3d31bb68427db296327fa077f9a0a9851f",
+  "bundle_sha256": "0e50f2d8e75796ca3fe7b471df2c16ba095af0ed7a2d95a5c2b77b7d24610f81",
+  "standalone_sha256": "9cd86e8d64ffa393afe35b0dc45a1d2f474d59d1d2b1e310ab44a8273760ea0d",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 854,
+  "standalone_reports": 873,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -4028,7 +4028,100 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain068": [
+    "TreeColors.sixtyNinthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.sixtyNinthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.upper": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.decreases": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.half": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.spectrum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.squareOff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.freq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.last": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.dbl": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.rising": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.positive": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.flatten": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.uniform": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.neverRise": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.exactDrop": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.necessary": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Wave.sharp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.sixtyNinthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain069": [
       "Classical.choice",
       "Quot.sound",
       "propext"

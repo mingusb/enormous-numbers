@@ -215,6 +215,10 @@ import ColorErdos
 import ColorWindows
 import ColorUnitSum
 import ColorSylvester
+import ColorWave
+import ColorPeriodic
+import ColorSpectrum
+import ColorFlatten
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -363,6 +367,8 @@ theorem link067 : sixtySixthEntry < sixtySeventhEntry := sixtySeventhWins
 theorem chain067 : entry < sixtySeventhEntry := Nat.lt_trans chain066 link067
 theorem link068 : sixtySeventhEntry < sixtyEighthEntry := sixtyEighthWins
 theorem chain068 : entry < sixtyEighthEntry := Nat.lt_trans chain067 link068
+theorem link069 : sixtyEighthEntry < sixtyNinthEntry := sixtyNinthWins
+theorem chain069 : entry < sixtyNinthEntry := Nat.lt_trans chain068 link069
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1217,4 +1223,23 @@ end TreeColors.Certificate
 #print axioms TreeColors.Reciprocals.curtiss
 #print axioms TreeColors.Reciprocals.sharp
 #print axioms TreeColors.PlotScale.sixtyEighthJump
-#print axioms TreeColors.Certificate.chain068
+#print axioms TreeColors.sixtyNinthEntry
+#print axioms TreeColors.sixtyNinthWins
+#print axioms TreeColors.Wave.upper
+#print axioms TreeColors.Wave.decreases
+#print axioms TreeColors.Wave.half
+#print axioms TreeColors.Wave.spectrum
+#print axioms TreeColors.Wave.squareOff
+#print axioms TreeColors.Wave.freq
+#print axioms TreeColors.Wave.last
+#print axioms TreeColors.Wave.dbl
+#print axioms TreeColors.Wave.rising
+#print axioms TreeColors.Wave.positive
+#print axioms TreeColors.Wave.flatten
+#print axioms TreeColors.Wave.uniform
+#print axioms TreeColors.Wave.neverRise
+#print axioms TreeColors.Wave.exactDrop
+#print axioms TreeColors.Wave.necessary
+#print axioms TreeColors.Wave.sharp
+#print axioms TreeColors.PlotScale.sixtyNinthJump
+#print axioms TreeColors.Certificate.chain069

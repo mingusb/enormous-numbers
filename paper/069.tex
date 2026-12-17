@@ -1,0 +1,46 @@
+\recpage{How long can averaging keep removing energy?}
+For a periodic integer signal take the moving average over $r$ samples
+at every cyclic starting point. Sum the squares of those averages over
+one period. Add these energies over a finite collection of signals,
+allowing repetitions. Write $E_j$ for the result at $r=2^j$.
+Assume $E_0>0$. How long a window must we allow to see a loss
+$D_j=E_j-E_{j+1}$ strictly below $E_0/m$?
+
+\begin{method}{Construct signals that delay the first small loss}
+\inputline{Positive integer $m$}
+\outputline{A collection with equal losses for $m$ consecutive doublings}
+\State Start with no signals and target $T\gets1$
+\For{$j=m-1,\ldots,0$}
+  \State $W\gets$ the periodic wave with $2^j$ ones followed by $2^j$ negative ones
+  \State $a\gets D_j(W)$,\qquad $b\gets T-D_j(\text{collection})$
+  \State Take $a$ copies of the collection and add $b$ copies of $W$
+  \State $T\gets aT$
+\EndFor
+\State \Return the collection \Comment{Scale all energies by $4^{m+1}$ throughout for integer counts}
+\end{method}
+
+\subsection*{Why the weights stay nonnegative}
+A doubled average is the mean of two adjacent averages. Squaring
+and summing gives $E_{j+1}\le E_j$. Nonnegativity alone forces a loss
+below $E_0/m$ by the $(m+1)$st doubling.
+
+For a square wave of half-period $L$, summing the squares of the
+window sums at $r\le L$ gives $2Lr^2-4(r^3-r)/3$. Thus in unscaled
+units, for $r=2^i$,
+\[
+ 3D_i(W)=
+ \begin{cases}
+ 4r+2/r & r<L,\\
+ 2L+4/L & r=L,\\
+ 0 & r>L.
+ \end{cases}
+\]
+The losses increase weakly up to the last active scale. At step $j$
+the earlier losses are therefore at most $T$. The new loss at $j$
+is $aD_j+ab=aT$. All later losses through $m-1$ stay at the new
+target. At the end $E_m=0$, so every one of those losses equals $E_0/m$.
+
+\bclaim{Sixty-ninth record.} With $n=A_{68}$ and $m=O_{n+1}(n)$ from
+Section~65, the least sufficient window is $A_{69}=2^{m+1}>\iter{J}{Z(n)}(n)$.
+\cert{$A_{69}$ is \lean{sixtyNinthEntry}. See \lean{Wave.spectrum},
+\lean{Wave.flatten}, \lean{Wave.sharp} and \lean{sixtyNinthWins}.}
