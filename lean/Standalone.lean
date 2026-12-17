@@ -15892,6 +15892,396 @@ end Dyadic
 end
 end TreeColors
 
+/- ColorSeries.lean -/
+namespace TreeColors
+noncomputable section
+namespace Series
+
+/-- Exponents of the nonzero terms of F. -/
+def mark : Nat → Nat
+  | 0 => 1
+  | i+1 => Vectors.finish (i+1) ((i+2)*mark i)
+
+/-- Coefficient of X^k in F^d, counted as ordered choices. -/
+def ways : Nat → Rate
+  | 0 => fun k => if k = 0 then 1 else 0
+  | d+1 => fun k => ((List.range (k+1)).map fun i =>
+      if mark i ≤ k then ways d (k-mark i) else 0).sum
+
+abbrev Term := Nat × Nat
+
+def part (m : Term) (k : Nat) :=
+  if m.1 ≤ k then ways m.2 (k-m.1) else 0
+
+def coeff (p : List Term) (c : Term → Int) (k : Nat) :=
+  (p.map fun m => c m * (part m k : Int)).sum
+
+def Fits (n : Nat) (p : List Term) (c : Term → Int) :=
+  p.Nodup ∧ p.length ≤ n+1 ∧ (∃ m ∈ p, m.1 = 0) ∧
+  ∀ m ∈ p, m.2 ≤ n ∧ c m ≠ 0
+
+def Silent (n t : Nat) :=
+  ∃ p c, Fits n p c ∧ ∀ k < t, coeff p c k = 0
+
+def order (n) := peak (Silent n)
+
+end Series
+
+def thirtyNinthEntry := Series.order thirtyEighthEntry
+
+namespace Series
+
+theorem gaps (i) : (i+2)*mark i < mark (i+1) := Vectors.further _ _
+
+theorem growing : Increases mark := by
+  apply increasesOfStep
+  exact fun i => Nat.lt_of_le_of_lt (Nat.le_mul_of_pos_left _ (by omega)) (gaps i)
+
+theorem index (i) : i < mark i := by
+  induction i with
+  | zero => exact Nat.lt_succ_self _
+  | succ i ih => exact Nat.lt_of_le_of_lt ih (growing (Nat.lt_succ_self i))
+
+theorem zeroList {A B : Type} [Add B] [OfNat B 0] (z : (0:B)+0 = 0)
+    (f : A → B) (l : List A) (h : ∀ a ∈ l, f a = 0) : (l.map f).sum = 0 := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    rw [List.map_cons,List.sum_cons,h a List.mem_cons_self,
+      ih (fun x e => h x (List.mem_cons_of_mem _ e)),z]
+
+theorem single {A B : Type} [Add B] [OfNat B 0] (z : ∀ b : B, 0+b=b) (w : ∀ b : B, b+0=b)
+    (f : A → B) (l : List A) (a : A) (u : l.Nodup) (v : a ∈ l)
+    (h : ∀ x ∈ l, x ≠ a → f x = 0) : (l.map f).sum = f a := by
+  induction l with
+  | nil => contradiction
+  | cons b l ih =>
+    obtain ⟨e,t⟩ := List.nodup_cons.mp u
+    rw [List.map_cons,List.sum_cons]
+    by_cases g : b = a
+    · subst b
+      rw [zeroList (z 0) f l (fun x k => h x (List.mem_cons_of_mem _ k)
+        (by intro r;subst x;exact e k)),w]
+    · rw [h b List.mem_cons_self g,z]
+      exact ih t ((List.mem_cons.mp v).resolve_left (Ne.symm g))
+        (fun x k => h x (List.mem_cons_of_mem _ k))
+
+theorem noWays {i d k} (a : d * mark i < k) (b : k < mark (i+1)) :
+    ways d k = 0 := by
+  induction d generalizing k with
+  | zero => simp only [ways,ite_eq_right (by omega : k ≠ 0)]
+  | succ d ih =>
+    simp only [ways]
+    apply zeroList (Nat.zero_add _)
+    intro r _
+    by_cases u : mark r ≤ k
+    · rw [ite_eq_left u]
+      have l : r ≤ i := Nat.le_of_not_gt (fun t =>
+        Nat.not_le_of_gt (Nat.lt_of_le_of_lt u b) (Ramsey.weak growing t))
+      have e := Ramsey.weak growing l
+      rw [Nat.succ_mul] at a
+      exact ih (by omega) (by omega)
+    rw [ite_eq_right u]
+
+theorem leading {i d} (e : d * mark i < mark (i+1)) : ways d (d * mark i) = 1 := by
+  induction d with
+  | zero => simp [ways]
+  | succ d ih =>
+    rw [Nat.succ_mul] at *
+    have v := index i
+    simp only [ways]
+    rw [single Nat.zero_add Nat.add_zero _ _ i List.nodup_range
+      (List.mem_range.mpr (by omega))]
+    · simp [ih (by omega)]
+    intro x _ p
+    by_cases u : mark x ≤ d*mark i + mark i
+    · rw [ite_eq_left u]
+      have l : x < i := Nat.lt_of_le_of_ne (Nat.le_of_not_gt (fun t =>
+        Nat.not_le_of_gt (Nat.lt_of_le_of_lt u e) (Ramsey.weak growing t))) p
+      have t := growing l
+      exact noWays (i:=i) (by omega) (by omega)
+    rw [ite_eq_right u]
+
+end Series
+
+end
+end TreeColors
+
+/- ColorBand.lean -/
+namespace TreeColors
+noncomputable section
+namespace Series
+
+def band (t : Nat) := peak (fun i => mark i ≤ t)
+
+theorem inBand {i x} (a : mark i ≤ x) (b : x < mark (i+1)) : band x = i := by
+  obtain ⟨u,v⟩ := hasPeak (P:=fun r => mark r ≤ x) (b:=x)
+    (fun r h => Nat.le_trans (Nat.le_of_lt (index r)) h) ⟨_,a⟩
+  exact Nat.le_antisymm (Nat.le_of_not_gt (fun t =>
+    Nat.not_le_of_gt b (Nat.le_trans (Ramsey.weak growing t) u))) (v _ a)
+
+theorem empty {n p c} (f : Fits n p c) :
+    ∃ i, n ≤ i ∧ i ≤ 2*n+1 ∧ ∀ m ∈ p, m.1 < mark i ∨ mark (i+1) ≤ m.1 := by
+  apply Classical.byContradiction
+  intro h
+  have cover : List.range (n+2) ⊆ p.map (fun m => band m.1 - n) := by
+    intro r u
+    have e := List.mem_range.mp u
+    apply List.mem_map.mpr
+    apply Classical.byContradiction
+    intro w
+    apply h
+    refine ⟨n+r,by omega,by omega,?_⟩
+    intro m t
+    by_cases k : mark (n+r) ≤ m.1
+    · right
+      apply Nat.le_of_not_gt
+      intro l
+      exact w ⟨m,t,by rw [inBand k l];omega⟩
+    exact .inl (by omega)
+  have d := List.nodup_range.length_le_of_subset cover
+  rw [List.length_range,List.length_map] at d
+  have := f.2.1
+  omega
+
+def top (i : Nat) (m : Term) := m.2 * mark i + m.1
+
+theorem distinct {x y : Term} {i} (a : x.1 < mark i) (b : y.1 < mark i)
+    (e : top i x = top i y) : x = y := by
+  unfold top at e
+  have t : x.2 = y.2 := by
+    rcases Nat.lt_trichotomy x.2 y.2 with l|l|l
+    · have v := Nat.mul_le_mul_right (mark i) (Nat.succ_le_of_lt l)
+      rw [Nat.succ_mul] at v; omega
+    · exact l
+    have v := Nat.mul_le_mul_right (mark i) (Nat.succ_le_of_lt l)
+    rw [Nat.succ_mul] at v; omega
+  rw [t] at e
+  exact Prod.ext (by omega) t
+
+theorem maximum {n p c} (f : Fits n p c) {i} (l : n ≤ i) :
+    ∃ m ∈ p, m.1 < mark i ∧ top i m < mark (i+1) ∧
+      ∀ x ∈ p, x.1 < mark i → top i x ≤ top i m := by
+  let P := fun d => ∃ m ∈ p, m.1 < mark i ∧ top i m = d
+  have b (d) (u : P d) : d < mark (i+1) := by
+    obtain ⟨m,t,a,rfl⟩ := u
+    have h := (f.2.2.2 m t).1
+    have v := Nat.mul_le_mul_right (mark i) (by omega : m.2+1 ≤ i+2)
+    rw [Nat.succ_mul] at v
+    have k := gaps i
+    unfold top
+    omega
+  obtain ⟨m,t,r⟩ := f.2.2.1
+  have j := index i
+  obtain ⟨⟨y,g,w,e⟩,z⟩ := hasPeak (P:=P) (fun _ h => Nat.le_of_lt (b _ h))
+    ⟨_,m,t,by omega,rfl⟩
+  exact ⟨y,g,w,b _ ⟨y,g,w,rfl⟩,fun x u v => e.symm ▸ z _ ⟨x,u,v,rfl⟩⟩
+
+theorem detects {n p c} (f : Fits n p c) :
+    ∃ k < mark (2*n+2), coeff p c k ≠ 0 := by
+  obtain ⟨i,l,b,g⟩ := empty f
+  obtain ⟨m,u,v,e,z⟩ := maximum f l
+  refine ⟨top i m,Nat.lt_of_lt_of_le e (Ramsey.weak growing (by omega)),?_⟩
+  unfold coeff
+  rw [single Int.zero_add Int.add_zero _ _ m f.1 u]
+  · have t : part m (top i m) = 1 := by
+      unfold part top
+      unfold top at e
+      rw [ite_eq_left (Nat.le_add_left ..),Nat.add_sub_cancel,leading (i:=i) (by omega)]
+    simpa [t] using (f.2.2.2 m u).2
+  intro x r h
+  suffices part x (top i m) = 0 by simp [this]
+  unfold part
+  by_cases a : x.1 ≤ top i m
+  · rw [ite_eq_left a]
+    have w := (g x r).resolve_right (by omega)
+    have k := Nat.lt_of_le_of_ne (z x r w) (fun t => h (distinct w v t))
+    unfold top at k
+    exact noWays (i:=i) (by unfold top;omega) (by omega)
+  rw [ite_eq_right a]
+
+theorem ceiling {n t} (h : Silent n t) : t < mark (2*n+2) := by
+  obtain ⟨p,c,b,u⟩ := h
+  obtain ⟨k,l,a⟩ := detects b
+  exact Nat.lt_of_le_of_lt (Nat.le_of_not_gt (fun e => a (u k e))) l
+
+end Series
+
+end
+end TreeColors
+
+/- ColorCancellation.lean -/
+namespace TreeColors
+noncomputable section
+namespace Series
+
+def lows : Nat → List Term
+  | 0 => []
+  | n+1 => (mark n,0) :: lows n
+
+def signed (m : Term) : Int := if m.2 = 0 then -1 else 1
+
+theorem lowMem {m : Term} {n} : m ∈ lows n ↔ ∃ i < n, m = (mark i,0) := by
+  induction n with
+  | zero => simp [lows]
+  | succ n ih =>
+    rw [lows,List.mem_cons,ih]
+    constructor
+    · rintro (e|⟨i,t,h⟩)
+      · exact ⟨n,by omega,e⟩
+      · exact ⟨i,by omega,h⟩
+    rintro ⟨i,t,h⟩
+    by_cases e : i = n
+    · exact .inl (e ▸ h)
+    exact .inr ⟨i,by omega,h⟩
+
+theorem lowShape (n) : (lows n).Nodup ∧ (lows n).length = n := by
+  induction n with
+  | zero => simp [lows]
+  | succ n ih =>
+    rw [lows,List.nodup_cons,List.length_cons,ih.2]
+    refine ⟨⟨?_,ih.1⟩,rfl⟩
+    intro u
+    obtain ⟨i,t,e⟩ := lowMem.mp u
+    exact Nat.ne_of_lt (growing t) (congrArg Prod.fst e.symm)
+
+theorem valid {n} (h : 1 ≤ n) : Fits n ((0,1)::lows n) signed := by
+  refine ⟨List.nodup_cons.mpr ⟨?_,(lowShape n).1⟩,
+    by simp only [List.length_cons,(lowShape n).2,Nat.le_refl],⟨_,List.mem_cons_self,rfl⟩,?_⟩
+  · intro e
+    obtain ⟨i,_,t⟩ := lowMem.mp e
+    have : (1:Nat)=0 := congrArg Prod.snd t
+    omega
+  intro m u
+  rcases List.mem_cons.mp u with rfl|e
+  · exact ⟨h,by decide⟩
+  obtain ⟨i,_,rfl⟩ := lowMem.mp e
+  exact ⟨Nat.zero_le _,by simp [signed]⟩
+
+theorem pure {k i} : part (mark i,0) k = if mark i = k then 1 else 0 := by
+  simp only [part,ways]
+  split <;> split <;> first | rfl | omega | (split <;> omega)
+
+theorem absent {k} (h : ∀ i, mark i ≠ k) : ways 1 k = 0 := by
+  simp only [ways]
+  apply zeroList (Nat.zero_add _)
+  intro x _
+  have := h x
+  split <;> first | rfl | (split <;> omega)
+
+theorem exampleOrder {n} (h : 1 ≤ n) : Silent n (mark n) := by
+  refine ⟨_,_,valid h,?_⟩
+  intro k b
+  simp only [coeff, List.map_cons,List.sum_cons]
+  have u : signed (0,1) * (part (0,1) k : Int) = (ways 1 k : Int) := by simp [signed,part]
+  rw [u]
+  by_cases v : ∃ i, mark i = k
+  · obtain ⟨i,rfl⟩ := v
+    have t : i < n := Nat.lt_of_not_ge (fun z => Nat.not_le_of_gt b (Ramsey.weak growing z))
+    have a : ways 1 (mark i) = 1 := by
+      simpa using leading (i:=i) (d:=1) (by simpa using growing (Nat.lt_succ_self i))
+    rw [a,single Int.zero_add Int.add_zero _ _ (mark i,0) (lowShape n).1
+      (lowMem.mpr ⟨i,t,rfl⟩)]
+    · simp [pure,signed]
+    intro m e r
+    obtain ⟨j,_,rfl⟩ := lowMem.mp e
+    have d : mark j ≠ mark i := fun l => r (congrArg (fun b => (b,0)) l)
+    simp [pure,d]
+  have z (i) : mark i ≠ k := fun l => v ⟨i,l⟩
+  rw [absent z,zeroList (Int.zero_add _)]
+  · rfl
+  intro m l
+  obtain ⟨i,_,rfl⟩ := lowMem.mp l
+  simp [pure,z i]
+
+theorem strongest {n} (h : 1 ≤ n) : Peak (Silent n) (order n) :=
+  hasPeak (fun _ t => Nat.le_of_lt (ceiling t)) ⟨_,exampleOrder h⟩
+
+theorem climbs (d) : Increases (Vectors.finish d) := by
+  induction d with
+  | zero => exact fun _ _ a => Nat.succ_lt_succ a
+  | succ d ih =>
+    apply increasesOfStep
+    intro k
+    have v (j) : repeatOp (Vectors.finish d) j k ≤ repeatOp (Vectors.finish d) j (k+1) := by
+      induction j with
+      | zero => exact Nat.le_succ k
+      | succ j s => exact Ramsey.weak ih s
+    rw [Vectors.finish]
+    exact Nat.lt_of_le_of_lt (v _) (Vectors.further _ _)
+
+theorem lower {n} (h : 4 ≤ n) : PlotScale.unit n < order n := by
+  apply Nat.lt_of_lt_of_le _ ((strongest (by omega : 1 ≤ n)).2 _ (exampleOrder (by omega)))
+  cases n with
+  | zero => omega
+  | succ n =>
+    rw [mark]
+    have a := index n
+    have e := Nat.le_mul_of_pos_right (n+2) (by omega : 0 < mark n)
+    have v := Reactor.payoff h
+    exact Nat.lt_of_lt_of_le (by omega : PlotScale.unit (n+1) < Vectors.finish (n+1) (n+1))
+      (Ramsey.weak (climbs (n+1)) (by omega))
+
+end Series
+
+theorem thirtyEighthLarge : 256 ≤ thirtyEighthEntry :=
+  Nat.le_trans thirtySeventhLarge (Nat.le_of_lt thirtyEighthWins)
+
+namespace PlotScale
+theorem thirtyNinthJump : unit thirtyEighthEntry < thirtyNinthEntry :=
+  Series.lower (Nat.le_trans (by decide : 4 ≤ 256) thirtyEighthLarge)
+end PlotScale
+
+theorem thirtyNinthWins : thirtyEighthEntry < thirtyNinthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) thirtyEighthLarge)) PlotScale.thirtyNinthJump
+
+end
+end TreeColors
+
+/- ColorTranscendence.lean -/
+namespace TreeColors
+noncomputable section
+namespace Series
+
+/-- There is no nonzero integer polynomial relation, even without the
+normalization on the smallest exponent of X. -/
+theorem transcendence (p : List Term) (c : Term → Int) (a : p ≠ []) (b : p.Nodup)
+    (l : ∀ m ∈ p, c m ≠ 0) : ∃ k, coeff p c k ≠ 0 := by
+  obtain ⟨m,t⟩ := List.exists_mem_of_ne_nil p a
+  obtain ⟨u,⟨v,g,e⟩,h⟩ := naturalsLeast (fun i => ∃ x ∈ p, x.1 = i) ⟨_,m,t,rfl⟩
+  have q (x : Term) (j : x ∈ p) : u ≤ x.1 := h _ ⟨x,j,rfl⟩
+  let down (x : Term) : Term := (x.1-u,x.2)
+  let up (x : Term) : Term := (x.1+u,x.2)
+  have inv (x : Term) (j : x ∈ p) : up (down x) = x :=
+    Prod.ext (Nat.sub_add_cancel (q x j)) rfl
+  obtain ⟨d,r⟩ := Machine.boundOn p (fun x i => x.2 = i) (fun _ _ _ s z => s.symm.trans z)
+  have f : Fits (p.length+d) (p.map down) (c ∘ up) := by
+    refine ⟨?_,by rw [List.length_map];omega,⟨_,List.mem_map_of_mem g,?_⟩,?_⟩
+    · apply List.pairwise_map.mpr
+      apply List.Pairwise.imp_of_mem _ b
+      intro x y j k s w
+      exact s ((inv x j).symm.trans ((congrArg up w).trans (inv y k)))
+    · exact Nat.sub_eq_zero_of_le (Nat.le_of_eq e)
+    intro y t
+    obtain ⟨x,j,rfl⟩ := List.mem_map.mp t
+    rw [Function.comp_apply,inv x j]
+    exact ⟨Nat.le_trans (r x j _ rfl) (Nat.le_add_left ..),l x j⟩
+  obtain ⟨k,_,z⟩ := detects f
+  refine ⟨k+u,fun eq => z (Eq.trans ?_ eq)⟩
+  unfold coeff
+  rw [List.map_map]
+  apply congrArg List.sum
+  apply List.map_congr_left
+  intro x j
+  simp only [Function.comp_apply,inv x j,part,down]
+  have := q x j
+  simp only [show x.1-u ≤ k ↔ x.1 ≤ k+u by omega,show k-(x.1-u)=k+u-x.1 by omega]
+
+end Series
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -15967,6 +16357,8 @@ theorem link037 : thirtySixthEntry < thirtySeventhEntry := thirtySeventhWins
 theorem chain037 : entry < thirtySeventhEntry := Nat.lt_trans chain036 link037
 theorem link038 : thirtySeventhEntry < thirtyEighthEntry := thirtyEighthWins
 theorem chain038 : entry < thirtyEighthEntry := Nat.lt_trans chain037 link038
+theorem link039 : thirtyEighthEntry < thirtyNinthEntry := thirtyNinthWins
+theorem chain039 : entry < thirtyNinthEntry := Nat.lt_trans chain038 link039
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -16370,4 +16762,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Dyadic.refines
 #print axioms TreeColors.Dyadic.test
 #print axioms TreeColors.PlotScale.thirtyEighthJump
-#print axioms TreeColors.Certificate.chain038
+#print axioms TreeColors.thirtyNinthEntry
+#print axioms TreeColors.thirtyNinthWins
+#print axioms TreeColors.Series.gaps
+#print axioms TreeColors.Series.noWays
+#print axioms TreeColors.Series.leading
+#print axioms TreeColors.Series.empty
+#print axioms TreeColors.Series.distinct
+#print axioms TreeColors.Series.detects
+#print axioms TreeColors.Series.ceiling
+#print axioms TreeColors.Series.exampleOrder
+#print axioms TreeColors.Series.strongest
+#print axioms TreeColors.Series.transcendence
+#print axioms TreeColors.Series.lower
+#print axioms TreeColors.PlotScale.thirtyNinthJump
+#print axioms TreeColors.Certificate.chain039

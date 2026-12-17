@@ -402,7 +402,21 @@ STANDALONE
 'TreeColors.Dyadic.refines' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Dyadic.test' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.thirtyEighthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain038' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirtyNinthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirtyNinthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.gaps' does not depend on any axioms
+'TreeColors.Series.noWays' depends on axioms: [propext, Quot.sound]
+'TreeColors.Series.leading' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.distinct' depends on axioms: [propext, Quot.sound]
+'TreeColors.Series.detects' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.exampleOrder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.strongest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.transcendence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.thirtyNinthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain039' depends on axioms: [propext, Classical.choice, Quot.sound]
 MODULES
 BENCHMARK
 Completion.Protection.Direct.Compact.Certification.GameComparison.comparison (b d : ℕ) (big : 10 < b) (room : b ≤ d) :
@@ -827,5 +841,19 @@ TreeColors.thirdScale :
 'TreeColors.Dyadic.refines' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Dyadic.test' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.thirtyEighthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain038' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirtyNinthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.thirtyNinthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.gaps' does not depend on any axioms
+'TreeColors.Series.noWays' depends on axioms: [propext, Quot.sound]
+'TreeColors.Series.leading' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.distinct' depends on axioms: [propext, Quot.sound]
+'TreeColors.Series.detects' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.exampleOrder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.strongest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.transcendence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Series.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.PlotScale.thirtyNinthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain039' depends on axioms: [propext, Classical.choice, Quot.sound]
 VERIFIED

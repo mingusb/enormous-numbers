@@ -1,4 +1,4 @@
-# 38 finite records
+# 39 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -42,6 +42,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 36 | The degree of a sign test | `thirtySixthEntry` | `thirtySixthWins` |
 | 37 | How long can groups avoid an embedding? | `thirtySeventhEntry` | `thirtySeventhWins` |
 | 38 | The price of approximating one binary expansion | `thirtyEighthEntry` | `thirtyEighthWins` |
+| 39 | How long can a nonzero polynomial stay silent? | `thirtyNinthEntry` | `thirtyNinthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -324,3 +325,11 @@ Fix a single real by nested dyadic intervals. During phase r the denominator is 
 Each prefix is reduced. At the first prefix denominator D above q the distance to p/q is at least 1/(qD), and the remaining tail costs less than half this. Any successful q must reach the phase n-3, by which time the preceding denominator is already enormous. The finite test theorem proves an explicit stopping depth for every candidate.
 
 Lean verifies `thirtySeventhEntry < thirtyEighthEntry` by `thirtyEighthWins`. The proof bundle includes `ColorDyadic.lean`, `ColorInterval.lean`, `ColorDenominator.lean`, `ColorRefine.lean`.
+
+## 39. How long can a nonzero polynomial stay silent?
+
+Substitute a fixed sparse formal power series for Y in an integer polynomial in X and Y. Allow n+1 terms and Y-degree at most n, with no upper bound on the powers of X or the coefficient sizes. Require at least one term free of X. Maximize the length of the initial run of zero coefficients.
+
+Among n+2 consecutive gaps in the series, one contains no X-exponent from the polynomial. The smaller exponents give distinct top degrees after truncation. The largest of them has a unique contribution and survives in the full substitution. Subtracting the first n terms from Y supplies a long silence. Factoring off a common X-power gives a separate transcendence theorem.
+
+Lean verifies `thirtyEighthEntry < thirtyNinthEntry` by `thirtyNinthWins`. The proof bundle includes `ColorSeries.lean`, `ColorBand.lean`, `ColorCancellation.lean`, `ColorTranscendence.lean`.

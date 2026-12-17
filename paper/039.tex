@@ -1,0 +1,38 @@
+\recpage{How long can a nonzero polynomial stay silent?}
+Use Section~4's recursion to set $b_0=1$, $b_{i+1}=E_{i+1}((i+2)b_i)$
+and $F(X)=\sum_{i\ge0}X^{b_i}$. Substitute $Y=F(X)$ into an integer
+polynomial with at most $n+1$ terms and $Y$-degree at most $n$.
+At least one term must be free of $X$. How many consecutive coefficients,
+starting at degree zero, can vanish? Neither the powers of $X$ nor the
+integer coefficients have a size limit.
+
+\begin{method}{Longest initial cancellation}
+\inputline{$n\ge 1$}
+\outputline{Maximum number of initial zeros}
+\For{$t=1,2,\ldots$}
+  \ForAll{sets $S$ of up to $n+1$ pairs $(a,d)$ with $0\le a<t$ and $0\le d\le n$}
+    \State Form the matrix $M_{k,(a,d)}=[X^k]X^aF^d$ for $0\le k<t$ and $(a,d)\in S$
+    \State Test whether $\ker_{\mathbb Q} M$ has a vector nonzero in some coordinate $(0,d)$
+  \EndFor
+  \If{every test fails} \State \Return $t-1$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{One coefficient must survive}
+Terms with $a\ge t$ cannot affect the test. Clear denominators of any
+successful vector and discard zero entries to obtain integer coefficients.
+Lean counts ordered choices of $d$ exponents summing to $k-a$.
+
+Among $[b_i,b_{i+1})$ for $n\le i\le 2n+1$ one interval contains
+no $a$. Ignore terms with $a\ge b_{i+1}$ and truncate $F$ after
+$X^{b_i}$. The remaining terms include one with $a=0$. Their leading
+degrees $db_i+a$ are distinct since $a<b_i$, and all lie below
+$b_{i+1}$. The largest receives exactly one contribution. Restoring
+the omitted terms leaves it unchanged. Removing a common power of $X$
+first proves that \emph{no} nonzero integer polynomial vanishes at
+$(X,F)$. This is transcendence of a formal series.
+
+Conversely, $Y-\sum_{i<n}X^{b_i}$ stays silent until $b_n$.
+\bclaim{Thirty-ninth record.} With $n=A_{38}$, $J(n)<b_n\le A_{39}<b_{2n+2}$.
+\cert{$A_{39}$ is \lean{thirtyNinthEntry}. See \lean{Series.detects},
+\lean{Series.exampleOrder}, \lean{Series.transcendence} and \lean{thirtyNinthWins}.}

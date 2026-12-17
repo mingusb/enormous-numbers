@@ -123,6 +123,10 @@ import ColorDyadic
 import ColorInterval
 import ColorDenominator
 import ColorRefine
+import ColorSeries
+import ColorBand
+import ColorCancellation
+import ColorTranscendence
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -211,6 +215,8 @@ theorem link037 : thirtySixthEntry < thirtySeventhEntry := thirtySeventhWins
 theorem chain037 : entry < thirtySeventhEntry := Nat.lt_trans chain036 link037
 theorem link038 : thirtySeventhEntry < thirtyEighthEntry := thirtyEighthWins
 theorem chain038 : entry < thirtyEighthEntry := Nat.lt_trans chain037 link038
+theorem link039 : thirtyEighthEntry < thirtyNinthEntry := thirtyNinthWins
+theorem chain039 : entry < thirtyNinthEntry := Nat.lt_trans chain038 link039
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -614,4 +620,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Dyadic.refines
 #print axioms TreeColors.Dyadic.test
 #print axioms TreeColors.PlotScale.thirtyEighthJump
-#print axioms TreeColors.Certificate.chain038
+#print axioms TreeColors.thirtyNinthEntry
+#print axioms TreeColors.thirtyNinthWins
+#print axioms TreeColors.Series.gaps
+#print axioms TreeColors.Series.noWays
+#print axioms TreeColors.Series.leading
+#print axioms TreeColors.Series.empty
+#print axioms TreeColors.Series.distinct
+#print axioms TreeColors.Series.detects
+#print axioms TreeColors.Series.ceiling
+#print axioms TreeColors.Series.exampleOrder
+#print axioms TreeColors.Series.strongest
+#print axioms TreeColors.Series.transcendence
+#print axioms TreeColors.Series.lower
+#print axioms TreeColors.PlotScale.thirtyNinthJump
+#print axioms TreeColors.Certificate.chain039

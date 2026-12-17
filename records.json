@@ -831,5 +831,32 @@
       "Dyadic.test",
       "PlotScale.thirtyEighthJump"
     ]
+  },
+  {
+    "title": "How long can a nonzero polynomial stay silent?",
+    "entry": "thirtyNinthEntry",
+    "win": "thirtyNinthWins",
+    "modules": [
+      "ColorSeries",
+      "ColorBand",
+      "ColorCancellation",
+      "ColorTranscendence"
+    ],
+    "idea": "Substitute a fixed sparse formal power series for Y in an integer polynomial in X and Y. Allow n+1 terms and Y-degree at most n, with no upper bound on the powers of X or the coefficient sizes. Require at least one term free of X. Maximize the length of the initial run of zero coefficients.",
+    "proof": "Among n+2 consecutive gaps in the series, one contains no X-exponent from the polynomial. The smaller exponents give distinct top degrees after truncation. The largest of them has a unique contribution and survives in the full substitution. Subtracting the first n terms from Y supplies a long silence. Factoring off a common X-power gives a separate transcendence theorem.",
+    "audit": [
+      "Series.gaps",
+      "Series.noWays",
+      "Series.leading",
+      "Series.empty",
+      "Series.distinct",
+      "Series.detects",
+      "Series.ceiling",
+      "Series.exampleOrder",
+      "Series.strongest",
+      "Series.transcendence",
+      "Series.lower",
+      "PlotScale.thirtyNinthJump"
+    ]
   }
 ]
