@@ -510,5 +510,13 @@
       "ColorEdgeBound:Family cut both vol edges",
       "ColorEdgeBound:survives needed cost sixtyFourthEntry estimate;ColorSubcube:locked"
     ]
+  ],
+  [
+    "Signal",
+    "Z(n)",
+    [
+      "ColorSignals:lamp changes final",
+      "ColorSignals:outputs latest tier time sixtyFifthEntry;ColorDeadlines:depth"
+    ]
   ]
 ]

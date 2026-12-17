@@ -25457,6 +25457,235 @@ theorem sixtyFourthWins : sixtyThirdEntry < sixtyFourthEntry := by
 end
 end TreeColors
 
+/- ColorSignals.lean -/
+namespace TreeColors
+noncomputable section
+namespace Signals
+open Machine Scan
+
+def lamp (O : Rate) (n : Nat) (b : Box) (s : Nat) :=
+  ∃ r, Eval b.p b.e n s 0 r ∧ Eval b.q b.d (O r) s n 0
+def changes (P : Nat → Prop) (s : Nat) := P s ≠ P (s+1)
+def final (P : Nat → Prop) (t : Nat) :=
+  ∃ s, t = s+1 ∧ changes P s ∧ ∀ j, s < j → ¬ changes P j
+def outputs (O n t) := ∃ b, Size n b ∧ final (lamp O n b) t
+def latest (O n) := peak (outputs O n)
+def tier : Nat → Rate
+  | 0 => id
+  | j+1 => latest (tier j)
+def time (n : Nat) := tier (n+1) n
+end Signals
+
+def sixtyFifthEntry := Signals.time sixtyFourthEntry
+
+namespace Signals
+open Machine Scan Expr
+
+theorem unique {P t u} (h : final P t) (g : final P u) : t = u := by
+  obtain ⟨i,rfl,p,a⟩ := h
+  obtain ⟨j,rfl,q,b⟩ := g
+  have := Nat.le_of_not_gt (fun v => a j v q)
+  have := Nat.le_of_not_gt (fun v => b i v p)
+  omega
+
+theorem bounded (O n) : ∃ m, ∀ k, outputs O n k → k ≤ m := by
+  let boxes := (pool n).flatMap (fun p => (pool n).flatMap (fun e =>
+    (pool n).flatMap (fun q => (pool n).map (Box.mk p e q))))
+  obtain ⟨m,a⟩ := boundOn boxes (fun g => final (lamp O n g))
+    (fun _ _ _ u v => unique u v)
+  refine ⟨m,?_⟩
+  rintro k ⟨b,⟨x,y⟩,z⟩
+  exact a b (List.mem_flatMap.mpr ⟨b.p,cover n _ (by omega),List.mem_flatMap.mpr
+    ⟨b.e,cover n _ (by omega),List.mem_flatMap.mpr
+      ⟨b.q,cover n _ (by omega),List.mem_map.mpr ⟨b.d,cover n _ (by omega),rfl⟩⟩⟩⟩) k z
+
+theorem attained {O n t} (h : outputs O n t) : Peak (outputs O n) (latest O n) := by
+  obtain ⟨_,a⟩ := bounded O n
+  exact hasPeak a ⟨_,h⟩
+
+def replace (t : Expr) : Expr → Expr
+  | zero => zero
+  | x => x
+  | y => t
+  | z => z
+  | inc a => inc (replace t a)
+  | dec a => dec (replace t a)
+  | mul a b => mul (replace t a) (replace t b)
+  | test a b c => test (replace t a) (replace t b) (replace t c)
+  | call a b c => call (replace t a) (replace t b) (replace t c)
+
+theorem charge (e) : cost (replace (dec y) e) ≤ 2*cost e := by
+  induction e <;> simp only [cost,replace] <;> omega
+
+theorem replaceRun {p t a b c v} (g : Eval p t a b c v) (e r) :
+    Eval p (replace t e) a b c r ↔ Eval p e a v c r := by
+  induction e generalizing r with
+  | zero | x | z =>
+    simp only [replace]
+    constructor <;> intro u <;> cases u <;> constructor
+  | y =>
+    constructor
+    · intro u
+      rw [replace] at u
+      rw [Machine.unique u g]
+      exact .vy
+    intro u
+    cases u
+    exact g
+  | inc e ih =>
+    constructor
+    · intro u;cases u with | up w => exact .up ((ih _).mp w)
+    intro u;cases u with | up w => exact .up ((ih _).mpr w)
+  | dec e ih =>
+    constructor
+    · intro u;cases u with | down w => exact .down ((ih _).mp w)
+    intro u;cases u with | down w => exact .down ((ih _).mpr w)
+  | mul e f i j =>
+    constructor
+    · intro u;cases u with | product v w => exact .product ((i _).mp v) ((j _).mp w)
+    intro u;cases u with | product v w => exact .product ((i _).mpr v) ((j _).mpr w)
+  | test e f g i j k =>
+    constructor
+    · intro u
+      cases u with
+      | yes v w => exact .yes ((i _).mp v) ((j _).mp w)
+      | no v w => exact .no ((i _).mp v) ((k _).mp w)
+    intro u
+    cases u with
+    | yes v w => exact .yes ((i _).mpr v) ((j _).mpr w)
+    | no v w => exact .no ((i _).mpr v) ((k _).mpr w)
+  | call e f g i j k =>
+    constructor
+    · intro u
+      cases u with
+      | run v w x z => exact .run ((i _).mp v) ((j _).mp w) ((k _).mp x) z
+    intro u
+    cases u with
+    | run v w x z => exact .run ((i _).mpr v) ((j _).mpr w) ((k _).mpr x) z
+
+def later (b : Box) : Box := ⟨b.p,replace (dec y) b.e,b.q,replace (dec y) b.d⟩
+
+theorem waits (p e a s c r) :
+    Eval p (replace (dec y) e) a (s+1) c r ↔ Eval p e a s c r :=
+  replaceRun (.down (.vy (b:=s+1))) e r
+
+theorem shift (O n b s) : lamp O n (later b) (s+1) = lamp O n b s := by
+  apply propext
+  simp only [lamp,later,waits]
+
+theorem next {O n b t} (u : final (lamp O n b) t) : final (lamp O n (later b)) (t+1) := by
+  obtain ⟨s,rfl,h,g⟩ := u
+  refine ⟨s+1,rfl,?_,?_⟩
+  · simpa only [changes,shift] using h
+  rintro (_|j) l
+  · omega
+  simpa only [changes,shift] using g j (by omega)
+
+theorem escapes {O n b t} (v : Size (n/2) b) (a : final (lamp O n b) t) :
+    t < latest O n := by
+  have g : Size n (later b) := by
+    obtain ⟨u,w⟩ := v
+    have := charge b.e
+    have := charge b.d
+    simp only [Size,later]
+    omega
+  have y : outputs O n (t+1) := ⟨_,g,next a⟩
+  exact (attained y).2 _ y
+
+theorem freeze (e) : cost (replace zero e) = cost e := by
+  induction e <;> simp_all [replace,cost]
+
+end Signals
+
+end
+end TreeColors
+
+/- ColorDeadlines.lean -/
+namespace TreeColors
+noncomputable section
+namespace Signals
+open Machine Scan Expr PlotScale
+
+theorem stops (k : Nat) : final (fun s => s ≤ k) (k+1) := by
+  refine ⟨k,rfl,fun a => Nat.not_succ_le_self k (Eq.mp a (Nat.le_refl k)),?_⟩
+  intro j p d
+  exact d (propext (by omega))
+
+theorem pulse {p e r n} (s : Eval p e n 0 0 r) (O : Rate) (a : 4 ≤ O r) :
+    lamp O n (Beacons.tall p (replace zero e) x) = (fun j => j ≤ Stair.layer 1 (O r)) := by
+  funext j
+  apply propext
+  have h : Eval p (replace zero e) n j 0 r := (replaceRun .lit e r).mpr s
+  have q : Eval Bid.proc (Beacons.probe x) (O r) j n (j-Stair.layer 1 (O r)) :=
+    .run .lit (.up .vy) (.run .vx .lit .vx (Bid.outer a _)) (Bid.sub _ _)
+  constructor
+  · rintro ⟨t,u,g⟩
+    obtain rfl := Machine.unique u h
+    exact Nat.le_of_sub_eq_zero (Machine.unique q g)
+  intro l
+  rw [Nat.sub_eq_zero_of_le l] at q
+  exact ⟨_,h,q⟩
+
+theorem jump {n} (h : 256 ≤ n) (O : Rate) (a : 4 ≤ O (Machine.best n)) :
+    Stair.layer 1 (O (Machine.best n)) < latest O n := by
+  obtain ⟨p,e,l,s⟩ := (bestSpec (by omega : 2 ≤ n)).1
+  have z : outputs O n (Stair.layer 1 (O (Machine.best n))+1) := by
+    refine ⟨Beacons.tall p (replace zero e) x,⟨?_,?_⟩,?_⟩
+    · simpa only [Beacons.tall,freeze] using l
+    · exact Nat.le_trans (by decide +kernel : cost Bid.proc + cost (Beacons.probe x) ≤ 256) h
+    rw [pulse s O a]
+    exact stops _
+  exact (attained z).2 _ z
+
+theorem enough {n} (h : 256 ≤ n) (j) : n ≤ repeatOp Machine.best j n := by
+  induction j with
+  | zero => exact Nat.le_refl n
+  | succ j ih => exact Nat.le_trans ih (Nat.le_of_lt (Beacons.base (Nat.le_trans h ih)))
+
+theorem above {n} (h : 256 ≤ n) (j) : repeatOp Machine.best j n ≤ tier j n := by
+  induction j generalizing n with
+  | zero => exact Nat.le_refl _
+  | succ j ih =>
+    have b := Beacons.base h
+    have z : 256 ≤ Machine.best n := by omega
+    have u := ih z
+    have g := enough z j
+    have v : 4 ≤ tier j (Machine.best n) := by omega
+    rw [Vectors.turn]
+    exact Nat.le_trans u (Nat.le_of_lt (Nat.lt_trans (Stair.grows _ _ v) (jump h (tier j) v)))
+
+def depth (n) := repeatOp Machine.best (n+1) n
+
+theorem lower {n} (h : 256 ≤ n) : repeatOp unit (depth n) n < time n := by
+  have b := Beacons.base h
+  have z : 256 ≤ Machine.best n := by omega
+  have u := above z n
+  have g := enough z n
+  have v : 4 ≤ tier n (Machine.best n) := by omega
+  have e : depth n = repeatOp Machine.best n (Machine.best n) := Vectors.turn _ _ _
+  have k := Stair.mono 1 _ _ (by omega : 4 ≤ depth n) (by rw [e]; exact u)
+  exact Nat.lt_of_le_of_lt (Nat.le_trans (iterMono (by omega : 4 ≤ n) (by omega) _) k)
+    (jump h (tier n) v)
+end Signals
+
+theorem sixtyFourthLarge : 256 ≤ sixtyFourthEntry :=
+  Nat.le_trans sixtyThirdLarge (Nat.le_of_lt sixtyFourthWins)
+
+namespace PlotScale
+theorem sixtyFifthJump :
+    repeatOp unit (Signals.depth sixtyFourthEntry) sixtyFourthEntry < sixtyFifthEntry :=
+  Signals.lower sixtyFourthLarge
+end PlotScale
+
+theorem sixtyFifthWins : sixtyFourthEntry < sixtyFifthEntry := by
+  have h := sixtyFourthLarge
+  have b : sixtyFourthEntry ≤ Signals.depth sixtyFourthEntry := Signals.enough h _
+  exact Nat.lt_trans (PlotScale.steps (by omega) (by omega : 0 < Signals.depth sixtyFourthEntry))
+    PlotScale.sixtyFifthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -25584,6 +25813,8 @@ theorem link063 : sixtySecondEntry < sixtyThirdEntry := sixtyThirdWins
 theorem chain063 : entry < sixtyThirdEntry := Nat.lt_trans chain062 link063
 theorem link064 : sixtyThirdEntry < sixtyFourthEntry := sixtyFourthWins
 theorem chain064 : entry < sixtyFourthEntry := Nat.lt_trans chain063 link064
+theorem link065 : sixtyFourthEntry < sixtyFifthEntry := sixtyFifthWins
+theorem chain065 : entry < sixtyFifthEntry := Nat.lt_trans chain064 link065
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -26380,4 +26611,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Boundary.slice
 #print axioms TreeColors.Boundary.sharp
 #print axioms TreeColors.PlotScale.sixtyFourthJump
-#print axioms TreeColors.Certificate.chain064
+#print axioms TreeColors.sixtyFifthEntry
+#print axioms TreeColors.sixtyFifthWins
+#print axioms TreeColors.Signals.unique
+#print axioms TreeColors.Signals.bounded
+#print axioms TreeColors.Signals.attained
+#print axioms TreeColors.Signals.charge
+#print axioms TreeColors.Signals.replaceRun
+#print axioms TreeColors.Signals.shift
+#print axioms TreeColors.Signals.next
+#print axioms TreeColors.Signals.escapes
+#print axioms TreeColors.Signals.freeze
+#print axioms TreeColors.Signals.pulse
+#print axioms TreeColors.Signals.jump
+#print axioms TreeColors.Signals.above
+#print axioms TreeColors.Signals.lower
+#print axioms TreeColors.PlotScale.sixtyFifthJump
+#print axioms TreeColors.Certificate.chain065

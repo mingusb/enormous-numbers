@@ -1,4 +1,4 @@
-# 64 finite records
+# 65 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -68,6 +68,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 62 | The shortest route to one switch | `sixtySecondEntry` | `sixtySecondWins` |
 | 63 | When every binary stream returns | `sixtyThirdEntry` | `sixtyThirdWins` |
 | 64 | Surviving a random bit flip | `sixtyFourthEntry` | `sixtyFourthWins` |
+| 65 | The last change on a hierarchy of signals | `sixtyFifthEntry` | `sixtyFifthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -558,3 +559,11 @@ Choose a string uniformly from a nonempty collection of binary strings and flip 
 Count directed internal edges, split on the first bit and bound the cross edges by twice the smaller part. A discrete envelope gives the sharp bound without logarithms. Lean also shows that every minimizer fixes exactly half the bit positions and varies the others freely.
 
 Lean verifies `sixtyThirdEntry < sixtyFourthEntry` by `sixtyFourthWins`. The proof bundle includes `ColorEdgeBound.lean`, `ColorSubcube.lean`.
+
+## 65. The last change on a hierarchy of signals
+
+Every tick, two short programs can make one query to a previous table and light a lamp. Among signals that eventually settle after at least one change, keep the latest time of the final change. Use the resulting table as the oracle at the next level.
+
+The time of a final change is unique. Replacing the time variable in both main expressions by its predecessor delays that change one tick at no more than twice the cost. To force a much larger jump, one program issues the largest halting query in budget and the other runs a long countdown based on its answer. Each level adds a full application of the maximum halting output function to the lower bound.
+
+Lean verifies `sixtyFourthEntry < sixtyFifthEntry` by `sixtyFifthWins`. The proof bundle includes `ColorSignals.lean`, `ColorDeadlines.lean`.

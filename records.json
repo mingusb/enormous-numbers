@@ -1541,5 +1541,32 @@
       "Boundary.sharp",
       "PlotScale.sixtyFourthJump"
     ]
+  },
+  {
+    "title": "The last change on a hierarchy of signals",
+    "entry": "sixtyFifthEntry",
+    "win": "sixtyFifthWins",
+    "modules": [
+      "ColorSignals",
+      "ColorDeadlines"
+    ],
+    "idea": "Every tick, two short programs can make one query to a previous table and light a lamp. Among signals that eventually settle after at least one change, keep the latest time of the final change. Use the resulting table as the oracle at the next level.",
+    "proof": "The time of a final change is unique. Replacing the time variable in both main expressions by its predecessor delays that change one tick at no more than twice the cost. To force a much larger jump, one program issues the largest halting query in budget and the other runs a long countdown based on its answer. Each level adds a full application of the maximum halting output function to the lower bound.",
+    "audit": [
+      "Signals.unique",
+      "Signals.bounded",
+      "Signals.attained",
+      "Signals.charge",
+      "Signals.replaceRun",
+      "Signals.shift",
+      "Signals.next",
+      "Signals.escapes",
+      "Signals.freeze",
+      "Signals.pulse",
+      "Signals.jump",
+      "Signals.above",
+      "Signals.lower",
+      "PlotScale.sixtyFifthJump"
+    ]
   }
 ]
