@@ -1,0 +1,40 @@
+\recpage{Coloring a ruler with forbidden distances}
+Paint the marks $0,1,2,\ldots$ on an infinite ruler. A distance is
+forbidden when its pattern occurs at only finitely many distances.
+Two marks at a positive forbidden distance must have different colors.
+How few colors suffice?
+
+\begin{method}{Minimize the number of colors on the ruler}
+\outputline{The least palette size $A_{96}$}
+\State Start a table with the distance $d$ and otherwise fixed data
+\State At level zero record all equalities between cells of the expanded table
+\State At level $h+1$ take the set of level-$h$ records obtained by adding one arbitrary row
+\State Use level $92!$, one level per ordering of the 92 columns, as the pattern of $d$
+\State Forbid every positive $d$ with only finitely many occurrences of its pattern
+\State \Return the smallest $k$ allowing $c(i)\ne c(i+d)$ for every $i$ and forbidden $d$
+\end{method}
+
+\subsection*{Why a finite palette suffices}
+A row supplies a number and four levels of data. These include values
+$x,y$, a function $f$ and a list $L$. Expanded cells include $f(x)$,
+$(x,y)$ and the list obtained by prepending $x$ to $L$. For a fixed
+number of rows, only finitely many equality matrices are possible.
+Taking sets preserves finiteness. The union of the finite classes
+therefore lies below some $k$. Repeating $k$ colors in order works.
+
+\subsection*{Why so many colors are necessary}
+The 63 inspections of Section~95 can all be checked by equalities
+with cells in a new row. Matching patterns therefore preserve which
+player wins. A rook in row $x$ forces every distance through a bound
+$H(x+1)$ into a finite pattern class. Some rook has $x+1\ge A_{95}$.
+For that row $H(x+1)>2^{B_{96}(A_{95})}$. All the marks from zero
+through $H(x+1)$ must have different colors.
+
+Write $D(T)=D_T$ as in Section~95. This time the iteration transforms
+entire operators. With $f=B_{95}$ the new index is
+\[
+ C(U)(T)(g)(x)=\bigl(\iter{U}{g(x)}(T)\bigr)(g)(x),
+ \qquad d_{96}=C(C(D))(D(D(S)))(f).
+\]
+\cert{$A_{96}$ is \lean{ninetySixthEntry}. See \lean{ninetySixthPalette},
+\lean{ninetySixthChecks}, \lean{ninetySixthForced} and \lean{ninetySixthWins}.}

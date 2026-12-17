@@ -758,5 +758,13 @@
       "RooksPlacement:frontier board separate placement packing",
       "RooksGame:win stock rounds challenges auction;ColorRooks:ninetyFifthEntry"
     ]
+  ],
+  [
+    "Ruler",
+    "R96(n)",
+    [
+      "DistancesGraph:rare proper chromatic",
+      "DistancesPattern:Print impression layers pattern palette;ColorDistances:ninetySixthEntry"
+    ]
   ]
 ]

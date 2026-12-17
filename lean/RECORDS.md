@@ -1,4 +1,4 @@
-# 95 finite records
+# 96 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -99,6 +99,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 93 | Shattering by changes of one bit | `ninetyThirdEntry` | `ninetyThirdWins` |
 | 94 | One feedback rule for a whole bank of signals | `ninetyFourthEntry` | `ninetyFourthWins` |
 | 95 | Rooks on the cheapest winning offers | `ninetyFifthEntry` | `ninetyFifthWins` |
+| 96 | Coloring a ruler with forbidden distances | `ninetySixthEntry` | `ninetySixthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -837,3 +838,11 @@ Two nonnegative prices begin each game. Players can choose a continuation or put
 Each game contributes a finite frontier. For a game won precisely at i+j ≥ d, all d+1 splits of d admit simultaneous rooks. Every circuit of record 94 translates to a game with a depth allowance increasing by 128 per wiring round. For one recurrent output, let k be its first positive return period that works from k onwards, and let m be the least common multiple through k. The output can be selected so that k+m bounds the common memory for the entire bank. A game of depth at most 1,363,408 then has threshold exceeding 2 raised to the new arrow bound. The comparison uses a double diagonal over operators. None of those circuits, periods or bounds enters the four modules defining the board and maximum.
 
 Lean verifies `ninetyFourthEntry < ninetyFifthEntry` by `ninetyFifthWins`. The definition uses `RooksPlacement.lean`, `RooksPieces.lean`, `RooksGame.lean`, `ColorRooks.lean`. The final comparison appears in `CadenceVictory.lean`.
+
+## 96. Coloring a ruler with forbidden distances
+
+Take a table of mathematical data. Expand each row into 92 columns, recording which cells agree. At each new level replace the observation by the set of observations available after adjoining one arbitrary row. Allow one level per permutation of the columns. Start the table at a distance d. If only finitely many distances have the same resulting observation, forbid equal colors at distance d on the infinite ruler. Take the fewest colors sufficient.
+
+Only finitely many observations are possible at every finite depth. All forbidden distances therefore lie in a bounded interval, and a finite periodic coloring works. If the first d positive distances are forbidden, d+1 consecutive marks need distinct colors. The comparison proves that equality of observations preserves the winning condition of each game in record 95. A high square of its optimal placement then forces a long initial interval of forbidden distances. The new index dominates twice the result of any earlier stage in a diagonal iteration over transformations of operators.
+
+Lean verifies `ninetyFifthEntry < ninetySixthEntry` by `ninetySixthWins`. The definition uses `DistancesGraph.lean`, `DistancesSheet.lean`, `DistancesPattern.lean`, `ColorDistances.lean`. The final comparison appears in `SpectrumVictory.lean`.

@@ -65996,6 +65996,1329 @@ theorem ninetyFifthLarge : 256 ≤ ninetyFifthEntry :=
 end
 end TreeColors
 
+/- DistancesGraph.lean -/
+/-! Color an infinite ruler. Distances in rare classes are forbidden
+between identically colored marks. A class is rare exactly when
+its appearances are bounded. -/
+namespace Distances
+open Classical
+noncomputable section
+
+abbrev Pattern := Nat → Nat → Prop
+
+def rare (p : Pattern) (d : Nat) := ∃ k, ∀ e, p d e → e < k
+
+def proper (p : Pattern) (k : Nat) (c : Nat → Nat) :=
+  (∀ i, c i < k) ∧ ∀ i d, 0 < d → rare p d → c i ≠ c (i+d)
+
+def chromatic (p : Pattern) :=
+  if h : ∃ k, (∃ c, proper p k c) ∧ ∀ j c, proper p j c → k ≤ j then choose h else 0
+
+end
+end Distances
+
+/- DistancesSheet.lean -/
+/-! An experiment is a table of mathematical data. The only
+observation is which cells of its expansion have equal contents.
+Each column has a level as well as a typed value. -/
+namespace Distances
+open Classical
+noncomputable section
+
+universe u
+abbrev Field.{l} := (A : Type l) × A
+abbrev bundle {A : Type u} (x : A) : Field.{u} := ⟨A,x⟩
+
+structure Sample.{l} where
+  α : Type l
+  β : Type l
+  v : Field.{l}
+  w : Field.{l}
+  fn : v.1 → w.1
+  seq : List v.1
+
+def plain (A B : Type u) (v w : Field.{u}) : Sample.{u} :=
+  ⟨A,B,v,w,fun _ => w.2,[]⟩
+
+def neutral.{l} : Sample.{l} :=
+  plain (ULift.{l} Nat) (ULift.{l} Nat)
+    (bundle (ULift.up.{l} 0)) (bundle (ULift.up.{l} 0))
+
+structure Row where
+  index : Nat
+  a : Sample.{0}
+  b : Sample.{1}
+  c : Sample.{2}
+  d : Sample.{3}
+
+def origin (n : Nat) : Row := ⟨n,neutral,neutral,neutral,neutral⟩
+
+abbrev Ink := Nat × Field.{4}
+abbrev Column := Row → Ink
+
+def ink0 (v : Field.{0}) : Ink := (0,bundle (bundle (bundle (bundle v))))
+def ink1 (v : Field.{1}) : Ink := (1,bundle (bundle (bundle v)))
+def ink2 (v : Field.{2}) : Ink := (2,bundle (bundle v))
+def ink3 (v : Field.{3}) : Ink := (3,bundle v)
+def ink4 (v : Field.{4}) : Ink := (4,v)
+
+def specimens (s : Row → Sample.{u}) (ink : Field.{u} → Ink) : List Column :=
+  [fun r => ink (s r).v, fun r => ink (s r).w,
+   fun r => ink (bundle (s r).fn), fun r => ink (bundle ((s r).fn (s r).v.2)),
+   fun r => ink (bundle ((s r).v.2,(s r).w.2)),
+   fun r => ink (bundle (s r).seq), fun r => ink (bundle ((s r).v.2 :: (s r).seq)),
+   fun r => ink (bundle ([] : List (s r).α))]
+
+def spaces (s : Row → Sample.{u}) (ink : Field.{u+1} → Ink) : List Column :=
+  [fun r => ink (bundle (s r).α), fun r => ink (bundle (s r).β),
+   fun r => ink (bundle (s r).v.1), fun r => ink (bundle (s r).w.1),
+   fun r => ink (bundle ((s r).α × (s r).β)), fun r => ink (bundle ((s r).α → (s r).β)),
+   fun r => ink (bundle (List (s r).α)), fun r => ink (bundle (s r).v)]
+
+def promoted.{i,j} (s : Row → Sample.{i}) (ink : Field.{max i j} → Ink)
+    (above : Field.{(max i j)+1} → Ink) : List Column :=
+  [fun r => ink (bundle (ULift.up.{j} (s r).v.2)),
+   fun r => above (bundle (ULift.{j} (s r).α))]
+
+def standards : List Column :=
+  [fun r => ink0 (bundle r.index), fun r => ink0 (bundle r.index.succ),
+   fun _ => ink0 (bundle 0), fun _ => ink0 (bundle True),
+   fun _ => ink0 (bundle true), fun _ => ink0 (bundle ()),
+   fun _ => ink1 (bundle Nat), fun _ => ink1 (bundle Prop),
+   fun _ => ink1 (bundle Bool), fun _ => ink1 (bundle Unit),
+   fun _ => ink2 (bundle Type), fun _ => ink2 (bundle Field.{0}),
+   fun _ => ink3 (bundle (Type 1)), fun _ => ink3 (bundle Field.{1}),
+   fun _ => ink4 (bundle (Type 2)), fun _ => ink4 (bundle Field.{2})]
+
+def columns :=
+  standards ++
+  specimens Row.a ink0 ++ specimens Row.b ink1 ++ specimens Row.c ink2 ++ specimens Row.d ink3 ++
+  spaces Row.a ink1 ++ spaces Row.b ink2 ++ spaces Row.c ink3 ++ spaces Row.d ink4 ++
+  promoted.{0,1} Row.a ink1 ink2 ++ promoted.{0,2} Row.a ink2 ink3 ++
+  promoted.{0,3} Row.a ink3 ink4 ++ promoted.{1,2} Row.b ink2 ink3 ++
+  promoted.{1,3} Row.b ink3 ink4 ++ promoted.{2,3} Row.c ink3 ink4
+
+end
+end Distances
+
+/- DistancesPattern.lean -/
+namespace Distances
+open Classical
+noncomputable section
+
+abbrev Table := Nat → Row
+abbrev Position := Nat × Column
+abbrev Pair := Position × Position
+
+def extend (a : Table) (r : Row) : Table
+  | 0 => r
+  | i+1 => a i
+
+def legal (m : Nat) (p : Position) := p.1 < m ∧ p.2 ∈ columns
+
+def read (a : Table) (p : Position) := p.2 (a p.1)
+
+def matrix (m : Nat) (a : Table) (p : Pair) :=
+  legal m p.1 ∧ legal m p.2 ∧ read a p.1 = read a p.2
+
+def Print : Nat → Type 5
+  | 0 => Pair → Prop
+  | h+1 => Print h → Prop
+
+def impression (m : Nat) (a : Table) : (h : Nat) → Print h
+  | 0 => matrix m a
+  | h+1 => fun t => ∃ r, impression (m+1) (extend a r) h = t
+
+def layers := (List.range columns.length).foldl (fun x i => x*(i+1)) 1
+
+def pattern : Pattern :=
+  fun i j => impression 1 (fun _ => origin i) layers = impression 1 (fun _ => origin j) layers
+
+def palette := chromatic pattern
+
+end
+end Distances
+
+/- ColorDistances.lean -/
+namespace TreeColors
+
+noncomputable def ninetySixthEntry := Distances.palette
+
+end TreeColors
+
+/- DistancesFinite.lean -/
+/-! Any finite number of layers yields only finitely many possible
+observations. This does not assume finitely many choices of a row. -/
+namespace Distances
+open Classical
+noncomputable section
+
+universe u
+
+def parts {α : Type u} : List α → List (List α)
+  | [] => [[]]
+  | x::l => parts l ++ (parts l).map (x::·)
+
+def masks {α : Type u} (s : List α) : List (α → Prop) :=
+  (parts s).map fun u x => x ∈ u
+
+theorem keep {α : Type u} (p : α → Prop) (l : List α) :
+    l.filter (fun x => decide (p x)) ∈ parts l := by
+  induction l with
+  | nil => simp [parts]
+  | cons h t ih =>
+    rw [parts,List.filter_cons]
+    split
+    · exact List.mem_append_right _ (List.mem_map.mpr ⟨_,ih,rfl⟩)
+    exact List.mem_append_left _ ih
+
+theorem masked {α : Type u} (p : α → Prop) (s : List α)
+    (a : ∀ x, p x → x ∈ s) : p ∈ masks s := by
+  refine List.mem_map.mpr ⟨_,keep p s,?_⟩
+  funext x
+  apply propext
+  simp only [List.mem_filter,decide_eq_true_eq]
+  exact ⟨And.right,fun h => ⟨a x h,h⟩⟩
+
+theorem many (m h) :
+    ∃ l : List (Print h), ∀ a, impression m a h ∈ l := by
+  induction h generalizing m with
+  | zero =>
+    let cells := (List.range m).flatMap fun i => columns.map fun c => (i,c)
+    have avail (p) (u : legal m p) : p ∈ cells :=
+      List.mem_flatMap.mpr ⟨_,List.mem_range.mpr u.1,List.mem_map.mpr ⟨_,u.2,rfl⟩⟩
+    let pairs := cells.flatMap fun p => cells.map fun q => (p,q)
+    refine ⟨masks pairs,fun a => masked (matrix m a) pairs ?_⟩
+    exact fun p u => List.mem_flatMap.mpr
+      ⟨_,avail _ u.1,List.mem_map.mpr ⟨_,avail _ u.2.1,rfl⟩⟩
+  | succ h ih =>
+    obtain ⟨l,b⟩ := ih (m+1)
+    refine ⟨masks l,fun a => masked (fun t => ∃ r, impression (m+1) (extend a r) h = t) l ?_⟩
+    rintro _ ⟨_,rfl⟩
+    exact b _
+
+theorem uniform {α : Type u} (f : Nat → α) (l : List α) :
+    ∃ k, ∀ i, f i ∈ l → (∃ b, ∀ j, f j = f i → j < b) → i < k := by
+  induction l with
+  | nil => exact ⟨0,by simp⟩
+  | cons a l ih =>
+    obtain ⟨k,u⟩ := ih
+    by_cases h : ∃ b, ∀ j, f j = a → j < b
+    · obtain ⟨b,d⟩ := h
+      refine ⟨max k b,fun i w r => ?_⟩
+      rcases List.mem_cons.mp w with t|t
+      · have := d i t
+        omega
+      have := u i t r
+      omega
+    refine ⟨k,fun i w r => ?_⟩
+    rcases List.mem_cons.mp w with t|t
+    · rw [t] at r
+      exact absurd r h
+    exact u i t r
+
+theorem cut : ∃ k, ∀ i, rare pattern i → i < k := by
+  obtain ⟨l,s⟩ := many 1 layers
+  obtain ⟨k,t⟩ := uniform (fun i => impression 1 (fun _ => origin i) layers) l
+  exact ⟨k,fun i h => t i (s _) (by
+    obtain ⟨b,v⟩ := h
+    exact ⟨b,fun j r => v j r.symm⟩)⟩
+
+end
+end Distances
+
+/- DistancesColor.lean -/
+namespace Distances
+open Classical
+noncomputable section
+
+theorem wheel {k} (u : 0 < k) (r : ∀ d, rare pattern d → d < k) :
+    proper pattern k (fun i => i%k) := by
+  refine ⟨fun i => Nat.mod_lt i u,?_⟩
+  intro i d v s h
+  have w := r d s
+  have m := Nat.mod_add_div i k
+  have n := Nat.mod_add_div (i+d) k
+  change i%k = (i+d)%k at h
+  have z : i/k < (i+d)/k := by
+    apply Nat.lt_of_not_ge
+    intro a
+    have := Nat.mul_le_mul_left k a
+    omega
+  have t := Nat.mul_le_mul_left k z
+  rw [Nat.mul_succ] at t
+  omega
+
+theorem optimum :
+    (∃ c, proper pattern palette c) ∧ ∀ j c, proper pattern j c → palette ≤ j := by
+  obtain ⟨k,h⟩ := cut
+  have u : ∃ n c, proper pattern n c :=
+    ⟨k+1,_,wheel (Nat.succ_pos _) (fun d v => Nat.lt_succ_of_lt (h d v))⟩
+  have best : ∃ n, (∃ c, proper pattern n c) ∧ ∀ j c, proper pattern j c → n ≤ j := by
+    obtain ⟨n,a⟩ := u
+    induction n using Nat.strongRecOn with
+    | ind n ih =>
+      by_cases p : ∃ j, j < n ∧ ∃ c, proper pattern j c
+      · obtain ⟨j,t,v⟩ := p
+        exact ih j t v
+      exact ⟨n,a,fun j c h => Nat.le_of_not_gt (fun v => p ⟨j,v,c,h⟩)⟩
+  rw [palette,chromatic,dite_eq_left best]
+  exact choose_spec best
+
+theorem span {d : Nat} (u : ∀ i, 0 < i → i ≤ d → rare pattern i) : d < palette := by
+  obtain ⟨c,h,v⟩ := optimum.1
+  have sep (i j : Nat) (b : j ≤ d) (a : i < j) : c i ≠ c j := by
+    have m := v i (j-i) (by omega) (u _ (by omega) (by omega))
+    rw [show i+(j-i) = j from by omega] at m
+    exact m
+  have dis : ((List.range (d+1)).map c).Nodup := by
+    apply List.nodup_iff_pairwise_ne.mpr
+    apply List.pairwise_map.mpr
+    apply List.pairwise_lt_range.imp_of_mem
+    intro i j _ q r
+    exact sep i j (Nat.le_of_lt_succ (List.mem_range.mp q)) r
+  have sub : (List.range (d+1)).map c ⊆ List.range palette := by
+    intro j v
+    obtain ⟨i,_,rfl⟩ := List.mem_map.mp v
+    exact List.mem_range.mpr (h i)
+  have m := dis.length_le_of_subset sub
+  simp only [List.length_map,List.length_range] at m
+  exact m
+
+end
+end Distances
+
+/- DistancesLink.lean -/
+/-! Relate two observations of the same rank. If the two initial
+observations agree, any new row on one side has a matching row
+on the other side at the preceding rank. -/
+namespace Distances
+open Classical
+noncomputable section
+
+open Rooks (Card Check Size)
+universe u
+variable {m h : Nat} {a b : Table} {x y z w : Card}
+
+def pigment : Card → Ink
+  | .low p => ink0 p
+  | .mid p => ink1 p
+  | .high p => ink2 p
+  | .top p => ink3 p
+  | .sky A => ink4 (bundle A)
+
+theorem packed {A : Type u} {x y : A} (d : bundle x = bundle y) : x = y :=
+  eq_of_heq (Sigma.mk.inj d).2
+
+theorem unmixed {x y} (u : pigment x = pigment y) : x = y := by
+  cases x <;> cases y <;> have k := congrArg Prod.fst u <;>
+    simp only [pigment,ink0,ink1,ink2,ink3,ink4] at k <;> try contradiction
+  · exact congrArg _ (packed (packed (packed (packed (Prod.mk.inj u).2))))
+  · exact congrArg _ (packed (packed (packed (Prod.mk.inj u).2)))
+  · exact congrArg _ (packed (packed (Prod.mk.inj u).2))
+  · exact congrArg _ (packed (Prod.mk.inj u).2)
+  exact congrArg _ (packed (Prod.mk.inj u).2)
+
+def marked (f : Row → Card) := (fun r => pigment (f r)) ∈ columns
+
+def twin (m h : Nat) (a b : Table) := impression m a h = impression m b h
+
+theorem twin.rev (u : twin m h a b) : twin m h b a := Eq.symm u
+
+theorem twin.more (u : twin m (h+1) a b) (r : Row) :
+    ∃ s, twin (m+1) h (extend a r) (extend b s) := by
+  have v := congrFun (show (fun t => ∃ z, impression (m+1) (extend a z) h = t) =
+    (fun t => ∃ z, impression (m+1) (extend b z) h = t) from u)
+    (impression (m+1) (extend a r) h)
+  have l := (Iff.of_eq v).mp ⟨r,rfl⟩
+  obtain ⟨s,t⟩ := l
+  exact ⟨s,t.symm⟩
+
+def shared (m : Nat) (a b : Table) (x y : Card) :=
+  ∃ i, i < m ∧ ∃ f, marked f ∧ f (a i) = x ∧ f (b i) = y
+
+theorem shared.rev (t : shared m a b x y) : shared m b a y x := by
+  obtain ⟨i,z,f,p,c,d⟩ := t
+  exact ⟨i,z,f,p,d,c⟩
+
+theorem shared.more (t : shared m a b x y) {r s} : shared (m+1) (extend a r) (extend b s) x y := by
+  obtain ⟨i,z,f,p,c,d⟩ := t
+  exact ⟨i+1,Nat.succ_lt_succ z,f,p,c,d⟩
+
+theorem shared.new {f} (u : marked f) {r s} :
+    shared (m+1) (extend a r) (extend b s) (f r) (f s) :=
+  ⟨0,Nat.succ_pos _,f,u,rfl,rfl⟩
+
+theorem twin.agree (t : twin m h a b) (u : shared m a b x y)
+    (v : shared m a b x z) : y = z := by
+  induction h generalizing m a b with
+  | zero =>
+    obtain ⟨i,e,g,r,rfl,rfl⟩ := u
+    obtain ⟨j,d,f,q,l,rfl⟩ := v
+    let p : Pair := ((i,fun a => pigment (g a)),(j,fun a => pigment (f a)))
+    have h : matrix m a p := ⟨⟨e,r⟩,⟨d,q⟩,congrArg pigment l.symm⟩
+    rw [show matrix m a = matrix m b from t] at h
+    exact unmixed h.2.2
+  | succ h ih =>
+    obtain ⟨s,l⟩ := t.more (origin 0)
+    exact ih l u.more v.more
+
+end
+end Distances
+
+/- DistancesCapture.lean -/
+namespace Distances
+open Classical
+noncomputable section
+
+open Rooks (Card Size Check)
+universe u v
+variable {m h : Nat} {a b : Table} {x y z x' y' z' : Card} {p : Check}
+
+def captured (p : Check) :=
+  ∀ ⦃m h a b x y z x' y' z'⦄, twin m (h+1) a b → shared m a b x x' →
+    shared m a b y y' → shared m a b z z' → p x y z → p x' y' z'
+
+theorem captured.both (k : captured p) (w : twin m (h+1) a b)
+    (l : shared m a b x x') (r : shared m a b y y') (d : shared m a b z z') :
+    p x y z ↔ p x' y' z' := ⟨k w l r d,k w.rev l.rev r.rev d.rev⟩
+
+theorem graph {f g u} (t : marked f) (s : marked g) (v : marked u)
+    (e : ∀ x y z, p x y z ↔ ∃ r, x = f r ∧ y = g r ∧ z = u r) : captured p := by
+  intro m h a b x y z x' y' z' q l r d w
+  obtain ⟨i,rfl,rfl,rfl⟩ := (e x y z).mp w
+  obtain ⟨j,k⟩ := q.more i
+  exact (e _ _ _).mpr ⟨j,k.agree l.more (shared.new t),k.agree r.more (shared.new s),
+    k.agree d.more (shared.new v)⟩
+
+theorem edge {f g} (t : marked f) (s : marked g)
+    (e : ∀ x y z, p x y z ↔ ∃ r, x = f r ∧ y = g r) : captured p := by
+  intro m h a b x y z x' y' z' q l r d w
+  obtain ⟨i,rfl,rfl⟩ := (e x y z).mp w
+  obtain ⟨j,k⟩ := q.more i
+  exact (e _ _ _).mpr ⟨j,k.agree l.more (shared.new t),k.agree r.more (shared.new s)⟩
+
+theorem fixed {v} (t : marked (fun _ => v)) : captured (Rooks.fixedCard v) := by
+  intro m h a b x y z x' y' z' q l r d w
+  obtain ⟨j,k⟩ := q.more (origin 0)
+  rw [show x = v from w] at l
+  exact k.agree l.more (shared.new t)
+
+theorem standard {f} (u : (fun r => pigment (f r)) ∈ standards) : marked f := by
+  unfold marked
+  simp only [columns,List.mem_append,u,true_or]
+
+theorem natural : marked (fun r => Rooks.small.dot r.index) := by
+  apply standard
+  change (fun r : Row => ink0 (bundle r.index)) ∈ _
+  simp [standards]
+
+theorem core {p} (u : p ∈ Rooks.pieces) : captured p := by
+  simp [Rooks.pieces] at u
+  rcases u with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  · intro m h a b x y z x' y' z' q l r d w
+    rw [show x = y from w] at l
+    exact q.agree l r
+  · refine edge natural (g:=fun i => Rooks.small.dot (i.index+1)) ?_ ?_
+    · apply standard
+      change (fun r : Row => ink0 (bundle r.index.succ)) ∈ _
+      simp [standards]
+    intro x y z
+    exact ⟨fun ⟨n,a,b⟩ => ⟨origin n,a,b⟩,fun ⟨r,a,b⟩ => ⟨r.index,a,b⟩⟩
+  all_goals
+    refine fixed ?_
+    apply standard
+    simp [standards,pigment,Rooks.Size.dot,Rooks.small,bundle]
+
+end
+end Distances
+
+/- DistancesLayer.lean -/
+namespace Distances
+open Classical
+noncomputable section
+
+open Rooks (Card Size Check)
+universe u v
+variable {m h : Nat} {a b : Table} {x y z x' y' z' : Card} {p : Check}
+
+/-- Each row has one independent sample at each level. -/
+structure Shelf (s : Size.{u}) where
+  get : Row → Sample.{u}
+  covers : ∀ t, ∃ i, get i = t
+  vi : Field.{u} → Ink
+  ti : Field.{u+1} → Ink
+  value : ∀ t, pigment (s.showAt t) = vi t
+  type : ∀ A, pigment (s.name A) = ti (bundle A)
+  left : ∀ ⦃f⦄, f ∈ specimens get vi → f ∈ columns
+  right : ∀ ⦃f⦄, f ∈ spaces get ti → f ∈ columns
+
+def floor0 : Shelf Rooks.small where
+  get := Row.a
+  covers := fun t => ⟨{ origin 0 with a := t },rfl⟩
+  vi := ink0
+  ti := ink1
+  value := fun _ => rfl
+  type := fun _ => rfl
+  left := by
+    intro f h
+    simp only [columns,List.mem_append,h,true_or,or_true]
+  right := by
+    intro f h
+    simp only [columns,List.mem_append,h,true_or,or_true]
+
+def floor1 : Shelf Rooks.middle where
+  get := Row.b
+  covers := fun t => ⟨{ origin 0 with b := t },rfl⟩
+  vi := ink1
+  ti := ink2
+  value := fun _ => rfl
+  type := fun _ => rfl
+  left := by
+    intro f h
+    simp only [columns,List.mem_append,h,true_or,or_true]
+  right := by
+    intro f h
+    simp only [columns,List.mem_append,h,true_or,or_true]
+
+def floor2 : Shelf Rooks.large where
+  get := Row.c
+  covers := fun t => ⟨{ origin 0 with c := t },rfl⟩
+  vi := ink2
+  ti := ink3
+  value := fun _ => rfl
+  type := fun _ => rfl
+  left := by
+    intro f h
+    simp only [columns,List.mem_append,h,true_or,or_true]
+  right := by
+    intro f h
+    simp only [columns,List.mem_append,h,true_or,or_true]
+
+def floor3 : Shelf Rooks.upper where
+  get := Row.d
+  covers := fun t => ⟨{ origin 0 with d := t },rfl⟩
+  vi := ink3
+  ti := ink4
+  value := fun _ => rfl
+  type := fun _ => rfl
+  left := by
+    intro f h
+    simp only [columns,List.mem_append,h,true_or,or_true]
+  right := by
+    intro f h
+    simp only [columns,List.mem_append,h,true_or,or_true]
+
+variable {s : Size.{u}}
+
+theorem Shelf.display (d : Shelf s) {f : Sample.{u} → Field.{u}}
+    (h : (fun i => d.vi (f (d.get i))) ∈ specimens d.get d.vi) :
+    marked (fun i => s.showAt (f (d.get i))) := by
+  unfold marked
+  simp only [d.value]
+  exact d.left h
+
+theorem Shelf.title (d : Shelf s) {f : Sample.{u} → Type u}
+    (h : (fun i => d.ti (bundle (f (d.get i)))) ∈ spaces d.get d.ti) :
+    marked (fun i => s.name (f (d.get i))) := by
+  unfold marked
+  simp only [d.type]
+  exact d.right h
+
+def element (v : Field.{u}) : Sample.{u} := plain v.1 v.1 v v
+
+def spacesOf (A B : Type u) : Sample.{u} := { neutral with α := A, β := B }
+
+theorem Shelf.visible (d : Shelf s) : marked (fun i => s.showAt (d.get i).v) :=
+  d.display (f:=Sample.v) (by simp [specimens])
+
+theorem Shelf.named (d : Shelf s) : marked (fun i => s.name (d.get i).α) :=
+  d.title (f:=Sample.α) (by simp [spaces])
+
+theorem present (x : Card) : ∃ i f, marked f ∧ f i = x := by
+  cases x with
+  | low v =>
+    obtain ⟨i,b⟩ := floor0.covers (element v)
+    exact ⟨i,_,floor0.visible,by rw [b]; rfl⟩
+  | mid v =>
+    obtain ⟨i,b⟩ := floor1.covers (element v)
+    exact ⟨i,_,floor1.visible,by rw [b]; rfl⟩
+  | high v =>
+    obtain ⟨i,b⟩ := floor2.covers (element v)
+    exact ⟨i,_,floor2.visible,by rw [b]; rfl⟩
+  | top v =>
+    obtain ⟨i,b⟩ := floor3.covers (element v)
+    exact ⟨i,_,floor3.visible,by rw [b]; rfl⟩
+  | sky A =>
+    obtain ⟨i,b⟩ := floor3.covers (spacesOf A A)
+    exact ⟨i,_,floor3.named,by rw [b]; rfl⟩
+
+end
+end Distances
+
+/- DistancesImages.lean -/
+namespace Distances
+open Classical
+noncomputable section
+
+open Rooks (Card Size Check)
+universe u v
+variable {m h : Nat} {a b : Table} {x y z x' y' z' : Card} {p : Check}
+
+variable {s : Size.{u}}
+
+theorem Shelf.images (d : Shelf s) {p} (b : p ∈ Rooks.tests s) : captured p := by
+  have f := d.visible
+  have g := d.named
+  have z := d.display (f:=Sample.w) (by simp [specimens])
+  have q := d.title (f:=Sample.β) (by simp [spaces])
+  simp [Rooks.tests] at b
+  rcases b with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  · refine edge f (d.title (f:=fun c => c.v.1) (by simp [spaces])) ?_
+    intro x y _
+    constructor
+    · rintro ⟨v,rfl,rfl⟩
+      obtain ⟨i,t⟩ := d.covers (element v)
+      exact ⟨i,by rw [t]; rfl,by rw [t]; rfl⟩
+    exact fun ⟨i,l,h⟩ => ⟨(d.get i).v,l,h⟩
+  · refine graph g q (d.title (f:=fun c => c.α × c.β) (by simp [spaces])) ?_
+    intro x y w
+    constructor
+    · rintro ⟨A,B,rfl,rfl,rfl⟩
+      obtain ⟨i,t⟩ := d.covers (spacesOf A B)
+      exact ⟨i,by rw [t]; rfl,by rw [t]; rfl,by rw [t]; rfl⟩
+    exact fun ⟨i,a,b,c⟩ => ⟨(d.get i).α,(d.get i).β,a,b,c⟩
+  · refine graph f z (d.display (f:=fun c => bundle (c.v.2,c.w.2)) (by simp [specimens])) ?_
+    intro x y w
+    constructor
+    · rintro ⟨v,a,rfl,rfl,rfl⟩
+      obtain ⟨i,t⟩ := d.covers (plain v.1 a.1 v a)
+      exact ⟨i,by rw [t]; rfl,by rw [t]; rfl,by rw [t]; rfl⟩
+    exact fun ⟨i,a,b,c⟩ => ⟨(d.get i).v,(d.get i).w,a,b,c⟩
+  · refine graph g q (d.title (f:=fun c => c.α → c.β) (by simp [spaces])) ?_
+    intro x y w
+    constructor
+    · rintro ⟨A,B,rfl,rfl,rfl⟩
+      obtain ⟨i,t⟩ := d.covers (spacesOf A B)
+      exact ⟨i,by rw [t]; rfl,by rw [t]; rfl,by rw [t]; rfl⟩
+    exact fun ⟨i,a,b,c⟩ => ⟨(d.get i).α,(d.get i).β,a,b,c⟩
+  · refine graph (d.display (f:=fun c => bundle c.fn) (by simp [specimens])) f
+      (d.display (f:=fun c => bundle (c.fn c.v.2)) (by simp [specimens])) ?_
+    intro x y w
+    constructor
+    · rintro ⟨v,a,rfl,rfl,l,rfl,h⟩
+      obtain ⟨i,t⟩ := d.covers ⟨v.1,a.1,v,a,l,[]⟩
+      refine ⟨i,by rw [t],by rw [t],?_⟩
+      rw [t]
+      have ha : a = bundle (l v.2) := by rw [h]
+      exact congrArg _ ha
+    rintro ⟨i,c,d',e⟩
+    exact ⟨(d.get i).v,bundle ((d.get i).fn (d.get i).v.2),d',e,(d.get i).fn,c,rfl⟩
+  · refine edge g (d.title (f:=fun c => List c.α) (by simp [spaces])) ?_
+    intro x y _
+    constructor
+    · rintro ⟨A,rfl,rfl⟩
+      obtain ⟨i,t⟩ := d.covers (spacesOf A A)
+      exact ⟨i,by rw [t]; rfl,by rw [t]; rfl⟩
+    exact fun ⟨i,a,b⟩ => ⟨(d.get i).α,a,b⟩
+  · refine edge g (d.display (f:=fun c => bundle ([] : List c.α)) (by simp [specimens])) ?_
+    intro x y _
+    constructor
+    · rintro ⟨A,rfl,rfl⟩
+      obtain ⟨i,t⟩ := d.covers (spacesOf A A)
+      exact ⟨i,by rw [t]; rfl,by rw [t]; rfl⟩
+    exact fun ⟨i,a,b⟩ => ⟨(d.get i).α,a,b⟩
+  refine graph f (d.display (f:=fun c => bundle c.seq) (by simp [specimens]))
+    (d.display (f:=fun c => bundle (c.v.2 :: c.seq)) (by simp [specimens])) ?_
+  intro x y w
+  constructor
+  · rintro ⟨a,rfl,l,rfl,rfl⟩
+    obtain ⟨i,t⟩ := d.covers ⟨a.1,a.1,a,a,id,l⟩
+    exact ⟨i,by rw [t],by rw [t],by rw [t]⟩
+  exact fun ⟨i,a,b,c⟩ => ⟨(d.get i).v,a,(d.get i).seq,b,c⟩
+
+end
+end Distances
+
+/- DistancesAcross.lean -/
+namespace Distances
+open Classical
+noncomputable section
+
+open Rooks (Card Size Check)
+universe u v
+variable {m h : Nat} {a b : Table} {x y z x' y' z' : Card} {p : Check}
+
+theorem upLevel {s : Size.{u}} {t : Size.{u+1}} (d : Shelf s) (a : Shelf t)
+    (k : d.ti = a.vi)
+    (l : (fun _ => pigment (t.name (Type u))) ∈ standards)
+    (r : (fun _ => pigment (t.name Field.{u})) ∈ standards)
+    (w : p ∈ Rooks.next s t) : captured p := by
+  simp [Rooks.next] at w
+  rcases w with rfl|rfl|rfl
+  · have v : marked (fun i => t.dot (d.get i).v) := by
+      unfold marked
+      simp only [Rooks.Size.dot,a.value,← k]
+      apply d.right
+      simp [spaces,bundle]
+    refine edge d.visible v ?_
+    intro x y _
+    constructor
+    · rintro ⟨b,rfl,rfl⟩
+      obtain ⟨i,z⟩ := d.covers (element b)
+      exact ⟨i,by rw [z]; rfl,by rw [z]; rfl⟩
+    exact fun ⟨i,a,b⟩ => ⟨(d.get i).v,a,b⟩
+  · exact fixed (standard l)
+  exact fixed (standard r)
+
+theorem transport {s : Size.{u}} {t : Size.{max u v}} (d : Shelf s) (a : Shelf t)
+    (k : ∀ ⦃f⦄, f ∈ promoted.{u,v} d.get a.vi a.ti → f ∈ columns)
+    (w : p ∈ Rooks.lifts.{u,v} s t) : captured p := by
+  simp [Rooks.lifts] at w
+  rcases w with rfl|rfl
+  · have v' : marked (fun i => t.name (ULift.{v} (d.get i).α)) := by
+      unfold marked
+      simp only [a.type]
+      exact k (by simp [promoted])
+    refine edge d.named v' ?_
+    intro x y _
+    constructor
+    · rintro ⟨A,rfl,rfl⟩
+      obtain ⟨i,z⟩ := d.covers (spacesOf A A)
+      exact ⟨i,by rw [z]; rfl,by rw [z]; rfl⟩
+    exact fun ⟨i,b,c⟩ => ⟨(d.get i).α,b,c⟩
+  have v' : marked (fun i => t.dot (ULift.up.{v} (d.get i).v.2)) := by
+    unfold marked
+    simp only [Rooks.Size.dot,a.value]
+    exact k (by simp [promoted])
+  refine edge d.visible v' ?_
+  intro x y _
+  constructor
+  · rintro ⟨v,rfl,rfl⟩
+    obtain ⟨i,z⟩ := d.covers (element v)
+    exact ⟨i,by rw [z]; rfl,by rw [z]; rfl⟩
+  exact fun ⟨i,b,c⟩ => ⟨(d.get i).v,b,c⟩
+
+theorem capturedAll (u : p ∈ Rooks.checks) : captured p := by
+  simp only [Rooks.checks,List.mem_append] at u
+  rcases u with u|h
+  case inr =>
+    refine transport.{2,3} floor2 floor3 ?_ h
+    intro f t
+    change f ∈ promoted.{2,3} Row.c ink3 ink4 at t
+    simp only [columns,List.mem_append,t,or_true]
+  rcases u with u|h
+  case inr =>
+    refine transport.{1,3} floor1 floor3 ?_ h
+    intro f t
+    change f ∈ promoted.{1,3} Row.b ink3 ink4 at t
+    simp only [columns,List.mem_append,t,true_or,or_true]
+  rcases u with u|h
+  case inr =>
+    refine transport.{1,2} floor1 floor2 ?_ h
+    intro f t
+    change f ∈ promoted.{1,2} Row.b ink2 ink3 at t
+    simp only [columns,List.mem_append,t,true_or,or_true]
+  rcases u with u|h
+  case inr =>
+    refine transport.{0,3} floor0 floor3 ?_ h
+    intro f t
+    change f ∈ promoted.{0,3} Row.a ink3 ink4 at t
+    simp only [columns,List.mem_append,t,true_or,or_true]
+  rcases u with u|h
+  case inr =>
+    refine transport.{0,2} floor0 floor2 ?_ h
+    intro f t
+    change f ∈ promoted.{0,2} Row.a ink2 ink3 at t
+    simp only [columns,List.mem_append,t,true_or,or_true]
+  rcases u with u|h
+  case inr =>
+    refine transport.{0,1} floor0 floor1 ?_ h
+    intro f t
+    change f ∈ promoted.{0,1} Row.a ink1 ink2 at t
+    simp only [columns,List.mem_append,t,true_or,or_true]
+  rcases u with u|h
+  case inr =>
+    refine upLevel floor2 floor3 rfl ?_ ?_ h <;>
+      simp [standards,Rooks.upper,pigment]
+  rcases u with u|h
+  case inr =>
+    refine upLevel floor1 floor2 rfl ?_ ?_ h <;>
+      simp [standards,Rooks.large,pigment]
+  rcases u with u|h
+  case inr =>
+    refine upLevel floor0 floor1 rfl ?_ ?_ h <;>
+      simp [standards,Rooks.middle,pigment]
+
+  rcases u with (((k|k)|k)|k)|k
+  · exact core k
+  · exact floor0.images k
+  · exact floor1.images k
+  · exact floor2.images k
+  exact floor3.images k
+
+end
+end Distances
+
+/- DistancesPlay.lean -/
+namespace Distances
+open Classical
+noncomputable section
+
+open Rooks (Card Size Check)
+universe u v
+variable {m h : Nat} {a b : Table} {x y z x' y' z' : Card} {p : Check}
+
+def parallelAt (m : Nat) (a b : Table) (k : Nat) (s t : Rooks.Table) :=
+  ∀ i, i < k → shared m a b (s i) (t i)
+
+variable {k : Nat} {s t : Rooks.Table}
+
+theorem parallelAt.rev (u : parallelAt m a b k s t) : parallelAt m b a k t s :=
+  fun i j => (u i j).rev
+
+theorem newHand (q : twin m (h+1) a b) (u : parallelAt m a b k s t) (c : Card) :
+    ∃ d i j, twin (m+1) h (extend a i) (extend b j) ∧
+      parallelAt (m+1) (extend a i) (extend b j) (k+1) (Rooks.push c s) (Rooks.push d t) := by
+  obtain ⟨i,f,r,rfl⟩ := present c
+  obtain ⟨j,w⟩ := q.more i
+  refine ⟨f j,i,j,w,?_⟩
+  intro p l
+  cases p with
+  | zero => exact shared.new r
+  | succ p => exact (u p (Nat.lt_of_succ_lt_succ l)).more
+
+theorem inspected {g} (z : g ∈ Rooks.openings k) (q : twin m (h+1) a b)
+    (u : parallelAt m a b k s t) : Rooks.win g s ↔ Rooks.win g t := by
+  simp only [Rooks.openings,List.mem_flatMap,List.mem_map,List.mem_range] at z
+  obtain ⟨c,r,i,v,j,w,l,d,rfl⟩ := z
+  exact (capturedAll r).both q (u _ v) (u _ w) (u _ d)
+
+theorem allGames (n) {g} (z : g ∈ Rooks.stock k n) (v : n < h) (q : twin m h a b)
+    (u : parallelAt m a b k s t) : Rooks.win g s ↔ Rooks.win g t := by
+  induction n generalizing m h k a b s t g with
+  | zero =>
+    cases h with
+    | zero => omega
+    | succ h => exact inspected z q u
+  | succ n ih =>
+    rw [Rooks.stock] at z
+    rcases List.mem_append.mp z with w|w
+    · rcases List.mem_append.mp w with r|r
+      · exact ih r (by omega) q u
+      obtain ⟨i,e,l⟩ := List.mem_flatMap.mp r
+      obtain ⟨j,d,rfl⟩ := List.mem_map.mp l
+      rw [Rooks.win,Rooks.win,ih e (by omega) q u,ih d (by omega) q u]
+    obtain ⟨f,r,rfl⟩ := List.mem_map.mp w
+    cases h with
+    | zero => omega
+    | succ h =>
+      constructor
+      · rintro ⟨c,j⟩
+        obtain ⟨d,_,_,e,b⟩ := newHand q u c
+        exact ⟨d,fun g => j ((ih r (by omega) e b).mpr g)⟩
+      rintro ⟨c,j⟩
+      obtain ⟨d,_,_,e,b⟩ := newHand q.rev u.rev c
+      exact ⟨d,fun g => j ((ih r (by omega) e b).mpr g)⟩
+
+end
+end Distances
+
+/- SpectrumStages.lean -/
+/-! Numerical calibration. One stage now transforms an entire
+operator. Sweeping over stages is itself iterated. -/
+namespace Spectrum
+open Classical
+noncomputable section
+
+abbrev Map := (Nat → Nat) → Nat → Nat
+
+def stages (U : Map → Map) (T : Map) : Nat → Map
+  | 0 => T
+  | n+1 => U (stages U T n)
+
+def chorus (U : Map → Map) (T : Map) (p : Nat → Nat) (x : Nat) :=
+  stages U T (p x) p x
+
+def tide := chorus (chorus Cadence.sweep) Cadence.flight
+
+def roof (p : Nat → Nat) (x : Nat) := p (tide (Cadence.heightAt p) x + 2)
+
+def below (Y : Type 2) (i j : Nat) :=
+  ∃ p, Harmonics.traceOf Y p ∧ i ≤ roof p (j+1)
+
+def ceiling (x : Nat) := roof Kinetic.pulse x
+
+theorem matchesCeiling (i j) : (∃ Y, below Y i j) ↔ i ≤ ceiling (j+1) := by
+  constructor
+  · rintro ⟨Y,p,t,h⟩
+    rw [← (Harmonics.traceExactly _).mp ⟨Y,t⟩] at h
+    exact h
+  intro h
+  obtain ⟨Y,t⟩ := (Harmonics.traceExactly _).mpr rfl
+  exact ⟨Y,_,t,h⟩
+
+end
+end Spectrum
+
+/- HarmonicsSpectrum.lean -/
+namespace Harmonics
+open Classical FlatTables
+noncomputable section
+universe u
+set_option maxHeartbeats 3500000
+set_option synthInstance.maxSize 24000
+set_option synthInstance.maxHeartbeats 800000
+set_option maxRecDepth 4096
+attribute [local irreducible] Gate Form Desk.with Fed
+
+theorem Gate.sp_stages {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires Clock (wires (wires Clock Clock) (wires Clock Clock)))))) e (fun _ _ => @Spectrum.stages) 300 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := h1.map h1
+    let h3 := h2.map h2
+    let h6 := h3.map (h2.map (Form.num.map h2))
+    let h7 := e.with h6
+    let h8 := h7.with h3
+    let h9 := h8.with h2
+    let h12 := ((h6.here e).under h3).under h2
+    let h14 := (h3.here h7).under h2
+    let h16 := h2.here h8
+    let h23 := h9.with Form.num
+    let h25 := h14.under Form.num
+    let h28 := ((h12.under Form.num).ap h25).ap (h16.under Form.num)
+    let h29 := Form.num.here h9
+    let h37 := h3.every (h2.every (Form.num.every ((h28.ap (h29.succ)).test (h25.ap (h28.ap h29)))))
+    refine h6.solve ((h3.every (h2.every ((((h12.ap h14).ap h16).ap (Gate.nat 0 h9)).test h16))).and h37) ?_
+    intro Y i f
+    dsimp only
+    constructor
+    · rintro ⟨a,b⟩
+      funext u v k
+      induction k with
+      | zero => exact (a u v).symm
+      | succ k h => rw [Spectrum.stages.eq_2,b,← h]
+    rintro rfl
+    exact ⟨Spectrum.stages.eq_1,Spectrum.stages.eq_2⟩
+  decide
+
+theorem Gate.sp_chorus {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))) e (fun _ _ => @Spectrum.chorus) 830 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := h1.map h1
+    let h3 := h2.map h2
+    let h4 := e.with h3
+    let h5 := h4.with h2
+    let h6 := h5.with h1
+    let h16 := ((h2.here h4).under h1).under Form.num
+    let h17 := ((Gate.sp_stages (h6.with Form.num)).ap ((((h3.here e).under h2).under h1).under Form.num)).ap h16
+    let h19 := (h1.here h5).under Form.num
+    let h20 := Form.num.here h6
+    let h27 := h2.abstract h2 (h1.abstract h1 (Form.num.abstract Form.num (((h17.ap (h19.ap h20)).ap h19).ap h20)))
+    exact (h3.abstract h3 h27)
+  decide
+
+theorem Gate.sp_tide {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires Clock Clock) (wires Clock Clock))) e (fun _ _ => @Spectrum.tide) 930 := by
+  apply Gate.grow
+  · let h1 := Gate.sp_chorus e
+    exact ((h1.ap (h1.ap (Gate.cad_sweep e))).ap (Gate.cad_flight e))
+  decide
+
+theorem Gate.sp_roof {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires Clock Clock) (wires Clock Clock))) e (fun _ _ => @Spectrum.roof) 1030 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := e.with h1
+    let h3 := h2.with Form.num
+    let h5 := (h1.here e).under Form.num
+    let h13 := (Gate.l_add h3).ap (((Gate.sp_tide h3).ap ((Gate.cad_heightAt h3).ap h5)).ap (Form.num.here h2))
+    exact (h1.abstract h1 (Form.num.abstract Form.num (h5.ap (h13.ap (Gate.nat 2 h3)))))
+  decide
+
+theorem Gate.sp_below {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires Clock (wires Clock Flag))) e (fun Y _ => @Spectrum.below Y) 3100 := by
+  apply Gate.grow
+  · let h1 := e.with Form.num
+    let h2 := h1.with Form.num
+    let h3 := Form.num.map Form.num
+    let h4 := h2.with h3
+    let h6 := h3.here h2
+    let h21 := ((Gate.sp_roof h4).ap h6).ap (((Gate.l_add h4).ap ((Form.num.here h1).under h3)).ap (Gate.nat 1 h4))
+    let h22 := ((Gate.l_le h4).ap (((Form.num.here e).under Form.num).under h3)).ap h21
+    let h26 := Form.num.map Form.truth
+    exact (Form.num.abstract h26 (Form.num.abstract Form.truth (h3.some (((Gate.l_traceOf h4).ap h6).and h22))))
+  decide
+
+end
+end Harmonics
+
+/- SpectrumTests.lean -/
+namespace Spectrum
+open Classical
+noncomputable section
+
+open Rooks
+open Harmonics (Jack)
+open Harmonics.Jack
+
+def binary (p : Nat → Nat → Prop) :=
+  ∃ g ∈ stock 2 rounds, ∀ i j, win g (start i j) ↔ p i j
+
+def relay (P : Type 2 → Nat → Nat → Prop) : Harmonics.Box :=
+  ⟨time,.map time (.map time flag),fun Y _ i j => ULift.up (P Y i.down j.down)⟩
+
+theorem fromBox (P : Type 2 → Nat → Nat → Prop) (h : relay P ∈ Harmonics.rack 3100)
+    (p : Nat → Nat → Prop) (w : ∀ i j, (∃ Y, P Y i j) ↔ p i j) : binary p := by
+  let a := fun _ : Offer => Type 2
+  let e := opening.over a
+  have l := opening.overOld a
+  have c := (allBoxes 3100 _ h).go.atValue (Y:=fun y : Sigma a => y.2)
+    (fun _ => ULift.up 0) (opening.point a) (highZero e)
+  have t := label.map inUpper (highNat e) (highProp e)
+  have s := item.apply inUpper c (item.pull initialLeft l) t
+  have z := item.apply inUpper s (item.pull initialRight l) (highProp e)
+  have b := truth z
+  have v := query.some (P:=fun (w : Offer) (Y : Type 2) => P Y w.down.1 w.down.2) (baseSpace2 opening) b
+  obtain ⟨g,d,b⟩ := v.showNow.later (r:=rounds) (by decide)
+  exact ⟨g,d,fun i j => (b (ULift.up (i,j))).trans (w i j)⟩
+
+theorem orderGame : binary Nat.le := by
+  apply fromBox (fun _ => Nat.le)
+  · exact (Harmonics.Gate.l_le Harmonics.desk Harmonics.Form.num).grow (m:=3100) (by decide)
+  intro i j
+  exact ⟨fun h => h.choose_spec,fun h => ⟨PUnit,h⟩⟩
+
+theorem ceilingGame : binary (fun i j => i ≤ ceiling (j+1)) :=
+  fromBox below (Harmonics.Gate.sp_below Harmonics.desk Harmonics.Form.num) _ matchesCeiling
+
+end
+end Spectrum
+
+/- DistancesNumbers.lean -/
+namespace Distances
+open Classical
+noncomputable section
+
+variable {m h : Nat} {a b : Table} {i j u v : Nat}
+
+abbrev relates (m : Nat) (a b : Table) (i j : Nat) :=
+  shared m a b (Rooks.small.dot i) (Rooks.small.dot j)
+
+theorem numbered (t : twin m (h+1) a b) (i : Nat) :
+    ∃ j s, twin (m+1) h (extend a (origin i)) (extend b s) ∧
+      relates (m+1) (extend a (origin i)) (extend b s) i j := by
+  obtain ⟨s,d⟩ := t.more (origin i)
+  exact ⟨s.index,s,d,shared.new natural⟩
+
+theorem aligned (t : twin m h a b) (r : relates m a b i j) (s : relates m a b i v) :
+    j = v := Rooks.inSmall.one (t.agree r s)
+
+theorem preserved {p} (l : Spectrum.binary p) (t : twin m h a b)
+    (z : Rooks.rounds < h) (r : relates m a b i j) (s : relates m a b u v) :
+    p i u ↔ p j v := by
+  obtain ⟨g,f,c⟩ := l
+  rw [← c,← c]
+  apply allGames Rooks.rounds f z t
+  intro k d
+  match k with
+  | 0 => exact r
+  | _+1 => exact s
+
+theorem prices {g} (t : g ∈ Rooks.challenges) : Spectrum.binary g := by
+  obtain ⟨w,b,rfl⟩ := List.mem_map.mp t
+  exact ⟨w,b,fun i j => Iff.rfl⟩
+
+theorem retains {g} (l : Spectrum.binary g)
+    (t : twin m (h+2) a b) (z : Rooks.rounds < h)
+    (r : relates m a b i j) (s : relates m a b u v) :
+    Rooks.frontier g i u → Rooks.frontier g j v := by
+  rintro ⟨w,d⟩
+  refine ⟨(preserved l t (by omega) r s).mp w,?_⟩
+  intro x y p q a'
+  obtain ⟨x',_,f,c⟩ := numbered t.rev x
+  obtain ⟨y',_,k,e⟩ := numbered f y
+  have b₁ := (preserved Spectrum.orderGame k z c.more r.rev.more.more).mp p
+  have b₂ := (preserved Spectrum.orderGame k z e s.rev.more.more).mp q
+  have b₃ := (preserved l k z c.more e).mp a'
+  obtain ⟨rfl,rfl⟩ := d x' y' b₁ b₂ b₃
+  exact ⟨aligned k.rev c.rev.more r.more.more,aligned k.rev e.rev s.more.more⟩
+
+theorem atSite {i j} (v : pattern i j) (l : Rooks.rounds+4 < layers)
+    {g} (u : g ∈ Rooks.challenges) {x y} (w : Rooks.frontier g x y)
+    (s : i ≤ Spectrum.ceiling (x+1)) :
+    ∃ a b, Rooks.frontier g a b ∧ j ≤ Spectrum.ceiling (a+1) := by
+  have f : ∀ n, Rooks.rounds+4 < n →
+      twin 1 n (fun _ => origin i) (fun _ => origin j) →
+      ∃ a b, Rooks.frontier g a b ∧ j ≤ Spectrum.ceiling (a+1) := by
+    intro n e t
+    obtain ⟨h,rfl⟩ : ∃ h, n = h+4 := ⟨n-4,by omega⟩
+    obtain ⟨a,_,p,r⟩ := numbered t x
+    obtain ⟨b,_,q,d⟩ := numbered p y
+    have c : relates 1 (fun _ => origin i) (fun _ => origin j) i j :=
+      ⟨0,by decide,_,natural,rfl,rfl⟩
+    exact ⟨a,b,retains (prices u) q (by omega) r.more d w,
+      (preserved Spectrum.ceilingGame q (by omega) c.more.more r.more).mp s⟩
+  exact f _ l v
+
+end
+end Distances
+
+/- DistancesClique.lean -/
+namespace Distances
+open Classical
+noncomputable section
+
+set_option maxRecDepth 4096
+
+theorem width : columns.length = 92 := by decide
+
+theorem enough : Rooks.rounds+4 < layers := by decide
+
+theorem finiteRange (f : Nat → Nat) (k : Nat) : ∃ n, ∀ j, j < k → f j < n := by
+  induction k with
+  | zero => exact ⟨0,fun _ _ => by omega⟩
+  | succ k ih =>
+    obtain ⟨n,d⟩ := ih
+    refine ⟨n+f k+1,fun j h => ?_⟩
+    rcases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ h) with rfl|t
+    · omega
+    have := d j t
+    omega
+
+theorem forced {x y} (p : Rooks.board Rooks.challenges x y)
+    (i) (d : i ≤ Spectrum.ceiling (x+1)) : rare pattern i := by
+  obtain ⟨g,q,h⟩ := p
+  obtain ⟨k,r⟩ := Rooks.boundedRows g
+  obtain ⟨n,e⟩ := finiteRange (fun j => Spectrum.ceiling (j+1)) k
+  refine ⟨n,fun j w => ?_⟩
+  obtain ⟨a,b,v,t⟩ := atSite w enough q h d
+  exact Nat.lt_of_le_of_lt t (e a (r a b v))
+
+theorem highSquare :
+    ∃ x y, Rooks.auction ≤ x+1 ∧ Rooks.board Rooks.challenges x y := by
+  have hi := TreeColors.ninetyFifthLarge
+  change 256 ≤ Rooks.auction at hi
+  obtain ⟨r,c,u,v,w⟩ := TreeColors.ninetyFifthMaximum.1
+  change Rooks.separate Rooks.auction r at u
+  by_cases h : ∃ i, i < Rooks.auction ∧ Rooks.auction ≤ r i+1
+  · obtain ⟨i,t,l⟩ := h
+    exact ⟨_,_,l,w i t⟩
+  have d : ((List.range Rooks.auction).map r).Nodup :=
+    List.nodup_iff_pairwise_ne.mpr (List.pairwise_map.mpr
+      ((List.nodup_iff_pairwise_ne.mp List.nodup_range).imp_of_mem
+        fun i j p e => p (u _ _ (List.mem_range.mp i) (List.mem_range.mp j) e)))
+  have sub : (List.range Rooks.auction).map r ⊆ List.range (Rooks.auction-1) := by
+    intro j g
+    obtain ⟨i,t,rfl⟩ := List.mem_map.mp g
+    have z := Nat.lt_of_not_ge (fun u => h ⟨i,List.mem_range.mp t,u⟩)
+    exact List.mem_range.mpr (by omega)
+  have l := d.length_le_of_subset sub
+  simp only [List.length_map,List.length_range] at l
+  omega
+
+theorem cost :
+    ∃ n, Rooks.auction ≤ n ∧ Spectrum.ceiling n < palette := by
+  obtain ⟨x,y,d,w⟩ := highSquare
+  exact ⟨x+1,d,span fun i _ t => forced w i t⟩
+
+end
+end Distances
+
+/- SpectrumGain.lean -/
+namespace Spectrum
+open Classical
+noncomputable section
+
+open Chime TreeColors
+
+/-- Accelerate a whole transformation while preserving comparisons. -/
+structure pushes (U : Map → Map) : Prop where
+  rise : ∀ {T}, rising T → rising (U T)
+  carry : ∀ {T}, rising T → lifts T → lifts (U T)
+  margin : ∀ {T p x}, rising T → fast p → 256 ≤ x → 2*T p x < U T p x
+
+variable {T : Map} {U : Map → Map} {p q : Rate} {x y n m : Nat}
+
+theorem pushes.up (l : pushes U) (u : rising T) (i) : rising (stages U T i) := by
+  induction i with
+  | zero => exact u
+  | succ _ ih => exact l.rise ih
+
+theorem pushes.travels (l : pushes U) (u : rising T) (v : lifts T) (i) :
+    lifts (stages U T i) := by
+  induction i with
+  | zero => exact v
+  | succ j ih => exact l.carry (l.up u j) ih
+
+theorem pushes.steady (l : pushes U) (u : rising T) (s : fast p)
+    (h : 256 ≤ x) (d : n ≤ m) : stages U T n p x ≤ stages U T m p x := by
+  induction d with
+  | refl => exact Nat.le_refl _
+  | @step j _ ih =>
+    have a := l.margin (l.up u j) s h
+    rw [stages]
+    omega
+
+theorem pushes.gain (l : pushes U) (u : rising T) (s : fast p)
+    (h : 256 ≤ x) (d : n < p x) :
+    2 * stages U T n p x < chorus U T p x :=
+  Nat.lt_of_lt_of_le (l.margin (l.up u n) s h) (l.steady u s h (n:=n+1) d)
+
+theorem pushes.more (l : pushes U) : pushes (chorus U) where
+  rise u p s x h := l.up u (p x) p s x h
+  carry u v p q s t a x y h g := Nat.le_trans
+    (l.travels u v (p x) p q s t a x y h g) (l.steady u t (Nat.le_trans h g) (a _ _ h g))
+  margin u s h := l.gain u s h (n:=0) (by have := s _ h; omega)
+
+theorem diagonal : pushes Cadence.sweep where
+  rise := fun h => Cadence.rises h
+  carry := fun h => Cadence.obeys h
+  margin := by
+    intro T p x u s h
+    have a : T p x ≤ advance T p x x := u.monotone s h (show 1 ≤ x by omega)
+    exact Nat.lt_of_le_of_lt (Nat.mul_le_mul_left _ a) (Cadence.overtakes u s h)
+
+theorem veryFast : rising tide := diagonal.more.more.rise Cadence.takesOff
+
+theorem respects : lifts tide := diagonal.more.more.carry Cadence.takesOff Cadence.carries
+
+end
+end Spectrum
+
+/- SpectrumMeasure.lean -/
+namespace Spectrum
+open Classical
+noncomputable section
+
+open TreeColors Chime TreeColors.ArrowRows TreeColors.Summit
+attribute [local irreducible] Summit.count rank94 rank95 ArrowRows.step repeatOp
+  PlotScale.unit Kinetic.pulse Kinetic.heat Kinetic.capacitor
+
+/-- The input y need only dominate x. This form makes the estimate
+independent of the choice of a site on an earlier frontier. -/
+def pays (a f : Rate) :=
+  ∀ ⦃x y⦄, fits x y → 2^(step (Summit.count a) x) < f y
+
+variable {f a : Rate} {T : Map}
+
+theorem pays.speed (u : pays a f) : fast f := by
+  intro x h
+  have t := Nat.lt_trans Nat.lt_two_pow_self (u (x:=x) ⟨h,Nat.le_refl _⟩)
+  exact Nat.lt_trans (rowDoubles a h) t
+
+theorem pays.covers (u : pays a f) : under (step (Summit.count a)) f :=
+  fun _ _ h g => Nat.le_of_lt (Nat.lt_trans Nat.lt_two_pow_self (u ⟨h,g⟩))
+
+theorem pays.raise (u : pays a f) (l : lifts T) (v : rising T) :
+    pays (T (step (Summit.count a))) (fun y => Kinetic.pulse (T f y + 2)) := by
+  intro x y w
+  have hi := l _ _ (rowSpeed a) u.speed u.covers _ _ w.1 w.2
+  have sz := v.preserves (rowSpeed a) x w.1
+  have b := Nat.le_trans hi (ticks _)
+  have h := w.1
+  have d := report (by omega) b (Nat.le_trans (show x ≤ _ from Nat.le_trans
+    (Nat.le_mul_of_pos_left x (by decide : 0 < 2)) (Nat.le_of_lt sz)) b)
+  unfold step at d ⊢
+  rw [Summit.count]
+  exact d
+
+theorem earlier : pays rank95 (Cadence.heightAt Kinetic.pulse) := by
+  intro x y w
+  rw [rank95]
+  exact Cadence.newAt w
+
+theorem measured : pays (tide (step (Summit.count rank95))) ceiling :=
+  earlier.raise respects veryFast
+
+end
+end Spectrum
+
+/- SpectrumVictory.lean -/
+namespace TreeColors
+noncomputable section
+open ArrowRows
+
+theorem ninetySixthPalette : (∃ c, Distances.proper Distances.pattern ninetySixthEntry c) ∧
+    ∀ j c, Distances.proper Distances.pattern j c → ninetySixthEntry ≤ j := Distances.optimum
+
+theorem ninetySixthWidth : Distances.columns.length = 92 := Distances.width
+
+theorem ninetySixthFinite :
+    ∃ k, ∀ d, Distances.rare Distances.pattern d → d < k := Distances.cut
+
+theorem ninetySixthInterval {d}
+    (u : ∀ i, 0 < i → i ≤ d → Distances.rare Distances.pattern i) :
+    d < ninetySixthEntry := Distances.span u
+
+theorem ninetySixthChecks {p} (h : p ∈ Rooks.checks) :
+    Distances.captured p := Distances.capturedAll h
+
+theorem ninetySixthForced {x y} (p : Rooks.board Rooks.challenges x y)
+    (i) (d : i ≤ Spectrum.ceiling (x+1)) : Distances.rare Distances.pattern i :=
+  Distances.forced p i d
+
+theorem ninetySixthSize :
+    ∃ n, ninetyFifthEntry ≤ n ∧ Spectrum.ceiling n < ninetySixthEntry := Distances.cost
+
+namespace Summit
+
+def rank96 := Spectrum.tide (step (count rank95))
+
+theorem doubleRow96 {x} (h : 256 ≤ x) : 2*step (count rank95) x < rank96 x :=
+  Spectrum.veryFast _ (Chime.rowSpeed rank95) _ h
+
+theorem beyond96 {x} (h : 256 ≤ x) : step (count rank95) x < rank96 x := by
+  have := doubleRow96 h
+  omega
+
+theorem higher96 : Higher rank95 rank96 := by
+  intro x h
+  have := doubleRow96 h
+  have := indexUnder rank95 h
+  omega
+
+theorem extra96 {x i} (h : 256 ≤ x) (u : i < step (count rank95) x) :
+    2 * Spectrum.stages (Spectrum.chorus Cadence.sweep) Cadence.flight i
+      (step (count rank95)) x < rank96 x :=
+  Spectrum.diagonal.more.gain Cadence.takesOff (Chime.rowSpeed rank95) h u
+
+theorem measured96 {x} (w : fits x ninetyFifthEntry) :
+    2^(step (count rank96) x) < ninetySixthEntry := by
+  obtain ⟨n,u,v⟩ := ninetySixthSize
+  exact Nat.lt_trans (Spectrum.measured ⟨w.1,Nat.le_trans w.2 u⟩) v
+
+theorem transfer96 {x} (w : fits x ninetyFifthEntry) :
+    fits (step (count rank96) x) ninetySixthEntry ∧
+    step (count rank96) x < ninetySixthEntry := by
+  have u := Nat.lt_trans Nat.lt_two_pow_self (measured96 w)
+  have z := Nat.lt_of_le_of_lt (Nat.le_trans w.1 (Nat.le_mul_of_pos_left x (by decide : 0 < 2)))
+    (rowDoubles rank96 w.1)
+  exact ⟨⟨Nat.le_of_lt z,Nat.le_of_lt u⟩,u⟩
+
+end Summit
+
+namespace PlotScale
+theorem ninetySixthJump :
+    repeatOp unit (Summit.count Summit.rank96 ninetyFifthEntry) ninetyFifthEntry < ninetySixthEntry :=
+  (Summit.transfer96 ⟨ninetyFifthLarge,Nat.le_refl _⟩).2
+end PlotScale
+
+theorem ninetySixthWins : ninetyFifthEntry < ninetySixthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) ninetyFifthLarge))
+    (Fresh.single ninetyFifthLarge PlotScale.ninetySixthJump)
+
+theorem ninetySixthWider : Altitude.Wider ninetyFourthEntry ninetyFifthEntry ninetySixthEntry :=
+  Fresh.shift ninetyFourthLarge ninetyFifthWins (Fresh.single ninetyFifthLarge PlotScale.ninetySixthJump)
+
+theorem ninetySixthLarge : 256 ≤ ninetySixthEntry :=
+  Nat.le_trans ninetyFifthLarge (Nat.le_of_lt ninetySixthWins)
+
+end
+end TreeColors
+
 namespace TreeColors.ArrowRows
 open PlotScale
 noncomputable section
@@ -66377,6 +67700,10 @@ def curve095 (r : Nat) := step (Summit.count Summit.rank95) (curve094 r)
 theorem bound095 {r} (h : 2^r ≤ entry) :
     fits (curve095 r) ninetyFifthEntry ∧ curve095 r < ninetyFifthEntry :=
   Summit.transfer95 (bound094 h).1
+def curve096 (r : Nat) := step (Summit.count Summit.rank96) (curve095 r)
+theorem bound096 {r} (h : 2^r ≤ entry) :
+    fits (curve096 r) ninetySixthEntry ∧ curve096 r < ninetySixthEntry :=
+  Summit.transfer96 (bound095 h).1
 end
 end TreeColors.ArrowRows
 
@@ -66958,10 +68285,22 @@ theorem more095 {x} (h : 256 ≤ x) :
 theorem leap095 {x} (h : 256 ≤ x) :
     ArrowRows.step (Summit.count Summit.rank94) x < Summit.rank95 x :=
   Summit.beyond95 h
-noncomputable def previousValue := ninetyFourthEntry
-noncomputable def latestValue := ninetyFifthEntry
+theorem link096 : ninetyFifthEntry < ninetySixthEntry := ninetySixthWins
+theorem chain096 : entry < ninetySixthEntry := Nat.lt_trans chain095 link096
+theorem value096 : ninetySixthEntry = Distances.palette := rfl
+theorem faster096 : Altitude.Wider ninetyFourthEntry ninetyFifthEntry ninetySixthEntry := ninetySixthWider
+theorem beyond096 : seventySixthEntry < ninetySixthEntry := Nat.lt_trans beyond095 link096
+theorem increase096 : Summit.Higher Summit.rank95 Summit.rank96 := Summit.higher96
+theorem more096 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank95 x < Summit.count Summit.rank96 x :=
+  Summit.strictCount increase096 h
+theorem leap096 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank95) x < Summit.rank96 x :=
+  Summit.beyond96 h
+noncomputable def previousValue := ninetyFifthEntry
+noncomputable def latestValue := ninetySixthEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond094,link095⟩
+  ⟨beyond095,link096⟩
 end TreeColors.Certificate
 
 namespace TreeColors.StrictOrder
@@ -67080,9 +68419,10 @@ noncomputable def values : List Nat :=
    ninetySecondEntry,
    ninetyThirdEntry,
    ninetyFourthEntry,
-   ninetyFifthEntry]
+   ninetyFifthEntry,
+   ninetySixthEntry]
 
-theorem count : values.length = 95 := rfl
+theorem count : values.length = 96 := rfl
 
 set_option maxRecDepth 8192 in
 theorem increasing : List.Pairwise Nat.lt values :=
@@ -67180,6 +68520,7 @@ theorem increasing : List.Pairwise Nat.lt values :=
   prepend Certificate.link093 <|
   prepend Certificate.link094 <|
   prepend Certificate.link095 <|
+  prepend Certificate.link096 <|
   List.pairwise_singleton _ _
 
 theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
@@ -67543,6 +68884,8 @@ theorem margin094 : Clears ninetyThirdEntry ninetyFourthEntry :=
   iterate margin093.base (scaleUp Summit.rank94 _ margin093.base) PlotScale.ninetyFourthJump
 theorem margin095 : Clears ninetyFourthEntry ninetyFifthEntry :=
   iterate margin094.base (scaleUp Summit.rank95 _ margin094.base) PlotScale.ninetyFifthJump
+theorem margin096 : Clears ninetyFifthEntry ninetySixthEntry :=
+  iterate margin095.base (scaleUp Summit.rank96 _ margin095.base) PlotScale.ninetySixthJump
 
 open StrictOrder
 set_option maxRecDepth 8192 in
@@ -67641,6 +68984,7 @@ theorem allMargins : List.Pairwise Clears values :=
   prepend margin093 <|
   prepend margin094 <|
   prepend margin095 <|
+  prepend margin096 <|
   List.pairwise_singleton _ _
 
 theorem gapHeights : Separated (gaps values) := layered (taller allMargins).1
@@ -67655,7 +68999,7 @@ theorem allRatios : List.Pairwise (fun a b => 2^a < b) (ratios values) :=
 theorem increasingGaps : List.Pairwise Nat.lt (gaps values) := increase allGaps
 theorem increasingRatios : List.Pairwise Nat.lt (ratios values) := increase allRatios
 
-theorem gapCount : (gaps values).length = 94 := by
+theorem gapCount : (gaps values).length = 95 := by
   rw [(sizes _).1,StrictOrder.count]
 
 end TreeColors.Acceleration
@@ -67776,6 +69120,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Acceleration.margin093
 #print axioms TreeColors.Acceleration.margin094
 #print axioms TreeColors.Acceleration.margin095
+#print axioms TreeColors.Acceleration.margin096
 #print axioms TreeColors.StrictOrder.literal
 #print axioms TreeColors.StrictOrder.ordinary
 #print axioms TreeColors.StrictOrder.check
@@ -69116,6 +70461,22 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Summit.measured95
 #print axioms TreeColors.Summit.transfer95
 #print axioms TreeColors.PlotScale.ninetyFifthJump
+#print axioms TreeColors.ninetySixthEntry
+#print axioms TreeColors.ninetySixthWins
+#print axioms TreeColors.ninetySixthPalette
+#print axioms TreeColors.ninetySixthWidth
+#print axioms TreeColors.ninetySixthFinite
+#print axioms TreeColors.ninetySixthInterval
+#print axioms TreeColors.ninetySixthChecks
+#print axioms TreeColors.ninetySixthForced
+#print axioms TreeColors.ninetySixthSize
+#print axioms TreeColors.ninetySixthWider
+#print axioms TreeColors.ninetySixthLarge
+#print axioms TreeColors.Summit.doubleRow96
+#print axioms TreeColors.Summit.extra96
+#print axioms TreeColors.Summit.measured96
+#print axioms TreeColors.Summit.transfer96
+#print axioms TreeColors.PlotScale.ninetySixthJump
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -69211,6 +70572,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.ArrowRows.bound093
 #print axioms TreeColors.ArrowRows.bound094
 #print axioms TreeColors.ArrowRows.bound095
+#print axioms TreeColors.ArrowRows.bound096
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -69393,6 +70755,11 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.beyond095
 #print axioms TreeColors.Certificate.increase095
 #print axioms TreeColors.Certificate.more095
+#print axioms TreeColors.Certificate.value096
+#print axioms TreeColors.Certificate.faster096
+#print axioms TreeColors.Certificate.beyond096
+#print axioms TreeColors.Certificate.increase096
+#print axioms TreeColors.Certificate.more096
 #print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.leap082
 #print axioms TreeColors.Certificate.leap083
@@ -69408,6 +70775,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.leap093
 #print axioms TreeColors.Certificate.leap094
 #print axioms TreeColors.Certificate.leap095
+#print axioms TreeColors.Certificate.leap096
 #print axioms TreeColors.Certificate.method082
 #print axioms TreeColors.Certificate.common082
 #print axioms TreeColors.Certificate.equalStart082
@@ -69439,4 +70807,4 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.common091
 #print axioms TreeColors.Certificate.equalStart091
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain095
+#print axioms TreeColors.Certificate.chain096

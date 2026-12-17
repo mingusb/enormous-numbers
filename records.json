@@ -2771,5 +2771,59 @@
       "Summit.transfer95",
       "PlotScale.ninetyFifthJump"
     ]
+  },
+  {
+    "entry": "ninetySixthEntry",
+    "win": "ninetySixthWins",
+    "modules": [
+      "DistancesGraph",
+      "DistancesSheet",
+      "DistancesPattern",
+      "ColorDistances",
+      "DistancesFinite",
+      "DistancesColor",
+      "DistancesLink",
+      "DistancesCapture",
+      "DistancesLayer",
+      "DistancesImages",
+      "DistancesAcross",
+      "DistancesPlay",
+      "SpectrumStages",
+      "HarmonicsSpectrum",
+      "SpectrumTests",
+      "DistancesNumbers",
+      "DistancesClique",
+      "SpectrumGain",
+      "SpectrumMeasure",
+      "SpectrumVictory"
+    ],
+    "title": "Coloring a ruler with forbidden distances",
+    "idea": "Take a table of mathematical data. Expand each row into 92 columns, recording which cells agree. At each new level replace the observation by the set of observations available after adjoining one arbitrary row. Allow one level per permutation of the columns. Start the table at a distance d. If only finitely many distances have the same resulting observation, forbid equal colors at distance d on the infinite ruler. Take the fewest colors sufficient.",
+    "proof": "Only finitely many observations are possible at every finite depth. All forbidden distances therefore lie in a bounded interval, and a finite periodic coloring works. If the first d positive distances are forbidden, d+1 consecutive marks need distinct colors. The comparison proves that equality of observations preserves the winning condition of each game in record 95. A high square of its optimal placement then forces a long initial interval of forbidden distances. The new index dominates twice the result of any earlier stage in a diagonal iteration over transformations of operators.",
+    "independent": "ColorDistances",
+    "source_modules": [
+      "DistancesGraph",
+      "DistancesSheet",
+      "DistancesPattern",
+      "ColorDistances"
+    ],
+    "implementation": "Distances.palette",
+    "clearance": "iterate margin095.base (scaleUp Summit.rank96 _ margin095.base) PlotScale.ninetySixthJump",
+    "audit": [
+      "ninetySixthPalette",
+      "ninetySixthWidth",
+      "ninetySixthFinite",
+      "ninetySixthInterval",
+      "ninetySixthChecks",
+      "ninetySixthForced",
+      "ninetySixthSize",
+      "ninetySixthWider",
+      "ninetySixthLarge",
+      "Summit.doubleRow96",
+      "Summit.extra96",
+      "Summit.measured96",
+      "Summit.transfer96",
+      "PlotScale.ninetySixthJump"
+    ]
   }
 ]
