@@ -70,3 +70,67 @@ the gap and the whole-number ratio exceed 2 raised to this entire iterate.
 \cert{See \lean{Desk.Escapes.gain} and \lean{Altitude.wider}. The latest
 checks in \lean{TreeColors.Certificate} include \lean{gain\recordid},
 \lean{huge\recordid} and \lean{direct\recordid}.}
+
+\clearpage
+\section*{What the green dots mean}\label{strength}
+\pdfbookmark[1]{What the green dots mean}{green}
+A dot on the $D_d(x)$ row represents an entire hierarchy of iteration
+counts. The index $d$ changes at every green dot. Different questions
+about growth have different tests. Here is how to read the strongest ones.
+
+\subsection*{Could the increase come only from a bigger input?}
+Fix $n\ge256$. Starting at record 78, the new rule beats every
+single-number answer of a program of depth at most $n$ allowed to call
+the preceding rule. Running time and the number of calls are unrestricted.
+At the actual records, put $n=A_{j-1}$. With $f$ the preceding rule,
+the lower bound on the jump itself is
+\[
+ \min\left(A_j-n,\ \left\lfloor A_j/n\right\rfloor\right)
+   > 2^{\,\iter{f}{f(n)}(n)} .
+\]
+The preceding page explains how the five spare levels of program
+syntax make this comparison possible.
+
+\subsection*{Could the problem itself account for the increase?}
+In Section~82 the problem is to find a payment threshold. In Section~83
+it is to find a fence budget. Both take a rule $f$ for answering queries
+and turn it into a new rule $U(f)$. A method $T$ says how to combine such
+operations. For instance, Section~81 uses $U$ repeatedly, whereas
+Section~82 repeats the instruction to build a repetition.
+
+To isolate the change in method, keep the problem $U$, the initial
+rule $f$ and the input $n$ identical. At every $j\ge82$ Lean checks
+the following stronger comparison for the new problem and initial rule.
+\[
+ \begin{aligned}
+  h &= T_{j-1}(U)(f), & g &= T_j(U)(f),\\
+  \operatorname{depth}(p)&\le n,\quad p^h(n)=v
+     &&\Longrightarrow\quad v<g(n).
+ \end{aligned}
+\]
+Here $p^h(n)=v$ means that $p$ starts on $[n]$, uses $h$ for queries
+and finishes on $[v]$. In particular it can ask for $h(n)$ directly.
+
+\subsection*{What information may the competitor use?}
+Say that a source $G$ is strictly stronger than $F$ if a fixed program
+using $G$ computes $F$ on all inputs, and no program using $F$ computes
+$G$ on all inputs. This compares access to information. The numerical
+inequalities above require separate proofs.
+
+\smallskip
+{\renewcommand{\arraystretch}{1.13}
+\noindent\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}p{.825\linewidth}@{}}
+\toprule
+Section & What becomes available to the competitor\\\midrule
+\hyperref[entry:85]{85} & Any one well-founded plan within a description budget.\\
+\hyperref[entry:86]{86} & A directory of plans with the option to switch after each answer.\\
+\hyperref[entry:87]{87} & Tables of complete program results over the directory and child tables.\\
+\hyperref[entry:88]{88} & All finite levels of the diagonal extension in a single table.\\
+\hyperref[entry:89]{89} & A diagonal extension at every fork of every admitted tree.\\
+\hyperref[entry:90]{90} & Scripts composing those instructions with arbitrarily nested loops.\\
+\hyperref[entry:91]{91} & Transformations of transformations at all finite type levels.\\
+\bottomrule
+\end{tabular*}}
+\cert{In \lean{TreeColors.Certificate}, check \lean{huge\recordid} for the numerical jump and
+\lean{equalStart\recordid} for the comparison on identical data. See also
+\lean{Relative.simulated} and \lean{Relative.eventuallyExceeds}.}

@@ -2,11 +2,17 @@
 
 How can you tell which of two numbers is larger when you cannot expand the digits of either?
 
-This project defines 90 finite natural numbers and proves that each exceeds its predecessor. The first counts new observations in a tree game by setting binary digits. Later constructions use diagonal operators, higher function types and extremal combinatorics. A record means a new high for this sequence.
+This project defines 91 finite natural numbers and proves that each exceeds its predecessor. The first counts new observations in a tree game by setting binary digits. Later constructions use diagonal operators, higher function types and extremal combinatorics. A record means a new high for this sequence.
 
 [Read the illustrated paper](FiniteRecords.pdf) · [Browse the record ledger](lean/RECORDS.md) · [Download the proof bundle](TreeColors.zip)
 
-The current entry is `TreeColors.ninetiethEntry`. The [standalone proof](lean/Standalone.lean) imports only Lean's built-in library. For a machine check with the pinned Lean toolchain, run
+## What Lean checks
+
+- The theorem `TreeColors.StrictOrder.allPairs` covers all 4,095 pairs of earlier and later entries. The later value is greater, equality is impossible, and the reversed comparison is false.
+- Starting at record 78, both the difference and the integer ratio exceed two raised to the preceding value. The theorem `TreeColors.Certificate.huge091` gives a stronger lower bound on the latest jump.
+- Starting at record 82, the previous and current methods are also compared on identical data. See `TreeColors.Certificate.equalStart091` and the guide on page 94 of the paper.
+
+The current entry is `TreeColors.ninetyFirstEntry`. The [standalone proof](lean/Standalone.lean) imports only Lean's built-in library. For a machine check with the pinned Lean toolchain, run
 
 ```sh
 cd lean

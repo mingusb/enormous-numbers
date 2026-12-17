@@ -2351,5 +2351,51 @@
     ],
     "primitive": "Scales.price",
     "lift": "Scales.strict"
+  },
+  {
+    "title": "Choosing eight numbers from fifteen",
+    "entry": "ninetyFirstEntry",
+    "win": "ninetyFirstWins",
+    "rule": "Parcels.run",
+    "escape": "Summit.escape91",
+    "clears": "Altitude.stage91",
+    "modules": [
+      "ColorKinds",
+      "ColorCollect",
+      "ColorParcels",
+      "ColorAllKinds"
+    ],
+    "idea": "For each named exponent r, choose exactly 2^r entries whose sum is divisible by the same power of two. The new source combines all finite type levels. At any level, rules are compared by applying them to identical arguments before comparing the results.",
+    "proof": "Pair packets with averages of identical parity until their size reaches the required power of two. A list made of zeros and ones proves the sharp threshold. A uniform higher-order construction then strictly exceeds each finite type level and each of its finite iterates. A fixed program with access to any one of them eventually falls short of both the gap and the ratio, even after exponentiation.",
+    "audit": [
+      "Parcels.pairable",
+      "Parcels.choosePair",
+      "Parcels.layer",
+      "Parcels.combine",
+      "Parcels.all",
+      "Parcels.fails",
+      "Parcels.sharp",
+      "Parcels.optimal",
+      "TypesUp.beats",
+      "TypesUp.upgrade",
+      "TypesUp.increasing",
+      "TypesUp.ordered",
+      "TypesUp.higherIterations",
+      "Levels.gatherPort",
+      "Levels.allKinds91",
+      "Levels.noCeiling91",
+      "Levels.above90",
+      "Levels.passValue",
+      "Levels.passLevel",
+      "Parcels.resists",
+      "Parcels.againstEveryKind",
+      "Parcels.strict",
+      "Levels.sound91",
+      "Summit.escape91",
+      "PlotScale.ninetyFirstJump",
+      "ninetyFirstWider"
+    ],
+    "primitive": "Parcels.price",
+    "lift": "Parcels.strict"
   }
 ]

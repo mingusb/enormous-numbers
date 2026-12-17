@@ -33882,6 +33882,369 @@ theorem ninetiethLarge : 256 ≤ ninetiethEntry :=
 end
 end TreeColors
 
+/- ColorKinds.lean -/
+/-! One strict comparison across every finite type level. A transformation
+is compared to another by feeding each the same argument. -/
+namespace TreeColors
+noncomputable section
+namespace TypesUp
+
+def Level : Nat → Type
+  | 0 => Rate
+  | k+1 => Level k → Level k
+
+def stronger : (k : Nat) → Level k → Level k → Prop
+  | 0 => Relative.Strict
+  | k+1 => fun a b => ∀ x : Level k, stronger k (a x) (b x)
+
+def unite : (k : Nat) → (Nat → Level k) → Level k
+  | 0 => Relative.cap
+  | k+1 => fun a x => unite k (fun i => a i x)
+
+theorem beats (k) (a : Nat → Level k) (i) :
+    stronger k (a i) (unite k a) := by
+  induction k with
+  | zero => exact Relative.upper a i
+  | succ k ih => exact fun x => ih (fun j => a j x)
+
+def rise (k) : Level (k+2) :=
+  fun (F : Level (k+1)) (x : Level k) => unite k (fun i => repeatOp F i x)
+
+theorem upgrade (k) (F : Level (k+1)) (i) :
+    stronger (k+1) (fun x => repeatOp F i x) (rise k F) :=
+  fun x => beats k (fun j => repeatOp F j x) i
+
+def seed : (k : Nat) → Level (k+2)
+  | 0 => Scripts.book
+  | k+1 => rise (k+1)
+
+def lower : (k : Nat) → Level (k+2) → Operator
+  | 0 => fun H => H Relative.full
+  | k+1 => fun H => lower k (H (seed k))
+
+theorem lowered (k) {a b : Level (k+2)} (e : stronger (k+2) a b) (g) :
+    Relative.Strict (lower k a g) (lower k b g) := by
+  induction k with
+  | zero => exact e Relative.full g
+  | succ k ih => exact ih (e (seed k))
+
+def stage (k : Nat) := lower k (seed k)
+
+theorem increasing (k g) : Relative.Strict (stage k g) (stage (k+1) g) :=
+  lowered k (a:=seed k) (b:=rise (k+1) (seed k)) (upgrade (k+1) (seed k) 1) g
+
+theorem ordered {i j} (h : i < j) (g) :
+    Relative.Strict (stage i g) (stage j g) := by
+  induction h with
+  | refl => exact increasing _ _
+  | @step k _ ih => exact ih.trans (increasing k g)
+
+theorem higherIterations (k n g) :
+    Relative.Strict (lower k (fun y => repeatOp (seed k) n y) g) (stage (k+1) g) :=
+  lowered k (upgrade (k+1) (seed k) n) g
+
+end TypesUp
+
+end
+end TreeColors
+
+/- ColorCollect.lean -/
+namespace TreeColors
+noncomputable section
+namespace Levels
+open Relative Summit Desk
+
+/-- Slot zero keeps the input oracle available at a fixed small address. -/
+def gather (V : Source) (F : Nat → Operator) : Source :=
+  fun U f => cap (fun
+    | 0 => f
+    | k+1 => F k (V U f))
+
+theorem gatherPort (V F) : Port (gather V F) 2 := by
+  intro U f x
+  change cap _ (x*2*2) = f x
+  unfold cap
+  rw [OwnCode.evenRow,show x*2=OwnCode.slot 0 x by rfl,OwnCode.readWeave]
+
+theorem growsGather (V F) : expands (gather V F) :=
+  Port.sufficient (gatherPort V F) (by decide)
+
+theorem component (V F U f k) :
+    Strict (F k (V U f)) (gather V F U f) := by
+  unfold gather
+  exact upper _ (k+1)
+
+def source91 := gather source90 TypesUp.stage
+theorem expands91 : expands source91 := growsGather _ _
+
+theorem allKinds91 (U f k) :
+    Strict (TypesUp.stage k (source90 U f)) (source91 U f) :=
+  component _ _ _ _ k
+
+theorem noCeiling91 (U f k j) :
+    Strict (TypesUp.lower k (fun y => repeatOp (TypesUp.seed k) j y) (source90 U f))
+      (source91 U f) :=
+  (TypesUp.higherIterations k j _).trans (allKinds91 U f (k+1))
+
+theorem above90 (U f) : Strict (source90 U f) (source91 U f) :=
+  (Scripts.includes Relative.full _).trans (allKinds91 U f 0)
+
+end Levels
+
+end
+end TreeColors
+
+/- ColorParcels.lean -/
+/-! Exact zero-sum threshold for group sizes that are powers of two.
+Partial packages retain all the original items, including equal entries. -/
+namespace TreeColors
+noncomputable section
+namespace Parcels
+
+abbrev Bag := List Nat
+
+def fair (d : Nat) (l : Bag) := l.length = d ∧ d ∣ l.sum
+def picks (d : Nat) (l : Bag) :=
+  ∃ a r, l.Perm (a ++ r) ∧ fair d a
+
+def guarantees (d k : Nat) := ∀ l : Bag, k ≤ l.length → picks d l
+
+theorem pairable {d a b c} (x : fair d a) (y : fair d b) (z : fair d c) :
+    fair (d*2) (a++b) ∨ fair (d*2) (a++c) ∨ fair (d*2) (b++c) := by
+  obtain ⟨la,i,e⟩ := x
+  obtain ⟨lb,j,f⟩ := y
+  obtain ⟨lc,k,g⟩ := z
+  have add {u v : Bag} {m n} (s : u.length=d) (t : v.length=d)
+      (h : u.sum=d*m) (l : v.sum=d*n) (q : 2 ∣ m+n) : fair (d*2) (u++v) := by
+    refine ⟨by rw [List.length_append,s,t];omega,?_⟩
+    rw [List.sum_append,h,l,← Nat.mul_add]
+    exact Nat.mul_dvd_mul_left d q
+  have w : 2 ∣ i+j ∨ 2 ∣ i+k ∨ 2 ∣ j+k := by omega
+  rcases w with h|h|h
+  · exact .inl (add la lb e f h)
+  · exact .inr (.inl (add la lc e g h))
+  exact .inr (.inr (add lb lc f g h))
+
+theorem choosePair {l : List Bag} {d} (m : 3 ≤ l.length) (e : ∀ a ∈ l, fair d a) :
+    ∃ a b r, l.Perm (a::b::r) ∧ fair (d*2) (a++b) := by
+  match l with
+  | a::b::c::r =>
+    rcases pairable (e a (by simp)) (e b (by simp)) (e c (by simp)) with h|h|h
+    · exact ⟨a,b,c::r,.refl _,h⟩
+    · exact ⟨a,c,b::r,.cons a (.swap ..),h⟩
+    exact ⟨b,c,a::r,(List.Perm.swap b a _).trans (.cons b (.swap ..)),h⟩
+  | [] | [_] | [_,_] => simp at m
+
+theorem layer {l : List Bag} {d} (e : ∀ a ∈ l, fair d a) (k : Nat)
+    (v : 2*k+1 ≤ l.length) :
+    ∃ (s : List Bag) (r : Bag), s.length=k ∧ (∀ a ∈ s, fair (d*2) a) ∧
+      l.flatten.Perm (s.flatten ++ r) := by
+  induction k generalizing l with
+  | zero => exact ⟨[],l.flatten,rfl,by simp,.refl _⟩
+  | succ k ih =>
+    obtain ⟨a,b,t,p,z⟩ := choosePair (by omega) e
+    have le := p.length_eq
+    simp only [List.length_cons] at le
+    obtain ⟨s,r,m,h,g⟩ := ih (l:=t)
+      (fun c q => e c (p.mem_iff.mpr (by simp [q]))) (by omega)
+    refine ⟨(a++b)::s,r,by rw [List.length_cons,m],?_,p.flatten.trans ?_⟩
+    · intro x w
+      rcases List.mem_cons.mp w with rfl|j
+      · exact z
+      exact h x j
+    simp only [List.flatten_cons,List.append_assoc]
+    exact (g.append_left b).append_left a
+
+theorem combine (k : Nat) {l : List Bag} {d} (e : ∀ a ∈ l, fair d a)
+    (v : 2*2^k ≤ l.length+1) : picks (d*2^k) l.flatten := by
+  induction k generalizing d l with
+  | zero =>
+    cases l with
+    | nil => simp at v
+    | cons x w => exact ⟨x,w.flatten,.refl _,by simpa using e x List.mem_cons_self⟩
+  | succ k ih =>
+    have t : 0 < 2^k := Nat.pow_pos (by decide)
+    rw [Nat.pow_succ] at v ⊢
+    obtain ⟨s,r,h,q,p⟩ := layer e (2*2^k-1) (by omega)
+    obtain ⟨a,u,z,y⟩ := ih q (by omega)
+    refine ⟨a,u++r,p.trans ?_,?_⟩
+    · rw [← List.append_assoc]
+      exact z.append_right r
+    rw [Nat.mul_comm (2^k),← Nat.mul_assoc]
+    exact y
+
+theorem all (k) (l : Bag) (v : 2*2^k ≤ l.length+1) : picks (2^k) l := by
+  let s := l.map (fun a => [a])
+  have w : ∀ a ∈ s, fair 1 a := by
+    intro a g
+    obtain ⟨x,_,rfl⟩ := List.mem_map.mp g
+    exact ⟨rfl,Nat.one_dvd _⟩
+  have j : s.flatten=l := by
+    unfold s
+    clear v w
+    induction l <;> simp_all only [List.map_nil,List.map_cons,List.flatten_nil,
+      List.flatten_cons,List.singleton_append]
+  have u := combine k w (by unfold s;rw [List.length_map];exact v)
+  rwa [Nat.one_mul,j] at u
+
+def trap (d : Nat) : Bag := List.replicate (d-1) 0 ++ List.replicate (d-1) 1
+
+theorem counts {l : Bag} (w : ∀ x ∈ l, x = 0 ∨ x = 1) :
+    l.sum = l.count 1 ∧ l.length = l.count 0+l.count 1 := by
+  induction l with
+  | nil => exact ⟨rfl,rfl⟩
+  | cons x l ih =>
+    have e := ih (fun t p => w t (List.mem_cons_of_mem _ p))
+    rcases w x List.mem_cons_self with rfl|rfl <;>
+      simp <;> omega
+
+theorem fails {d} (h : 0 < d) : ¬picks d (trap d) := by
+  rintro ⟨a,b,p,j,t⟩
+  have u : ∀ x ∈ a, x = 0 ∨ x = 1 := by
+    intro x q
+    have e := p.mem_iff.mpr (List.mem_append.mpr (.inl q))
+    simp only [trap,List.mem_append,List.mem_replicate] at e
+    exact e.elim (fun z => .inl z.2) (fun z => .inr z.2)
+  have x := p.count_eq 0
+  have y := p.count_eq 1
+  simp [trap,List.count_append,List.count_replicate] at x y
+  have m := counts u
+  have s : 0 < a.sum := by omega
+  have z := Nat.le_of_dvd s t
+  omega
+
+theorem sharp (k b) : guarantees (2^k) b ↔ 2*2^k ≤ b+1 := by
+  constructor
+  · intro e
+    have l := Nat.pow_pos (by decide : 0 < 2) (n:=k)
+    apply Nat.le_of_not_gt
+    intro g
+    exact fails l (e (trap (2^k)) (by simp [trap];omega))
+  intro e l h
+  exact all k l (by omega)
+
+open Desk
+def enough (f n b) := ∀ k, Spectrum f n k → guarantees (2^k) b
+def price (f n) := minimum (enough f n)
+
+theorem optimal (f n) : enough f n (price f n) ∧ ∀ b, enough f n b → price f n ≤ b := by
+  obtain ⟨b,h⟩ := bounded f n
+  apply minimumSpec
+  refine ⟨2*2^b,?_⟩
+  intro k g
+  have m := Nat.pow_le_pow_right (by decide : 0 < 2) (h k g)
+  exact (sharp k _).mpr (by omega)
+
+theorem strict : Summit.Lift price := by
+  intro f n _ p v l a
+  have z := (sharp v _).mp ((optimal f n).1 v ⟨p,by omega,a⟩)
+  have m := Nat.lt_two_pow_self (n:=v)
+  omega
+
+end Parcels
+
+end
+end TreeColors
+
+/- ColorAllKinds.lean -/
+namespace TreeColors
+noncomputable section
+namespace Levels
+open Desk Summit
+
+theorem firstGain : Gaining one := fun _ _ d => Nat.lt_succ_self d
+
+theorem passValue {T P} (s : Sound T P) (a : Rate) {x} (h : 256 ≤ x) :
+    ArrowRows.step (count a) x < P one x (a x) :=
+  Nat.lt_of_lt_of_le (beyondValue firstGain h (a x)) (s.cover firstGain h (a x))
+
+theorem passLevel {T P} (s : Sound T P) (a : Rate) :
+    Higher a (fun x => P one x (a x)) :=
+  fun x h => Nat.lt_of_lt_of_le (sweepGain firstGain h (a x)) (s.cover firstGain h (a x))
+
+def growth91 := boost source91 growth90
+def rate91 := liftGauge rate90
+def engine91 := growth91 engine90
+def gauge91 := rate91 gauge90
+def control91 := engine91 control90
+def meter91 := gauge91 meter90
+
+theorem build91 : Builds growth91 rate91 := boostOK build90 expands91
+theorem imp91 : Improves engine91 gauge91 := build91.gives imp90
+
+theorem sound91 : Sound control91 meter91 := imp91.preserves sound90
+theorem faster91 : Outruns control91 control90 := imp91.outruns sound90
+theorem taller91 : Taller meter91 meter90 := imp91.taller sound90
+
+theorem stronger91 {U} (u : Lift U) {f : Rate}
+    (hf : ∀ n, 256 ≤ n → 0 < f n) :
+    Escapes (control91 U f) (source91 U f) := by
+  intro n h p v l s
+  exact (train build90 imp90 sound90).overSource source91 u f h (hf n h) l s
+
+end Levels
+
+namespace Parcels
+def run := Levels.control91 price Scales.run
+end Parcels
+
+namespace Summit
+open Levels
+
+def rank91 : Rate := fun x => meter91 one x (rank90 x)
+
+theorem floor91 : Track rank91 Parcels.run :=
+  track (sound91.valid (basic Parcels.strict)) floor90
+
+theorem higher91 : Higher rank90 rank91 :=
+  passLevel sound91 rank90
+
+theorem beyond91 {x} (h : 256 ≤ x) :
+    ArrowRows.step (count rank90) x < rank91 x :=
+  passValue sound91 rank90 h
+
+theorem escape91 : Desk.Escapes Parcels.run Scales.run := sound91.acts Parcels.strict _
+end Summit
+
+namespace Parcels
+open Levels Desk
+
+theorem resists : Escapes run (source91 price Scales.run) :=
+  stronger91 strict fun n h =>
+    Nat.zero_lt_of_lt (Summit.above h (Summit.floor90 n h) (Nat.le_refl n))
+
+theorem againstEveryKind (k i : Nat) (p : Cmd) :
+    ∃ b, ∀ n, b ≤ n → ∀ v,
+      Solves (TypesUp.lower k (fun H => repeatOp (TypesUp.seed k) i H)
+        (source90 price Scales.run)) p n v →
+        2^v < run n - n ∧ 2^v < run n / n :=
+  Relative.eventuallyExceeds resists (noCeiling91 _ _ k i).1 p
+
+end Parcels
+
+def ninetyFirstEntry := Parcels.run ninetiethEntry
+
+theorem Altitude.stage91 : Altitude.Clears 14 Parcels.run :=
+  Altitude.advance Altitude.stage90 (Summit.escape91)
+
+namespace PlotScale
+theorem ninetyFirstJump :
+    repeatOp unit (Summit.count Summit.rank91 ninetiethEntry) ninetiethEntry < ninetyFirstEntry :=
+  Summit.floor91 _ ninetiethLarge _ (Nat.le_refl _)
+end PlotScale
+
+theorem ninetyFirstWins : ninetiethEntry < ninetyFirstEntry :=
+  Altitude.wins Altitude.stage91 ninetiethLarge
+
+theorem ninetyFirstWider : Altitude.Wider eightyNinthEntry ninetiethEntry ninetyFirstEntry :=
+  Altitude.wider Altitude.stage91 eightyNinthLarge ninetiethWins
+
+theorem ninetyFirstLarge : 256 ≤ ninetyFirstEntry :=
+  Nat.le_trans ninetiethLarge (Nat.le_of_lt ninetyFirstWins)
+
+end
+end TreeColors
+
 namespace TreeColors.ArrowRows
 open PlotScale
 noncomputable section
@@ -34243,6 +34606,10 @@ def curve090 (r : Nat) := step (Summit.count Summit.rank90) (curve089 r)
 theorem bound090 {r} (h : 2^r ≤ entry) :
     fits (curve090 r) ninetiethEntry ∧ curve090 r < ninetiethEntry :=
   Summit.transfer Summit.floor90 (bound089 h).1
+def curve091 (r : Nat) := step (Summit.count Summit.rank91) (curve090 r)
+theorem bound091 {r} (h : 2^r ≤ entry) :
+    fits (curve091 r) ninetyFirstEntry ∧ curve091 r < ninetyFirstEntry :=
+  Summit.transfer Summit.floor91 (bound090 h).1
 end
 end TreeColors.ArrowRows
 
@@ -34746,10 +35113,40 @@ theorem equalStart090 : Desk.Escapes Scales.run (Levels.control89 Scales.price D
   intro n h p v l a
   have k := Summit.above h (Summit.floor89 n h) (Nat.le_refl n)
   exact method090 Scales.strict Deletion.run h (by omega) l a
-noncomputable def previousValue := eightyNinthEntry
-noncomputable def latestValue := ninetiethEntry
+theorem link091 : ninetiethEntry < ninetyFirstEntry := ninetyFirstWins
+theorem chain091 : entry < ninetyFirstEntry := Nat.lt_trans chain090 link091
+theorem oracle091 : Desk.Escapes Parcels.run Scales.run := Summit.escape91
+theorem value091 : ninetyFirstEntry = Parcels.run ninetiethEntry := rfl
+theorem faster091 : Altitude.Wider eightyNinthEntry ninetiethEntry ninetyFirstEntry := ninetyFirstWider
+theorem growth091 : Altitude.Clears 14 Parcels.run := Altitude.stage91
+theorem comparison091 {x} (h : 256 ≤ x) :
+    repeatOp Scales.run (Scales.run x) x < Parcels.run x :=
+  Desk.iteratePrevious oracle091 h
+theorem beyond091 : seventySixthEntry < ninetyFirstEntry := Nat.lt_trans beyond090 link091
+theorem gain091 : Desk.Gain Scales.run ninetiethEntry ninetiethEntry ninetyFirstEntry :=
+  Desk.Escapes.record oracle091 ninetiethLarge
+theorem huge091 : Desk.Huge Scales.run ninetiethEntry ninetyFirstEntry :=
+  Desk.Gain.huge gain091 ninetiethLarge
+theorem direct091 : 2^ninetiethEntry < ninetyFirstEntry-ninetiethEntry ∧ 2^ninetiethEntry < ninetyFirstEntry/ninetiethEntry :=
+  Desk.Gain.direct gain091 ninetiethLarge
+theorem track091 : Summit.Track Summit.rank91 Parcels.run := Summit.floor91
+theorem increase091 : Summit.Higher Summit.rank90 Summit.rank91 := Summit.higher91
+theorem more091 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank90 x < Summit.count Summit.rank91 x :=
+  Summit.strictCount increase091 h
+theorem leap091 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank90) x < Summit.rank91 x :=
+  Summit.beyond91 h
+theorem method091 : Levels.Outruns Levels.control91 Levels.control90 := Levels.faster91
+theorem common091 : Levels.Taller Levels.meter91 Levels.meter90 := Levels.taller91
+theorem equalStart091 : Desk.Escapes Parcels.run (Levels.control90 Parcels.price Scales.run) := by
+  intro n h p v l a
+  have k := Summit.above h (Summit.floor90 n h) (Nat.le_refl n)
+  exact method091 Parcels.strict Scales.run h (by omega) l a
+noncomputable def previousValue := ninetiethEntry
+noncomputable def latestValue := ninetyFirstEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond089,link090⟩
+  ⟨beyond090,link091⟩
 end TreeColors.Certificate
 
 namespace TreeColors.StrictOrder
@@ -34863,9 +35260,10 @@ noncomputable def values : List Nat :=
    eightySeventhEntry,
    eightyEighthEntry,
    eightyNinthEntry,
-   ninetiethEntry]
+   ninetiethEntry,
+   ninetyFirstEntry]
 
-theorem count : values.length = 90 := rfl
+theorem count : values.length = 91 := rfl
 
 set_option maxRecDepth 8192 in
 theorem increasing : List.Pairwise Nat.lt values :=
@@ -34958,6 +35356,7 @@ theorem increasing : List.Pairwise Nat.lt values :=
   prepend Certificate.link088 <|
   prepend Certificate.link089 <|
   prepend Certificate.link090 <|
+  prepend Certificate.link091 <|
   List.pairwise_singleton _ _
 
 theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
@@ -36219,6 +36618,34 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Summit.escape90
 #print axioms TreeColors.PlotScale.ninetiethJump
 #print axioms TreeColors.ninetiethWider
+#print axioms TreeColors.ninetyFirstEntry
+#print axioms TreeColors.ninetyFirstWins
+#print axioms TreeColors.Parcels.pairable
+#print axioms TreeColors.Parcels.choosePair
+#print axioms TreeColors.Parcels.layer
+#print axioms TreeColors.Parcels.combine
+#print axioms TreeColors.Parcels.all
+#print axioms TreeColors.Parcels.fails
+#print axioms TreeColors.Parcels.sharp
+#print axioms TreeColors.Parcels.optimal
+#print axioms TreeColors.TypesUp.beats
+#print axioms TreeColors.TypesUp.upgrade
+#print axioms TreeColors.TypesUp.increasing
+#print axioms TreeColors.TypesUp.ordered
+#print axioms TreeColors.TypesUp.higherIterations
+#print axioms TreeColors.Levels.gatherPort
+#print axioms TreeColors.Levels.allKinds91
+#print axioms TreeColors.Levels.noCeiling91
+#print axioms TreeColors.Levels.above90
+#print axioms TreeColors.Levels.passValue
+#print axioms TreeColors.Levels.passLevel
+#print axioms TreeColors.Parcels.resists
+#print axioms TreeColors.Parcels.againstEveryKind
+#print axioms TreeColors.Parcels.strict
+#print axioms TreeColors.Levels.sound91
+#print axioms TreeColors.Summit.escape91
+#print axioms TreeColors.PlotScale.ninetyFirstJump
+#print axioms TreeColors.ninetyFirstWider
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -36309,6 +36736,7 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.ArrowRows.bound088
 #print axioms TreeColors.ArrowRows.bound089
 #print axioms TreeColors.ArrowRows.bound090
+#print axioms TreeColors.ArrowRows.bound091
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -36387,6 +36815,12 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.growth090
 #print axioms TreeColors.Certificate.comparison090
 #print axioms TreeColors.Certificate.beyond090
+#print axioms TreeColors.Certificate.oracle091
+#print axioms TreeColors.Certificate.value091
+#print axioms TreeColors.Certificate.faster091
+#print axioms TreeColors.Certificate.growth091
+#print axioms TreeColors.Certificate.comparison091
+#print axioms TreeColors.Certificate.beyond091
 #print axioms TreeColors.Certificate.direct078
 #print axioms TreeColors.Certificate.huge078
 #print axioms TreeColors.Certificate.direct079
@@ -36413,6 +36847,8 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.huge089
 #print axioms TreeColors.Certificate.direct090
 #print axioms TreeColors.Certificate.huge090
+#print axioms TreeColors.Certificate.direct091
+#print axioms TreeColors.Certificate.huge091
 #print axioms TreeColors.Certificate.gain078
 #print axioms TreeColors.Certificate.gain079
 #print axioms TreeColors.Certificate.gain080
@@ -36426,6 +36862,7 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.gain088
 #print axioms TreeColors.Certificate.gain089
 #print axioms TreeColors.Certificate.gain090
+#print axioms TreeColors.Certificate.gain091
 #print axioms TreeColors.Certificate.track080
 #print axioms TreeColors.Certificate.increase080
 #print axioms TreeColors.Certificate.more080
@@ -36459,6 +36896,9 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.track090
 #print axioms TreeColors.Certificate.increase090
 #print axioms TreeColors.Certificate.more090
+#print axioms TreeColors.Certificate.track091
+#print axioms TreeColors.Certificate.increase091
+#print axioms TreeColors.Certificate.more091
 #print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.leap082
 #print axioms TreeColors.Certificate.leap083
@@ -36469,6 +36909,7 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.leap088
 #print axioms TreeColors.Certificate.leap089
 #print axioms TreeColors.Certificate.leap090
+#print axioms TreeColors.Certificate.leap091
 #print axioms TreeColors.Certificate.method082
 #print axioms TreeColors.Certificate.common082
 #print axioms TreeColors.Certificate.equalStart082
@@ -36496,5 +36937,8 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.Certificate.method090
 #print axioms TreeColors.Certificate.common090
 #print axioms TreeColors.Certificate.equalStart090
+#print axioms TreeColors.Certificate.method091
+#print axioms TreeColors.Certificate.common091
+#print axioms TreeColors.Certificate.equalStart091
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain090
+#print axioms TreeColors.Certificate.chain091

@@ -105,7 +105,9 @@ def render():
                 raise ValueError(f'Missing algorithm or certificate on page {i+1}')
         if 'How to compare two growth rules' not in doc[n+1].get_text():
             raise ValueError('Missing oracle comparison')
-        if 'Verification and scope' not in doc[n+2].get_text() or 'References' not in doc[n+3].get_text():
+        if 'What the green dots mean' not in doc[n+2].get_text():
+            raise ValueError('Missing growth guide')
+        if 'Verification and scope' not in doc[n+3].get_text() or 'References' not in doc[n+4].get_text():
             raise ValueError('Missing verification or bibliography page')
         if '?'*2 in ''.join(p.get_text() for p in doc):
             raise ValueError('Unresolved cross-reference')

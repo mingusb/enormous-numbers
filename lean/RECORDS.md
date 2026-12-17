@@ -1,4 +1,4 @@
-# 90 finite records
+# 91 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -94,6 +94,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 88 | When does the last diagonal bit settle? | `eightyEighthEntry` | `eightyEighthWins` |
 | 89 | Recovering a word after one deletion | `eightyNinthEntry` | `eightyNinthWins` |
 | 90 | How far can four weights take us? | `ninetiethEntry` | `ninetiethWins` |
+| 91 | Choosing eight numbers from fifteen | `ninetyFirstEntry` | `ninetyFirstWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -792,3 +793,11 @@ Measure all integer differences in a range with weights allowed on either pan. T
 There are at most three choices per weight. Powers of three attain the resulting bound without gaps. Quadrupling a unit a prescribed number of times names a range forcing more weights than that number. The script comparison holds even if a finite nesting depth and an iteration count are chosen arbitrarily. For each such source and each fixed program, the new margin eventually exceeds two raised to that program's output.
 
 Lean verifies `eightyNinthEntry < ninetiethEntry` by `ninetiethWins`. The proof bundle includes `ColorScripts.lean`, `ColorWeighing.lean`, `ColorInterpreted.lean`.
+
+## 91. Choosing eight numbers from fifteen
+
+For each named exponent r, choose exactly 2^r entries whose sum is divisible by the same power of two. The new source combines all finite type levels. At any level, rules are compared by applying them to identical arguments before comparing the results.
+
+Pair packets with averages of identical parity until their size reaches the required power of two. A list made of zeros and ones proves the sharp threshold. A uniform higher-order construction then strictly exceeds each finite type level and each of its finite iterates. A fixed program with access to any one of them eventually falls short of both the gap and the ratio, even after exponentiation.
+
+Lean verifies `ninetiethEntry < ninetyFirstEntry` by `ninetyFirstWins`. The proof bundle includes `ColorKinds.lean`, `ColorCollect.lean`, `ColorParcels.lean`, `ColorAllKinds.lean`.

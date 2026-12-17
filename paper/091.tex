@@ -1,0 +1,45 @@
+\recpage{Choosing eight numbers from fifteen}
+From any fifteen nonnegative integers, even with repeats, choose
+eight whose sum is divisible by eight. Why does this always work?
+We prove the power-of-two case of the Erd\H{o}s--Ginzburg--Ziv
+theorem~\cite{egz}, including the sharp threshold.
+
+\begin{method}{Build a group of size $m=2^r$ with an integer average}
+\inputline{At least $2m-1$ integers, each in a separate packet}
+\outputline{One packet with $m$ original integers and sum divisible by $m$}
+\For{$r$ rounds}
+  \While{at least three packets from this round remain}
+    \State Choose two of the first three whose averages have equal parity
+    \State Move their union to the next round
+  \EndWhile
+  \State Discard the unmatched packets and start the next round
+\EndFor
+\State \Return one surviving packet
+\end{method}
+
+\subsection*{Why the count is sharp}
+In each round the packets have equal size and integer averages.
+Two of three averages agree in parity. The merged average is again
+an integer. From $4a-1$ packets we can make $2a-1$ pairs, just enough
+for the next round. The items stay disjoint.
+With $m-1$ zeros and $m-1$ ones every choice of $m$ items has sum
+strictly between 0 and $m$. Thus the threshold is exactly $2m-1$.
+Use the least list length sufficient for every $r$ named by a program
+of depth at most $2n$.
+
+\subsection*{No fixed ceiling on the type of a rule}
+A level-zero object answers numerical questions. A level-one object
+transforms such a source. Level two transforms those transformations.
+Continue to any finite level. At level zero, pack a sequence of sources
+and add a diagonal step. At the next level, give all transformations
+the same argument and combine their answers one level down.
+This strictly improves on each member for every common argument.
+
+\bclaim{Record 91.} Start from the script operation in Section~90.
+At each higher type combine all finite iterates. Apply the resulting
+objects back down to numerical sources and combine all finite levels.
+The list-length problem with that source sets the number of upgrades
+at $n=A_{90}$, counting from zero.
+\cert{$A_{91}$ is \lean{ninetyFirstEntry}. See \lean{Parcels.sharp},
+\lean{TypesUp.beats}, \lean{Levels.noCeiling91},
+\lean{Parcels.againstEveryKind} and \lean{ninetyFirstWins}.}
