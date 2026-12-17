@@ -304,5 +304,31 @@
       "Reactor.lower",
       "PlotScale.seventeenthJump"
     ]
+  },
+  {
+    "title": "Coloring words with independent blanks",
+    "entry": "eighteenthEntry",
+    "win": "eighteenthWins",
+    "modules": [
+      "ColorLine",
+      "ColorAlphabet",
+      "ColorRich",
+      "ColorFrame",
+      "ColorWordSpace"
+    ],
+    "idea": "Let n be the seventeenth entry. Color ordered n-tuples of words on n letters with n colors. A frame concatenates variable blocks, using one independent letter per block. Each successive frame has more blocks than the entire preceding width. Seek the largest width cutoff admitting a coloring with no tower of 2n plus the first width frames whose every selection and filling is monochromatic.",
+    "proof": "Establish Hales–Jewett and its multidimensional form with finite color tables. Build a free ultrafilter whose members contain frames of arbitrarily high dimension. Successive choices give an infinite tower with simultaneous monochromatic fillings. Finite compactness gives an attained width threshold. Colorings depending only on word lengths recover the lower bound from Section 7.",
+    "audit": [
+      "Alphabet.pairLine",
+      "Alphabet.amplify",
+      "Alphabet.hj",
+      "Alphabet.multidimensional",
+      "Alphabet.rich",
+      "Alphabet.infinite",
+      "Alphabet.exactRun",
+      "Alphabet.extend",
+      "Alphabet.fromRamsey",
+      "PlotScale.eighteenthJump"
+    ]
   }
 ]

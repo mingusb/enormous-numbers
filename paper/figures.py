@@ -28,7 +28,53 @@ def extract(archive, part):
     return '\n'.join(found)+'\n'
 
 
+def folded(data):
+    """Each horizontal run increases in height. Turns continue the same curve."""
+    n = len(data)
+    rows = (n + 13) // 14
+    width = 382
+    rise = 33 if rows < 4 else 24
+    pitch = rise + 39
+    pos = []
+    for row in range(rows):
+        count = n // rows + int(row < n % rows)
+        for i in range(count):
+            t = i/(count-1)
+            x = width*(1-t if row%2 else t)
+            pos.append((x, pitch*row+rise*t, row))
+    tex = [r'\begin{tikzpicture}[x=1pt,y=1pt,baseline]',
+           r'\definecolor{lineink}{HTML}{12677C}',
+           r'\definecolor{tint}{HTML}{DAECEE}']
+    for i,(_,k,_) in enumerate(data):
+        x,y,row = pos[i]
+        here = f'({x:.2f},{y:.2f})'
+        if i:
+            a,b,prev = pos[i-1]
+            start = f'({a:.2f},{b:.2f})'
+            if row == prev:
+                dx = (x-a)*.43
+                controls = f'+({dx:.2f},0) and +({-dx:.2f},0)'
+                kx,ky = (a+x)/2,(b+y)/2-10
+            else:
+                dx = 14 if row%2 else -14
+                controls = f'+({dx},0) and +({dx},0)'
+                kx,ky = x+dx*1.78,(b+y)/2
+            tex.append(r'\draw[lineink,line width=1.3pt] '+
+                       f'{start} .. controls {controls} .. {here};')
+            tex.append(r'\node[text=lineink,inner sep=0pt,font=\small\bfseries] at '+
+                       f'({kx:.2f},{ky:.2f}) '+r'{\hyperref[entry:'+str(i+1)+
+                       r']{\(\boldsymbol{'+k+r'}\)}};')
+        if i == n-1:
+            tex.append(rf'\fill[tint] {here} circle (5.5pt);')
+        tex.append(rf'\filldraw[fill=lineink,draw=white,line width=.8pt] {here} circle (3pt);')
+        tex.append(rf'\node[above=2pt,font=\small] at {here} '+
+                   r'{\hyperref[entry:'+str(i+1)+r']{$A_{'+str(i+1)+r'}$}};')
+    return '\n'.join([*tex,r'\end{tikzpicture}'])+'\n'
+
+
 def graph(data):
+    if len(data) >= 18:
+        return folded(data)
     n = len(data)
     # A single scale for the entire sequence. The gaps are ordinal only.
     w = 427/(n-1)

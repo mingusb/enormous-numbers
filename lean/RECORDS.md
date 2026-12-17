@@ -1,4 +1,4 @@
-# 17 finite records
+# 18 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -21,6 +21,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 15 | A countdown that raises the base | `fifteenthEntry` | `fifteenthWins` |
 | 16 | The longest reduction of a typed program | `sixteenthEntry` | `sixteenthWins` |
 | 17 | Counting reachable reaction states | `seventeenthEntry` | `seventeenthWins` |
+| 18 | Coloring words with independent blanks | `eighteenthEntry` | `eighteenthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -135,3 +136,11 @@ Use two storage places, one control token and tickets at levels zero through n. 
 From one idle state to the next, the highest ticket count that changes decreases. Each intermediate phase is finite. The finitely branching system therefore terminates from the specified start and has finitely many reachable states. A schedule that completes each transfer and restores all units can reach the output of the nested iteration of Section 4. Each step adds at most one unit and a terminating path cannot repeat a state, giving the strict comparison.
 
 Lean verifies `sixteenthEntry < seventeenthEntry` by `seventeenthWins`. The proof bundle includes `ColorCensus.lean`, `ColorReactor.lean`, `ColorReactionScale.lean`.
+
+## 18. Coloring words with independent blanks
+
+Let n be the seventeenth entry. Color ordered n-tuples of words on n letters with n colors. A frame concatenates variable blocks, using one independent letter per block. Each successive frame has more blocks than the entire preceding width. Seek the largest width cutoff admitting a coloring with no tower of 2n plus the first width frames whose every selection and filling is monochromatic.
+
+Establish Hales–Jewett and its multidimensional form with finite color tables. Build a free ultrafilter whose members contain frames of arbitrarily high dimension. Successive choices give an infinite tower with simultaneous monochromatic fillings. Finite compactness gives an attained width threshold. Colorings depending only on word lengths recover the lower bound from Section 7.
+
+Lean verifies `seventeenthEntry < eighteenthEntry` by `eighteenthWins`. The proof bundle includes `ColorLine.lean`, `ColorAlphabet.lean`, `ColorRich.lean`, `ColorFrame.lean`, `ColorWordSpace.lean`.

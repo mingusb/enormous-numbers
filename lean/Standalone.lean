@@ -6341,6 +6341,720 @@ theorem seventeenthWins : sixteenthEntry < seventeenthEntry :=
 end
 end TreeColors
 
+/- ColorLine.lean -/
+/-! Variable words. A line has one or more holes, all filled alike.
+A frame concatenates lines with independently chosen letters. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Alphabet
+
+abbrev Word := List Nat
+abbrev Line := List (Option Nat)
+abbrev Frame := List Line
+
+def Good (a : Nat) (w : Word) := ∀ x ∈ w, x < a
+def Valid (a : Nat) (l : Line) := none ∈ l ∧ ∀ x, some x ∈ l → x < a
+def Fit (a : Nat) (s : Frame) := ∀ l ∈ s, Valid a l
+def fill (l : Line) (i : Nat) := l.map (fun t => t.getD i)
+def width (s : Frame) := s.flatten.length
+def spread : Frame → Word → Word
+  | l::s,i::w => fill l i ++ spread s w
+  | _,_ => []
+
+def menu (a k : Nat) := words (List.range a) k
+
+variable {a k : Nat} {l : Line} {s : Frame} {u v : Word}
+
+theorem join (p : Good a u) (q : Good a v) : Good a (u++v) :=
+  fun x m => (List.mem_append.mp m).elim (p x) (q x)
+
+theorem goodFill (b : Valid a l) {i} (h : i < a) : Good a (fill l i) := by
+  intro x m
+  obtain ⟨_|z,p,rfl⟩ := List.mem_map.mp m
+  · exact h
+  exact b.2 _ p
+
+theorem widthStep (l : Line) (s) : width (l::s) = l.length + width s := by
+  simp [width]
+
+theorem lengthFill (l : Line) (i) : (fill l i).length = l.length :=
+  List.length_map _
+
+theorem widthGE (p : Fit a s) : s.length ≤ width s := by
+  induction s with
+  | nil => exact Nat.zero_le _
+  | cons l s ih =>
+    have g := List.length_pos_of_mem (p _ List.mem_cons_self).1
+    have z := ih (fun x b => p x (List.mem_cons_of_mem _ b))
+    rw [List.length_cons,widthStep]
+    omega
+
+theorem fits (p : Fit a s) (e : u.length = s.length) (d : Good a u) :
+    Good a (spread s u) ∧ (spread s u).length = width s := by
+  induction s generalizing u with
+  | nil => exact ⟨by simp [Good,spread],rfl⟩
+  | cons l s ih =>
+    cases u with
+    | nil => simp at e
+    | cons i w =>
+      obtain ⟨g,t⟩ := ih (u:=w) (fun x m => p x (List.mem_cons_of_mem _ m))
+        (Nat.succ.inj e) (fun x m => d x (List.mem_cons_of_mem _ m))
+      rw [spread]
+      exact ⟨join (goodFill (p l List.mem_cons_self) (d _ List.mem_cons_self)) g,
+        by rw [List.length_append,lengthFill,t,widthStep]⟩
+
+theorem has (p : Good a u) (h : u.length ≤ k) : u ∈ menu a k :=
+  wordsMem h (fun _ b => List.mem_range.mpr (p _ b))
+
+theorem duplicate {X : Type} (L : List X) (f : Nat → X) (b : ∀ i, i ≤ L.length → f i ∈ L) :
+    ∃ i j, i < j ∧ j ≤ L.length ∧ f i = f j := by
+  apply Classical.byContradiction
+  intro d
+  let l := (List.range (L.length+1)).map f
+  have m : l.Nodup := by
+    apply List.pairwise_map.mpr
+    exact List.pairwise_lt_range.imp_of_mem (fun _ t p e =>
+      d ⟨_,_,p,Nat.le_of_lt_succ (List.mem_range.mp t),e⟩)
+  have g : l.length ≤ L.length := m.length_le_of_subset (by
+    intro y t
+    obtain ⟨i,v,rfl⟩ := List.mem_map.mp t
+    exact b _ (Nat.le_of_lt_succ (List.mem_range.mp v)))
+  simp [l] at g; omega
+
+def Rule (a : Nat) (f : Nat → Nat) (X : Type) (L : List X) (N : Nat) :=
+  ∀ C : Word → X, (∀ w, C w ∈ L) →
+    ∃ l, Valid a l ∧ l.length = N ∧ ∀ i, i < a → C (fill l i) = C (fill l (f i))
+
+def freeze (a i : Nat) := if i = a then 0 else i
+
+theorem pairLine (a) (X : Type) (L : List X) : Rule (a+1) (freeze a) X L L.length := by
+  intro C b
+  let k := L.length
+  let w := fun i => List.replicate i 0 ++ List.replicate (k-i) a
+  obtain ⟨i,j,u,v,g⟩ := duplicate L (fun t => C (w t)) (fun _ _ => b _)
+  let l := List.replicate i (some 0) ++ List.replicate (j-i) none ++
+    List.replicate (k-j) (some a)
+  have good : Valid (a+1) l := by
+    constructor
+    · exact List.mem_append_left _ (List.mem_append_right _ (List.mem_replicate.mpr ⟨by omega,rfl⟩))
+    intro x t
+    simp [l,List.mem_replicate] at t
+    omega
+  have left : fill l a = w i := by
+    simp only [fill,l,List.map_append,List.map_replicate,Option.getD_some,Option.getD_none,
+      List.append_assoc,List.replicate_append_replicate]
+    rw [show j-i+(k-j) = k-i by unfold k; omega]
+  have right : fill l 0 = w j := by
+    simp only [fill,l,List.map_append,List.map_replicate,Option.getD_some,Option.getD_none,
+      List.replicate_append_replicate]
+    rw [Nat.add_sub_of_le (Nat.le_of_lt u)]
+  refine ⟨l,good,by simp [l,k]; omega,?_⟩
+  intro t _
+  by_cases e : t = a
+  · rw [e,freeze,ite_eq_left rfl,left,right]; exact g
+  rw [freeze,ite_eq_right e]
+
+end Alphabet
+
+end
+end TreeColors
+
+/- ColorAlphabet.lean -/
+/-! Amplify a one-variable invariance property to any number of
+independent variables. The palette is allowed to consist of color tables. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Alphabet
+
+def Lines (a : Nat) (f : Nat → Nat) :=
+  ∀ (X : Type) (L : List X), ∃ N, Rule a f X L N
+
+def Flat (a k : Nat) (f : Nat → Nat) (X : Type) (L : List X) (N : Nat) :=
+  ∀ C : Word → X, (∀ w, C w ∈ L) →
+    ∃ s, Fit a s ∧ s.length = k ∧ width s = N ∧
+      ∀ w, Good a w → w.length = k → C (spread s w) = C (spread s (w.map f))
+
+def charts {X : Type} (L : List X) (ws : List Word) := words L ws.length
+
+theorem chart {X : Type} {L : List X} (ws : List Word) (f : Word → X)
+    (b : ∀ u, f u ∈ L) : ws.map f ∈ charts L ws :=
+  wordsMem (by simp) (by rw [List.forall_mem_map]; exact fun _ _ => b _)
+
+theorem amplify {a f} (h : Lines a f) (preserve : ∀ i, i < a → f i < a) (k : Nat) :
+    ∀ (X : Type) (L : List X), ∃ N, Flat a k f X L N := by
+  induction k with
+  | zero =>
+    intro X L
+    refine ⟨0,fun C _ => ⟨[],by simp [Fit],rfl,rfl,?_⟩⟩
+    intro w _ _
+    rfl
+  | succ k ih =>
+    intro X L
+    let V := menu a k
+    obtain ⟨j,m⟩ := h _ (charts L V)
+    let U := menu a j
+    obtain ⟨t,r⟩ := ih _ (charts L U)
+    refine ⟨j+t,?_⟩
+    intro C b
+    obtain ⟨s,u,z,y,q⟩ := r (fun v => U.map (fun p => C (p++v))) (fun _ => chart _ _ (fun _ => b _))
+    obtain ⟨l,o,d,w⟩ := m (fun p => V.map (fun v => C (p++spread s v)))
+      (fun _ => chart _ _ (fun _ => b _))
+    refine ⟨l::s,?_,by simp [z],by rw [widthStep,d,y],?_⟩
+    · intro l e
+      rcases List.mem_cons.mp e with rfl|i
+      · exact o
+      exact u l i
+    rintro (_|⟨i,v⟩) g e
+    · simp at e
+    have e' : v.length = k := Nat.succ.inj e
+    have gv : Good a v := fun _ x => g _ (List.mem_cons_of_mem _ x)
+    have gi := g _ List.mem_cons_self
+    have p := List.map_inj_left.mp (q v gv e') (fill l i)
+      (has (goodFill o gi) (Nat.le_of_eq ((lengthFill _ _).trans d)))
+    have t := List.map_inj_left.mp (w i gi)
+    have keep : v.map f ∈ V := by
+      apply has _ (by simp [e'])
+      intro x m
+      obtain ⟨z,y,rfl⟩ := List.mem_map.mp m
+      exact preserve _ (gv z y)
+    exact p.trans (t _ keep)
+
+def plug (l : Line) (e : Option Nat) :=
+  l.map (fun i => i.orElse (fun _ => e))
+
+def build : Frame → Line → Line
+  | l::s,e::v => plug l e ++ build s v
+  | _,_ => []
+
+theorem buildSpec {a s v} (u : Fit a s) (e : List.length v = s.length)
+    (g : ∀ i, some i ∈ v → i < a) :
+    (build s v).length = width s ∧ (none ∈ v → none ∈ build s v) ∧
+    (∀ i, some i ∈ build s v → i < a) ∧
+    ∀ x, fill (build s v) x = spread s (fill v x) := by
+  induction s generalizing v with
+  | nil => cases v <;> simp [width,build,fill,spread] at *
+  | cons l s ih =>
+    cases v with
+    | nil => simp at e
+    | cons c v =>
+      obtain ⟨w,n,b,f⟩ := ih (fun _ m => u _ (List.mem_cons_of_mem _ m)) (v:=v)
+        (Nat.succ.inj e) (fun _ h => g _ (List.mem_cons_of_mem _ h))
+      have ok := u l List.mem_cons_self
+      rw [build]
+      refine ⟨by rw [List.length_append,w,widthStep]; simp [plug],?_,?_,?_⟩
+      · intro h
+        rcases List.mem_cons.mp h with rfl|m
+        · exact List.mem_append_left _ (List.mem_map.mpr ⟨none,ok.1,rfl⟩)
+        exact List.mem_append_right _ (n m)
+      · intro i m
+        rcases List.mem_append.mp m with t|t
+        · obtain ⟨_|j,r,v⟩ := List.mem_map.mp t
+          · exact g _ (List.mem_cons.mpr (.inl v.symm))
+          exact ok.2 _ ((show some j = some i from v) ▸ r)
+        exact b i t
+      intro x
+      have z : fill (plug l c) x = fill l (c.getD x) := by
+        unfold plug fill
+        rw [List.map_map]
+        apply List.map_congr_left
+        rintro (_|_) _
+        · rfl
+        rfl
+      rw [show fill (c::v) x = c.getD x :: fill v x from rfl,spread]
+      rw [show fill (plug l c ++ build s v) x = fill (plug l c) x ++ fill (build s v) x from
+        List.map_append,z,f]
+
+/-- Hales-Jewett for a finite alphabet. -/
+theorem hj (a : Nat) : Lines (a+1) (fun _ => 0) := by
+  induction a with
+  | zero =>
+    intro X L
+    refine ⟨1,fun C _ => ⟨[none],by simp [Valid],rfl,?_⟩⟩
+    intro i h
+    rw [show i=0 by omega]
+  | succ a ih =>
+    intro X L
+    obtain ⟨k,y⟩ := ih X L
+    have d : Lines (a+1+1) (freeze (a+1)) := fun A B => ⟨_,pairLine _ A B⟩
+    have r (i) (h : i < a+1+1) : freeze (a+1) i < a+1+1 := by
+      unfold freeze; split <;> omega
+    obtain ⟨N,z⟩ := amplify d r k X L
+    refine ⟨N,?_⟩
+    intro C b
+    obtain ⟨s,g,t,w,f⟩ := z C b
+    obtain ⟨v,u,l,p⟩ := y (fun q => C (spread s q)) (fun _ => b _)
+    obtain ⟨i,m,j,e⟩ := buildSpec g (v:=v) (l.trans t.symm)
+      (fun x h => Nat.lt_succ_of_lt (u.2 x h))
+    refine ⟨_,⟨m u.1,j⟩,i.trans w,?_⟩
+    intro x h
+    rw [e,e]
+    by_cases a' : x < a+1
+    · exact p x a'
+    have xeq : x = a+1 := by omega
+    have ok : Valid (a+1+1) v := ⟨u.1,fun q c => Nat.lt_succ_of_lt (u.2 q c)⟩
+    have eq : (fill v x).map (freeze (a+1)) = fill v 0 := by
+      unfold fill
+      rw [List.map_map]
+      apply List.map_congr_left
+      rintro (_|q) z
+      · simp [freeze,xeq]
+      have t := u.2 q z
+      simp [freeze,show q ≠ a+1 by omega]
+    exact (f _ (goodFill ok h) ((lengthFill _ _).trans l)).trans
+      (congrArg (fun q => C (spread s q)) eq)
+
+def Box (a : Nat) (s : Frame) (P : Word → Prop) :=
+  ∀ w, Good a w → w.length = s.length → P (spread s w)
+
+theorem multidimensional {a} (h : 0 < a) (k : Nat) (X : Type) (L : List X)
+    (C : Word → X) (b : ∀ w, C w ∈ L) :
+    ∃ s, Fit a s ∧ s.length = k ∧ ∃ c, Box a s (fun w => C w = c) := by
+  obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt h)
+  obtain ⟨_,t⟩ := amplify (hj a) (fun _ _ => Nat.succ_pos _) k X L
+  obtain ⟨s,u,r,_,j⟩ := t C b
+  refine ⟨s,u,r,C (spread s (List.replicate k 0)),?_⟩
+  intro w e m
+  have y : w.map (fun _ => 0) = List.replicate w.length 0 := by
+    clear m
+    induction w with
+    | nil => rfl
+    | cons _ _ ih =>
+      rw [List.map_cons,List.length_cons,List.replicate_succ,ih (fun _ p => e _ (List.mem_cons_of_mem _ p))]
+  have p := j w e (m.trans r)
+  rwa [y,m,r] at p
+
+end Alphabet
+
+end
+end TreeColors
+
+/- ColorRich.lean -/
+/-! A free ultrafilter in which every large set contains boxes of
+arbitrarily high dimension. Numeric codes only transport word data. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Alphabet
+
+open Blocks Maximal
+
+def pair (i j : Nat) := (i+j)*(i+j)+i+1
+def encode : Word → Nat
+  | [] => 0
+  | i::w => pair i (encode w)
+
+def lengthOf (i : Nat) :=
+  if h : ∃ w, encode w = i then (choose h).length else 0
+
+theorem pairLT {i j x y} (h : i+j < x+y) : pair i j < pair x y := by
+  have s := Nat.mul_le_mul h h
+  change (i+j+1)*(i+j+1) ≤ (x+y)*(x+y) at s
+  rw [Nat.succ_mul,Nat.mul_succ] at s
+  unfold pair
+  omega
+
+theorem pairInj {i j x y} (h : pair i j = pair x y) : i = x ∧ j = y := by
+  have e : i+j = x+y :=
+    Nat.le_antisymm (Nat.le_of_not_gt (fun a => Nat.ne_of_lt (pairLT a) h.symm))
+      (Nat.le_of_not_gt (fun a => Nat.ne_of_lt (pairLT a) h))
+  unfold pair at h
+  rw [e] at h
+  omega
+
+theorem inj {u v} (e : encode u = encode v) : u = v := by
+  induction u generalizing v with
+  | nil => cases v <;> simp [encode,pair] at *
+  | cons i u ih =>
+    cases v with
+    | nil => simp [encode,pair] at e
+    | cons j v =>
+      obtain ⟨rfl,t⟩ := pairInj e
+      rw [ih t]
+
+theorem measures (w) : lengthOf (encode w) = w.length := by
+  have e : ∃ v, encode v = encode w := ⟨w,rfl⟩
+  rw [lengthOf,dite_eq_left e,inj (choose_spec e)]
+
+theorem pays (w : Word) : w.length ≤ encode w := by
+  induction w with
+  | nil => exact Nat.zero_le _
+  | cons i w ih =>
+    have r : i+encode w ≤ (i+encode w)*(i+encode w) := by
+      by_cases p : 0 < i+encode w
+      · have := Nat.mul_le_mul_left (i+encode w) (show 1 ≤ i+encode w from p)
+        rwa [Nat.mul_one] at this
+      omega
+    rw [List.length_cons,encode,pair]
+    omega
+
+def Thick (a : Nat) (p : SetN) :=
+  ∀ k, ∃ s, Fit a s ∧ k ≤ s.length ∧ Box a s (fun w => p (encode w))
+
+def needs (a : Nat) : Collection := fun p => ¬Thick a (opp p)
+
+theorem avoidAll {a} {l : List SetN} (h : From (needs a) l) :
+    ∃ k, ∀ p ∈ l, ∀ s, Fit a s → k ≤ s.length →
+      ¬Box a s (fun w => ¬p (encode w)) := by
+  induction l with
+  | nil => exact ⟨0,by simp⟩
+  | cons p l ih =>
+    obtain ⟨k,b⟩ := ih (fun _ e => h _ (List.mem_cons_of_mem _ e))
+    have g : ¬Thick a (opp p) := h _ List.mem_cons_self
+    obtain ⟨j,t⟩ := Classical.not_forall.mp g
+    refine ⟨k+j,?_⟩
+    intro q u s v r e
+    rcases List.mem_cons.mp u with rfl|d
+    · exact t ⟨s,v,by omega,e⟩
+    exact b q d s v (by omega) e
+
+theorem zeros {a} (h : 0 < a) (k) : Good a (List.replicate k 0) := by
+  intro i m
+  rw [(List.mem_replicate.mp m).2]
+  exact h
+
+theorem rich {a} (h : 0 < a) :
+    ∃ U, Ultra U ∧ ∀ p, U p → Thick a p := by
+  have q : Joint (needs a) := by
+    intro l e n
+    obtain ⟨k,b⟩ := avoidAll e
+    let C := fun w => l.map (fun p => decide (p (encode w)))
+    have col (w) : C w ∈ words [true,false] l.length :=
+      wordsMem (by simp [C]) (fun i _ => by cases i <;> simp)
+    obtain ⟨s,g,t,c,v⟩ := multidimensional h (n+k) _ _ C col
+    let z := List.replicate s.length 0
+    have r : z.length = s.length := List.length_replicate
+    have d := (fits g r (zeros h _)).2
+    have y := pays (spread s z)
+    have j := widthGE g
+    refine ⟨encode (spread s z),by omega,?_⟩
+    intro p w
+    apply Classical.byContradiction
+    intro o
+    apply b p w s g (by omega)
+    intro u m f a
+    have i : C (spread s u) = C (spread s z) := (v u m f).trans (v z (zeros h _) r).symm
+    have p' := List.map_inj_left.mp i p w
+    rw [decide_eq_true a,decide_eq_false o] at p'
+    cases p'
+  obtain ⟨U,u,d⟩ := extend q
+  exact ⟨U,u,fun p v => Classical.byContradiction (fun j => u.clean v (d (a:=opp p) (fun t =>
+    j (fun k => by
+      obtain ⟨s,g,l,r⟩ := t k
+      exact ⟨s,g,l,fun w e b => Classical.byContradiction (r w e b)⟩))))⟩
+
+end Alphabet
+
+end
+end TreeColors
+
+/- ColorFrame.lean -/
+/-! Simultaneous Ramsey selection of variable-word boxes. Each new box
+has more independent holes than the entire width of its predecessor. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Alphabet
+
+open Blocks Ramsey
+
+def options (a : Nat) (s : Frame) :=
+  ((menu a s.length).filter (fun w => decide (Good a w ∧ w.length = s.length))).map
+    (fun w => encode (spread s w))
+
+theorem any {a} (h : 0 < a) (s) : ∃ z, z ∈ options a s := by
+  have r := zeros h s.length
+  have e : (List.replicate s.length 0).length = s.length := List.length_replicate
+  exact ⟨_,List.mem_map.mpr ⟨_,List.mem_filter.mpr ⟨has r (Nat.le_of_eq e),
+    decide_eq_true ⟨r,e⟩⟩,rfl⟩⟩
+
+theorem spec {a s z} (g : Fit a s) (h : z ∈ options a s) :
+    lengthOf z = width s ∧ z ∈ (menu a (width s)).map encode := by
+  obtain ⟨w,p,rfl⟩ := List.mem_map.mp h
+  obtain ⟨m,e⟩ := of_decide_eq_true (List.mem_filter.mp p).2
+  obtain ⟨v,t⟩ := fits g e m
+  exact ⟨(measures _).trans t,List.mem_map.mpr ⟨_,has v (Nat.le_of_eq t),rfl⟩⟩
+
+def consume : Task → Nat → Task
+  | (0,P),_ => (0,P)
+  | (k+1,P),x => (k,consTest x P)
+
+def advance (a : Nat) (l : List Task) (s : Frame) :=
+  l ++ l.flatMap (fun t => (options a s).map (consume t))
+
+variable {U : Collection} {a : Nat}
+
+theorem chooseFrame (u : Ultra U) (rich : ∀ p, U p → Thick a p)
+    (l : List Task) (v : ready U l) (m : Nat) :
+    ∃ s, Fit a s ∧ m ≤ s.length ∧ ready U (advance a l s) := by
+  let L := l.map (fun p x => valid U (consume p x))
+  have r : From U L := by
+    intro q h
+    obtain ⟨⟨_|k,P⟩,b,rfl⟩ := List.mem_map.mp h
+    · exact u.all (fun _ => v _ b)
+    exact v _ b
+  obtain ⟨s,g,t,e⟩ := rich _ (u.hit r) m
+  refine ⟨s,g,t,?_⟩
+  intro q b
+  rcases List.mem_append.mp b with w|w
+  · exact v _ w
+  obtain ⟨p,h,r⟩ := List.mem_flatMap.mp w
+  obtain ⟨i,d,rfl⟩ := List.mem_map.mp r
+  obtain ⟨y,z,rfl⟩ := List.mem_map.mp d
+  obtain ⟨b,c⟩ := of_decide_eq_true (List.mem_filter.mp z).2
+  exact e y b c _ (List.mem_map.mpr ⟨p,h,rfl⟩)
+
+def Tower (a : Nat) (f : Nat → Frame) :=
+  (∀ i, Fit a (f i)) ∧ 0 < (f 0).length ∧ ∀ i, width (f i) < (f (i+1)).length
+
+def depths (f : Nat → Frame) : Rate := fun i => width (f i)
+
+theorem Tower.inc {f} (t : Tower a f) : Increases (depths f) :=
+  increasesOfStep (fun i => Nat.lt_of_lt_of_le (t.2.2 i) (widthGE (t.1 _)))
+
+def Select (a r : Nat) (f : Nat → Frame) (g z : Rate) :=
+  ∀ i, i < r → z i ∈ options a (f (g i))
+
+theorem follows {f : Nat → Frame} {B : Nat → List Task} (ok : ∀ i, ready U (B i))
+    (step : ∀ i, B (i+1) = advance a (B i) (f i)) (r : Nat) (P : Test)
+    (i : Nat) (e : (r,P) ∈ B i) {g z : Rate}
+    (p : Increases g) (j : i ≤ g 0) (m : Select a r f g z) : P (chunk r z) := by
+  have keep {i j} (h : i ≤ j) {t} (b : t ∈ B i) : t ∈ B j := by
+    induction h with
+    | refl => exact b
+    | @step k _ ih => rw [step]; exact List.mem_append_left _ ih
+  induction r generalizing P i g z with
+  | zero => exact ok i _ e
+  | succ r ih =>
+    have b : (r,consTest (z 0) P) ∈ B (g 0+1) := by
+      rw [step]
+      exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨_,keep j e,
+        List.mem_map.mpr ⟨_,m 0 (Nat.succ_pos _),rfl⟩⟩)
+    exact ih _ _ b (g:=fun i => g (i+1)) (z:=fun i => z (i+1))
+      (fun _ _ l => p (Nat.succ_lt_succ l)) (p (Nat.lt_succ_self 0))
+      (fun i l => m _ (Nat.succ_lt_succ l))
+
+theorem infinite (ha : 0 < a) (r d : Nat) (C : Paint) (b : ∀ w, C w < d) :
+    ∃ f, Tower a f ∧ ∃ c, ∀ g z, Increases g → Select a r f g z → C (chunk r z) = c := by
+  obtain ⟨U,u,e⟩ := rich ha
+  obtain ⟨c,_,v⟩ := uniform u r d C b
+  let P : Test := fun w => C w = c
+  let State := Nat × Subtype (ready U)
+  let init : State := (1,⟨[(r,P)],by
+    intro p h
+    rw [List.mem_singleton.mp h]
+    exact v⟩)
+  let next := fun s : State => chooseFrame u e s.2.val s.2.property s.1
+  let x := fun s : State => choose (next s)
+  let tr : State → State := fun s =>
+    (width (x s)+1,⟨advance a s.2.val (x s),(choose_spec (next s)).2.2⟩)
+  let z : Nat → State := Nat.rec init (fun _ s => tr s)
+  let f := fun i => x (z i)
+  let B := fun i => (z i).2.val
+  have h : Tower a f := ⟨fun i => (choose_spec (next (z i))).1,
+    (choose_spec (next init)).2.1,fun i => (choose_spec (next (z (i+1)))).2.1⟩
+  exact ⟨f,h,c,fun _ _ p m => follows (B:=B) (fun i => (z i).2.property)
+    (fun _ => rfl) r P 0 List.mem_cons_self p (Nat.zero_le _) m⟩
+
+end Alphabet
+
+end
+end TreeColors
+
+/- ColorWordSpace.lean -/
+/-! Extremal width for simultaneous monochromatic fillings. Widths
+are strictly below N. The demand depends on the first width. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Alphabet
+
+open Ramsey
+
+def Large (a n r N : Nat) (C : Paint) :=
+  ∃ f, Tower a f ∧ depths f (demand n r (depths f)-1) < N ∧
+    ∃ c, ∀ g z, Increases g → g (r-1) < demand n r (depths f) →
+      Select a r f g z → C (chunk r z) = c
+
+def Counter (a n r d N : Nat) :=
+  ∃ C, (∀ w, C w < d) ∧ ¬Large a n r N C
+
+def run (a n r d : Nat) := peak (Counter a n r d)
+
+end Alphabet
+
+def eighteenthEntry := Alphabet.run seventeenthEntry seventeenthEntry seventeenthEntry seventeenthEntry
+
+namespace Alphabet
+open Ramsey
+
+def tuples (a r i : Nat) := words ((menu a i).map encode) r
+def see (r : Nat) (X : Nat → Paint) : Paint :=
+  fun w => X (lengthOf (w.getD (r-1) 0)) w
+
+def Legal (a n r d N : Nat) (X : Nat → Paint) :=
+  (∀ i, i < N → ∃ C, (∀ w, C w < d) ∧ X i = clip (tuples a r i) C) ∧
+    ¬Large a n r N (see r X)
+
+theorem charLen {a r f g z} (t : Tower a f) (m : Select a r f g z) {i}
+    (h : i < r) : lengthOf (z i) = depths f (g i) := (spec (t.1 _) (m i h)).1
+
+theorem menus {r} (h : 0 < r) (a n d : Nat) : Menus (Legal a n r d) := by
+  constructor
+  · intro k m x y le e p
+    constructor
+    · intro i l
+      rw [← e i l]
+      exact p.1 i (by omega)
+    rintro ⟨f,u,l,c,g⟩
+    apply p.2
+    refine ⟨f,u,Nat.lt_of_lt_of_le l le,c,?_⟩
+    intro v z s b t
+    have q : depths f (v (r-1)) < k := Nat.lt_of_le_of_lt (weak u.inc (by omega)) l
+    have w : lengthOf ((chunk r z).getD (r-1) 0) < k := by
+      rw [endChunk h,charLen u t (by omega : r-1 < r)]
+      exact q
+    unfold see
+    rw [e _ w]
+    exact g _ _ s b t
+  intro i
+  obtain ⟨L,b⟩ := tables (tuples a r i) d
+  refine ⟨L,?_⟩
+  intro m x l p
+  obtain ⟨C,c,w⟩ := p.1 i l
+  rw [w]
+  exact b C c
+
+theorem indexChunk {r z i} (h : i ∈ chunk r z) : ∃ j < r, z j = i := by
+  induction r generalizing z with
+  | zero => cases h
+  | succ r ih =>
+    rw [chunk] at h
+    rcases List.mem_cons.mp h with rfl|e
+    · exact ⟨0,Nat.succ_pos _,rfl⟩
+    obtain ⟨j,v,q⟩ := ih e
+    exact ⟨j+1,Nat.succ_lt_succ v,q⟩
+
+theorem project {a n r d N : Nat} (h : 0 < r) (p : Counter a n r d N) :
+    ∃ X, Legal a n r d N X := by
+  obtain ⟨C,b,e⟩ := p
+  let X := fun i => clip (tuples a r i) C
+  refine ⟨X,fun _ _ => ⟨C,b,rfl⟩,?_⟩
+  rintro ⟨f,u,l,c,g⟩
+  apply e
+  refine ⟨f,u,l,c,?_⟩
+  intro v z s q t
+  have y := g v z s q t
+  have m : chunk r z ∈ tuples a r (depths f (v (r-1))) := by
+    apply wordsMem (Nat.le_of_eq (lengthChunk _ _))
+    intro j w
+    obtain ⟨i,k,rfl⟩ := indexChunk w
+    obtain ⟨p,rp,eq⟩ := List.mem_map.mp (t i k)
+    obtain ⟨o,d⟩ := of_decide_eq_true (List.mem_filter.mp rp).2
+    obtain ⟨a',b'⟩ := fits (u.1 _) d o
+    exact List.mem_map.mpr ⟨_,has a' (Nat.le_trans (Nat.le_of_eq b')
+      (weak u.inc (weak s (by omega : i ≤ r-1)))),eq⟩
+  unfold see at y
+  rw [endChunk h,charLen u t (by omega : r-1 < r)] at y
+  exact (ite_eq_left m).symm.trans y
+
+theorem exactRun {a n r d : Nat} (v : 0 < a) (h : 0 < r) (l : 0 < d) :
+    Peak (Counter a n r d) (run a n r d) := by
+  have stop : ¬∀ j, ∃ N ≥ j, Counter a n r d N := by
+    intro u
+    have many (j : Nat) : ∃ m ≥ j, ∃ X, Legal a n r d m X := by
+      obtain ⟨m,e,p⟩ := u j
+      exact ⟨m,e,project h p⟩
+    obtain ⟨X,p⟩ := compactPlay (menus h a n d) many
+    have small (w : List Nat) : see r X w < d := by
+      let i := lengthOf (w.getD (r-1) 0)
+      obtain ⟨C,c,e⟩ := (p (i+1)).1 i (Nat.lt_succ_self _)
+      change X i w < d
+      rw [e]
+      unfold clip
+      split
+      · exact c w
+      exact l
+    obtain ⟨f,o,c,g⟩ := Alphabet.infinite v r d (see r X) small
+    exact (p (depths f (demand n r (depths f)-1)+1)).2
+      ⟨f,o,Nat.lt_succ_self _,c,fun _ _ s _ b => g _ _ s b⟩
+  obtain ⟨m,b⟩ := Classical.not_forall.mp stop
+  apply hasPeak (b:=m)
+  · exact fun j w => Nat.le_of_not_ge (fun e => b ⟨j,e,w⟩)
+  exact ⟨0,fun _ => 0,fun _ => l,fun ⟨_,_,w,_⟩ => Nat.not_lt_zero _ w⟩
+
+theorem fromRamsey {a n r d} (v : 0 < a) (h : 0 < r) (l : 0 < d) :
+    Ramsey.run n r d ≤ run a n r d := by
+  obtain ⟨C,c,z⟩ := (Ramsey.exactRun (n:=n) h l).1
+  apply (exactRun (n:=n) v h l).2
+  refine ⟨fun w => C (w.map lengthOf),fun _ => c _,?_⟩
+  rintro ⟨f,o,k,b,t⟩
+  apply z
+  refine ⟨depths f,o.inc,k,b,?_⟩
+  intro g p y
+  obtain ⟨w,e⟩ := Classical.axiomOfChoice (fun i => any v (f (g i)))
+  have eq : lengthOf ∘ w = depths f ∘ g :=
+    funext (fun i => (spec (o.1 _) (e i)).1)
+  have u : C ((chunk r w).map lengthOf) = b := t g w p y (fun i _ => e i)
+  rwa [mapChunk,eq] at u
+
+theorem extend {a k} {f : Nat → Frame} (h : 0 < k)
+    (p : ∀ i, i < k → Fit a (f i)) (r : 0 < (f 0).length)
+    (s : ∀ i, i+1 < k → width (f i) < (f (i+1)).length) :
+    ∃ t, Tower a t ∧ Agree k t f := by
+  let blank : Nat → Frame := fun m => List.replicate m [none]
+  have len (m) : (blank m).length = m := List.length_replicate
+  have wd (m) : width (blank m) = m := by
+    induction m with
+    | zero => rfl
+    | succ m ih =>
+      rw [show blank (m+1) = [none] :: blank m from List.replicate_succ,widthStep,ih]
+      simp [Nat.add_comm]
+  let t := fun i => if i < k then f i else blank (width (f (k-1)) + i + 1)
+  have g : Agree k t f := fun _ l => ite_eq_left l
+  refine ⟨t,⟨?_,by rw [g 0 h]; exact r,?_⟩,g⟩
+  · intro i
+    unfold t
+    split
+    · exact p _ ‹_›
+    intro l e
+    rw [(List.mem_replicate.mp e).2]
+    simp [Valid]
+  intro i
+  by_cases e : i+1 < k
+  · rw [g i (by omega),g _ e]
+    exact s _ e
+  unfold t
+  rw [ite_eq_right e,len]
+  split
+  · rw [show k-1=i by omega]; omega
+  rw [wd]
+  omega
+
+end Alphabet
+
+theorem seventeenthLarge : 256 ≤ seventeenthEntry :=
+  Nat.le_trans sixteenthLarge (Nat.le_of_lt seventeenthWins)
+
+namespace PlotScale
+
+theorem eighteenthJump : unit seventeenthEntry < eighteenthEntry := by
+  have h := seventeenthLarge
+  have p : 0 < seventeenthEntry := by omega
+  exact Nat.lt_of_lt_of_le (Vectors.above _ (by omega : 4 ≤ seventeenthEntry))
+    (Nat.le_trans (Ramsey.fromVector p (by omega : 2 ≤ seventeenthEntry))
+      (Alphabet.fromRamsey p p p))
+
+end PlotScale
+
+theorem eighteenthWins : seventeenthEntry < eighteenthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide : 4 ≤ 256) seventeenthLarge))
+    PlotScale.eighteenthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -6374,6 +7088,8 @@ theorem link016 : fifteenthEntry < sixteenthEntry := sixteenthWins
 theorem chain016 : entry < sixteenthEntry := Nat.lt_trans chain015 link016
 theorem link017 : sixteenthEntry < seventeenthEntry := seventeenthWins
 theorem chain017 : entry < seventeenthEntry := Nat.lt_trans chain016 link017
+theorem link018 : seventeenthEntry < eighteenthEntry := eighteenthWins
+theorem chain018 : entry < eighteenthEntry := Nat.lt_trans chain017 link018
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -6522,4 +7238,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Reactor.output
 #print axioms TreeColors.Reactor.lower
 #print axioms TreeColors.PlotScale.seventeenthJump
-#print axioms TreeColors.Certificate.chain017
+#print axioms TreeColors.eighteenthEntry
+#print axioms TreeColors.eighteenthWins
+#print axioms TreeColors.Alphabet.pairLine
+#print axioms TreeColors.Alphabet.amplify
+#print axioms TreeColors.Alphabet.hj
+#print axioms TreeColors.Alphabet.multidimensional
+#print axioms TreeColors.Alphabet.rich
+#print axioms TreeColors.Alphabet.infinite
+#print axioms TreeColors.Alphabet.exactRun
+#print axioms TreeColors.Alphabet.extend
+#print axioms TreeColors.Alphabet.fromRamsey
+#print axioms TreeColors.PlotScale.eighteenthJump
+#print axioms TreeColors.Certificate.chain018

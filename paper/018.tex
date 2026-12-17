@@ -1,0 +1,45 @@
+\recpage{Coloring words with independent blanks}
+A frame is a sequence of blocks. Each block contains fixed letters and
+at least one blank. Fill every blank in a block with the same letter,
+choosing independently in different blocks. For instance
+$\square a\square\mid b\square$ can produce $babba$ or $aaabb$.
+Its width is five and its dimension is two.
+
+Color ordered $r$-tuples of words. We want a tower of frames such that
+\emph{every} choice of $r$ frames in order and \emph{every} filling of
+those frames gives the same color. The next frame must have more
+independent choices than the preceding frame has letters.
+
+\begin{method}{Last width cutoff avoiding a monochromatic tower}
+\inputline{Alphabet size $a\ge1$, offset $n$, tuple length $r\ge1$, colors $d\ge1$}
+\outputline{Largest avoidable cutoff $W(a,n,r,d)$}
+\For{$N=1,2,\ldots$}
+  \State $\mathcal F\gets$ all nonempty frames of width below $N$
+  \State $\mathcal T\gets$ sequences in $\mathcal F$ of length $n+r+\operatorname{width}(F_0)$ with
+  \Statex \hspace{3em}$\dim F_{i+1}>\operatorname{width}(F_i)$ at each step
+  \If{every coloring of $r$-tuples of words shorter than $N$ works on some $T\in\mathcal T$}
+    \State \Return $N-1$
+  \EndIf
+\EndFor
+\end{method}
+
+\subsection*{Independence within a frame}
+The Hales--Jewett theorem~\cite{hj} supplies one block whose fillings all
+have the same color. Lean starts with two letters. Slide the boundary
+between them until two words have the same color. The intervening
+positions become blanks. By treating whole color tables as colors, the
+proof extends this two-letter invariance to many blocks. It can then
+merge two letters and induct on the alphabet size.
+
+\subsection*{Independence across frames}
+A free ultrafilter selects sets that contain frames of arbitrarily high
+dimension. Their existence follows from the preceding argument applied
+to the joint membership table of finitely many sets. At each stage retain
+every color constraint for every filling of the new frame. This constructs
+an infinite tower. Compactness as in Section~7 gives a finite threshold.
+
+\bclaim{Eighteenth record.} Color by word lengths alone. They increase
+strictly, so at $n=A_{17}$ we have $A_{18}=W(n,n,n,n)\ge P(n,n,n)>J(n)$.
+\cert{$A_{18}$ is \lean{eighteenthEntry}. See \lean{Alphabet.hj},
+\lean{Alphabet.rich}, \lean{Alphabet.infinite}, \lean{Alphabet.exactRun}
+and \lean{eighteenthWins}.}

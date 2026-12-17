@@ -53,6 +53,8 @@ def prepare():
              r'\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}lll@{}}\toprule',
              r'Value & Construction & Lean definition & Page\\\midrule']
     subset = list(range(1,n+1)) if n <= 7 else [1,2,3,0,n-2,n-1,n]
+    if n >= 18:
+        subset = [1,2,0,n-1,n] if n <= 28 else [n-1,n]
     for i in subset:
         if i == 0:
             table.append(r'\multicolumn{4}{c}{\textit{Intermediate entries appear in order in the text.}}\\')
