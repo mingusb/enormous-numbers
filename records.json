@@ -1324,5 +1324,36 @@
       "Register.lower",
       "PlotScale.fiftySixthJump"
     ]
+  },
+  {
+    "title": "How many channels separate disjoint batches?",
+    "entry": "fiftySeventhEntry",
+    "win": "fiftySeventhWins",
+    "modules": [
+      "ColorBoundary",
+      "ColorSubdivision",
+      "ColorOrientation",
+      "ColorSphere",
+      "ColorChannels",
+      "ColorPalette"
+    ],
+    "idea": "Assign channels to batches of at least a third, rounded down, of the positions in the common observation window for short stream controllers. A batch lists different positions. Disjoint batches may never share a channel. How small can the channel count be?",
+    "proof": "A sharp bound for arbitrary batch sizes follows from a proof of the octahedral Tucker lemma. A parity calculation over chains of signed faces is unchanged by subdivision. Antipodal labels force a chain using distinct coordinates. Labelling each signed face by its larger side or, for two small sides, by its length, turns this result into the Kneser lower bound. An explicit assignment matches it.",
+    "audit": [
+      "Octahedron.twice",
+      "Octahedron.chainMap",
+      "Octahedron.support",
+      "Octahedron.distinct",
+      "Octahedron.antipodal",
+      "Octahedron.closed",
+      "Octahedron.degree",
+      "Octahedron.tucker",
+      "Channels.rule",
+      "Channels.lower",
+      "Channels.achieves",
+      "Channels.exactCount",
+      "Channels.many",
+      "PlotScale.fiftySeventhJump"
+    ]
   }
 ]

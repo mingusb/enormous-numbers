@@ -1,14 +1,14 @@
 {
-  "record": 56,
-  "entry": "fiftySixthEntry",
-  "checked_utc": "2026-12-17T13:01:06+00:00",
+  "record": 57,
+  "entry": "fiftySeventhEntry",
+  "checked_utc": "2026-12-17T13:09:15+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "1c3ea5037196676c6830da3ef8dc75ba847ae318d45f4f3fca4905c7983e298e",
-  "standalone_sha256": "07e5400baee98ffb6f7fb2143eb958dd141a3ad7e90dabda2ed70f83e4892449",
+  "bundle_sha256": "018a738c5b37694682e0839170c37355f6dfe579070e42249b8a68c684ae1e3f",
+  "standalone_sha256": "3a8fe428828d4006f88b4ea63c3b0c0109687cce5c4fae24eae71327268508cc",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 672,
+  "standalone_reports": 688,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -3189,7 +3189,81 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain056": [
+    "TreeColors.fiftySeventhEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fiftySeventhWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Octahedron.twice": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Octahedron.chainMap": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Octahedron.support": [
+      "propext"
+    ],
+    "TreeColors.Octahedron.distinct": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Octahedron.antipodal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Octahedron.closed": [
+      "Quot.sound"
+    ],
+    "TreeColors.Octahedron.degree": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Octahedron.tucker": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Channels.rule": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Channels.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Channels.achieves": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Channels.exactCount": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Channels.many": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.fiftySeventhJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain057": [
       "Classical.choice",
       "Quot.sound",
       "propext"

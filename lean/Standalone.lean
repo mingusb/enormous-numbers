@@ -22679,6 +22679,666 @@ theorem fiftySixthWins : fiftyFifthEntry < fiftySixthEntry :=
 end
 end TreeColors
 
+/- ColorBoundary.lean -/
+namespace TreeColors
+noncomputable section
+namespace Octahedron
+
+abbrev Test (A : Type) := List A → Bool
+
+variable {A B : Type}
+
+def cone (a : A) (f : Test A) : Test A := fun l => f (a::l)
+def boundary (f : Test A) : Test A
+  | [] => false
+  | a::l => f l ^^ boundary (cone a f) l
+
+theorem zero (l : List A) : boundary (fun _ => false) l = false := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    rw [boundary,show cone a (fun _ => false) = (fun _ => false) by rfl,ih];rfl
+
+theorem four (a b c d : Bool) : ((a ^^ b) ^^ (c ^^ d)) = ((a ^^ c) ^^ (b ^^ d)) := by
+  cases a <;> cases b <;> cases c <;> cases d <;> rfl
+
+theorem distribute (f g : Test A) (l) :
+    boundary (fun t => f t ^^ g t) l = (boundary f l ^^ boundary g l) := by
+  induction l generalizing f g with
+  | nil => rfl
+  | cons a l ih =>
+    rw [boundary,boundary,boundary,show cone a (fun t => f t ^^ g t) =
+      (fun t => cone a f t ^^ cone a g t) by rfl,ih,four]
+
+theorem twice (f : Test A) (l) : boundary (boundary f) l = false := by
+  induction l generalizing f with
+  | nil => rfl
+  | cons a l ih =>
+    rw [boundary,show cone a (boundary f) = (fun t => f t ^^ boundary (cone a f) t) by
+      funext;rw [cone,boundary],distribute,ih]
+    simp
+
+theorem transform (f : Test B) (g : A → B) (l) :
+    boundary f (l.map g) = boundary (fun t => f (t.map g)) l := by
+  induction l generalizing f with
+  | nil => rfl
+  | cons a l ih => rw [List.map_cons,boundary,ih,boundary];rfl
+
+theorem face {f g : Test A} {l} (h : boundary f l ≠ boundary g l) :
+    ∃ t, t.Sublist l ∧ f t ≠ g t := by
+  induction l generalizing f g with
+  | nil => exact False.elim (h rfl)
+  | cons a l ih =>
+    by_cases e : f l = g l
+    · rw [boundary,boundary,e] at h
+      obtain ⟨t,s,p⟩ := ih (f:=cone a f) (g:=cone a g) (fun q => h (by rw [q]))
+      exact ⟨_,s.cons_cons a,p⟩
+    exact ⟨_,(List.Sublist.refl _).cons a,e⟩
+
+def symmetric (f : Test A) := ∀ {l t}, l.Perm t → f l = f t
+
+theorem under (a : A) {f : Test A} (h : symmetric f) : symmetric (cone a f) :=
+  fun e => h (List.Perm.cons a e)
+
+theorem permute {f : Test A} (h : symmetric f) : symmetric (boundary f) := by
+  intro l t e
+  induction e generalizing f with
+  | nil => rfl
+  | cons a e ih => rw [boundary,boundary,h e,ih (under a h)]
+  | swap a b l =>
+    have q : cone a (cone b f) = cone b (cone a f) :=
+      funext (fun t => h (List.Perm.swap _ _ _))
+    rw [boundary,boundary,boundary,boundary,q]
+    simp only [cone]
+    generalize f (a::l) = s
+    generalize f (b::l) = t
+    cases s <;> cases t <;> simp
+  | trans _ _ ih it => exact (ih h).trans (it h)
+
+end Octahedron
+
+end
+end TreeColors
+
+/- ColorSubdivision.lean -/
+namespace TreeColors
+noncomputable section
+namespace Octahedron
+
+variable {A B : Type}
+
+def subdivide (F : List A → B) : Nat → Test B → Test A
+  | 0,p,_ => p []
+  | n+1,p,l => boundary (subdivide F n (cone (F l) p)) l
+
+theorem linear (F : List A → B) (n) (p q : Test B) (l) :
+    subdivide F n (fun t => p t ^^ q t) l = (subdivide F n p l ^^ subdivide F n q l) := by
+  induction n generalizing p q l with
+  | zero => rfl
+  | succ n ih =>
+    have u (b) : subdivide F n (cone b (fun t => p t ^^ q t)) =
+        (fun r => subdivide F n (cone b p) r ^^ subdivide F n (cone b q) r) :=
+      funext (ih _ _)
+    rw [subdivide,u,distribute,subdivide,subdivide]
+
+theorem null (F : List A → B) (n) : subdivide F n (fun _ => false) = (fun _ => false) := by
+  funext l
+  have q := linear F n (fun _ => false) (fun _ => false) l
+  simpa using q
+
+theorem chainMap (F : List A → B) (n) (p : Test B) :
+    subdivide F (n+1) (boundary p) = boundary (subdivide F n p) := by
+  induction n generalizing p with
+  | zero =>
+    funext l
+    rw [subdivide]
+    have q : cone (F l) (boundary p) [] = p [] := by rw [cone,boundary,boundary];simp
+    rw [show subdivide F 0 (cone (F l) (boundary p)) = subdivide F 0 p from funext fun _ => q]
+  | succ n ih =>
+    funext l
+    have q : cone (F l) (boundary p) = (fun t => p t ^^ boundary (cone (F l) p) t) :=
+      funext (fun _ => by rw [cone,boundary])
+    have e : subdivide F (n+1) (cone (F l) (boundary p)) =
+        (fun r => subdivide F (n+1) p r ^^ boundary (subdivide F n (cone (F l) p)) r) := by
+      rw [q,← ih]
+      exact funext (linear _ _ _ _)
+    rw [subdivide,e,distribute,twice,Bool.xor_false]
+
+theorem equivariant {F : List A → B} {g : A → A} {j : B → B}
+    (h : ∀ a l, F ((a::l).map g) = j (F (a::l))) (n) (p : Test B) (l) :
+    subdivide F n p (l.map g) = subdivide F n (fun r => p (r.map j)) l := by
+  induction n generalizing l p with
+  | zero => rfl
+  | succ n ih =>
+    cases l with
+    | nil => rfl
+    | cons a l =>
+      rw [subdivide,subdivide,h,transform]
+      congr 1
+      funext t
+      rw [ih]
+      rfl
+
+inductive Flag (F : List A → B) : List A → List B → Prop
+  | done {l} : Flag F l []
+  | more {l t v} : l ≠ [] → t.Sublist l → Flag F t v → Flag F l (F l :: v)
+
+theorem support {F : List A → B} {n p q l}
+    (h : subdivide F n p l ≠ subdivide F n q l) :
+    ∃ v, Flag F l v ∧ v.length = n ∧ p v ≠ q v := by
+  induction n generalizing l p q with
+  | zero => exact ⟨[],.done,rfl,h⟩
+  | succ n ih =>
+    have z : l ≠ [] := by intro e;subst l;exact h rfl
+    rw [subdivide,subdivide] at h
+    obtain ⟨t,w,c⟩ := face h
+    obtain ⟨v,u,r,y⟩ := ih c
+    exact ⟨_,.more z w u,by simp [r],y⟩
+
+end Octahedron
+
+end
+end TreeColors
+
+/- ColorOrientation.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Octahedron
+
+abbrev Atom := Nat × Bool
+abbrev Side := List Atom
+def flip (a : Atom) : Atom := (a.1,!a.2)
+def clean (l : Side) := ∀ a ∈ l, ∀ b ∈ l, a.1 = b.1 → a = b
+def begins (l : Side) := ∃ a ∈ l, a.2 = true ∧ ∀ b ∈ l, a.1 ≤ b.1
+
+theorem sign {l : Side} (e : l ≠ []) (h : clean l) :
+    begins (l.map flip) ↔ ¬begins l := by
+  constructor
+  · rintro ⟨b,t,u,v⟩ ⟨a,w,p,q⟩
+    obtain ⟨r,t',rfl⟩ := List.mem_map.mp t
+    have m : r.1 ≤ a.1 := v (flip a) (List.mem_map.mpr ⟨a,w,rfl⟩)
+    have eq := h r t' a w (Nat.le_antisymm m (q r t'))
+    simp [eq,flip,p] at u
+  intro k
+  have w : ∃ i, ∃ a ∈ l, a.1 = i := by
+    cases l with
+    | nil => contradiction
+    | cons a l => exact ⟨_,a,List.mem_cons_self,rfl⟩
+  obtain ⟨i,⟨a,p,rfl⟩,q⟩ := naturalsLeast _ w
+  have b : a.2 ≠ true := fun v => k ⟨a,p,v,fun r s => q _ ⟨r,s,rfl⟩⟩
+  refine ⟨_,List.mem_map.mpr ⟨a,p,rfl⟩,by simp [flip,b],?_⟩
+  intro r s
+  obtain ⟨x,t,rfl⟩ := List.mem_map.mp s
+  exact q _ ⟨x,t,rfl⟩
+
+def index : Nat → Test Atom
+  | 0,l => decide (l = [])
+  | k+1,l => if begins l then boundary (index k) l else false
+
+theorem indexSymm (k) : symmetric (index k) := by
+  induction k with
+  | zero =>
+    intro l t p
+    simp only [index,show l=[] ↔ t=[] by
+      rw [← List.length_eq_zero_iff,← List.length_eq_zero_iff,p.length_eq]]
+  | succ k ih =>
+    intro l t p
+    rw [index,index,permute ih p]
+    have e : begins l ↔ begins t := by unfold begins;simp only [p.mem_iff]
+    rw [propext e]
+
+theorem doublers (k) (a l) : index k (a::a::l) = false := by
+  induction k generalizing l with
+  | zero => simp [index]
+  | succ k ih =>
+    rw [index,boundary,boundary,show cone a (cone a (index k)) = (fun _ => false) from
+      funext ih,zero]
+    simp [cone]
+
+theorem distinct {l : Side} {n} (h : index n l = true) : l.Nodup := by
+  suffices ∀ (t : Side), ¬t.Nodup → ∃ a s, t.Perm (a::a::s) by
+    apply Classical.byContradiction
+    intro a
+    obtain ⟨x,s,e⟩ := this _ a
+    rw [indexSymm _ e,doublers] at h
+    contradiction
+  intro t
+  induction t with
+  | nil => simp
+  | cons x t ih =>
+    intro e
+    by_cases p : x ∈ t
+    · exact ⟨x,_,List.Perm.cons _ (List.perm_cons_erase p)⟩
+    obtain ⟨a,l,q⟩ := ih (fun d => e (List.nodup_cons.mpr ⟨p,d⟩))
+    exact ⟨a,x::l,(List.Perm.cons x q).trans
+      ((List.Perm.swap _ _ _).trans (List.Perm.cons _ (List.Perm.swap _ _ _)))⟩
+
+
+theorem splitIndex (n) {l} (c : clean l)
+    (e : boundary (index n) (l.map flip) = boundary (index n) l) :
+    (index (n+1) l ^^ index (n+1) (l.map flip)) = boundary (index n) l := by
+  by_cases t : l = []
+  · subst l;rw [List.map_nil,boundary,Bool.xor_self]
+  rw [index,index,e,propext (sign t c)]
+  by_cases a : begins l <;> simp [a]
+
+theorem antipodal (n) {l} (c : clean l) :
+    (index (n+1) l ^^ index (n+1) (l.map flip)) = boundary (index n) l := by
+  apply splitIndex _ c
+  induction n generalizing l with
+  | zero =>
+    rw [transform]
+    apply Classical.byContradiction
+    intro g
+    obtain ⟨t,_,q⟩ := face g
+    exact q (by simp [index])
+  | succ n ih =>
+    have e : boundary (fun t => index (n+1) t ^^ index (n+1) (t.map flip)) l =
+        boundary (boundary (index n)) l := by
+      apply Classical.byContradiction
+      intro g
+      obtain ⟨t,p,q⟩ := face g
+      have h : clean t := fun a u b v => c a (p.subset u) b (p.subset v)
+      exact q (splitIndex n h (ih h))
+    rw [distribute,twice] at e
+    rw [transform]
+    simp at e
+    exact e.symm
+
+end Octahedron
+
+end
+end TreeColors
+
+/- ColorSphere.lean -/
+namespace TreeColors
+noncomputable section
+namespace Octahedron
+
+def sphere : Nat → Test Atom → Bool
+  | 0,p => p []
+  | d+1,p => sphere d (fun t => p ((d,true)::t) ^^ p ((d,false)::t))
+
+theorem sumRule (d) (p q) :
+    sphere d (fun t => p t ^^ q t) = (sphere d p ^^ sphere d q) := by
+  induction d generalizing p q with
+  | zero => rfl
+  | succ d ih =>
+    rw [sphere,sphere,sphere,← ih]
+    congr 1
+    funext t
+    exact four ..
+
+theorem none (d) : sphere d (fun _ => false) = false := by
+  have h := sumRule d (fun _ => false) (fun _ => false)
+  simpa using h
+
+theorem invariant (d) (p) : sphere d (fun t => p (t.map flip)) = sphere d p := by
+  induction d generalizing p with
+  | zero => rfl
+  | succ d ih =>
+    rw [sphere,sphere,← ih (fun t => p ((d,true)::t) ^^ p ((d,false)::t))]
+    congr 1
+    funext t
+    exact Bool.xor_comm _ _
+
+theorem closed (d) (p) : sphere d (boundary p) = false := by
+  induction d generalizing p with
+  | zero => rfl
+  | succ d ih =>
+    have e (t) : (boundary p ((d,true)::t) ^^ boundary p ((d,false)::t)) =
+        (boundary (cone (d,true) p) t ^^ boundary (cone (d,false) p) t) := by
+      rw [boundary,boundary,four,Bool.xor_self,Bool.false_xor]
+    rw [sphere,funext e,sumRule,ih,ih]
+    rfl
+
+def bounded (d : Nat) (l : Side) := ∀ a ∈ l, a.1 < d
+def valid (d : Nat) (l : Side) := bounded d l ∧ (l.map Prod.fst).Nodup
+
+theorem add (d) {v l} (h : valid d l) : valid (d+1) ((d,v)::l) := by
+  refine ⟨?_,?_⟩
+  · intro a m
+    rcases List.mem_cons.mp m with rfl|w
+    · exact Nat.lt_succ_self _
+    exact Nat.lt_succ_of_lt (h.1 _ w)
+  rw [List.map_cons,List.nodup_cons]
+  refine ⟨?_,h.2⟩
+  intro p
+  obtain ⟨x,r,s⟩ := List.mem_map.mp p
+  have t := h.1 _ r
+  exact Nat.ne_of_lt t s
+
+theorem seen {d p q} (h : sphere d p ≠ sphere d q) :
+    ∃ t, valid d t ∧ p t ≠ q t := by
+  induction d generalizing p q with
+  | zero => exact ⟨[],by simp [valid,bounded],h⟩
+  | succ d ih =>
+    rw [sphere,sphere] at h
+    obtain ⟨l,v,r⟩ := ih h
+    by_cases e : p ((d,true)::l) = q ((d,true)::l)
+    · exact ⟨_,add d (v:=false) v,fun s => r (by rw [e,s])⟩
+    exact ⟨_,add d v,e⟩
+
+variable {d m : Nat} {F : Side → Atom}
+
+structure MapRule (F : Side → Atom) (d m : Nat) : Prop where
+  odd : ∀ a l, F ((a::l).map flip) = flip (F (a::l))
+  size : ∀ l, valid d l → l ≠ [] → (F l).1 < m
+  keep : ∀ l, valid d l → ∀ t, t.Sublist l → t ≠ [] → (F l).1 = (F t).1 → F l = F t
+
+theorem portion {l t} (v : valid d l) (h : t.Sublist l) : valid d t :=
+  ⟨fun a p => v.1 a (h.subset p),(h.map _).nodup v.2⟩
+
+theorem original {l v y} (h : Flag F l v) (a : y ∈ v) :
+    ∃ t, t.Sublist l ∧ t ≠ [] ∧ y = F t := by
+  induction h with
+  | done => contradiction
+  | @more l t v ne sub _ ih =>
+    rcases List.mem_cons.mp a with rfl|w
+    · exact ⟨_,List.Sublist.refl _,ne,rfl⟩
+    obtain ⟨u,r,p,e⟩ := ih w
+    exact ⟨_,r.trans sub,p,e⟩
+
+theorem consistent (u : MapRule F d m) {l v} (h : Flag F l v) (a : valid d l) :
+    clean v := by
+  induction h with
+  | done => simp [clean]
+  | @more l t v ne sub e ih =>
+    have q (x) (w : x ∈ v) (p : (F l).1 = x.1) : F l = x := by
+      obtain ⟨s,b,c,rfl⟩ := original e w
+      exact u.keep _ a _ (b.trans sub) c p
+    intro x r y s p
+    rcases List.mem_cons.mp r with rfl|r <;> rcases List.mem_cons.mp s with rfl|s
+    · rfl
+    · exact q _ s p
+    · exact (q _ r p.symm).symm
+    exact ih (portion a sub) _ r _ s p
+
+theorem opposite (u : MapRule F d m) (n) {l} (v : valid d l) :
+    (subdivide F (n+1) (index (n+1)) l ^^
+      subdivide F (n+1) (index (n+1)) (l.map flip)) = boundary (subdivide F n (index n)) l := by
+  rw [equivariant u.odd,← linear,← chainMap]
+  apply Classical.byContradiction
+  intro h
+  obtain ⟨t,p,_,q⟩ := support h
+  exact q (antipodal n (consistent u p v))
+
+theorem degree (u : MapRule F d m) {j} (h : j ≤ d) :
+    sphere j (subdivide F j (index j)) = true := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    let P := subdivide F (j+1) (index (j+1))
+    let Q := subdivide F j (index j)
+    change sphere j (fun l => P ((j,true)::l) ^^ P ((j,false)::l)) = true
+    rw [sumRule,← invariant j (fun l => P ((j,false)::l)),← sumRule]
+    have g : sphere j (fun l => P ((j,true)::l) ^^ P ((j,false)::l.map flip)) =
+        sphere j (fun l => boundary Q ((j,true)::l)) := by
+      apply Classical.byContradiction
+      intro e
+      obtain ⟨t,v,r⟩ := seen e
+      have a := add j (v:=true) v
+      have b : valid d ((j,true)::t) := ⟨fun x p => Nat.lt_of_lt_of_le (a.1 x p) h,a.2⟩
+      exact r (opposite u j b)
+    rw [g,show (fun l => boundary Q ((j,true)::l)) =
+        (fun l => Q l ^^ boundary (cone (j,true) Q) l) from funext fun _ => by rw [boundary],
+        sumRule,closed,Bool.xor_false]
+    exact ih (by omega)
+
+theorem tucker (u : MapRule F d m) : d ≤ m := by
+  have h := degree u (Nat.le_refl _)
+  obtain ⟨l,r,p⟩ := seen (show sphere d (subdivide F d (index d)) ≠ sphere d (fun _ => false)
+    by rw [h,none];decide)
+  have p : subdivide F d (index d) l ≠ subdivide F d (fun _ => false) l := by rw [null];exact p
+  obtain ⟨t,e,c,v⟩ := support p
+  have a := distinct (show index d t = true by simpa using v)
+  have q := consistent u e r
+  have b : (t.map Prod.fst).Nodup :=
+    List.pairwise_map.mpr (List.Pairwise.imp_of_mem (fun x y ne eq => ne (q _ x _ y eq)) a)
+  have w : t.map Prod.fst ⊆ List.range m := by
+    intro x y
+    obtain ⟨z,g,rfl⟩ := List.mem_map.mp y
+    obtain ⟨s,l,n,rfl⟩ := original e g
+    exact List.mem_range.mpr (u.size _ (portion r l) n)
+  simpa [c] using b.length_le_of_subset w
+
+end Octahedron
+
+end
+end TreeColors
+
+/- ColorChannels.lean -/
+namespace TreeColors
+noncomputable section
+namespace Channels
+open Octahedron
+
+abbrev Paint := List Nat → Nat
+def batch (d k : Nat) (l : List Nat) :=
+  l.Nodup ∧ k ≤ l.length ∧ ∀ x ∈ l, x < d
+def apart (l r : List Nat) := ∀ x ∈ l, x ∉ r
+def assigns (d k m : Nat) (C : Paint) :=
+  (∀ l, batch d k l → C l < m) ∧
+  ∀ l r, batch d k l → batch d k r → apart l r → C l ≠ C r
+def count (d k) := minimum (fun m => ∃ C, assigns d k m C)
+def price (n) := count (Suite.horizon n) (Suite.horizon n / 3)
+
+end Channels
+
+def fiftySeventhEntry := Channels.price fiftySixthEntry
+
+namespace Channels
+open Octahedron
+
+def part (l : Side) (b : Bool) := (l.filter (fun a => a.2 == b)).map Prod.fst
+def side (l : Side) : Bool :=
+  if (part l true).length > (part l false).length then true
+  else if (part l false).length > (part l true).length then false
+  else (l.headD (0,false)).2
+
+def label (k : Nat) (C : Paint) (l : Side) : Atom :=
+  let b := side l
+  let s := part l b
+  if k ≤ s.length then (2*(k-1)+C s,b) else (l.length-1,b)
+
+variable {d k m : Nat} {l t : Side} {C : Paint}
+
+theorem pieces (l) : (part l true).length + (part l false).length = l.length := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    obtain ⟨a,b⟩ := x
+    cases b <;> simp [part] at * <;> omega
+
+theorem big (l) : l.length ≤ 2*(part l (side l)).length := by
+  have := pieces l
+  unfold side
+  split
+  · omega
+  split
+  · omega
+  cases (l.headD (0,false)).2 <;> omega
+
+theorem switched (l b) : part (l.map Octahedron.flip) (!b) = part l b := by
+  unfold part
+  rw [List.filter_map,List.map_map]
+  have h : ((fun a : Atom => a.2 == (!b)) ∘ Octahedron.flip) = fun a => a.2 == b := by
+    funext a;simp [Octahedron.flip];cases a.2 <;> cases b <;> rfl
+  rw [h]
+  rfl
+
+theorem chooseSide (a l) : side ((a::l).map Octahedron.flip) = !(side (a::l)) := by
+  unfold side
+  rw [show part ((a::l).map Octahedron.flip) true = part (a::l) false from switched _ false,
+    show part ((a::l).map Octahedron.flip) false = part (a::l) true from switched _ true]
+  simp only [List.map_cons,List.headD_cons,Octahedron.flip]
+  repeat' first | rfl | omega | split
+
+theorem odd (a l) : label k C ((a::l).map Octahedron.flip) = Octahedron.flip (label k C (a::l)) := by
+  simp only [label,chooseSide,switched,List.length_map]
+  split <;> rfl
+
+theorem contain {x b} : x ∈ part l b ↔ (x,b) ∈ l := by
+  constructor
+  · intro h
+    obtain ⟨⟨i,t⟩,r,rfl⟩ := List.mem_map.mp h
+    obtain ⟨q,e⟩ := List.mem_filter.mp r
+    simp at e
+    subst t;exact q
+  intro g
+  exact List.mem_map.mpr ⟨(x,b),List.mem_filter.mpr ⟨g,by simp⟩,rfl⟩
+
+theorem good (v : valid d l) {b} (p : k ≤ (part l b).length) : batch d k (part l b) :=
+  ⟨(List.filter_sublist.map Prod.fst).nodup v.2,p,fun x h => v.1 (x,b) (contain.mp h)⟩
+
+theorem oneSign (h : (l.map Prod.fst).Nodup) {i b c}
+    (p : (i,b) ∈ l) (q : (i,c) ∈ l) : b = c := by
+  induction l with
+  | nil => contradiction
+  | cons a l ih =>
+    rw [List.map_cons,List.nodup_cons] at h
+    rcases List.mem_cons.mp p with rfl|p' <;> rcases List.mem_cons.mp q with e|q
+    · exact (congrArg Prod.snd e).symm
+    · exact False.elim (h.1 (List.mem_map.mpr ⟨_,q,rfl⟩))
+    · subst a;exact False.elim (h.1 (List.mem_map.mpr ⟨(i,b),p',rfl⟩))
+    exact ih h.2 p' q
+
+theorem rule (p : assigns d k m C) : MapRule (label k C) d (2*(k-1)+m) := by
+  refine ⟨odd,?_,?_⟩
+  · intro a v ne
+    simp only [label]
+    split
+    · rename_i h
+      exact Nat.add_lt_add_left (p.1 _ (good v h)) _
+    have := big a
+    have h : 0 < a.length := List.length_pos_iff.mpr ne
+    simp only
+    omega
+  intro a v t e ne g
+  have z := big a
+  have y := big t
+  have t0 := List.length_pos_iff.mpr ne
+  have a0 := e.length_le
+  simp only [label] at g ⊢
+  by_cases l : k ≤ (part a (side a)).length <;>
+    by_cases r : k ≤ (part t (side t)).length <;> simp only [l,r,ite_true,ite_false] at g ⊢
+  · have w := Nat.add_left_cancel g
+    have eq : side a = side t := by
+      apply Classical.byContradiction
+      intro h
+      apply p.2 _ _ (good v l) (good (portion v e) r) _ w
+      intro i f b
+      exact h (oneSign v.2 (contain.mp f) (e.subset (contain.mp b)))
+    exact Prod.ext g eq
+  · omega
+  · omega
+  obtain rfl := e.eq_of_length (by omega)
+  rfl
+
+theorem lower (p : assigns d k m C) : d ≤ 2*(k-1)+m := tucker (rule p)
+
+end Channels
+
+end
+end TreeColors
+
+/- ColorPalette.lean -/
+namespace TreeColors
+noncomputable section
+namespace Channels
+
+variable {d k m : Nat}
+
+def paint (u : Nat) : Paint := fun l => minimum (fun x => x ∈ l ∨ x = u)
+theorem first (u l) :
+    (paint u l ∈ l ∨ paint u l = u) ∧ paint u l ≤ u ∧ ∀ x ∈ l, paint u l ≤ x := by
+  obtain ⟨a,b⟩ := minimumSpec (P:=fun x => x ∈ l ∨ x = u) ⟨u,Or.inr rfl⟩
+  exact ⟨a,b _ (Or.inr rfl),fun x h => b x (Or.inl h)⟩
+
+theorem achieves (p : 0 < k) (e : 2*k ≤ d) :
+    assigns d k (d-2*k+2) (paint (d-2*k+1)) := by
+  let u := d-2*k+1
+  constructor
+  · exact fun l _ => Nat.lt_succ_of_le (first u l).2.1
+  intro l r a b c g
+  have i := first u l
+  have j := first u r
+  change paint u l = paint u r at g
+  by_cases h : paint u l = u
+  · have v : (l++r).Nodup :=
+      List.nodup_append.mpr ⟨a.1,b.1,fun x w y s f => c x w (f.symm ▸ s)⟩
+    have t (x) (w : x ∈ l++r) : u ≤ x ∧ x < d := by
+      rcases List.mem_append.mp w with m|m
+      · exact ⟨h ▸ i.2.2 x m,a.2.2 _ m⟩
+      exact ⟨(g.symm.trans h) ▸ j.2.2 x m,b.2.2 _ m⟩
+    have z : (List.range u ++ (l++r)).Nodup :=
+      List.nodup_append.mpr ⟨List.nodup_range,v,fun x w y s =>
+        Nat.ne_of_lt (Nat.lt_of_lt_of_le (List.mem_range.mp w) (t _ s).1)⟩
+    have q : List.range u ++ (l++r) ⊆ List.range d := by
+      intro x w
+      apply List.mem_range.mpr
+      rcases List.mem_append.mp w with y|y
+      · have := List.mem_range.mp y
+        unfold u at *;omega
+      exact (t _ y).2
+    have o := z.length_le_of_subset q
+    simp only [List.length_append,List.length_range] at o
+    have := a.2.1
+    have := b.2.1
+    unfold u at o;omega
+  have f := i.1.resolve_right h
+  rw [g] at f
+  exact c _ f (j.1.resolve_right (by rw [← g];exact h))
+
+theorem exactCount (p : 0 < k) (e : 2*k ≤ d) : count d k = d-2*k+2 := by
+  obtain ⟨⟨C,c⟩,q⟩ := minimumSpec (P:=fun m => ∃ f, assigns d k m f)
+    ⟨_,_,achieves p e⟩
+  have a := lower c
+  unfold count
+  exact Nat.le_antisymm (q _ ⟨_,achieves p e⟩) (by omega)
+
+theorem many {n} (h : 64 ≤ n) :
+    repeatOp PlotScale.unit (Machine.best n) n < price n := by
+  have g : n < Machine.best n := Machine.exceed (p:=.zero) (e:=.x)
+    (show 1+1 < n by omega) .vx
+  have z := Intervals.exponential (by omega : 4 ≤ n) g (Machine.best n-1)
+  rw [show Machine.best n-1+1 = Machine.best n by omega] at z
+  have j := Dial.span h
+  let w := repeatOp PlotScale.unit (Machine.best n) n
+  have v : n < w := PlotScale.steps (by omega) (by omega)
+  have a : 3*w ≤ 2^w := by
+    have q (x) (p : 4 ≤ x) : 3*x ≤ 2^x := by
+      induction p with
+      | refl => decide
+      | step u ih => have := Nat.pow_le_pow_right (by decide : 0 < 2) u;rw [Nat.pow_succ];omega
+    exact q w (by omega)
+  unfold w at a
+  unfold price
+  rw [exactCount (by omega) (by omega)]
+  omega
+
+end Channels
+
+theorem fiftySixthLarge : 256 ≤ fiftySixthEntry :=
+  Nat.le_trans fiftyFifthLarge (Nat.le_of_lt fiftySixthWins)
+
+namespace PlotScale
+theorem fiftySeventhJump :
+    repeatOp unit (Machine.best fiftySixthEntry) fiftySixthEntry < fiftySeventhEntry :=
+  Channels.many (Nat.le_trans (by decide) fiftySixthLarge)
+end PlotScale
+
+theorem fiftySeventhWins : fiftySixthEntry < fiftySeventhEntry := by
+  have h := fiftySixthLarge
+  have b : fiftySixthEntry < Machine.best fiftySixthEntry :=
+    Machine.exceed (p:=.zero) (e:=.x) (show 1+1 < fiftySixthEntry by omega) .vx
+  exact Nat.lt_trans (PlotScale.steps (by omega) (by omega : 0 < Machine.best fiftySixthEntry))
+    PlotScale.fiftySeventhJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -22790,6 +23450,8 @@ theorem link055 : fiftyFourthEntry < fiftyFifthEntry := fiftyFifthWins
 theorem chain055 : entry < fiftyFifthEntry := Nat.lt_trans chain054 link055
 theorem link056 : fiftyFifthEntry < fiftySixthEntry := fiftySixthWins
 theorem chain056 : entry < fiftySixthEntry := Nat.lt_trans chain055 link056
+theorem link057 : fiftySixthEntry < fiftySeventhEntry := fiftySeventhWins
+theorem chain057 : entry < fiftySeventhEntry := Nat.lt_trans chain056 link057
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -23462,4 +24124,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Register.inspect
 #print axioms TreeColors.Register.lower
 #print axioms TreeColors.PlotScale.fiftySixthJump
-#print axioms TreeColors.Certificate.chain056
+#print axioms TreeColors.fiftySeventhEntry
+#print axioms TreeColors.fiftySeventhWins
+#print axioms TreeColors.Octahedron.twice
+#print axioms TreeColors.Octahedron.chainMap
+#print axioms TreeColors.Octahedron.support
+#print axioms TreeColors.Octahedron.distinct
+#print axioms TreeColors.Octahedron.antipodal
+#print axioms TreeColors.Octahedron.closed
+#print axioms TreeColors.Octahedron.degree
+#print axioms TreeColors.Octahedron.tucker
+#print axioms TreeColors.Channels.rule
+#print axioms TreeColors.Channels.lower
+#print axioms TreeColors.Channels.achieves
+#print axioms TreeColors.Channels.exactCount
+#print axioms TreeColors.Channels.many
+#print axioms TreeColors.PlotScale.fiftySeventhJump
+#print axioms TreeColors.Certificate.chain057

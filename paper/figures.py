@@ -33,8 +33,8 @@ def folded(data):
     n = len(data)
     rows = (n + 13) // 14
     width = 382
-    rise = 33 if rows < 4 else 24
-    pitch = rise + 39
+    rise = 33 if rows < 4 else 24 if rows == 4 else 16
+    pitch = rise + (39 if rows < 5 else 36)
     pos = []
     for row in range(rows):
         count = n // rows + int(row < n % rows)

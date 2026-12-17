@@ -1,4 +1,4 @@
-# 56 finite records
+# 57 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -60,6 +60,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 54 | When a chorus must fall silent | `fiftyFourthEntry` | `fiftyFourthWins` |
 | 55 | How often must a learner change its mind? | `fiftyFifthEntry` | `fiftyFifthWins` |
 | 56 | An arithmetic certificate in a single integer | `fiftySixthEntry` | `fiftySixthWins` |
+| 57 | How many channels separate disjoint batches? | `fiftySeventhEntry` | `fiftySeventhWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -486,3 +487,11 @@ Use successive remainders of one integer to store rows of a numerical ledger. A 
 An induction extends a valid table until the requested row appears. A Chinese remainder construction encodes every finite table using a common stride. Soundness charges an exponential factor for the progress in the controlled vector recursion that every row must certify. Even unrestricted sharing cannot lower the final bit count below the displayed bound.
 
 Lean verifies `fiftyFifthEntry < fiftySixthEntry` by `fiftySixthWins`. The proof bundle includes `ColorRegister.lean`, `ColorLedger.lean`, `ColorRegisterSize.lean`.
+
+## 57. How many channels separate disjoint batches?
+
+Assign channels to batches of at least a third, rounded down, of the positions in the common observation window for short stream controllers. A batch lists different positions. Disjoint batches may never share a channel. How small can the channel count be?
+
+A sharp bound for arbitrary batch sizes follows from a proof of the octahedral Tucker lemma. A parity calculation over chains of signed faces is unchanged by subdivision. Antipodal labels force a chain using distinct coordinates. Labelling each signed face by its larger side or, for two small sides, by its length, turns this result into the Kneser lower bound. An explicit assignment matches it.
+
+Lean verifies `fiftySixthEntry < fiftySeventhEntry` by `fiftySeventhWins`. The proof bundle includes `ColorBoundary.lean`, `ColorSubdivision.lean`, `ColorOrientation.lean`, `ColorSphere.lean`, `ColorChannels.lean`, `ColorPalette.lean`.

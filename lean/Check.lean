@@ -185,6 +185,12 @@ import ColorRevisionsBound
 import ColorRegister
 import ColorLedger
 import ColorRegisterSize
+import ColorBoundary
+import ColorSubdivision
+import ColorOrientation
+import ColorSphere
+import ColorChannels
+import ColorPalette
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -309,6 +315,8 @@ theorem link055 : fiftyFourthEntry < fiftyFifthEntry := fiftyFifthWins
 theorem chain055 : entry < fiftyFifthEntry := Nat.lt_trans chain054 link055
 theorem link056 : fiftyFifthEntry < fiftySixthEntry := fiftySixthWins
 theorem chain056 : entry < fiftySixthEntry := Nat.lt_trans chain055 link056
+theorem link057 : fiftySixthEntry < fiftySeventhEntry := fiftySeventhWins
+theorem chain057 : entry < fiftySeventhEntry := Nat.lt_trans chain056 link057
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -981,4 +989,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Register.inspect
 #print axioms TreeColors.Register.lower
 #print axioms TreeColors.PlotScale.fiftySixthJump
-#print axioms TreeColors.Certificate.chain056
+#print axioms TreeColors.fiftySeventhEntry
+#print axioms TreeColors.fiftySeventhWins
+#print axioms TreeColors.Octahedron.twice
+#print axioms TreeColors.Octahedron.chainMap
+#print axioms TreeColors.Octahedron.support
+#print axioms TreeColors.Octahedron.distinct
+#print axioms TreeColors.Octahedron.antipodal
+#print axioms TreeColors.Octahedron.closed
+#print axioms TreeColors.Octahedron.degree
+#print axioms TreeColors.Octahedron.tucker
+#print axioms TreeColors.Channels.rule
+#print axioms TreeColors.Channels.lower
+#print axioms TreeColors.Channels.achieves
+#print axioms TreeColors.Channels.exactCount
+#print axioms TreeColors.Channels.many
+#print axioms TreeColors.PlotScale.fiftySeventhJump
+#print axioms TreeColors.Certificate.chain057
