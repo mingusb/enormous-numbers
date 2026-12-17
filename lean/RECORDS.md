@@ -1,4 +1,4 @@
-# 29 finite records
+# 30 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -33,6 +33,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 27 | Which positions determine the color? | `twentySeventhEntry` | `twentySeventhWins` |
 | 28 | Blocks whose entries choose their size | `twentyEighthEntry` | `twentyEighthWins` |
 | 29 | Multiplying by the first fraction that fits | `twentyNinthEntry` | `twentyNinthWins` |
+| 30 | The last light on an infinite line | `thirtiethEntry` | `thirtiethWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -243,3 +244,11 @@ Use the first positive fraction in a list that yields an integer product. Restar
 A list with 4n+2 fractions uses pairwise coprime factors m!(i+1)+1. Alternating control factors prevent cancellation while exponents move between stores. The priority checks force complete transfer phases and lower-level tickets first. The resulting number of units is the level-n iteration from Section 4, with at most one new unit per step.
 
 Lean verifies `twentyEighthEntry < twentyNinthEntry` by `twentyNinthWins`. The proof bundle includes `ColorRatio.lean`, `ColorFactors.lean`, `ColorFractionBound.lean`, `ColorPriority.lean`, `ColorTickets.lean`, `ColorFractionTime.lean`.
+
+## 30. The last light on an infinite line
+
+On an infinite line, each cell updates from itself and its two neighbours. Use 4n+6 states, keep blank triples blank and allow initial marks only from −1 to n. Maximize the first time every cell is blank over the rules and seeds that eventually reach this state.
+
+An active request at level k acts on a row of b marks. A pending request lives in the cell immediately behind the current one. The response produces exactly the Ackermann value a_k(b) in marks. Level 2n reaches at least E_n(n) marks, then a wave erases one per tick.
+
+Lean verifies `twentyNinthEntry < thirtiethEntry` by `thirtiethWins`. The proof bundle includes `ColorCells.lean`, `ColorSignal.lean`, `ColorFrameStep.lean`, `ColorSweep.lean`, `ColorAck.lean`.

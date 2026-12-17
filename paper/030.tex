@@ -1,0 +1,45 @@
+\recpage{The last light on an infinite line}
+A cell can see only itself and its two neighbours. How long can a
+finite patch of light survive on an otherwise dark line if it must
+eventually go out? All cells change at the same instant.
+
+\begin{method}{Last extinction among finite seeds}
+\inputline{Integer $n$ and an alphabet $S$ of $4n+6$ states including blank $\circ$}
+\outputline{Maximum first extinction time $C(n)$}
+\State $t\gets0$
+\ForAll{$R:S^3\to S$ with $R(\circ,\circ,\circ)=\circ$ and seeds $w$ blank outside $[-1,n]$}
+  \If{the line eventually goes blank}
+    \State $k\gets0$
+    \While{$w$ contains a nonblank cell}
+      \State $w\gets (R(w_{i-1},w_i,w_{i+1}))_{i\in\mathbb Z}$,\quad $k\gets k+1$
+    \EndWhile
+    \State $t\gets\max(t,k)$
+  \EndIf
+\EndFor
+\State \Return $t$ \Comment{Eventual extinction is a symbolic test}
+\end{method}
+
+\subsection*{A recursion written in light}
+Use four basic states (blank, base, mark, sweep) and two states
+(active, pending) for each level from $0$ through $2n$. Place the base
+at $-1$, level $2n$ at zero and $n$ marks to its right. The active
+cell processes the contiguous run of $b$ marks on its right.
+
+At level zero, the active cell becomes a mark and wakes its left
+neighbour. At level $k+1$ with no marks, drop to $k$ and light one
+mark on the right. Otherwise move right onto a mark, leaving a pending
+$k$ behind. When the moving request returns, the pending request wakes.
+Induction on level and run length gives the exact number of returned
+marks, the Ackermann function~\cite{ack}
+\[
+ a_0(b)=b+1,\qquad a_{k+1}(b)=\iter{a_k}{b+1}(1).
+\]
+Each $a_{k+1}$ adds at least two. Its first $b$ iterations from one
+reach at least $2b+1$. The next application therefore gives enough
+iterations of $a_k$ to reach $b$ and then apply $a_k$ another $b+1$
+times. Thus $a_{2n}(n)\ge E_n(n)$ by Section~4. When the base wakes,
+a sweep erases the returned marks one per tick, then disappears.
+
+\bclaim{Thirtieth record.} For $n=A_{29}$, $A_{30}=C(n)>a_{2n}(n)\ge E_n(n)>J(n)$.
+\cert{$A_{30}$ is \lean{thirtiethEntry}. See \lean{Cells.returns},
+\lean{Cells.erase}, \lean{Cells.fast}, \lean{Cells.lower} and \lean{thirtiethWins}.}

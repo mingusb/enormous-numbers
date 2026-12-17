@@ -11802,6 +11802,507 @@ theorem twentyNinthWins : twentyEighthEntry < twentyNinthEntry :=
 end
 end TreeColors
 
+/- ColorCells.lean -/
+/-! A one-dimensional synchronous cellular automaton. Each cell sees
+only the old states at its two neighbours and itself. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Cells
+open Rewrite
+
+inductive Cell where
+  | blank | base | fuel | sweep
+  | idle (k : Nat)
+  | head (k : Nat)
+  deriving DecidableEq
+open Cell
+
+abbrev Triple := Cell × Cell × Cell
+abbrev Rule := Triple → Cell
+abbrev Tape := Int → Cell
+def dead : Tape := fun _ => blank
+def tick (R : Rule) (w : Tape) : Tape :=
+  fun z => R (w (z-1),w z,w (z+1))
+def Move (R : Rule) (u v : Tape) :=
+  u ≠ dead ∧ tick R u = v
+
+def alphabet (n : Nat) : List Cell :=
+  [blank,base,fuel,sweep] ++
+  ((List.range (2*n+1)).map idle ++ (List.range (2*n+1)).map head)
+def sites (n : Nat) := (-1 : Int) :: (List.range (n+1)).map Int.ofNat
+
+def Limited {A : Type} (X : List A) (L : List Cell) (f : A → Cell) :=
+  ∀ i, (i ∈ X → f i ∈ L) ∧ (i ∉ X → f i = blank)
+def Budget (n : Nat) (R : Rule) (w : Tape) :=
+  R (blank,blank,blank) = blank ∧
+  Limited (Vanish.triples (alphabet n)) (alphabet n) R ∧
+  Limited (sites n) (alphabet n) w
+def Life (n k : Nat) :=
+  ∃ R w, Budget n R w ∧ Path (Move R) k w dead
+def run (n : Nat) := peak (Life n)
+
+end Cells
+
+def thirtiethEntry := Cells.run twentyNinthEntry
+
+namespace Cells
+open Cell Rewrite
+
+theorem unique {R x i j} (p : Path (Move R) i x dead)
+    (q : Path (Move R) j x dead) : i = j := by
+  have d : Deterministic (Move R) := fun s t => s.2.symm.trans t.2
+  have t : Terminal (Move R) dead := fun _ e => e.1 rfl
+  exact Nat.le_antisymm (noShortcut (R:=Move R) d t p (convert q)) (noShortcut (R:=Move R) d t q (convert p))
+
+theorem tables {A : Type} (X : List A) (L : List Cell) :
+    ∃ T : List (A → Cell), ∀ f, Limited X L f → f ∈ T := by
+  induction X with
+  | nil =>
+    refine ⟨[fun _ => blank],fun f h => List.mem_singleton.mpr ?_⟩
+    exact funext (fun i => (h i).2 (by simp))
+  | cons a X ih =>
+    obtain ⟨T,h⟩ := ih
+    let put := fun (f : A → Cell) v i => if i = a then v else f i
+    refine ⟨T.flatMap (fun f => L.map (put f)),fun f p => ?_⟩
+    let g := fun i => if i ∈ X then f i else blank
+    have l : Limited X L g := by
+      intro i
+      constructor
+      · intro m;rw [show g i = f i from ite_eq_left m]
+        exact (p i).1 (List.mem_cons_of_mem _ m)
+      exact fun m => ite_eq_right m
+    refine List.mem_flatMap.mpr ⟨g,h _ l,List.mem_map.mpr
+      ⟨f a,(p a).1 List.mem_cons_self,?_⟩⟩
+    funext i
+    by_cases s : i = a
+    · simp [put,s]
+    by_cases t : i ∈ X
+    · simp [put,g,t,s]
+    exact (ite_eq_right s).trans ((ite_eq_right t).trans ((p i).2 (by simp [s,t])).symm)
+
+theorem attained (n) : Peak (Life n) (run n) := by
+  obtain ⟨Y,l⟩ := tables (Vanish.triples (alphabet n)) (alphabet n)
+  obtain ⟨Z,r⟩ := tables (sites n) (alphabet n)
+  let L := Y.flatMap (fun R => Z.map (Prod.mk R))
+  obtain ⟨b,u⟩ := Machine.boundOn L (fun p k => Path (Move p.1) k p.2 dead)
+    (fun _ _ _ => unique)
+  apply hasPeak (b:=b)
+  · rintro i ⟨R,w,⟨_,a,c⟩,e⟩
+    exact u _ (List.mem_flatMap.mpr ⟨_,l R a,List.mem_map.mpr ⟨_,r w c,rfl⟩⟩) _ e
+  have z {A} (v : List A) : Limited v (alphabet n) (fun _ => blank) :=
+    fun _ => ⟨fun _ => by simp [alphabet],fun _ => rfl⟩
+  exact ⟨0,fun _ => blank,dead,⟨rfl,z _,z _⟩,.stay⟩
+
+end Cells
+
+end
+end TreeColors
+
+/- ColorSignal.lean -/
+namespace TreeColors
+noncomputable section
+namespace Cells
+open Cell
+
+def wake : Cell → Cell
+  | base => sweep
+  | idle k => head k
+  | c => c
+
+def front (l c r : Cell) : Cell :=
+  match c with
+  | head 0 => fuel
+  | head (k+1) => if r = fuel then idle k else head k
+  | sweep => blank
+  | _ => match l with
+    | head (k+1) => if c = fuel then head (k+1) else fuel
+    | sweep => if c = fuel then sweep else c
+    | _ => if r = head 0 then wake c else c
+
+def rule (n : Nat) : Rule := fun t =>
+  if t ∈ Vanish.triples (alphabet n) then front t.1 t.2.1 t.2.2 else blank
+
+def Quiet (c : Cell) := c ≠ sweep ∧ ∀ k, c ≠ head k
+def Good (n : Nat) (w : Tape) := ∀ i, w i ∈ alphabet n
+
+theorem member {n c} : c ∈ alphabet n ↔ match c with
+    | idle i | head i => i ≤ 2*n
+    | _ => True := by
+  cases c <;> simp [alphabet,Nat.lt_succ_iff]
+
+theorem ok {n a b c} (p : a ∈ alphabet n) (q : b ∈ alphabet n) :
+    front a b c ∈ alphabet n := by
+  rw [member] at p q
+  cases b <;> first | (rename_i k;cases k) | skip
+  all_goals cases a <;> first | (rename_i k; cases k) | skip
+  all_goals simp only [front] <;> (try split) <;> simp [wake,member] at * <;> omega
+
+theorem ruleOK (n : Nat) :
+    rule n (blank,blank,blank) = blank ∧
+    Limited (Vanish.triples (alphabet n)) (alphabet n) (rule n) := by
+  constructor
+  · unfold rule;split <;> rfl
+  intro u
+  unfold rule
+  constructor
+  · intro t
+    rw [ite_eq_left t]
+    obtain ⟨a,x,g⟩ := List.mem_flatMap.mp t
+    obtain ⟨v,m,rfl⟩ := List.mem_map.mp g
+    obtain ⟨b,y,h⟩ := List.mem_flatMap.mp m
+    obtain ⟨c,_,rfl⟩ := List.mem_map.mp h
+    exact ok x y
+  exact fun m => ite_eq_right m
+
+theorem localAt {n w} (h : Good n w) (i) :
+    tick (rule n) w i = front (w (i-1)) (w i) (w (i+1)) :=
+  ite_eq_left (Vanish.triple (h _) (h _) (h _))
+
+theorem passive {a b c} (l : Quiet a) (s : Quiet b) :
+    front a b c = if c = head 0 then wake b else b := by
+  cases b <;> cases a <;> simp [Quiet,front] at *
+
+end Cells
+
+end
+end TreeColors
+
+/- ColorFrameStep.lean -/
+namespace TreeColors
+noncomputable section
+namespace Cells
+open Cell
+
+abbrev Wing := Nat → Cell
+
+def frame (p : Int) (l : Wing) (c : Cell) (r : Wing) : Tape := fun i =>
+  if i < p then l (p-i-1).toNat else if i = p then c else r (i-p-1).toNat
+def cons (c : Cell) (l : Wing) : Wing
+  | 0 => c
+  | i+1 => l i
+def tail (l : Wing) : Wing := fun i => l (i+1)
+def left (p : Int) (i : Nat) := p-1-(i : Int)
+def right (p : Int) (i : Nat) := p+1+(i : Int)
+
+theorem atLeft (p l c r i) : frame p l c r (left p i) = l i := by
+  unfold frame left
+  rw [ite_eq_left (by omega : p-1-(i : Int)<p),show (p-(p-1-i)-1).toNat=i by omega]
+
+theorem atHead (p l c r) : frame p l c r p = c := by simp [frame]
+
+theorem atRight (p l c r i) : frame p l c r (right p i) = r i := by
+  unfold frame right
+  rw [ite_eq_right (by omega : ¬ p+1+(i : Int)<p),
+    ite_eq_right (by omega : p+1+(i : Int) ≠ p),show (p+1+i-p-1).toNat=i by omega]
+
+theorem ext {x : Tape} {p l c r} (a : ∀ i, x (left p i) = l i)
+    (b : x p = c) (d : ∀ i, x (right p i) = r i) : x = frame p l c r := by
+  funext i
+  unfold frame
+  split
+  · exact (congrArg x (show i = left p (p-i-1).toNat by unfold left; omega)).trans (a _)
+  split
+  · subst i; exact b
+  exact (congrArg x (show i = right p (i-p-1).toNat by unfold right; omega)).trans (d _)
+
+theorem shiftLeft (p l a c r) :
+    frame p (cons a l) c r = frame (p-1) l a (cons c r) := by
+  apply ext
+  · intro i
+    rw [show left (p-1) i = left p (i+1) by unfold left; omega,atLeft]; rfl
+  · rw [show p-1 = left p 0 by unfold left;omega,atLeft]; rfl
+  intro i
+  cases i with
+  | zero => rw [show right (p-1) 0 = p by unfold right;omega,atHead]; rfl
+  | succ i => rw [show right (p-1) (i+1) = right p i by unfold right;omega,atRight]; rfl
+
+theorem shiftRight (p l c a r) :
+    frame p l c (cons a r) = frame (p+1) (cons c l) a r := by
+  have h := shiftLeft (p+1) l c a r
+  rw [show p+1-1=p by omega] at h
+  exact h.symm
+
+def Safe (n : Nat) (l : Wing) := ∀ i, l i ∈ alphabet n ∧ Quiet (l i)
+theorem good {n l r c} (p) (a : Safe n l) (b : c ∈ alphabet n) (d : Safe n r) :
+    Good n (frame p l c r) := by
+  intro z;unfold frame
+  split
+  · exact (a _).1
+  split
+  · exact b
+  exact (d _).1
+
+theorem pulse {n l r c} (p) (a : Safe n l) (b : c ∈ alphabet n) (d : Safe n r) :
+    tick (rule n) (frame p l c r) =
+    frame p (cons (front (l 1) (l 0) c) (tail l))
+      (front (l 0) c (r 0)) (cons (front c (r 0) (r 1)) (tail r)) := by
+  have h := good p a b d
+  apply ext
+  · intro i
+    rw [localAt h,atLeft,show left p i-1 = left p (i+1) by unfold left;omega,atLeft]
+    cases i with
+    | zero => rw [show left p 0+1=p by unfold left;omega,atHead];rfl
+    | succ i =>
+      rw [show left p (i+1)+1=left p i by unfold left;omega,atLeft,
+        passive (a _).2 (a _).2,ite_eq_right ((a _).2.2 0)]
+      rfl
+  · rw [localAt h,atHead,show p-1=left p 0 by unfold left;omega,
+      show p+1=right p 0 by unfold right;omega,atLeft,atRight]
+  intro i
+  rw [localAt h,atRight,show right p i+1 = right p (i+1) by unfold right;omega,atRight]
+  cases i with
+  | zero => rw [show right p 0-1=p by unfold right;omega,atHead];rfl
+  | succ i =>
+    rw [show right p (i+1)-1 = right p i by unfold right;omega,atRight,
+      passive (d _).2 (d _).2,ite_eq_right ((d _).2.2 0)]
+    rfl
+
+end Cells
+
+end
+end TreeColors
+
+/- ColorSweep.lean -/
+namespace TreeColors
+noncomputable section
+namespace Cells
+open Cell Rewrite
+
+def space : Wing := fun _ => blank
+def pending : List Nat → Wing
+  | [] => cons base space
+  | k::s => cons (idle k) (pending s)
+def marks : Nat → Wing
+  | 0 => space
+  | b+1 => cons fuel (marks b)
+
+def Within (n : Nat) (s : List Nat) := ∀ k ∈ s, k ≤ 2*n
+def board (p : Int) (k : Nat) (s : List Nat) (b : Nat) :=
+  frame p (pending s) (head k) (marks b)
+def clean (p : Int) (b : Nat) := frame p space sweep (marks b)
+def resume (p : Int) (s : List Nat) (b : Nat) := match s with
+  | [] => clean p b
+  | k::s => board p k s b
+
+theorem safe0 (n) : Safe n space := fun _ => by simp [space,alphabet,Quiet]
+
+theorem safeCons {n c l} (p : c ∈ alphabet n) (q : Quiet c) (h : Safe n l) :
+    Safe n (cons c l) := by
+  intro i
+  cases i with
+  | zero => exact ⟨p,q⟩
+  | succ i => exact h i
+
+theorem safeL {n s} (q : Within n s) : Safe n (pending s) := by
+  induction s with
+  | nil => exact safeCons (by simp [alphabet]) (by simp [Quiet]) (safe0 n)
+  | cons k s ih =>
+    obtain ⟨l,h⟩ := List.forall_mem_cons.mp q
+    exact safeCons (member.mpr l) (by simp [Quiet]) (ih h)
+
+theorem safeR (n b) : Safe n (marks b) := by
+  induction b with
+  | zero => exact safe0 n
+  | succ b ih => exact safeCons (by simp [alphabet]) (by simp [Quiet]) ih
+
+theorem extWing (l : Wing) : cons (l 0) (tail l) = l := by
+  funext i;cases i <;> rfl
+
+theorem active (p k s b) : board p k s b ≠ dead := by
+  intro e
+  have w := congrFun e p
+  rw [board,atHead] at w
+  cases w
+
+theorem headFits {n k : Nat} (a : k ≤ 2*n) : head k ∈ alphabet n := member.mpr a
+
+theorem zeroStep {n s} (h : Within n s) (p b) :
+    Move (rule n) (board p 0 s b) (resume (p-1) s (b+1)) := by
+  refine ⟨active _ _ _ _,?_⟩
+  have l := safeL h
+  have r := safeR n b
+  rw [board,pulse p l (headFits (Nat.zero_le _)) r,
+    passive (l _).2 (l _).2,ite_eq_left rfl]
+  have z : front (head 0) (marks b 0) (marks b 1) = marks b 0 := by
+    have m := (r 0).2
+    have t := (r 1).2.2 0
+    generalize marks b 0 = c at m ⊢
+    cases c <;> simp [front,t,Quiet] at *
+  rw [z,extWing,shiftLeft]
+  cases s <;> rfl
+
+theorem spawn {n s k} (u : k+1 ≤ 2*n) (h : Within n s) (p) :
+    Move (rule n) (board p (k+1) s 0) (board p k s 1) := by
+  refine ⟨active _ _ _ _,?_⟩
+  have l := safeL h
+  rw [board,pulse p l (headFits u) (safeR _ _),passive (l _).2 (l _).2,
+    ite_eq_right (by simp : head (k+1) ≠ head 0),extWing]
+  rfl
+
+theorem split {n s k} (u : k+1 ≤ 2*n) (h : Within n s) (p b) :
+    Move (rule n) (board p (k+1) s (b+1)) (board (p+1) (k+1) (k::s) b) := by
+  refine ⟨active _ _ _ _,?_⟩
+  have l := safeL h
+  rw [board,pulse p l (headFits u) (safeR _ _),passive (l _).2 (l _).2,
+    ite_eq_right (by simp : head (k+1) ≠ head 0),extWing,shiftRight]
+  rfl
+
+theorem live (p b) : clean p b ≠ dead := by
+  intro e
+  have w := congrFun e p
+  rw [clean,atHead] at w
+  cases w
+
+theorem erase (n p b) : Path (Move (rule n)) (b+1) (clean p b) dead := by
+  have u : cons blank space = space := by funext i;cases i <;> rfl
+  induction b generalizing p with
+  | zero =>
+    refine .via (b:=dead) ⟨live _ _,?_⟩ .stay
+    rw [clean,pulse p (safe0 n) (by simp [alphabet]) (safeR _ _)]
+    have r : frame p space blank space = dead := by
+      funext i; simp [frame,space,dead]
+    change frame p (cons blank space) blank (cons blank space) = dead
+    rwa [u]
+  | succ b ih =>
+    refine .via ⟨live _ _,?_⟩ (ih (p+1))
+    rw [clean,pulse p (safe0 n) (by simp [alphabet]) (safeR _ _),shiftRight]
+    change frame (p+1) (cons blank (cons blank space)) sweep (marks b) = _
+    rw [u,u];rfl
+
+end Cells
+
+end
+end TreeColors
+
+/- ColorAck.lean -/
+namespace TreeColors
+noncomputable section
+namespace Cells
+open Cell Rewrite
+
+def ack : Nat → Rate
+  | 0 => fun b => b+1
+  | k+1 => fun b => repeatOp (ack k) (b+1) 1
+
+theorem returns {n k} (u : k ≤ 2*n) (b p) (s : List Nat) (h : Within n s) :
+    ∃ j, Path (Move (rule n)) j (board p k s b) (resume (p-1) s (ack k b)) := by
+  induction k generalizing b p s with
+  | zero => exact ⟨1,.via (zeroStep h _ _) .stay⟩
+  | succ k ih =>
+    induction b generalizing p s with
+    | zero =>
+      obtain ⟨j,e⟩ := ih (by omega) 1 p s h
+      exact ⟨j+1,.via (spawn u h _) e⟩
+    | succ b v =>
+      obtain ⟨j,e⟩ := v (p+1) (k::s) (List.forall_mem_cons.mpr ⟨by omega,h⟩)
+      rw [show p+1-1 = p by omega] at e
+      obtain ⟨m,w⟩ := ih (by omega) (ack (k+1) b) p s h
+      exact ⟨j+m+1,.via (split u h p b) (chain e w)⟩
+
+theorem noMore (b i : Nat) (h : b ≤ i) : marks b i = blank := by
+  induction b generalizing i with
+  | zero => rfl
+  | succ b ih =>
+    cases i with
+    | zero => omega
+    | succ i => exact ih i (by omega)
+
+def start (n) := board 0 (2*n) [] n
+
+theorem budget (n) : Budget n (rule n) (start n) := by
+  refine ⟨(ruleOK n).1,(ruleOK n).2,?_⟩
+  have h : Within n [] := by simp [Within]
+  intro z
+  refine ⟨fun _ => good 0 (safeL h) (headFits (Nat.le_refl _)) (safeR n n) z,?_⟩
+  intro m
+  have a : z < -1 ∨ (n : Int) < z := by
+    apply Classical.byContradiction
+    intro e
+    apply m
+    by_cases b : z = -1
+    · subst z; exact List.mem_cons_self
+    exact List.mem_cons_of_mem _ (List.mem_map.mpr
+      ⟨z.toNat,List.mem_range.mpr (by omega),by change (z.toNat : Int) = z;omega⟩)
+  rcases a with p|p
+  · rw [start,board,show z = left 0 ((-2-z).toNat+1) by unfold left;omega,atLeft]
+    rfl
+  rw [start,board,show z = right 0 (z-1).toNat by unfold right;omega,atRight]
+  exact noMore _ _ (by omega)
+
+theorem duration (n : Nat) : ack (2*n) n < run n := by
+  obtain ⟨j,e⟩ := returns (Nat.le_refl (2*n)) n 0 [] (by simp [Within])
+  have u := chain e (erase n (0-1) (ack (2*n) n))
+  have h := (attained n).2 _ ⟨_,_,budget n,u⟩
+  omega
+
+theorem ackFacts (k : Nat) : Increases (ack k) ∧ ∀ x, x < ack k x := by
+  induction k with
+  | zero => exact ⟨fun _ _ l => Nat.succ_lt_succ l,fun _ => Nat.lt_succ_self _⟩
+  | succ k ih =>
+    refine ⟨increasesOfStep (fun _ => ih.2 _),fun x => ?_⟩
+    have h := Vectors.iterGE ih.2 (x+1) 1
+    exact Nat.lt_of_lt_of_le (by omega) h
+
+theorem extra (k x) : x+2 ≤ ack (k+1) x := by
+  have t := Vectors.iterGE (ackFacts k).2 (x+1) 1
+  exact Nat.le_trans (by omega) t
+
+theorem paid (k x : Nat) : repeatOp (ack k) (x+1) x ≤ ack (k+2) x := by
+  let a := repeatOp (ack (k+1)) x 1
+  have l (i) : 1+2*i ≤ repeatOp (ack (k+1)) i 1 := by
+    induction i with
+    | zero => exact Nat.le_refl _
+    | succ i ih =>
+      rw [repeatOp]
+      exact Nat.le_trans (by omega) (extra k _)
+  have p : 1+2*x ≤ a := l x
+  have b : x ≤ repeatOp (ack k) (a-x) 1 :=
+    Nat.le_trans (by omega) (Vectors.iterGE (ackFacts k).2 _ _)
+  change _ ≤ repeatOp (ack k) (a+1) 1
+  rw [show a+1 = (a-x)+(x+1) by omega, repeatAdd _ (a-x) (x+1) 1]
+  suffices ∀ i, repeatOp (ack k) i x ≤ repeatOp (ack k) i (repeatOp (ack k) (a-x) 1) from
+    this (x+1)
+  intro i
+  induction i with
+  | zero => exact b
+  | succ i ih => exact Ramsey.weak (ackFacts k).1 ih
+
+theorem fast (k x : Nat) : Vectors.finish k x ≤ ack (2*k) x := by
+  induction k generalizing x with
+  | zero => exact Nat.le_refl _
+  | succ k ih =>
+    rw [Nat.mul_succ,Vectors.finish]
+    apply Nat.le_trans _ (paid _ _)
+    suffices ∀ i, repeatOp (Vectors.finish k) i x ≤ repeatOp (ack (2*k)) i x from
+      this (x+1)
+    intro i
+    induction i with
+    | zero => exact Nat.le_refl _
+    | succ i hp =>
+      exact Nat.le_trans (ih _) (Ramsey.weak (ackFacts (2*k)).1 hp)
+
+theorem lower {n} (h : 4 ≤ n) : PlotScale.unit n < run n :=
+  Nat.lt_trans (Nat.lt_of_le_of_lt (Nat.le_add_right ..)
+    (Nat.lt_of_lt_of_le (Reactor.payoff h) (fast n n))) (duration n)
+
+end Cells
+
+theorem twentyNinthLarge : 256 ≤ twentyNinthEntry :=
+  Nat.le_trans twentyEighthLarge (Nat.le_of_lt twentyNinthWins)
+
+namespace PlotScale
+theorem thirtiethJump : unit twentyNinthEntry < thirtiethEntry :=
+  Cells.lower (Nat.le_trans (by decide : 4 ≤ 256) twentyNinthLarge)
+end PlotScale
+
+theorem thirtiethWins : twentyNinthEntry < thirtiethEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) twentyNinthLarge)) PlotScale.thirtiethJump
+
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -11859,6 +12360,8 @@ theorem link028 : twentySeventhEntry < twentyEighthEntry := twentyEighthWins
 theorem chain028 : entry < twentyEighthEntry := Nat.lt_trans chain027 link028
 theorem link029 : twentyEighthEntry < twentyNinthEntry := twentyNinthWins
 theorem chain029 : entry < twentyNinthEntry := Nat.lt_trans chain028 link029
+theorem link030 : twentyNinthEntry < thirtiethEntry := thirtiethWins
+theorem chain030 : entry < thirtiethEntry := Nat.lt_trans chain029 link030
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -12142,4 +12645,15 @@ end TreeColors.Certificate
 #print axioms TreeColors.Ratio.resolve
 #print axioms TreeColors.Ratio.lower
 #print axioms TreeColors.PlotScale.twentyNinthJump
-#print axioms TreeColors.Certificate.chain029
+#print axioms TreeColors.thirtiethEntry
+#print axioms TreeColors.thirtiethWins
+#print axioms TreeColors.Cells.attained
+#print axioms TreeColors.Cells.ruleOK
+#print axioms TreeColors.Cells.pulse
+#print axioms TreeColors.Cells.returns
+#print axioms TreeColors.Cells.erase
+#print axioms TreeColors.Cells.duration
+#print axioms TreeColors.Cells.fast
+#print axioms TreeColors.Cells.lower
+#print axioms TreeColors.PlotScale.thirtiethJump
+#print axioms TreeColors.Certificate.chain030

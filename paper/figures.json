@@ -230,5 +230,13 @@
       "ColorRatio:next Step Halt slots cap",
       "ColorRatio:Budget Length run twentyNinthEntry"
     ]
+  ],
+  [
+    "Cellular",
+    "1",
+    [
+      "ColorCells:Cell tick Move",
+      "ColorCells:Budget Life run thirtiethEntry"
+    ]
   ]
 ]

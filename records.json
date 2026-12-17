@@ -592,5 +592,30 @@
       "Ratio.lower",
       "PlotScale.twentyNinthJump"
     ]
+  },
+  {
+    "title": "The last light on an infinite line",
+    "entry": "thirtiethEntry",
+    "win": "thirtiethWins",
+    "modules": [
+      "ColorCells",
+      "ColorSignal",
+      "ColorFrameStep",
+      "ColorSweep",
+      "ColorAck"
+    ],
+    "idea": "On an infinite line, each cell updates from itself and its two neighbours. Use 4n+6 states, keep blank triples blank and allow initial marks only from −1 to n. Maximize the first time every cell is blank over the rules and seeds that eventually reach this state.",
+    "proof": "An active request at level k acts on a row of b marks. A pending request lives in the cell immediately behind the current one. The response produces exactly the Ackermann value a_k(b) in marks. Level 2n reaches at least E_n(n) marks, then a wave erases one per tick.",
+    "audit": [
+      "Cells.attained",
+      "Cells.ruleOK",
+      "Cells.pulse",
+      "Cells.returns",
+      "Cells.erase",
+      "Cells.duration",
+      "Cells.fast",
+      "Cells.lower",
+      "PlotScale.thirtiethJump"
+    ]
   }
 ]
