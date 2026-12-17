@@ -1900,5 +1900,32 @@
       "seventyEighthWider",
       "PlotScale.seventyEighthJump"
     ]
+  },
+  {
+    "title": "One clock for many periods",
+    "entry": "seventyNinthEntry",
+    "win": "seventyNinthWins",
+    "rule": "Clocks.run",
+    "escape": "Clocks.strict _",
+    "clears": "Altitude.stage79",
+    "modules": [
+      "ColorClocks"
+    ],
+    "idea": "Run a single state machine on a stream of ticks. For each requested period, some fixed reading of the state must eventually give the tick number modulo that period. Each reading gets its own settling time. The requests are the positive outputs of stack programs calling the complete test length rule of Section 78.",
+    "proof": "The least state count is exactly the least common multiple of the requested periods. Two equal states stay equal under further ticks. Moving far enough for each decoder shows every period divides the gap. This forces distinct states throughout the first common cycle. A reversible wheel of precisely that length works from the very first tick.",
+    "audit": [
+      "Desk.bounded",
+      "Desk.next",
+      "Clocks.least",
+      "Clocks.cancel",
+      "Clocks.reversible",
+      "Clocks.realize",
+      "Clocks.sync",
+      "Clocks.lower",
+      "Clocks.exactPrice",
+      "Clocks.strict",
+      "PlotScale.seventyNinthJump",
+      "seventyNinthWider"
+    ]
   }
 ]

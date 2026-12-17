@@ -622,5 +622,13 @@
       "ColorTrials:answers testable",
       "ColorTrials:enough length run seventyEighthEntry"
     ]
+  ],
+  [
+    "Clocks",
+    "D2(n)",
+    [
+      "ColorClocks:asks displays price run",
+      "ColorClocks:serves common lcm"
+    ]
   ]
 ]

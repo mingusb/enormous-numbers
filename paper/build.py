@@ -16,7 +16,7 @@ PAPER = Path(__file__).resolve().parent
 HERE = PAPER.parent
 OUT = HERE / '.build' / 'white'
 OUT.mkdir(exist_ok=True,parents=True)
-PDF = 'Enormous finite numbers in Lean.pdf'
+PDF = 'Enormous finite numbers in Lean - Increasing jumps.pdf'
 BASE = [('First appearances of tree colors', 'entry'),
         ('Diagonal growth operators', 'secondEntry'),
         ('A ladder of function types', 'thirdEntry')]

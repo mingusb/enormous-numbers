@@ -1,0 +1,42 @@
+\recpage{One clock for many periods}
+A single clock advances by one tick at a time. One observer wants the
+time modulo 6, another modulo 10. Each reads the current state through
+a fixed decoder. How many states does the clock need if each observer can
+wait as long as necessary before the readings must be correct?
+
+\begin{method}{A clock with independent displays}
+\inputline{Any finite collection of positive periods $P$}
+\outputline{A clock with as few states as possible}
+\State $m\gets 1$
+\ForAll{$d\in P$} \State $m\gets\operatorname{lcm}(m,d)$ \EndFor
+\State Arrange $m$ states in a circle, initially at state zero
+\State On a tick replace the current state $s$ by $(s+1)\bmod m$
+\State For each display $d$ report $s\bmod d$
+\end{method}
+
+\subsection*{Waiting cannot save states}
+Write $x_i$ for the state at tick $i$. Suppose $x_i=x_j$ for $i<j$.
+The next state depends only on the current state, so
+$x_{i+t}=x_{j+t}$ for every $t$. Choose a display with period $d$.
+Choose $t$ large enough that this display is already correct at both
+ticks. It reads the same state twice, so
+\[
+    (i+t)\bmod d=(j+t)\bmod d,\qquad d\mid(j-i).
+\]
+This works separately for each display, even with different delays.
+The first $m$ states must therefore be distinct. The circle attains
+the bound and is reversible. For 6 and 10 the answer is 30 states.
+
+\subsection*{Which periods do we ask for?}
+Give the stack programs on page~\pageref{acceleration} the oracle
+$f$ from Section~78. Request every positive output obtained from $[n]$
+by programs of depth at most $2n$. There are finitely many programs
+and each has at most one answer. A program of depth at most $n$ that
+returns $v$ can be followed by an increment. Thus $v+1$ is requested
+and even the smallest clock needs more than $v$ states.
+
+\bclaim{Record 79.} At $n=A_{78}$ the minimum state count is $A_{79}$.
+It exceeds both $\iter{f}{f(n)}(n)$ and $\iter{J}{D_2(n)}(n)$.
+\cert{$A_{79}$ is \lean{seventyNinthEntry}. See \lean{Clocks.reversible},
+\lean{Clocks.sync}, \lean{Clocks.exactPrice}, \lean{Clocks.strict} and
+\lean{seventyNinthWins}.}

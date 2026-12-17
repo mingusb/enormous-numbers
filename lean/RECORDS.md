@@ -1,4 +1,4 @@
-# 78 finite records
+# 79 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -82,6 +82,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 76 | How many signals can disagree by half? | `seventySixthEntry` | `seventySixthWins` |
 | 77 | Shortest routes around three pegs | `seventySeventhEntry` | `seventySeventhWins` |
 | 78 | A test set that distinguishes every pair | `seventyEighthEntry` | `seventyEighthWins` |
+| 79 | One clock for many periods | `seventyNinthEntry` | `seventyNinthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -684,3 +685,11 @@ Take the entire cyclic Hanoi rule of Section 77 as an oracle. A test is a progra
 Finitely many tests suffice to give a finite length. A program producing v can be hidden inside a test that is positive exactly past v. Comparing it with the constant negative test forces the length beyond v. This works for every halting stack program of depth at most the input, even with unrestricted calls to the previous rule. A separate compiler for nested loops gives a new diagonal level of the arrow bound. Both the absolute difference and the ratio strictly increase.
 
 Lean verifies `seventySeventhEntry < seventyEighthEntry` by `seventyEighthWins`. The proof bundle includes `ColorDesk.lean`, `ColorTrials.lean`, `ColorAltitude.lean`, `ColorAscent.lean`, `ColorGaps.lean`.
+
+## 79. One clock for many periods
+
+Run a single state machine on a stream of ticks. For each requested period, some fixed reading of the state must eventually give the tick number modulo that period. Each reading gets its own settling time. The requests are the positive outputs of stack programs calling the complete test length rule of Section 78.
+
+The least state count is exactly the least common multiple of the requested periods. Two equal states stay equal under further ticks. Moving far enough for each decoder shows every period divides the gap. This forces distinct states throughout the first common cycle. A reversible wheel of precisely that length works from the very first tick.
+
+Lean verifies `seventyEighthEntry < seventyNinthEntry` by `seventyNinthWins`. The proof bundle includes `ColorClocks.lean`.
