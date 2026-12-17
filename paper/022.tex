@@ -1,0 +1,47 @@
+\recpage{Incomparable and growing monomial ideals}
+At each turn, choose a fresh list of monomials in $d$ variables.
+That list generates the ideal of all polynomial sums of multiples of its
+members. No earlier ideal may contain a later one. In Section~20 the
+ideals had to grow by inclusion. Here they can be incomparable.
+
+\begin{method}{Longest sequence avoiding reverse containment}
+\inputline{Dimension $d$ and initial budget $n$}
+\outputline{Maximum number of turns $S(d,n)$}
+\State $\mathcal S\gets\{()\}$,\quad $i\gets0$
+\Loop
+  \State $B\gets$ all nonempty lists of at most $n+i$ vectors in $\{0,\ldots,n+i\}^d$
+  \State $\mathcal S'\gets\{(s,v)\mid s\in\mathcal S,\ v\in B,\
+        \forall u\in s\ \exists y\in v\ \forall x\in u\ (x\nleq y)\}$
+  \If{$\mathcal S'=\varnothing$} \State \Return $i$ \EndIf
+  \State $\mathcal S\gets\mathcal S'$, appending $v$ to $s$ in each pair
+  \State $i\gets i+1$
+\EndLoop
+\end{method}
+
+\subsection*{Why the list ends}
+We prove a sequence form of Maclagan's theorem~\cite{maclagan}.
+Outside an ideal, the exponent vectors form a finite union of boxes.
+Start with the whole orthant. For each generator $v$, replace each box
+by its intersections with the half-spaces $x_j<v_j$, one piece per
+positive coordinate. This removes exactly the multiples of $v$.
+
+Allow an infinite endpoint on any axis. In every infinite list of
+boxes some earlier box lies inside a later one, by successive extraction
+of nondecreasing subsequences. Higman's lemma extends this to lists
+of boxes. Inclusion of the complements forces the forbidden containment.
+Each turn has finite choices, so the maximum exists.
+
+\subsection*{Three variables store a vector of any length}
+Encode $v$ of length $t$ by the generators $(i,t-i,v_i)$ for $0\le i<t$.
+Divisibility forces equal indices. This realizes Section~4 at budget $t$.
+Each extra variable lets us play $t$ successive rounds by counting its
+exponent down from $t$ to $1$. Start each round at the current budget.
+
+Set $L_0=J$ and $L_{r+1}(t)=\iter{L_r}{t}(t)$. Induction gives
+$S(3+r,t)>L_r(t)$ for $t\ge4$. With $H(n)=L_{n-4}(n)$, just two
+rounds in the last variable already pass $\iter{J}{H(n)}(n)$.
+
+\bclaim{Twenty-second record.} At $n=A_{21}$, $A_{22}=S(n,n)>\iter{J}{H(n)}(n)$.
+\cert{$A_{22}$ is \lean{twentySecondEntry}. See \lean{Stair.maclagan},
+\lean{Stair.exactRun}, \lean{Stair.dominate}, \lean{Stair.lower}
+and \lean{twentySecondWins}.}

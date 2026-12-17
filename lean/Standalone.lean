@@ -8206,6 +8206,351 @@ theorem twentyFirstWins : twentiethEntry < twentyFirstEntry := by
 end
 end TreeColors
 
+/- ColorStair.lean -/
+/-! Containment in the opposite direction for arbitrary monomial ideals.
+An exponent vector belongs when it lies above one of the generators. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Stair
+open Vectors
+
+abbrev Basis (d : Nat) := List (Vec d)
+
+def Contains {d} (u v : Basis d) :=
+  ∀ y ∈ v, ∃ x ∈ u, Fits x y
+
+def Small {d} (t : Nat) (u : Basis d) :=
+  u ≠ [] ∧ u.length ≤ t ∧ ∀ x ∈ u, Box t x
+
+def run (d n : Nat) := record (@Contains d) (fun i => Small (n+i))
+
+end Stair
+
+def twentySecondEntry := Stair.run twentyFirstEntry twentyFirstEntry
+
+namespace Stair
+open Vectors
+
+/-- A zero upper endpoint denotes an unbounded axis. Positive endpoints
+are excluded. A finite union of these boxes describes the complement. -/
+def below (a b : Nat) := b = 0 ∨ (0 < a ∧ a ≤ b)
+def nested {d} (a b : Vec d) := ∀ i, below (a i) (b i)
+def inside {d} (x a : Vec d) := ∀ i, a i = 0 ∨ x i < a i
+
+theorem axes : Inevitable below := by
+  intro x
+  by_cases h : ∃ j, 0 < j ∧ x j = 0
+  · obtain ⟨j,l,e⟩ := h
+    exact ⟨0,j,l,.inl e⟩
+  obtain ⟨i,j,l,e⟩ := naturalOrder (fun i => x (i+1))
+  exact ⟨i+1,j+1,Nat.succ_lt_succ l,.inr
+    ⟨Nat.pos_of_ne_zero (fun z => h ⟨_,Nat.succ_pos i,z⟩),e⟩⟩
+
+theorem corners (d) : Inevitable (@nested d) := by
+  induction d with
+  | zero => exact fun _ => ⟨0,1,by decide,fun i => Fin.elim0 i⟩
+  | succ d ih =>
+    intro x
+    obtain ⟨f,h,g⟩ := goodPart axes (fun i => x i 0)
+    obtain ⟨i,j,l,e⟩ := ih (fun k a => x (f k) a.succ)
+    refine ⟨f i,f j,h l,?_⟩
+    intro a
+    induction a using Fin.cases with
+    | zero => exact g l
+    | succ a => exact e a
+
+def restrict (x y : Nat) := if x = 0 then y else min x y
+
+theorem clip {x y z} (h : 0 < y) :
+    (restrict x y = 0 ∨ z < restrict x y) ↔ (x = 0 ∨ z < x) ∧ z < y := by
+  unfold restrict
+  split <;> omega
+
+def cut {d} (a v : Vec d) (i : Fin d) : Vec d :=
+  fun j => if j = i then restrict (a i) (v i) else a j
+
+def pieces {d} (a v : Vec d) :=
+  ((List.finRange d).filter fun i => 0 < v i).map (cut a v)
+
+theorem splitBox {d} (x a v : Vec d) :
+    (∃ b ∈ pieces a v, inside x b) ↔ inside x a ∧ ¬Fits v x := by
+  constructor
+  · rintro ⟨_,p,r⟩
+    obtain ⟨i,m,rfl⟩ := List.mem_map.mp p
+    have pos : 0 < v i := of_decide_eq_true (List.mem_filter.mp m).2
+    have t := r i
+    simp only [cut,ite_true,clip pos] at t
+    refine ⟨fun j => ?_,fun h => Nat.not_le_of_lt t.2 (h i)⟩
+    by_cases l : j = i
+    · subst j; exact t.1
+    simpa only [cut,ite_eq_right l] using r j
+  rintro ⟨u,p⟩
+  obtain ⟨i,e⟩ := Classical.not_forall.mp p
+  have pos : 0 < v i := by omega
+  refine ⟨_,List.mem_map.mpr ⟨i,List.mem_filter.mpr ⟨List.mem_finRange i,
+    decide_eq_true pos⟩,rfl⟩,?_⟩
+  intro j
+  by_cases l : j = i
+  · subst j
+    simpa only [cut,ite_true,clip pos] using And.intro (u i) (Nat.lt_of_not_ge e)
+  simpa only [cut,ite_eq_right l] using u j
+
+def holes {d} : Basis d → List (Vec d)
+  | [] => [fun _ => 0]
+  | v :: u => (holes u).flatMap (fun a => pieces a v)
+
+theorem outside {d} (u : Basis d) (x : Vec d) :
+    (∃ b ∈ holes u, inside x b) ↔ ∀ v ∈ u, ¬ Fits v x := by
+  induction u with
+  | nil => exact ⟨fun _ _ p => (by cases p),fun _ => ⟨_,List.mem_cons_self,fun _ => .inl rfl⟩⟩
+  | cons v u ih =>
+    rw [holes]
+    constructor
+    · rintro ⟨b,p,r⟩
+      obtain ⟨a,m,c⟩ := List.mem_flatMap.mp p
+      obtain ⟨g,e⟩ := (splitBox x a v).mp ⟨b,c,r⟩
+      exact List.forall_mem_cons.mpr ⟨e,ih.mp ⟨a,m,g⟩⟩
+    intro p
+    obtain ⟨e,t⟩ := List.forall_mem_cons.mp p
+    obtain ⟨a,m,c⟩ := ih.mpr t
+    obtain ⟨b,s,g⟩ := (splitBox x a v).mpr ⟨c,e⟩
+    exact ⟨b,List.mem_flatMap.mpr ⟨_,m,s⟩,g⟩
+
+theorem expand {d} {u v : List (Vec d)} (e : Embeds nested u v) :
+    ∀ a ∈ u, ∃ b ∈ v, nested a b := by
+  induction e with
+  | nil => intro _ r; cases r
+  | drop _ ih =>
+    intro a p
+    obtain ⟨b,m,r⟩ := ih _ p
+    exact ⟨_,List.mem_cons_of_mem _ m,r⟩
+  | keep h _ ih =>
+    intro a p
+    rcases List.mem_cons.mp p with rfl|p
+    · exact ⟨_,List.mem_cons_self,h⟩
+    obtain ⟨b,m,r⟩ := ih _ p
+    exact ⟨_,List.mem_cons_of_mem _ m,r⟩
+
+theorem cover {d} {u v : Basis d} (e : Embeds nested (holes u) (holes v)) :
+    Contains u v := by
+  intro y m
+  apply Classical.byContradiction
+  intro p
+  obtain ⟨a,t,g⟩ := (outside u y).mpr (fun x h r => p ⟨x,h,r⟩)
+  obtain ⟨b,r,l⟩ := expand e _ t
+  have k : inside y b := by
+    intro i
+    have hi := l i
+    have gi := g i
+    unfold below at hi
+    omega
+  exact (outside v y).mp ⟨b,r,k⟩ y m (fun _ => Nat.le_refl _)
+
+theorem maclagan (d) : Inevitable (@Contains d) := by
+  intro x
+  obtain ⟨i,j,h,e⟩ := Embeds.higman (corners d) (fun i => holes (x i))
+  exact ⟨i,j,h,cover e⟩
+
+theorem exactRun (d n) :
+    Peak (fun k => ∃ x, Avoid (@Contains d) (fun i => Small (n+i)) k x) (run d n) := by
+  apply recordExact (maclagan d)
+  intro i
+  obtain ⟨xs,h⟩ := boxes d (n+i)
+  exact ⟨words xs (n+i),fun _ s => wordsMem s.2.1 (fun a p => h _ (s.2.2 a p))⟩
+
+end Stair
+
+end
+end TreeColors
+
+/- ColorMaclagan.lean -/
+namespace TreeColors
+noncomputable section
+namespace Stair
+open Vectors
+
+def tags {d} (x : Vec d) : Basis 3 :=
+  (List.finRange d).map (fun i => consV i.val (consV (d-i.val) (consV (x i) default)))
+
+theorem tagSmall {d t} (p : 0 < d) (l : d ≤ t) {x : Vec d} (b : Box t x) :
+    Small t (tags x) := by
+  have e : (tags x).length = d := by simp [tags]
+  refine ⟨fun u => by rw [u] at e; simp at e; omega, e.symm ▸ l,?_⟩
+  intro y q
+  obtain ⟨i,_,rfl⟩ := List.mem_map.mp q
+  intro a
+  induction a using Fin.cases with
+  | zero => exact (show i.val ≤ t by omega)
+  | succ a =>
+    induction a using Fin.cases with
+    | zero => exact (show d-i.val ≤ t by omega)
+    | succ a =>
+      induction a using Fin.cases with
+      | zero => exact b i
+      | succ a => exact Fin.elim0 a
+
+theorem tagFit {d} {x y : Vec d} (b : Contains (tags x) (tags y)) : Fits x y := by
+  intro i
+  obtain ⟨u,m,r⟩ := b _ (List.mem_map.mpr ⟨i,List.mem_finRange _,rfl⟩)
+  obtain ⟨j,_,rfl⟩ := List.mem_map.mp m
+  have a : j.val ≤ i.val := r 0
+  have c : d-j.val ≤ d-i.val := r (Fin.succ 0)
+  have eq : j = i := Fin.ext (by omega)
+  subst j
+  exact r (Fin.succ (Fin.succ 0))
+
+theorem three {n : Nat} (h : 4 ≤ n) : PlotScale.unit n < run 3 n := by
+  apply Nat.lt_of_lt_of_le (Vectors.above n h)
+  obtain ⟨x,b,r⟩ := (Vectors.exactRun n n).1
+  apply (exactRun 3 n).2
+  exact ⟨fun i => tags (x i),fun i t => tagSmall (by omega) (by omega) (b i t),
+    fun i j l t e => r i j l t (tagFit e)⟩
+
+def mark {d} (i : Nat) (u : Basis d) : Basis (d+1) :=
+  u.map (consV i)
+
+def meet {d} (x y : Basis d) := y ≠ [] ∧ Contains x y
+
+theorem marker (d) :
+    Coding (@meet d) (@Small d) (@meet (d+1)) (@Small (d+1)) mark 0 := by
+  constructor
+  · intro t j x _ _ l b
+    refine ⟨by simpa [mark] using b.1,by simpa [mark] using b.2.1,?_⟩
+    intro y e
+    obtain ⟨v,m,rfl⟩ := List.mem_map.mp e
+    intro a
+    induction a using Fin.cases with
+    | zero => exact l
+    | succ i => exact b.2.2 v m i
+  intro i j x y _ _ r
+  have ye : y ≠ [] := fun h => r.1 (by rw [h]; rfl)
+  have map (v) (m : v ∈ y) : i ≤ j ∧ ∃ u ∈ x, Fits u v := by
+    obtain ⟨w,e,h⟩ := r.2 _ (List.mem_map.mpr ⟨_,m,rfl⟩)
+    obtain ⟨u,q,rfl⟩ := List.mem_map.mp e
+    exact ⟨h 0,u,q,fun a => h a.succ⟩
+  obtain ⟨z,m⟩ := List.exists_mem_of_ne_nil _ ye
+  exact ⟨(map z m).1,ye,fun v m => (map _ m).2⟩
+
+theorem amplify (d n : Nat) :
+    bank (run d) n n - n ≤ run (d+1) n := by
+  have plays (m) : ∃ x, Avoid (@meet d) (fun i => Small (m+i)) (run d m) x := by
+    obtain ⟨x,b,q⟩ := (exactRun d m).1
+    exact ⟨x,b,fun i j l t p => q i j l t p.2⟩
+  obtain ⟨x,⟨b,q⟩,_⟩ := pack (marker d) plays n n (Nat.zero_le _) (Nat.le_refl _)
+  exact (exactRun _ _).2 _ ⟨x,b,fun i j l t p => q i j l t ⟨(b j t).1,p⟩⟩
+
+end Stair
+
+end
+end TreeColors
+
+/- ColorStairScale.lean -/
+namespace TreeColors
+noncomputable section
+namespace Stair
+open PlotScale
+
+/-- Auxiliary lower bounds only. The record uses neither the hierarchy
+nor the coding of vectors as lists. -/
+def layer : Nat → Rate
+  | 0 => unit
+  | r+1 => fun n => repeatOp (layer r) n n
+
+def height (n : Nat) := layer (n-4) n
+
+theorem iterUp {f : Rate} (s : ∀ x, 4 ≤ x → x < f x) {x} (h : 4 ≤ x)
+    (i : Nat) : x+i ≤ repeatOp f i x := by
+  induction i with
+  | zero => exact Nat.le_refl _
+  | succ i ih => exact Nat.lt_of_le_of_lt ih (s _ (by omega))
+
+theorem grows (r n) (h : 4 ≤ n) : n < layer r n := by
+  induction r generalizing n with
+  | zero => exact rise h
+  | succ r ih =>
+    rw [layer]
+    dsimp only
+    have a := iterUp ih h n
+    omega
+
+theorem mono (r) : Calculus.Bounds (layer r) (layer r) := by
+  induction r with
+  | zero => exact fun _ _ h l => monotone h l
+  | succ r ih =>
+    intro x y h l
+    exact Calculus.repeatBound ih (fun _ a => Nat.le_of_lt (grows r _ a)) h l l
+
+theorem higher {r k n} (h : 4 ≤ n) (l : r ≤ k) :
+    layer r n ≤ layer k n := by
+  induction l with
+  | refl => exact Nat.le_refl _
+  | @step j _ ih =>
+    rw [layer]
+    exact Nat.le_trans ih (Calculus.repeatBound (mono j)
+      (fun _ a => Nat.le_of_lt (grows j _ a)) h (Nat.le_refl _) (by omega : 1 ≤ n))
+
+theorem next {f : Rate} {r} (s : ∀ n, 4 ≤ n → layer r n < f n)
+    {n} (h : 4 ≤ n) : layer (r+1) n < bank f n n - n := by
+  have b (j : Nat) : repeatOp (layer r) j n ≤ bank f j n := by
+    induction j with
+    | zero => exact Nat.le_refl _
+    | succ j ih =>
+      rw [nextBank,repeatOp]
+      have w : 4 ≤ repeatOp (layer r) j n := Nat.le_trans (by omega) (iterUp (grows r) h j)
+      exact Nat.le_trans (mono r _ _ w ih) (Nat.le_trans (Nat.le_of_lt
+        (s _ (Nat.le_trans w ih))) (Nat.le_add_left ..))
+  have e : 0 < n := by omega
+  rw [layer]
+  suffices ∀ i, 0 < i → repeatOp (layer r) i n < bank f i n - n from this n e
+  rintro (_|i) a
+  · omega
+  rw [nextBank,repeatOp]
+  have w : 4 ≤ repeatOp (layer r) i n := Nat.le_trans (by omega) (iterUp (grows r) h i)
+  have v := Nat.lt_of_le_of_lt (mono r _ _ w (b i))
+    (s _ (Nat.le_trans h (bankBase f i n)))
+  have u := bankBase f i n
+  omega
+
+theorem dominate (r n) (h : 4 ≤ n) : layer r n < run (3+r) n := by
+  induction r generalizing n with
+  | zero => exact three h
+  | succ r ih =>
+    exact Nat.lt_of_lt_of_le (next ih h) (amplify _ _)
+
+theorem lower {n} (h : 5 ≤ n) : repeatOp unit (height n) n < run n n := by
+  let r := n-4
+  have a : 4 ≤ n := by omega
+  have b : n ≤ layer r n := Nat.le_of_lt (grows r n a)
+  have c : repeatOp unit (height n) n ≤ layer 1 (layer r n) := iterMono a b _
+  have d := higher (r:=1) (k:=r) (Nat.le_trans a b) (by unfold r; omega)
+  have e : layer r (layer r n) ≤ layer (r+1) n :=
+    Calculus.repeatBound (mono r) (fun _ u => Nat.le_of_lt (grows r _ u))
+      a (Nat.le_refl n) (by omega : 2 ≤ n)
+  have f := dominate (r+1) n a
+  rw [show 3+(r+1) = n by unfold r; omega] at f
+  exact Nat.lt_of_le_of_lt (Nat.le_trans c (Nat.le_trans d e)) f
+
+end Stair
+
+theorem twentyFirstLarge : 256 ≤ twentyFirstEntry :=
+  Nat.le_trans twentiethLarge (Nat.le_of_lt twentyFirstWins)
+
+namespace PlotScale
+theorem twentySecondJump : repeatOp unit (Stair.height twentyFirstEntry) twentyFirstEntry < twentySecondEntry :=
+  Stair.lower (Nat.le_trans (by decide : 5 ≤ 256) twentyFirstLarge)
+end PlotScale
+
+theorem twentySecondWins : twentyFirstEntry < twentySecondEntry := by
+  have h : 4 ≤ twentyFirstEntry := Nat.le_trans (by decide) twentyFirstLarge
+  have w := Stair.grows (twentyFirstEntry-4) _ h
+  exact Nat.lt_trans (PlotScale.steps h (Nat.lt_trans (by omega : 0 < twentyFirstEntry) w))
+    PlotScale.twentySecondJump
+
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -8247,6 +8592,8 @@ theorem link020 : nineteenthEntry < twentiethEntry := twentiethWins
 theorem chain020 : entry < twentiethEntry := Nat.lt_trans chain019 link020
 theorem link021 : twentiethEntry < twentyFirstEntry := twentyFirstWins
 theorem chain021 : entry < twentyFirstEntry := Nat.lt_trans chain020 link021
+theorem link022 : twentyFirstEntry < twentySecondEntry := twentySecondWins
+theorem chain022 : entry < twentySecondEntry := Nat.lt_trans chain021 link022
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -8440,4 +8787,14 @@ end TreeColors.Certificate
 #print axioms TreeColors.Wire.cost
 #print axioms TreeColors.Wire.lower
 #print axioms TreeColors.PlotScale.twentyFirstJump
-#print axioms TreeColors.Certificate.chain021
+#print axioms TreeColors.twentySecondEntry
+#print axioms TreeColors.twentySecondWins
+#print axioms TreeColors.Stair.outside
+#print axioms TreeColors.Stair.maclagan
+#print axioms TreeColors.Stair.exactRun
+#print axioms TreeColors.Stair.three
+#print axioms TreeColors.Stair.amplify
+#print axioms TreeColors.Stair.dominate
+#print axioms TreeColors.Stair.lower
+#print axioms TreeColors.PlotScale.twentySecondJump
+#print axioms TreeColors.Certificate.chain022

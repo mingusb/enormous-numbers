@@ -166,5 +166,13 @@
       "ColorWire:masked Correct Works",
       "ColorWire:Enough bits twentyFirstEntry"
     ]
+  ],
+  [
+    "Ideal lists",
+    "H(n)",
+    [
+      "ColorStair:Basis Contains Small",
+      "ColorStair:run twentySecondEntry"
+    ]
   ]
 ]

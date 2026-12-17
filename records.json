@@ -398,5 +398,27 @@
       "Wire.lower",
       "PlotScale.twentyFirstJump"
     ]
+  },
+  {
+    "title": "Incomparable and growing monomial ideals",
+    "entry": "twentySecondEntry",
+    "win": "twentySecondWins",
+    "modules": [
+      "ColorStair",
+      "ColorMaclagan",
+      "ColorStairScale"
+    ],
+    "idea": "In n variables, with n the preceding entry, choose a sequence of monomial ideals with no earlier one containing a later one. At turn i use between 1 and n+i generators, each exponent at most n+i. Take the maximum length.",
+    "proof": "The exponent vectors outside each ideal form a finite union of possibly unbounded boxes. Higman's lemma on the lists of boxes forces containment of complements in every infinite sequence. Three variables encode vectors of arbitrary lengths via incomparable exponent tags. Each additional variable buys a full diagonal iteration of the preceding lower bound.",
+    "audit": [
+      "Stair.outside",
+      "Stair.maclagan",
+      "Stair.exactRun",
+      "Stair.three",
+      "Stair.amplify",
+      "Stair.dominate",
+      "Stair.lower",
+      "PlotScale.twentySecondJump"
+    ]
   }
 ]

@@ -1,4 +1,4 @@
-# 21 finite records
+# 22 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -25,6 +25,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 19 | Random tests that distinguish every controller | `nineteenthEntry` | `nineteenthWins` |
 | 20 | Growing polynomial ideals | `twentiethEntry` | `twentiethWins` |
 | 21 | One message for an unknown mask | `twentyFirstEntry` | `twentyFirstWins` |
+| 22 | Incomparable and growing monomial ideals | `twentySecondEntry` | `twentySecondWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -171,3 +172,11 @@ With n equal to the twentieth entry, take the total controllers of Section 9. Al
 Sending the finite common prefix suffices. A controller that takes the OR of a long window lets Bob query any one bit by choosing a singleton mask. The proof counts matches with each message's predicted string, weighting a string with r matches by 2^r. On 8k positions a message needs at least 2k bits. The controller from Section 9 has a sufficiently long window to yield the quantitative comparison.
 
 Lean verifies `twentiethEntry < twentyFirstEntry` by `twentyFirstWins`. The proof bundle includes `ColorWire.lean`, `ColorIndex.lean`.
+
+## 22. Incomparable and growing monomial ideals
+
+In n variables, with n the preceding entry, choose a sequence of monomial ideals with no earlier one containing a later one. At turn i use between 1 and n+i generators, each exponent at most n+i. Take the maximum length.
+
+The exponent vectors outside each ideal form a finite union of possibly unbounded boxes. Higman's lemma on the lists of boxes forces containment of complements in every infinite sequence. Three variables encode vectors of arbitrary lengths via incomparable exponent tags. Each additional variable buys a full diagonal iteration of the preceding lower bound.
+
+Lean verifies `twentyFirstEntry < twentySecondEntry` by `twentySecondWins`. The proof bundle includes `ColorStair.lean`, `ColorMaclagan.lean`, `ColorStairScale.lean`.
