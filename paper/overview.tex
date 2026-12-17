@@ -14,9 +14,8 @@ lower bound on the jump. The proofs use only Lean's built-in library.
 \end{minipage}
 \par\medskip
 \subsection*{How much larger is each record?}
-For each point $A_j$ after the first, take $n=A_{j-1}$. One growth step
-$J(x)=\ar{x}{x-2}{x}$ joins $x$ to itself with $x-2$ arrows. Each label
-on the curve gives a proved number $k$ of consecutive steps.
+At $A_j$ let $n=A_{j-1}$. One step $J(x)=\ar{x}{x-2}{x}$ uses $x-2$
+Knuth arrows. Each link gives a verified number $k$ of consecutive steps.
 \begin{center}
 \input{growth}
 \end{center}
@@ -28,15 +27,20 @@ $T(n)$ is a tower of $n+1$ copies of $n$. Sections~8, 15, 22 and 28
 define $M,G,H,B$ respectively. Write $K(n)=D(B(n))$ with $D$ from
 Section~28. Click a point for its construction. Exact ratios remain unknown.
 \par\medskip
+\ifnum\totalrecords<43
 \noindent\input{landmarks}\unskip\par
+\else
+\noindent{\small\color{mute}Newest construction\enspace
+\hyperref[entry:\totalrecords]{\nameref*{entry:\totalrecords}, p.~\pageref*{entry:\totalrecords}}}\par
+\fi
 \subsection*{How to read the algorithms}
-We write $\iter{f}{k}(x)$ for $k$ successive applications of $f$ to $x$.
-One Knuth arrow means exponentiation and two make a power tower~\cite{knuth}.
-For example, $\ar{2}{2}{4}=2^{2^{2^2}}=65\,536$. Precisely,
+$\iter{f}{k}(x)$ applies $f$ to $x$ successively $k$ times. One arrow denotes
+exponentiation and two a power tower~\cite{knuth}, as in
+$\ar{2}{2}{4}=2^{2^{2^2}}=65\,536$. In general,
 \[
   \ar{a}{0}{b}=ab,\qquad
   \ar{a}{r+1}{b}=\iter{(\ar{a}{r}{\cdot})}{b}(1).
 \]
-Infinite searches specify values symbolically. Each listing quotes the checked Lean file.
+Infinite searches are symbolic. Listings quote the verified Lean source.
 \cert{Theorems in \lean{TreeColors.PlotScale} prove the labels in Figure~1.
 \lean{Certificate.chain\recordid} proves the overall comparison. Records refer to this sequence alone.}

@@ -142,6 +142,10 @@ import ColorRelabel
 import ColorSymmetry
 import ColorVariableWidth
 import ColorRankPlay
+import ColorIdentity
+import ColorEquation
+import ColorBook
+import ColorDegree
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -238,6 +242,8 @@ theorem link041 : fortiethEntry < fortyFirstEntry := fortyFirstWins
 theorem chain041 : entry < fortyFirstEntry := Nat.lt_trans chain040 link041
 theorem link042 : fortyFirstEntry < fortySecondEntry := fortySecondWins
 theorem chain042 : entry < fortySecondEntry := Nat.lt_trans chain041 link042
+theorem link043 : fortySecondEntry < fortyThirdEntry := fortyThirdWins
+theorem chain043 : entry < fortyThirdEntry := Nat.lt_trans chain042 link043
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -699,4 +705,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Relabel.fromRanks
 #print axioms TreeColors.Relabel.lower
 #print axioms TreeColors.PlotScale.fortySecondJump
-#print axioms TreeColors.Certificate.chain042
+#print axioms TreeColors.fortyThirdEntry
+#print axioms TreeColors.fortyThirdWins
+#print axioms TreeColors.Identity.telescope
+#print axioms TreeColors.Identity.exactWidth
+#print axioms TreeColors.Identity.equivalence
+#print axioms TreeColors.Identity.directed
+#print axioms TreeColors.Identity.toll
+#print axioms TreeColors.Identity.deterministic
+#print axioms TreeColors.Identity.budget
+#print axioms TreeColors.Identity.full
+#print axioms TreeColors.Identity.erase
+#print axioms TreeColors.Identity.invoice
+#print axioms TreeColors.Identity.lower
+#print axioms TreeColors.PlotScale.fortyThirdJump
+#print axioms TreeColors.Certificate.chain043

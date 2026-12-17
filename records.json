@@ -944,5 +944,32 @@
       "Relabel.lower",
       "PlotScale.fortySecondJump"
     ]
+  },
+  {
+    "title": "The widest line an identity needs",
+    "entry": "fortyThirdEntry",
+    "win": "fortyThirdWins",
+    "modules": [
+      "ColorIdentity",
+      "ColorEquation",
+      "ColorBook",
+      "ColorDegree"
+    ],
+    "idea": "Represent a word by a control symbol and two strings, each written nearest the control first. An equation may be extended on both outer ends by arbitrary matching strings. Express the target difference as an integer linear combination of extended equations. Minimize the largest word used and maximize this minimum over short books and targets.",
+    "proof": "A degree bound is possible exactly when the endpoints are connected by contextual substitutions at that bound. The component indicator rules out every integer linear shortcut. With deterministic forward steps and a terminal destination the connection yields the forward path. A short book evaluates Ackermann by stacking pending calls and erases the answer. The return word before erasure is unavoidable.",
+    "audit": [
+      "Identity.telescope",
+      "Identity.exactWidth",
+      "Identity.equivalence",
+      "Identity.directed",
+      "Identity.toll",
+      "Identity.deterministic",
+      "Identity.budget",
+      "Identity.full",
+      "Identity.erase",
+      "Identity.invoice",
+      "Identity.lower",
+      "PlotScale.fortyThirdJump"
+    ]
   }
 ]

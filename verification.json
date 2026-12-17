@@ -1,14 +1,14 @@
 {
-  "record": 42,
-  "entry": "fortySecondEntry",
-  "checked_utc": "2026-12-17T11:40:51+00:00",
+  "record": 43,
+  "entry": "fortyThirdEntry",
+  "checked_utc": "2026-12-17T11:45:46+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "a44cedcf68d36630e1c8d7358d4f6beb62a4f9320d32ecfeea7fee2ff7abee92",
-  "standalone_sha256": "3f38c16cf446529c8b9f293a9054160b274174ec6309202841a27c7d315855b3",
+  "bundle_sha256": "ada4a75feea84e357749bdef284846cff1daa1ba55ea6580a300c061f07ab0ca",
+  "standalone_sha256": "668560185444ea1181bda51f0393c5c6c59e7351a1827c2a05128106cffa0860",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 461,
+  "standalone_reports": 475,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -2195,7 +2195,73 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain042": [
+    "TreeColors.fortyThirdEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fortyThirdWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Identity.telescope": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Identity.exactWidth": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Identity.equivalence": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Identity.directed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Identity.toll": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Identity.deterministic": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Identity.budget": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Identity.full": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Identity.erase": [
+      "propext"
+    ],
+    "TreeColors.Identity.invoice": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Identity.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.fortyThirdJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain043": [
       "Classical.choice",
       "Quot.sound",
       "propext"

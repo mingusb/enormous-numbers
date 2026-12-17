@@ -17741,6 +17741,375 @@ theorem fortySecondWins : fortyFirstEntry < fortySecondEntry :=
 end
 end TreeColors
 
+/- ColorIdentity.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Identity
+
+inductive Tag
+  | work (k : Nat)
+  | ready | sweep | halt
+open Tag
+abbrev Word := List Nat
+abbrev Item := Tag × Word × Word
+abbrev Equation := Item × Item
+abbrev Book := List Equation
+
+def put (a b : Word) (x : Item) : Item :=
+  (x.1,x.2.1 ++ a,x.2.2 ++ b)
+
+def degree (x : Item) := x.2.1.length + 1 + x.2.2.length
+
+def Apply (D : Book) (s t : Item) :=
+  ∃ e ∈ D, ∃ a b, put a b e.1 = s ∧ put a b e.2 = t
+
+abbrev Form := (Item → Int) → Int
+def diff (s t : Item) : Form := fun f => f s - f t
+
+/-- Integer linear combinations of contextual equations. -/
+inductive Makes (D : Book) (b : Nat) : Form → Prop
+  | zero : Makes D b (fun _ => 0)
+  | atom {s t} : Apply D s t → degree s ≤ b → degree t ≤ b → Makes D b (diff s t)
+  | lin {u v} (c : Int) : Makes D b u → Makes D b v → Makes D b (fun f => c*u f + v f)
+
+def Small (n : Nat) (x : Item) :=
+  x.1 ∈ ready :: sweep :: halt :: (List.range (2*n+1)).map work ∧
+  ∀ a ∈ [x.2.1,x.2.2], a.length ≤ n+2 ∧ ∀ i ∈ a, i ≤ 2*n+1
+
+def Fits (n) (D : Book) (p : Equation) :=
+  D.length ≤ 6*n+4 ∧ ∀ e ∈ p::D, Small n e.1 ∧ Small n e.2
+
+def First (n) (D : Book) (p : Equation) (b) :=
+  Fits n D p ∧ Makes D b (diff p.1 p.2) ∧
+    ∀ i, Makes D i (diff p.1 p.2) → b ≤ i
+
+def width (n) := peak (fun b => ∃ D p, First n D p b)
+
+end Identity
+
+def fortyThirdEntry := Identity.width fortySecondEntry
+
+namespace Identity
+open Tag Rewrite
+variable {D : Book} {s t : Item} {b : Nat}
+
+theorem Makes.up {u} (m : Makes D b u) {r} (h : b ≤ r) : Makes D r u := by
+  induction m with
+  | zero => exact .zero
+  | atom a i j => exact .atom a (Nat.le_trans i h) (Nat.le_trans j h)
+  | lin c _ _ a d => exact .lin c a d
+
+theorem telescope {k} (p : Path (Apply D) k s t) :
+    ∃ b, Makes D b (diff s t) := by
+  induction p with
+  | stay =>
+    have h (x) : diff x x = (fun _ => 0) := by funext;simp [diff]
+    rw [h];exact ⟨0,.zero⟩
+  | @via k a c z v _ ih =>
+    obtain ⟨r,u⟩ := ih
+    let m := degree a + degree c + r
+    have g : Makes D m (diff a c) := .atom v (by unfold m;omega) (by unfold m;omega)
+    have e : diff a z = (fun f => 1*diff a c f + diff c z f) := by
+      funext f;unfold diff;omega
+    rw [e]
+    exact ⟨m,.lin 1 g (u.up (by unfold m;omega))⟩
+
+theorem minimal {n p} (h : Fits n D p) (w : ∃ b, Makes D b (diff p.1 p.2)) :
+    ∃ b, First n D p b := by
+  obtain ⟨b,a,z⟩ := naturalsLeast _ w
+  exact ⟨b,h,a,z⟩
+
+theorem exactWidth (n) : Peak (fun b => ∃ D p, First n D p b) (width n) := by
+  let A := ready :: sweep :: halt :: (List.range (2*n+1)).map work
+  let W := words (List.range (2*n+2)) (n+2)
+  let L := A.flatMap (fun t => (Duet.pairs W).map (Prod.mk t))
+  let E := Duet.pairs L
+  have a (x) (h : Small n x) : x ∈ L := by
+    have w (u) (m : u ∈ [x.2.1,x.2.2]) : u ∈ W :=
+      wordsMem (h.2 u m).1 (fun i p => List.mem_range.mpr (Nat.lt_succ_of_le ((h.2 u m).2 i p)))
+    exact List.mem_flatMap.mpr ⟨_,h.1,List.mem_map.mpr
+      ⟨_,Duet.pair (w x.2.1 (by simp)) (w x.2.2 (by simp)),rfl⟩⟩
+  let S := words E (6*n+4)
+  let P := S.flatMap fun D => E.map (Prod.mk D)
+  obtain ⟨m,r⟩ := Machine.boundOn P (fun x => First n x.1 x.2)
+    (fun _ _ _ g h => Nat.le_antisymm (g.2.2 _ h.2.1) (h.2.2 _ g.2.1))
+  apply hasPeak (b:=m)
+  · rintro t ⟨D,p,v⟩
+    have y (e) (h : e ∈ p::D) : e ∈ E :=
+      Duet.pair (a _ (v.1.2 e h).1) (a _ (v.1.2 e h).2)
+    exact r (D,p) (List.mem_flatMap.mpr ⟨D,wordsMem v.1.1 (fun _ u =>
+      y _ (List.mem_cons_of_mem _ u)),List.mem_map.mpr ⟨p,y p List.mem_cons_self,rfl⟩⟩) t v
+  let u : Item := (ready,[],[])
+  have z : Fits n [] (u,u) := by simp [Fits,Small,u]
+  obtain ⟨b,t⟩ := minimal z (telescope (.stay (a:=u)))
+  exact ⟨b,_,_,t⟩
+
+end Identity
+
+end
+end TreeColors
+
+/- ColorEquation.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Identity
+open Rewrite
+
+def narrow (D : Book) (b : Nat) (x y : Item) :=
+  Apply D x y ∧ degree x ≤ b ∧ degree y ≤ b
+
+def near (D : Book) (b : Nat) (x y : Item) :=
+  ∃ k, Path (Both (narrow D b)) k x y
+
+variable {b : Nat} {D : Book} {x y z : Item}
+
+theorem eye {L} (p : Makes D b L) (f)
+    (h : ∀ x y, narrow D b x y → f x = f y) : L f = 0 := by
+  induction p with
+  | zero => rfl
+  | atom a u v => simp [diff,h _ _ ⟨a,u,v⟩]
+  | lin c _ _ r t => simp [r,t]
+
+theorem splice (a : narrow D b x y) : near D b x z ↔ near D b y z :=
+  ⟨fun ⟨_,p⟩ => ⟨_,.via (.inr a) p⟩,fun ⟨_,p⟩ => ⟨_,.via (.inl a) p⟩⟩
+
+theorem equivalence : Makes D b (diff x z) ↔ near D b x z := by
+  constructor
+  · intro h
+    let f (a) : Int := if near D b a z then 1 else 0
+    have u : near D b z z := ⟨0,.stay⟩
+    have t := eye h f (by intro a d e;simp only [f,splice e])
+    apply Classical.byContradiction
+    intro v
+    simp [diff,f,u,v] at t
+  rintro ⟨_,p⟩
+  induction p with
+  | stay =>
+    have u (a) : diff a a = (fun _ => 0) := by funext;simp [diff]
+    rw [u];exact .zero
+  | @via k a r t g _ ih =>
+    rcases g with ⟨h,u,v⟩|⟨h,u,v⟩
+    · have e : diff a t = (fun f => 1*diff a r f + diff r t f) := by
+        funext;unfold diff;omega
+      rw [e];exact .lin 1 (.atom h u v) ih
+    have e : diff a t = (fun f => (-1)*diff r a f + diff r t f) := by
+      funext;unfold diff;omega
+    rw [e];exact .lin (-1) (.atom h u v) ih
+
+theorem directed (d : Deterministic (Apply D)) (e : Terminal (Apply D) z)
+    (h : Makes D b (diff x z)) : ∃ k, Path (narrow D b) k x z := by
+  obtain ⟨_,p⟩ := equivalence.mp h
+  clear h
+  induction p with
+  | stay => exact ⟨_,.stay⟩
+  | via a _ ih =>
+    obtain ⟨_,t⟩ := ih e
+    rcases a with v|v
+    · exact ⟨_,.via v t⟩
+    cases t with
+    | stay => exact False.elim (e _ v.1)
+    | via s g =>
+      obtain rfl := d v.1 s.1
+      exact ⟨_,g⟩
+
+theorem toll (d : Deterministic (Apply D)) (e : Terminal (Apply D) z)
+    {k} (p : Path (Apply D) k x y) (q : ∃ a, Apply D y a)
+    (h : Makes D b (diff x z)) : degree y ≤ b := by
+  obtain ⟨j,v⟩ := directed d e h
+  clear h
+  induction p generalizing j with
+  | stay =>
+    cases v with
+    | stay => exact False.elim (e _ (choose_spec q))
+    | via s _ => exact s.2.1
+  | via a _ ih =>
+    cases v with
+    | stay => exact False.elim (e _ a)
+    | via s g =>
+      obtain rfl := d a s.1
+      exact ih q _ g
+
+end Identity
+
+end
+end TreeColors
+
+/- ColorBook.lean -/
+namespace TreeColors
+noncomputable section
+namespace Identity
+open Tag Rewrite
+
+def basics : Book :=
+  [((work 0,[],[]),(ready,[],[0])),
+   ((ready,[0],[]),(sweep,[],[])),
+   ((sweep,[],[0]),(sweep,[],[])),
+   ((sweep,[],[1]),(halt,[],[]))]
+
+def stage (k : Nat) : Book :=
+  [((work (k+1),[],[0]),(work (k+1),[k+1],[])),
+   ((work (k+1),[],[1]),(work k,[],[0,1])),
+   ((ready,[k+1],[]),(work k,[],[]))]
+
+def program (n) := basics ++ (List.range (2*n)).flatMap stage
+
+def advance : Item → Option Item
+  | (work 0,a,b) => some (ready,a,0::b)
+  | (work (k+1),a,0::b) => some (work (k+1),(k+1)::a,b)
+  | (work (k+1),a,1::b) => some (work k,a,0::1::b)
+  | (ready,0::a,b) => some (sweep,a,b)
+  | (ready,(k+1)::a,b) => some (work k,a,b)
+  | (sweep,a,0::b) => some (sweep,a,b)
+  | (sweep,a,1::b) => some (halt,a,b)
+  | _ => none
+
+theorem sim {n s t} (h : Apply (program n) s t) : advance s = some t := by
+  obtain ⟨e,l,a,b,rfl,rfl⟩ := h
+  rcases List.mem_append.mp l with z|z
+  · simp only [basics,List.mem_cons,List.not_mem_nil,or_false] at z
+    rcases z with rfl|rfl|rfl|rfl <;> rfl
+  obtain ⟨k,_,p⟩ := List.mem_flatMap.mp z
+  simp only [stage,List.mem_cons,List.not_mem_nil,or_false] at p
+  rcases p with rfl|rfl|rfl <;> rfl
+
+theorem deterministic (n) : Deterministic (Apply (program n)) :=
+  fun a b => Option.some.inj ((sim a).symm.trans (sim b))
+
+def final : Item := (halt,[],[])
+
+theorem finished (n) : Terminal (Apply (program n)) final := by
+  intro t h
+  have : none = some t := sim h
+  contradiction
+
+def data (j) := List.replicate j 0 ++ [1]
+def start (n : Nat) : Item := (work (2*n),[0],data n)
+def Full (n) := (start n,final)
+
+theorem basicOK (n) : ∀ e ∈ basics, Small n e.1 ∧ Small n e.2 := by
+  intro e l
+  simp only [basics,List.mem_cons,List.not_mem_nil,or_false] at l
+  rcases l with rfl|rfl|rfl|rfl <;> simp [Small] <;> omega
+
+theorem stageOK {n k} (h : k < 2*n) : ∀ e ∈ stage k, Small n e.1 ∧ Small n e.2 := by
+  intro e l
+  simp only [stage,List.mem_cons,List.not_mem_nil,or_false] at l
+  rcases l with rfl|rfl|rfl <;> simp [Small] <;> omega
+
+theorem budget (n) : Fits n (program n) (Full n) := by
+  constructor
+  · have z (l : List Nat) : (l.flatMap stage).length = 3*l.length := by
+      induction l with
+      | nil => rfl
+      | cons k l ih => rw [List.flatMap_cons,List.length_append,ih,List.length_cons]
+                       simp [stage,Nat.mul_succ,Nat.add_comm]
+    rw [program,List.length_append,z,List.length_range]
+    simp [basics];omega
+  intro e l
+  rcases List.mem_cons.mp l with rfl|p
+  · simp [Small,Full,start,final,data]
+    all_goals try omega
+  rcases List.mem_append.mp p with a|a
+  · exact basicOK _ _ a
+  obtain ⟨k,r,t⟩ := List.mem_flatMap.mp a
+  exact stageOK (List.mem_range.mp r) _ t
+
+end Identity
+
+end
+end TreeColors
+
+/- ColorDegree.lean -/
+namespace TreeColors
+noncomputable section
+namespace Identity
+open Tag Rewrite Cells
+
+def Goes (n) (x y) := ∃ k, Path (Apply (program n)) k x y
+variable {n k : Nat} {a b c : Item}
+
+theorem Goes.thenGo (p : Goes n a b) (q : Goes n b c) : Goes n a c := by
+  obtain ⟨_,u⟩ := p
+  obtain ⟨_,v⟩ := q
+  exact ⟨_,chain u v⟩
+
+theorem single (e) (h : e ∈ program n) (u v) :
+    Goes n (put u v e.1) (put u v e.2) :=
+  ⟨1,.via ⟨e,h,_,_,rfl,rfl⟩ .stay⟩
+
+theorem aux (l : k < 2*n) (e) (h : e ∈ stage k) (u v) :
+    Goes n (put u v e.1) (put u v e.2) :=
+  single e (List.mem_append.mpr (.inr
+    (List.mem_flatMap.mpr ⟨_,List.mem_range.mpr l,h⟩))) u v
+
+theorem full (h : k ≤ 2*n) (s : Word) (j) :
+    Goes n (work k,s,data j) (ready,s,data (ack k j)) := by
+  induction k generalizing j s with
+  | zero =>
+    rw [ack,show data (j+1) = 0 :: data j by simp [data,List.replicate_succ]]
+    exact single ((work 0,[],[]),(ready,[],[0])) (List.mem_append_left _
+      List.mem_cons_self) s (data j)
+  | succ k ih =>
+    induction j generalizing s with
+    | zero =>
+      exact Goes.thenGo (aux h ((work (k+1),[],[1]),(work k,[],[0,1]))
+        (by simp [stage]) s []) (ih (by omega) s 1)
+    | succ j r =>
+      rw [show data (j+1) = 0 :: data j by simp [data,List.replicate_succ]]
+      have g := aux h ((work (k+1),[],[0]),(work (k+1),[k+1],[]))
+        (by simp [stage]) s (data j)
+      have t := aux h ((ready,[k+1],[]),(work k,[],[]))
+        (by simp [stage]) s (data (ack (k+1) j))
+      exact g.thenGo ((r ((k+1)::s)).thenGo (t.thenGo (ih (by omega) _ _)))
+
+theorem erase (n j) : Goes n (sweep,[],data j) final := by
+  induction j with
+  | zero =>
+    exact single ((sweep,[],[1]),(halt,[],[])) (List.mem_append_left _
+      (by simp [basics])) [] []
+  | succ j ih =>
+    rw [show data (j+1) = 0 :: data j by simp [data,List.replicate_succ]]
+    exact (single ((sweep,[],[0]),(sweep,[],[])) (List.mem_append_left _
+      (by simp [basics])) [] (data j)).thenGo ih
+
+theorem invoice (n : Nat) : ack (2*n) n + 3 ≤ width n := by
+  let y : Item := (ready,[0],data (ack (2*n) n))
+  let z : Item := (sweep,[],data (ack (2*n) n))
+  obtain ⟨j,p⟩ := (show Goes n (start n) y from full (Nat.le_refl _) _ _)
+  have e : Apply (program n) y z :=
+    ⟨((ready,[0],[]),(sweep,[],[])),List.mem_append_left _ (by simp [basics]),
+      [],data (ack (2*n) n),rfl,rfl⟩
+  obtain ⟨i,a⟩ := erase n (ack (2*n) n)
+  obtain ⟨b,m⟩ := minimal (budget n) (telescope (chain p (.via e a)))
+  have l := toll (deterministic n) (finished n) p ⟨_,e⟩ m.2.1
+  have r := (exactWidth n).2 b ⟨_,_,m⟩
+  simp [degree,y,data] at l
+  omega
+
+theorem lower {n} (h : 4 ≤ n) : PlotScale.unit n < width n := by
+  have e := invoice n
+  have a := Cells.fast n n
+  have r := Reactor.payoff h
+  omega
+
+end Identity
+
+theorem fortySecondLarge : 256 ≤ fortySecondEntry :=
+  Nat.le_trans fortyFirstLarge (Nat.le_of_lt fortySecondWins)
+
+namespace PlotScale
+theorem fortyThirdJump : unit fortySecondEntry < fortyThirdEntry :=
+  Identity.lower (Nat.le_trans (by decide : 4 ≤ 256) fortySecondLarge)
+end PlotScale
+
+theorem fortyThirdWins : fortySecondEntry < fortyThirdEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) fortySecondLarge)) PlotScale.fortyThirdJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -17824,6 +18193,8 @@ theorem link041 : fortiethEntry < fortyFirstEntry := fortyFirstWins
 theorem chain041 : entry < fortyFirstEntry := Nat.lt_trans chain040 link041
 theorem link042 : fortyFirstEntry < fortySecondEntry := fortySecondWins
 theorem chain042 : entry < fortySecondEntry := Nat.lt_trans chain041 link042
+theorem link043 : fortySecondEntry < fortyThirdEntry := fortyThirdWins
+theorem chain043 : entry < fortyThirdEntry := Nat.lt_trans chain042 link043
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -18285,4 +18656,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Relabel.fromRanks
 #print axioms TreeColors.Relabel.lower
 #print axioms TreeColors.PlotScale.fortySecondJump
-#print axioms TreeColors.Certificate.chain042
+#print axioms TreeColors.fortyThirdEntry
+#print axioms TreeColors.fortyThirdWins
+#print axioms TreeColors.Identity.telescope
+#print axioms TreeColors.Identity.exactWidth
+#print axioms TreeColors.Identity.equivalence
+#print axioms TreeColors.Identity.directed
+#print axioms TreeColors.Identity.toll
+#print axioms TreeColors.Identity.deterministic
+#print axioms TreeColors.Identity.budget
+#print axioms TreeColors.Identity.full
+#print axioms TreeColors.Identity.erase
+#print axioms TreeColors.Identity.invoice
+#print axioms TreeColors.Identity.lower
+#print axioms TreeColors.PlotScale.fortyThirdJump
+#print axioms TreeColors.Certificate.chain043

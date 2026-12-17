@@ -1,0 +1,43 @@
+\recpage{The widest line an identity needs}
+A word has a control symbol and two strings written from the control
+outwards. An equation $s=t$ supplies the formal difference $[s]-[t]$.
+We may append matching outer strings to its two sides and combine such
+differences with arbitrary integer coefficients. How long a word is
+unavoidable when expressing a short target this way?
+
+\begin{method}{Maximum minimum degree of an integer identity}
+\inputline{$2n+4$ controls, $2n+2$ letters, at most $6n+4$ equations}
+\outputline{Worst minimum word length bound, counting the control}
+\State Enumerate books and targets with each string of length at most $n+2$
+\ForAll{targets obtainable from their book} \Comment{Symbolic membership test}
+  \For{$b=0,1,2,\ldots$}
+    \State Join words of length at most $b$ related by a context extension of an equation
+    \State Record the first $b$ connecting the target words, allowing the empty path
+  \EndFor
+\EndFor
+\State \Return the largest recorded $b$
+\end{method}
+
+\subsection*{A cut that catches arbitrary cancellations}
+The differences on a path telescope. Conversely, evaluate each basis
+word by the indicator of the destination's connected component. Every
+allowed difference evaluates to zero. A disconnected target evaluates
+to a nonzero integer. This proves exactness, even with unboundedly
+many summands. Lean represents differences by their action on test functions.
+
+\subsection*{An answer that disappears}
+One book starts at control $Q_{2n}$ with a bottom marker on the left
+and $n$ marks followed by an end marker on the right. At $Q_0$, add a
+mark and return. At $Q_{k+1}$, remove a mark and push $k$ on the left,
+keeping the same control. On seeing the end marker, add one mark and
+enter $Q_k$. Returning pops the next pending level and runs it.
+Section~30's recursion gives $a_{2n}(n)$ marks on the final return.
+At the bottom marker the book sweeps away the answer and halts.
+
+Every word has at most one forward successor. A path to a terminal
+word can therefore be followed forward within the same bound. The
+long return word cannot be skipped.
+
+\bclaim{Forty-third record.} With $n=A_{42}$, $A_{43}\ge a_{2n}(n)+3>J(n)$.
+\cert{$A_{43}$ is \lean{fortyThirdEntry}. See \lean{Identity.equivalence},
+\lean{Identity.toll}, \lean{Identity.invoice} and \lean{fortyThirdWins}.}

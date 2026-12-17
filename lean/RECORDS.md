@@ -1,4 +1,4 @@
-# 42 finite records
+# 43 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -46,6 +46,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 40 | How many patterns reconstruct a table? | `fortiethEntry` | `fortiethWins` |
 | 41 | Keeping colors while stacks fall | `fortyFirstEntry` | `fortyFirstWins` |
 | 42 | Fresh variables at every turn | `fortySecondEntry` | `fortySecondWins` |
+| 43 | The widest line an identity needs | `fortyThirdEntry` | `fortyThirdWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -360,3 +361,11 @@ At turn i choose a polynomial over the two-element field in at most (n+i) cubed 
 An ordered injection preserves the leading exponent. Higman's lemma on the words of exponents and cancellation of leading terms force termination even with variable widths. This also gives a finite basis. In the other direction, every monomial produced from monomial generators inherits all the threshold counts of some source, even under arbitrary injective renamings. The height strategy of record 37 applies.
 
 Lean verifies `fortyFirstEntry < fortySecondEntry` by `fortySecondWins`. The proof bundle includes `ColorRelabel.lean`, `ColorSymmetry.lean`, `ColorVariableWidth.lean`, `ColorRankPlay.lean`.
+
+## 43. The widest line an identity needs
+
+Represent a word by a control symbol and two strings, each written nearest the control first. An equation may be extended on both outer ends by arbitrary matching strings. Express the target difference as an integer linear combination of extended equations. Minimize the largest word used and maximize this minimum over short books and targets.
+
+A degree bound is possible exactly when the endpoints are connected by contextual substitutions at that bound. The component indicator rules out every integer linear shortcut. With deterministic forward steps and a terminal destination the connection yields the forward path. A short book evaluates Ackermann by stacking pending calls and erases the answer. The return word before erasure is unavoidable.
+
+Lean verifies `fortySecondEntry < fortyThirdEntry` by `fortyThirdWins`. The proof bundle includes `ColorIdentity.lean`, `ColorEquation.lean`, `ColorBook.lean`, `ColorDegree.lean`.
