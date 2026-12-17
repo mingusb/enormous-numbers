@@ -565,5 +565,32 @@
       "Front.lower",
       "PlotScale.twentyEighthJump"
     ]
+  },
+  {
+    "title": "Multiplying by the first fraction that fits",
+    "entry": "twentyNinthEntry",
+    "win": "twentyNinthWins",
+    "modules": [
+      "ColorRatio",
+      "ColorFactors",
+      "ColorFractionBound",
+      "ColorPriority",
+      "ColorTickets",
+      "ColorFractionTime"
+    ],
+    "idea": "Use the first positive fraction in a list that yields an integer product. Restart at the top after each multiplication. With m equal to four times the preceding entry plus six, allow at most m fractions and bound the starting integer, numerators and denominators by m to the power m squared. Maximize the length of a terminating run.",
+    "proof": "A list with 4n+2 fractions uses pairwise coprime factors m!(i+1)+1. Alternating control factors prevent cancellation while exponents move between stores. The priority checks force complete transfer phases and lower-level tickets first. The resulting number of units is the level-n iteration from Section 4, with at most one new unit per step.",
+    "audit": [
+      "Ratio.attained",
+      "Ratio.relativelyPrime",
+      "Ratio.budget",
+      "Ratio.pushStep",
+      "Ratio.quitStep",
+      "Ratio.handles",
+      "Ratio.terminal",
+      "Ratio.resolve",
+      "Ratio.lower",
+      "PlotScale.twentyNinthJump"
+    ]
   }
 ]

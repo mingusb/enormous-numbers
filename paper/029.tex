@@ -1,0 +1,50 @@
+\recpage{Multiplying by the first fraction that fits}
+Start with a positive integer. Try a list of positive fractions from
+the beginning. Multiply by the first fraction that gives a whole
+number, then start again at the top. Conway called this language
+FRACTRAN~\cite{frac}. We measure the longest terminating run.
+
+\begin{method}{Extremal multiplication count}
+\inputline{Integer $n$, with $m=4n+6$ and $C=m^{m^2}$}
+\outputline{Maximum halting time $F(n)$}
+\State $t\gets0$
+\ForAll{integers $x$ in $[1,C]$ and lists $P$ of at most $m$ fractions $a/b$ with $1\le a,b\le C$}
+  \If{the run from $x$ terminates}
+    \State $k\gets0$
+    \While{a fraction fits} \State $x\gets xa/b$ for the first such fraction,\quad $k\gets k+1$ \EndWhile
+    \State $t\gets\max(t,k)$
+  \EndIf
+\EndFor
+\State \Return $t$ \Comment{Termination is a symbolic condition}
+\end{method}
+
+\subsection*{An explicit list with $4n+2$ fractions}
+Use $p_j=m!(j+1)+1$ for $0\le j<m$. These factors are pairwise coprime.
+A shared divisor is coprime to $m!$ and divides the difference of the
+two indices, which in turn divides $m!$. Name the factors
+\[
+ A=p_0,\quad B=p_1,\quad T_i=p_{i+2},\quad H_i=p_{n+3+i},
+ \quad U_i=p_{2n+3+i}.
+\]
+Start at $A^nT_n$. Read the following groups left to right, with $i$
+running from zero to $n-1$ within each indexed group.
+\[
+ \left(\frac{BT_iU_i}{AH_i}\right)_i,\
+ \left(\frac{H_i}{U_i}\right)_i,\
+ \left(\frac{T_i}{H_i}\right)_i,\
+ \frac AB,\quad\frac A{T_0},\quad
+ \left(\frac{H_i}{T_{i+1}}\right)_i .
+\]
+The exponent of $A$ holds the current value $a$. The last group activates
+the lowest outstanding positive ticket level. Each transfer spends one
+$A$, adds one $B$ and creates a lower ticket. Alternating $H_i$ and $U_i$
+prevents cancellation of the control factor. Once $A$ is exhausted,
+one more ticket appears, then all $B$ units return to $A$. A level-zero
+ticket adds one $A$. This realizes $E_{i+1}(a)=\iter{E_i}{a+1}(a)$
+with $E_0(a)=a+1$. The sum of the two store exponents rises by at most
+one per multiplication.
+
+\bclaim{Twenty-ninth record.} At $n=A_{28}$, $A_{29}=F(n)\ge E_n(n)-n>J(n)$.
+\cert{$A_{29}$ is \lean{twentyNinthEntry}. See \lean{Ratio.relativelyPrime},
+\lean{Ratio.budget}, \lean{Ratio.resolve}, \lean{Ratio.lower}
+and \lean{twentyNinthWins}.}

@@ -8,11 +8,9 @@ Enormous finite numbers in Lean\par}
 \par\vspace{12pt}
 \noindent\begin{minipage}{\linewidth}
 \small\noindent\textbf{Abstract.}
-How can we compare two integers when we cannot write out the digits of either?
-We construct \totalrecords\ enormous finite numbers, starting from a tree game
-and passing through higher types and extremal combinatorics. Lean proves a strict
-increase at each step and gives an explicit lower bound on the size of the jump.
-The entire chain uses only Lean's built-in library.
+We construct \totalrecords\ finite integers too large to write out in decimal.
+For each adjacent pair, Lean proves a strict inequality and a quantitative
+lower bound on the jump. The proofs use only Lean's built-in library.
 \end{minipage}
 \par\medskip
 \subsection*{How much larger is each record?}
@@ -24,12 +22,11 @@ on the curve gives a proved number $k$ of consecutive steps.
 \end{center}
 \vspace{-4pt}
 \noindent\textbf{Figure 1.}\enspace
-Read from the lower left along the curve. Height shows order. Each link
-gives $A_j>\iter{J}{k}(n)$, so the factor of increase exceeds $\iter{J}{k}(n)/n$.
-Here $T(n)$ is a power tower of $n+1$ copies of $n$ and $M(n)$ is
-the maximum halting output of Section~8. Sections~15, 22 and 28 define $G(n)$,
-$H(n)$ and $B(n)$ by nested iteration. The jump to $A_3$ covers $T(A_2)$ steps.
-The exact ratios have not been evaluated.
+Read from the lower left. Height gives order. A link labelled $k$ proves
+$A_j>\iter{J}{k}(n)$, a factor greater than $\iter{J}{k}(n)/n$.
+$T(n)$ is a tower of $n+1$ copies of $n$. Sections~8, 15, 22 and 28
+define $M,G,H,B$ respectively. Click any point for the construction.
+Exact ratios remain unknown.
 \par\medskip
 \noindent\input{landmarks}\unskip\par
 \subsection*{How to read the algorithms}
@@ -40,8 +37,6 @@ For example, $\ar{2}{2}{4}=2^{2^{2^2}}=65\,536$. Precisely,
   \ar{a}{0}{b}=ab,\qquad
   \ar{a}{r+1}{b}=\iter{(\ar{a}{r}{\cdot})}{b}(1).
 \]
-Each algorithm includes excerpts from its Lean implementation. Indices start
-at zero. A choice from an infinite set specifies a value symbolically.
+Infinite searches specify values symbolically. Each listing quotes the checked Lean file.
 \cert{Theorems in \lean{TreeColors.PlotScale} prove the labels in Figure~1.
-\lean{Certificate.chain\recordid} combines all the strict comparisons.
-Records refer to this sequence alone.}
+\lean{Certificate.chain\recordid} proves the overall comparison. Records refer to this sequence alone.}

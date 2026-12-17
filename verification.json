@@ -1,14 +1,14 @@
 {
-  "record": 28,
-  "entry": "twentyEighthEntry",
-  "checked_utc": "2026-12-17T10:11:29+00:00",
+  "record": 29,
+  "entry": "twentyNinthEntry",
+  "checked_utc": "2026-12-17T10:19:06+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "bcc8dd137703482393cdc6cabfe490c0ba222e6909d516aee2cce04ae3f916d5",
-  "standalone_sha256": "67ea6a52b5feb6f77519580ffaed971dd5980e76fe3e03cc3c1c75fb69a22d55",
+  "bundle_sha256": "3ea4f3589c81f35e26b507a78b291153432f43db2cb3b05ee4512b7db207133f",
+  "standalone_sha256": "373774c8e47ddc84b044c7e32283aa2281252499b88c8967004b38580da9d393",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 271,
+  "standalone_reports": 283,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -1289,7 +1289,63 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain028": [
+    "TreeColors.twentyNinthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.twentyNinthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Ratio.attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Ratio.relativelyPrime": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Ratio.budget": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Ratio.pushStep": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Ratio.quitStep": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Ratio.handles": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Ratio.terminal": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Ratio.resolve": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Ratio.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.twentyNinthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain029": [
       "Classical.choice",
       "Quot.sound",
       "propext"

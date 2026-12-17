@@ -11225,6 +11225,583 @@ theorem twentyEighthWins : twentySeventhEntry < twentyEighthEntry := by
 end
 end TreeColors
 
+/- ColorRatio.lean -/
+/-! Positive fractions, tried in order. A step takes the first
+fraction for which multiplication gives another whole number. -/
+namespace TreeColors
+noncomputable section
+namespace Ratio
+open Rewrite
+
+abbrev Fraction := Nat × Nat
+abbrev Program := List Fraction
+
+def Eligible (x : Nat) (p : Fraction) := p.2 ∣ x*p.1
+
+def next (x : Nat) : Program → Option Nat
+  | [] => none
+  | p::ps => if p.2 ∣ x*p.1 then some (x*p.1 / p.2) else next x ps
+
+def Step (P : Program) (x y : Nat) := next x P = some y
+def Halt (P : Program) (x k : Nat) :=
+  ∃ y, Path (Step P) k x y ∧ next y P = none
+
+def slots (n : Nat) := 4*n+6
+def cap (n : Nat) := (slots n)^((slots n)^2)
+def Small (n x : Nat) := 0 < x ∧ x ≤ cap n
+def Budget (n x : Nat) (P : Program) :=
+  Small n x ∧ P.length ≤ slots n ∧ ∀ q ∈ P, Small n q.1 ∧ Small n q.2
+def Length (n k : Nat) := ∃ x P, Budget n x P ∧ Halt P x k
+def run (n : Nat) := peak (Length n)
+
+end Ratio
+
+def twentyNinthEntry := Ratio.run twentyEighthEntry
+
+namespace Ratio
+open Rewrite
+
+theorem unique {P x i j} (p : Halt P x i) (q : Halt P x j) : i = j := by
+  obtain ⟨y,a,h⟩ := p
+  induction a generalizing j with
+  | stay =>
+    obtain ⟨_,e,_⟩ := q
+    cases e with
+    | stay => rfl
+    | via b =>
+      unfold Step at b
+      rw [h] at b
+      cases b
+  | via t _ ih =>
+    obtain ⟨w,e,s⟩ := q
+    cases e with
+    | stay =>
+      unfold Step at t
+      rw [s] at t
+      cases t
+    | via b z =>
+      have u := Option.some.inj (t.symm.trans b)
+      subst_vars
+      exact congrArg Nat.succ (ih ⟨w,z,s⟩ h)
+
+theorem attained (n : Nat) : Peak (Length n) (run n) := by
+  let l := List.range (cap n+1)
+  let ps := words (Duet.pairs l) (slots n)
+  let L := l.flatMap (fun x => ps.map (Prod.mk x))
+  obtain ⟨v,e⟩ := Machine.boundOn L (fun p i => Halt p.2 p.1 i) (fun _ _ _ => unique)
+  have good {x} (h : Small n x) : x ∈ l := List.mem_range.mpr (Nat.lt_succ_of_le h.2)
+  apply hasPeak (b:=v)
+  · rintro k ⟨x,P,⟨a,b,c⟩,s⟩
+    have t : P ∈ ps := wordsMem b (fun p h => Duet.pair (good (c p h).1) (good (c p h).2))
+    exact e _ (List.mem_flatMap.mpr ⟨_,good a,List.mem_map.mpr ⟨_,t,rfl⟩⟩) _ s
+  have u : 0 < cap n := Nat.pow_pos (by unfold slots;omega : 0 < slots n)
+  exact ⟨0,1,[],⟨⟨Nat.zero_lt_one,u⟩,Nat.zero_le _,fun _ m => by cases m⟩,1,.stay,rfl⟩
+
+def Skip (x : Nat) (P : Program) := ∀ q ∈ P, ¬ Eligible x q
+
+theorem skip {x P} (h : Skip x P) (Q) : next x (P++Q) = next x Q := by
+  induction P with
+  | nil => rfl
+  | cons p P ih =>
+    obtain ⟨a,b⟩ := List.forall_mem_cons.mp h
+    unfold Eligible at a
+    rw [List.cons_append,next,ite_eq_right a]
+    exact ih b
+
+theorem stop {x P} (h : Skip x P) : next x P = none := by
+  simpa [next] using skip h []
+
+theorem miss {x d} {p : Fraction} (g : 1 < d) (e : d ∣ p.2) (a : Nat.Coprime d x)
+    (b : Nat.Coprime d p.1) : ¬ Eligible x p :=
+  fun h => Nat.ne_of_gt g ((a.mul_right b).eq_one_of_dvd (Nat.dvd_trans e h))
+
+theorem fires {x y} {p : Fraction} {P : Program}
+    (m : p ∈ P) (pos : 0 < p.2) (e : x*p.1 = p.2*y)
+    (h : ∀ q ∈ P, Eligible x q → q = p) (Q) : Step (P++Q) x y := by
+  induction P with
+  | nil => cases m
+  | cons q P ih =>
+    rw [Step,List.cons_append,next]
+    split
+    · rename_i g
+      have t := h q List.mem_cons_self g
+      subst q
+      exact congrArg _ (Nat.div_eq_of_eq_mul_right pos e)
+    rename_i g
+    have w : p ≠ q := by
+      rintro rfl
+      exact g ⟨y,e⟩
+    exact ih ((List.mem_cons.mp m).resolve_left w) (fun _ z => h _ (List.mem_cons_of_mem _ z))
+
+theorem firesAt {x y : Nat} {n i : Nat} {p : Nat → Fraction}
+    (l : i < n) (e : x*(p i).1 = (p i).2*y)
+    (pos : 0 < (p i).2) (h : ∀ j, j < n → j ≠ i → ¬ Eligible x (p j))
+    (Q) : Step ((List.range n).map p ++ Q) x y := by
+  apply fires (p:=p i) (List.mem_map.mpr ⟨_,List.mem_range.mpr l,rfl⟩) pos e
+  intro q t u
+  obtain ⟨j,m,rfl⟩ := List.mem_map.mp t
+  have r : j = i := Classical.byContradiction (fun ne => h j (List.mem_range.mp m) ne u)
+  rw [r]
+
+theorem skipAll {n x : Nat} {p : Nat → Fraction}
+    (h : ∀ j, j < n → ¬ Eligible x (p j)) : Skip x ((List.range n).map p) := by
+  intro q t
+  obtain ⟨j,m,rfl⟩ := List.mem_map.mp t
+  exact h j (List.mem_range.mp m)
+
+end Ratio
+
+end
+end TreeColors
+
+/- ColorFactors.lean -/
+namespace TreeColors
+noncomputable section
+namespace Ratio
+
+def fact : Nat → Nat
+  | 0 => 1
+  | k+1 => (k+1)*fact k
+
+theorem divides {i k} (p : 0 < i) (q : i ≤ k) : i ∣ fact k := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    rw [fact]
+    by_cases e : i = k+1
+    · subst i;exact Nat.dvd_mul_right ..
+    exact Nat.dvd_trans (ih (by omega)) (Nat.dvd_mul_left ..)
+
+theorem factPos (k : Nat) : 0 < fact k := by
+  induction k with
+  | zero => exact Nat.zero_lt_one
+  | succ k ih => exact Nat.mul_pos (Nat.succ_pos _) ih
+
+/-- Any difference of two indices divides the common multiplier. -/
+def reg (n i : Nat) := fact (slots n)*(i+1)+1
+
+theorem big (n i) : 1 < reg n i :=
+  Nat.succ_lt_succ (Nat.mul_pos (factPos _) (Nat.succ_pos _))
+
+theorem relativelyPrime {n i j} (a : i < j) (b : j < slots n) :
+    Nat.Coprime (reg n i) (reg n j) := by
+  apply Nat.coprime_iff_gcd_eq_one.mpr
+  apply Nat.gcd_eq_one_iff.mpr
+  intro c u v
+  let m := fact (slots n)
+  have d : c.Coprime m := by
+    have t : Nat.Coprime (reg n i) m := by
+      rw [Nat.coprime_iff_gcd_eq_one,Nat.gcd_comm,reg,Nat.add_comm,Nat.mul_comm,
+        Nat.gcd_add_mul_right_right,Nat.gcd_one_right]
+    exact Nat.Coprime.coprime_dvd_left u t
+  have e : reg n j = reg n i + m*(j-i) := by
+    unfold m reg
+    rw [Nat.add_right_comm,← Nat.mul_add,show i+1+(j-i) = j+1 by omega]
+  rw [e] at v
+  have l : c ∣ j-i := d.dvd_of_dvd_mul_left ((Nat.dvd_add_right u).mp v)
+  exact d.eq_one_of_dvd (Nat.dvd_trans l (divides (by omega) (by omega)))
+
+theorem apart {n i j} (a : i < slots n) (b : j < slots n) (e : i ≠ j) :
+    Nat.Coprime (reg n i) (reg n j) := by
+  rcases Nat.lt_or_gt_of_ne e with l|l
+  · exact relativelyPrime l b
+  exact (relativelyPrime l a).symm
+
+def A (n) := reg n 0
+def B (n) := reg n 1
+def ticket (n i) := reg n (i+2)
+def hot (n i) := reg n (n+3+i)
+def aux (n i) := reg n (2*n+3+i)
+
+def push (n i : Nat) : Fraction := (B n * ticket n i * aux n i,A n * hot n i)
+def loop (n i : Nat) : Fraction := (hot n i,aux n i)
+def quit (n i : Nat) : Fraction := (ticket n i,hot n i)
+def back (n : Nat) : Fraction := (A n,B n)
+def take (n : Nat) : Fraction := (A n,ticket n 0)
+def wake (n i : Nat) : Fraction := (hot n i,ticket n (i+1))
+
+def group (n : Nat) (f : Nat → Nat → Fraction) := (List.range n).map (f n)
+def core (n : Nat) : Program := back n :: take n :: group n wake
+def endPhase (n : Nat) : Program := group n quit ++ core n
+def reset (n : Nat) : Program := group n loop ++ endPhase n
+def engine (n : Nat) : Program := group n push ++ reset n
+
+def input (n) := A n ^ n * ticket n n
+
+end Ratio
+
+end
+end TreeColors
+
+/- ColorFractionBound.lean -/
+namespace TreeColors
+noncomputable section
+namespace Ratio
+
+def limit (n) := (slots n)^(slots n+2)
+
+theorem factLe {k m : Nat} (l : k ≤ m) : fact k ≤ m^k := by
+  induction k with
+  | zero => exact Nat.le_refl _
+  | succ k ih => rw [fact,Nat.pow_succ'];exact Nat.mul_le_mul l (ih (by omega))
+
+theorem bound {i n} (l : i < slots n) : reg n i ≤ limit n := by
+  have p : 2 ≤ slots n := by unfold slots;omega
+  have e : fact (slots n) * (i+1) ≤ slots n ^ (slots n+1) := by
+    rw [Nat.pow_succ]
+    exact Nat.mul_le_mul (factLe (Nat.le_refl _)) l
+  have q := Nat.pow_pos (by omega : 0 < slots n) (n:=slots n+1)
+  have t := Nat.mul_le_mul_left (slots n ^ (slots n+1)) p
+  unfold reg limit;rw [Nat.pow_succ];omega
+
+theorem space {n k} (l : k ≤ n+3) : limit n ^ k ≤ cap n := by
+  unfold limit cap
+  rw [← Nat.pow_mul]
+  apply Nat.pow_le_pow_right (by unfold slots;omega : 0 < slots n)
+  have a := Nat.mul_le_mul_right k (show slots n + 2 ≤ 2 * slots n by unfold slots;omega)
+  have b := Nat.mul_le_mul_left (slots n) (show 2*k ≤ slots n by unfold slots;omega)
+  rw [Nat.mul_comm 2 (slots n),Nat.mul_assoc] at a
+  rw [Nat.pow_two]
+  exact Nat.le_trans a b
+
+def Fits (n k x : Nat) := 0 < x ∧ x ≤ limit n ^ k
+
+theorem Fits.mul {n i j x y} (p : Fits n i x) (q : Fits n j y) :
+    Fits n (i+j) (x*y) :=
+  ⟨Nat.mul_pos p.1 q.1,by rw [Nat.pow_add];exact Nat.mul_le_mul p.2 q.2⟩
+
+theorem Fits.small {n i x} (p : Fits n i x) (l : i ≤ n+3) : Small n x :=
+  ⟨p.1,Nat.le_trans p.2 (space l)⟩
+
+theorem unit {n i} (l : i < slots n) : Fits n 1 (reg n i) :=
+  ⟨Nat.lt_trans Nat.zero_lt_one (big n i),by rw [Nat.pow_one];exact bound l⟩
+
+theorem budget (n) : Budget n (input n) (engine n) := by
+  have a : Fits n 1 (A n) := unit (by unfold slots;omega)
+  have b : Fits n 1 (B n) := unit (by unfold slots;omega)
+  have t (i : Nat) (p : i ≤ n) : Fits n 1 (ticket n i) := unit (by unfold slots;omega)
+  have h (i : Nat) (p : i < n) : Fits n 1 (hot n i) := unit (by unfold slots;omega)
+  have w (i : Nat) (p : i < n) : Fits n 1 (aux n i) := unit (by unfold slots;omega)
+  have init : Fits n n (A n ^ n) :=
+    ⟨Nat.pow_pos a.1,Nat.pow_le_pow_left (by simpa using a.2) _⟩
+  refine ⟨(init.mul (t n (Nat.le_refl _))).small (by omega),?_,?_⟩
+  · simp [engine,reset,endPhase,core,group,slots]; omega
+  intro q m
+  simp only [engine,reset,endPhase,core,group,List.mem_append,List.mem_map,List.mem_range,
+    List.mem_cons] at m
+  rcases m with ⟨i,l,rfl⟩|⟨i,l,rfl⟩|⟨i,l,rfl⟩|rfl|rfl|⟨i,l,rfl⟩
+  · exact ⟨((b.mul (t i (by omega))).mul (w i l)).small (by omega),
+      (a.mul (h i l)).small (by omega)⟩
+  · exact ⟨(h i l).small (by omega),(w i l).small (by omega)⟩
+  · exact ⟨(t i (by omega)).small (by omega),(h i l).small (by omega)⟩
+  · exact ⟨a.small (by omega),b.small (by omega)⟩
+  · exact ⟨a.small (by omega),(t 0 (by omega)).small (by omega)⟩
+  exact ⟨(h i l).small (by omega),(t (i+1) l).small (by omega)⟩
+
+end Ratio
+
+end
+end TreeColors
+
+/- ColorPriority.lean -/
+/-! The first groups of fractions perform a transfer phase. The
+remaining groups process powers of the ticket factors, lowest first. -/
+namespace TreeColors
+noncomputable section
+namespace Ratio
+open Rewrite
+
+def Reserve (n k r : Nat) :=
+  ∀ i, i < slots n → (∀ j, k ≤ j → j ≤ n → i ≠ j+2) → Nat.Coprime (reg n i) r
+
+theorem Reserve.weaken {n k m r} (p : Reserve n k r) (l : m ≤ k) : Reserve n m r :=
+  fun i t h => p i t (fun j a => h j (Nat.le_trans l a))
+
+theorem Reserve.put {n k r i} (p : Reserve n k r) (a : k ≤ i) (b : i ≤ n) :
+    Reserve n k (ticket n i*r) := by
+  intro j l t
+  exact (apart l (by unfold slots;omega : i+2 < slots n) (t i a b)).mul_right (p j l t)
+
+theorem Reserve.repeat {n k r} (p : Reserve n k r) (b : k ≤ n) (a) :
+    Reserve n k (ticket n k ^ a * r) := by
+  induction a with
+  | zero => simpa using p
+  | succ a ih =>
+    rw [Nat.pow_succ',Nat.mul_assoc]
+    exact ih.put (Nat.le_refl _) b
+
+def Clear (n x : Nat) :=
+  (∀ j, j < n → Nat.Coprime (hot n j) x) ∧
+    ∀ j, j < n → Nat.Coprime (aux n j) x
+
+def store (n a b r : Nat) := A n ^ a * B n ^ b * r
+
+theorem cleared {n k r} (p : Reserve n k r) (a b : Nat) : Clear n (store n a b r) := by
+  constructor <;> intro j t <;> unfold store <;>
+    apply Nat.Coprime.mul_right _ (p _ (by unfold slots;omega) (by intros; omega)) <;>
+    apply Nat.Coprime.mul_right <;> apply Nat.Coprime.pow_right <;>
+    apply apart <;> (try unfold slots) <;> omega
+
+theorem noPush {n x i} (l : i < n) (z : (hot n i).Coprime x) :
+    ¬ Eligible x (push n i) := by
+  apply miss (d:=hot n i) (big ..) (Nat.dvd_mul_left ..) z
+  apply Nat.Coprime.mul_right
+  · apply Nat.Coprime.mul_right <;> apply apart <;> (try unfold slots) <;> omega
+  apply apart <;> (try unfold slots) <;> omega
+
+theorem noLoop {n x i} (l : i < n) (z : (aux n i).Coprime x) :
+    ¬ Eligible x (loop n i) := by
+  apply miss (d:=aux n i) (big ..) (Nat.dvd_refl _) z
+  apply apart <;> (try unfold slots) <;> omega
+
+theorem noQuit {n x i} (l : i < n) (z : (hot n i).Coprime x) :
+    ¬ Eligible x (quit n i) := by
+  apply miss (d:=hot n i) (big ..) (Nat.dvd_refl _) z
+  apply apart <;> (try unfold slots) <;> omega
+
+theorem idle {n x} (e : Clear n x) : next x (engine n) = next x (core n) := by
+  rw [engine,reset,endPhase,skip (P:=group n push) (skipAll (fun _ l => noPush l (e.1 _ l))),
+    skip (P:=group n loop) (skipAll (fun _ l => noLoop l (e.2 _ l))),
+    skip (P:=group n quit) (skipAll (fun _ l => noQuit l (e.1 _ l)))]
+
+theorem pos (n i) : 0 < reg n i := Nat.lt_trans Nat.zero_lt_one (big n i)
+
+theorem pushStep {n i r} (l : i < n) (p : Reserve n i r) (a b) :
+    Step (engine n) (hot n i * store n (a+1) b r)
+      (aux n i * store n a (b+1) (ticket n i*r)) := by
+  apply firesAt (p:=push n) l
+  · simp only [push,store,Nat.pow_succ]
+    ac_rfl
+  · exact Nat.mul_pos (pos ..) (pos ..)
+  intro j t d
+  apply noPush t
+  apply Nat.Coprime.mul_right _ ((cleared p (a+1) b).1 _ t)
+  apply apart <;> (try unfold slots) <;> omega
+
+theorem loopStep {n i x} (l : i < n) (p : Clear n x) :
+    Step (engine n) (aux n i*x) (hot n i*x) := by
+  have e : Skip (aux n i*x) (group n push) := by
+    apply skipAll
+    intro j t
+    apply noPush t
+    apply Nat.Coprime.mul_right _ (p.1 _ t)
+    apply apart <;> (try unfold slots) <;> omega
+  rw [Step,engine,skip e]
+  apply firesAt (p:=loop n) l
+  · simp only [loop]; ac_rfl
+  · exact pos ..
+  intro j t d
+  apply noLoop t
+  apply Nat.Coprime.mul_right _ (p.2 _ t)
+  apply apart <;> (try unfold slots) <;> omega
+
+theorem quitStep {n i r} (l : i < n) (p : Reserve n i r) (b) :
+    Step (engine n) (hot n i * store n 0 b r) (store n 0 b (ticket n i*r)) := by
+  let x := store n 0 b r
+  have q := cleared p 0 b
+  have a : Skip (hot n i*x) (group n push) := by
+    apply skipAll
+    intro j t
+    apply miss (d:=A n) (big ..) (Nat.dvd_mul_right ..)
+    · simp only [x,store,Nat.pow_zero,Nat.one_mul]
+      apply Nat.Coprime.mul_right
+      · apply apart <;> (try unfold slots) <;> omega
+      apply Nat.Coprime.mul_right _ (p _ (by unfold slots;omega) (by intros;omega))
+      apply Nat.Coprime.pow_right
+      apply apart <;> (try unfold slots) <;> omega
+    apply Nat.Coprime.mul_right
+    · apply Nat.Coprime.mul_right <;> apply apart <;> (try unfold slots) <;> omega
+    apply apart <;> (try unfold slots) <;> omega
+  have e : Skip (hot n i*x) (group n loop) := by
+    apply skipAll
+    intro j t
+    apply noLoop t
+    apply Nat.Coprime.mul_right _ (q.2 _ t)
+    apply apart <;> (try unfold slots) <;> omega
+  rw [Step,engine,reset,skip a,skip e]
+  apply firesAt (p:=quit n) l
+  · simp only [quit,x,store]; ac_rfl
+  · exact pos ..
+  intro j t d
+  apply noQuit t
+  apply Nat.Coprime.mul_right _ (q.1 _ t)
+  apply apart <;> (try unfold slots) <;> omega
+
+end Ratio
+
+end
+end TreeColors
+
+/- ColorTickets.lean -/
+namespace TreeColors
+noncomputable section
+namespace Ratio
+open Rewrite
+
+theorem applyFirst {x y} {p : Fraction} (l : 0 < p.2) (e : x*p.1=p.2*y)
+    (P : Program) : next x (p::P) = some y := by
+  rw [next,ite_eq_left (show p.2 ∣ x*p.1 from ⟨y,e⟩),Nat.div_eq_of_eq_mul_right l e]
+
+theorem skipHead {x p} (s : ¬Eligible x p) (Q) : next x (p::Q) = next x Q := by
+  unfold Eligible at s;rw [next,ite_eq_right s]
+
+theorem backStep {n k r} (p : Reserve n k r) (a b) :
+    Step (engine n) (store n a (b+1) r) (store n (a+1) b r) := by
+  rw [Step,idle (cleared p _ _),core]
+  apply applyFirst
+  · exact pos ..
+  simp only [store,back,Nat.pow_succ]
+  ac_rfl
+
+theorem unoccupied {n k r} (p : Reserve n k r) (a) :
+    ¬ Eligible (store n a 0 r) (back n) := by
+  apply miss (d:=B n) (big ..) (Nat.dvd_refl _)
+  · simp only [store,Nat.pow_zero,Nat.mul_one]
+    apply Nat.Coprime.mul_right _ (p _ (by unfold slots;omega) (by intros;omega))
+    apply Nat.Coprime.pow_right
+    apply apart <;> (try unfold slots) <;> omega
+  apply apart <;> (try unfold slots) <;> omega
+
+theorem release {n r} (p : Reserve n 0 r) (a) :
+    Step (engine n) (store n a 0 (ticket n 0*r)) (store n (a+1) 0 r) := by
+  have s := p.put (Nat.le_refl _) (Nat.zero_le n)
+  rw [Step,idle (cleared s _ _),core,skipHead (unoccupied s _)]
+  apply applyFirst
+  · exact pos ..
+  simp only [store,take,Nat.pow_succ]
+  ac_rfl
+
+theorem noTake {n r k} (p : Reserve n k r) (l : 0 < k) (a) :
+    ¬Eligible (store n a 0 r) (take n) := by
+  apply miss (d:=ticket n 0) (big ..) (Nat.dvd_refl _)
+  · simp only [store,Nat.pow_zero,Nat.mul_one]
+    apply Nat.Coprime.mul_right _ (p _ (by unfold slots;omega) (by intros;omega))
+    apply Nat.Coprime.pow_right
+    apply apart <;> (try unfold slots) <;> omega
+  apply apart <;> (try unfold slots) <;> omega
+
+theorem noWake {n r k} (p : Reserve n k r) (a) (j : Nat) (l : j < n) (t : j+1 < k) :
+    ¬Eligible (store n a 0 r) (wake n j) := by
+  apply miss (d:=ticket n (j+1)) (big ..) (Nat.dvd_refl _)
+  · simp only [store,Nat.pow_zero,Nat.mul_one]
+    apply Nat.Coprime.mul_right _ (p _ (by unfold slots;omega) (by intros;omega))
+    apply Nat.Coprime.pow_right
+    apply apart <;> (try unfold slots) <;> omega
+  apply apart <;> (try unfold slots) <;> omega
+
+theorem handles {n k r} (l : k < n) (p : Reserve n (k+1) r) (a) :
+    Step (engine n) (store n a 0 (ticket n (k+1)*r)) (hot n k*store n a 0 r) := by
+  have h := p.put (Nat.le_refl _) l
+  rw [Step,idle (cleared h _ _),core,skipHead (unoccupied h _),
+    skipHead (noTake h (Nat.succ_pos k) _)]
+  have w : Skip (store n a 0 (ticket n (k+1)*r)) ((List.range k).map (wake n)) :=
+    skipAll (fun j t => noWake h _ j (by omega) (by omega))
+  have eq : List.range n = List.range k ++ [k] ++
+      (List.range (n-(k+1))).map (fun j => k+1+j) := by
+    rw [← List.range_succ,← List.range_add,Nat.add_sub_of_le l]
+  rw [group,eq,List.map_append,List.map_append,List.append_assoc,skip w]
+  apply applyFirst (p:=wake n k)
+  · exact pos ..
+  simp only [store,wake]
+  ac_rfl
+
+theorem terminal (n a) : next (store n a 0 1) (engine n) = none := by
+  have h : Reserve n (n+1) 1 := fun _ _ _ => Nat.coprime_one_right _
+  rw [idle (cleared h _ _),core,skipHead (unoccupied h _),skipHead (noTake h (Nat.succ_pos _) _)]
+  exact stop (skipAll (fun j t => noWake h a j t (by omega)))
+
+end Ratio
+
+end
+end TreeColors
+
+/- ColorFractionTime.lean -/
+namespace TreeColors
+noncomputable section
+namespace Ratio
+open Rewrite Vectors
+
+/-- The last two arguments count units held in stores, ignoring tickets. -/
+def Goes (n x y a b : Nat) := ∃ j, Path (Step (engine n)) j x y ∧ b ≤ a+j
+
+theorem Goes.thenDo {n x y z a b c} (p : Goes n x y a b) (q : Goes n y z b c) :
+    Goes n x z a c := by
+  obtain ⟨i,s,h⟩ := p
+  obtain ⟨j,t,l⟩ := q
+  exact ⟨i+j,chain s t,by omega⟩
+
+theorem once {n x y a b} (p : Step (engine n) x y) (l : b ≤ a+1) : Goes n x y a b :=
+  ⟨1,.via p .stay,l⟩
+
+theorem drain {n i r} (l : i < n) (p : Reserve n i r) (a b) :
+    Goes n (hot n i * store n a b r)
+      (store n 0 (a+b) (ticket n i ^ (a+1) * r)) (a+b) (a+b) := by
+  induction a generalizing b r with
+  | zero =>
+    rw [Nat.zero_add,Nat.pow_one]
+    exact once (quitStep l p b) (by omega)
+  | succ a ih =>
+    have t := p.put (Nat.le_refl _) (by omega)
+    have u := pushStep l p a b
+    have v := loopStep l (cleared t a (b+1))
+    rw [show a+1+b=a+(b+1) by omega,Nat.pow_succ (ticket n i) (a+1),Nat.mul_assoc]
+    exact (once u (b:=a+(b+1)) (by omega)).thenDo
+      ((once v (b:=a+(b+1)) (by omega)).thenDo (ih t _))
+
+theorem refill {n i r} (p : Reserve n i r) (a b) :
+    Goes n (store n a b r) (store n (a+b) 0 r) (a+b) (a+b) := by
+  induction b generalizing a with
+  | zero => exact ⟨0,.stay,Nat.le_refl _⟩
+  | succ b ih =>
+    rw [show a+(b+1) = a+1+b by omega]
+    exact (once (backStep p a b) (by omega)).thenDo (ih _)
+
+theorem resolve {n k r} (l : k ≤ n) (p : Reserve n k r) (a : Nat) :
+    Goes n (store n a 0 (ticket n k*r)) (store n (finish k a) 0 r) a (finish k a) := by
+  induction k generalizing r a with
+  | zero => exact once (release p _) (Nat.le_refl _)
+  | succ k ih =>
+    have s := p.weaken (Nat.le_succ k)
+    have loopMany (j b) : Goes n (store n b 0 (ticket n k ^ j * r))
+        (store n (repeatOp (finish k) j b) 0 r) b (repeatOp (finish k) j b) := by
+      induction j generalizing b with
+      | zero =>
+        rw [Nat.pow_zero,Nat.one_mul]
+        exact ⟨0,.stay,Nat.le_refl _⟩
+      | succ j t =>
+        rw [Nat.pow_succ',Nat.mul_assoc,turn (finish k)]
+        exact (ih (by omega) (s.repeat (by omega) j) _).thenDo (t _)
+    have t := (once (handles l p a) (b:=a) (Nat.le_succ a)).thenDo (drain l s a 0)
+    have d := refill (s.repeat (by omega) (a+1)) 0 a
+    rw [Nat.zero_add] at d
+    exact (t.thenDo d).thenDo (loopMany (a+1) a)
+
+theorem lower {n} (h : 4 ≤ n) : PlotScale.unit n < run n := by
+  have reserve : Reserve n n 1 := fun _ _ _ => Nat.coprime_one_right _
+  obtain ⟨j,path,e⟩ := resolve (Nat.le_refl _) reserve n
+  have u : store n n 0 (ticket n n*1) = input n := by simp [store,input]
+  rw [u] at path
+  have w := (attained n).2 j ⟨_,_,budget n,_,path,terminal _ _⟩
+  have l := Reactor.payoff h
+  omega
+
+end Ratio
+
+theorem twentyEighthLarge : 256 ≤ twentyEighthEntry :=
+  Nat.le_trans twentySeventhLarge (Nat.le_of_lt twentyEighthWins)
+
+namespace PlotScale
+theorem twentyNinthJump : unit twentyEighthEntry < twentyNinthEntry :=
+  Ratio.lower (Nat.le_trans (by decide : 4 ≤ 256) twentyEighthLarge)
+end PlotScale
+
+theorem twentyNinthWins : twentyEighthEntry < twentyNinthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) twentyEighthLarge)) PlotScale.twentyNinthJump
+
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -11280,6 +11857,8 @@ theorem link027 : twentySixthEntry < twentySeventhEntry := twentySeventhWins
 theorem chain027 : entry < twentySeventhEntry := Nat.lt_trans chain026 link027
 theorem link028 : twentySeventhEntry < twentyEighthEntry := twentyEighthWins
 theorem chain028 : entry < twentyEighthEntry := Nat.lt_trans chain027 link028
+theorem link029 : twentyEighthEntry < twentyNinthEntry := twentyNinthWins
+theorem chain029 : entry < twentyNinthEntry := Nat.lt_trans chain028 link029
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -11551,4 +12130,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Front.gainFormula
 #print axioms TreeColors.Front.lower
 #print axioms TreeColors.PlotScale.twentyEighthJump
-#print axioms TreeColors.Certificate.chain028
+#print axioms TreeColors.twentyNinthEntry
+#print axioms TreeColors.twentyNinthWins
+#print axioms TreeColors.Ratio.attained
+#print axioms TreeColors.Ratio.relativelyPrime
+#print axioms TreeColors.Ratio.budget
+#print axioms TreeColors.Ratio.pushStep
+#print axioms TreeColors.Ratio.quitStep
+#print axioms TreeColors.Ratio.handles
+#print axioms TreeColors.Ratio.terminal
+#print axioms TreeColors.Ratio.resolve
+#print axioms TreeColors.Ratio.lower
+#print axioms TreeColors.PlotScale.twentyNinthJump
+#print axioms TreeColors.Certificate.chain029

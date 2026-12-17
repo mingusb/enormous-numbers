@@ -79,6 +79,12 @@ import ColorKeyScale
 import ColorFront
 import ColorFrontLimit
 import ColorGrowth
+import ColorRatio
+import ColorFactors
+import ColorFractionBound
+import ColorPriority
+import ColorTickets
+import ColorFractionTime
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -147,6 +153,8 @@ theorem link027 : twentySixthEntry < twentySeventhEntry := twentySeventhWins
 theorem chain027 : entry < twentySeventhEntry := Nat.lt_trans chain026 link027
 theorem link028 : twentySeventhEntry < twentyEighthEntry := twentyEighthWins
 theorem chain028 : entry < twentyEighthEntry := Nat.lt_trans chain027 link028
+theorem link029 : twentyEighthEntry < twentyNinthEntry := twentyNinthWins
+theorem chain029 : entry < twentyNinthEntry := Nat.lt_trans chain028 link029
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -418,4 +426,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Front.gainFormula
 #print axioms TreeColors.Front.lower
 #print axioms TreeColors.PlotScale.twentyEighthJump
-#print axioms TreeColors.Certificate.chain028
+#print axioms TreeColors.twentyNinthEntry
+#print axioms TreeColors.twentyNinthWins
+#print axioms TreeColors.Ratio.attained
+#print axioms TreeColors.Ratio.relativelyPrime
+#print axioms TreeColors.Ratio.budget
+#print axioms TreeColors.Ratio.pushStep
+#print axioms TreeColors.Ratio.quitStep
+#print axioms TreeColors.Ratio.handles
+#print axioms TreeColors.Ratio.terminal
+#print axioms TreeColors.Ratio.resolve
+#print axioms TreeColors.Ratio.lower
+#print axioms TreeColors.PlotScale.twentyNinthJump
+#print axioms TreeColors.Certificate.chain029

@@ -1,4 +1,4 @@
-# 28 finite records
+# 29 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -32,6 +32,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 26 | Avoiding earlier permutations | `twentySixthEntry` | `twentySixthWins` |
 | 27 | Which positions determine the color? | `twentySeventhEntry` | `twentySeventhWins` |
 | 28 | Blocks whose entries choose their size | `twentyEighthEntry` | `twentyEighthWins` |
+| 29 | Multiplying by the first fraction that fits | `twentyNinthEntry` | `twentyNinthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -234,3 +235,11 @@ A reader asks for one number at a time. Growing a reader means first reading a a
 An infinite partition theorem for arbitrary well-founded readers follows by thinning the stream at each branch. Compactness gives a finite threshold. Measuring the budget in units of first entry plus position gives a bound D(x) = L_x(x) per block. Coloring the first entries by n increasing intervals forces n squared iterations of D before the final two blocks.
 
 Lean verifies `twentySeventhEntry < twentyEighthEntry` by `twentyEighthWins`. The proof bundle includes `ColorFront.lean`, `ColorFrontLimit.lean`, `ColorGrowth.lean`.
+
+## 29. Multiplying by the first fraction that fits
+
+Use the first positive fraction in a list that yields an integer product. Restart at the top after each multiplication. With m equal to four times the preceding entry plus six, allow at most m fractions and bound the starting integer, numerators and denominators by m to the power m squared. Maximize the length of a terminating run.
+
+A list with 4n+2 fractions uses pairwise coprime factors m!(i+1)+1. Alternating control factors prevent cancellation while exponents move between stores. The priority checks force complete transfer phases and lower-level tickets first. The resulting number of units is the level-n iteration from Section 4, with at most one new unit per step.
+
+Lean verifies `twentyEighthEntry < twentyNinthEntry` by `twentyNinthWins`. The proof bundle includes `ColorRatio.lean`, `ColorFactors.lean`, `ColorFractionBound.lean`, `ColorPriority.lean`, `ColorTickets.lean`, `ColorFractionTime.lean`.
