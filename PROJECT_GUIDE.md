@@ -2,22 +2,22 @@
 
 How can you tell which of two numbers is larger when you cannot expand the digits of either?
 
-This project defines 92 finite natural numbers and proves that each exceeds its predecessor. The first counts new observations in a tree game by setting binary digits. Later constructions use diagonal operators, higher function types and extremal combinatorics. A record means a new high for this sequence.
+This project defines 93 finite natural numbers and proves that each exceeds its predecessor. The first counts new observations in a tree game by setting binary digits. Later constructions use diagonal operators, higher function types and extremal combinatorics. A record means a new high for this sequence.
 
 [Read the illustrated paper](FiniteRecords.pdf) · [Browse the record ledger](lean/RECORDS.md) · [Download the proof bundle](TreeColors.zip)
 
 ## What Lean checks
 
-- The theorem `TreeColors.StrictOrder.allPairs` covers all 4,186 pairs of earlier and later entries. The later value is greater, equality is impossible, and the reversed comparison is false.
-- Let $T(x)$ be a tower of $x$ twos. If the current gap were 4, even $T(4)=65,536$ would fall short of the following gap. Move ahead $k$ gaps and the new gap exceeds $k$ successive applications of $T$ to the earlier gap. The same is true for the integer ratios. See `TreeColors.Acceleration.gapHeights` and `TreeColors.Acceleration.ratioHeights`. Each covers all 4,095 pairs of the 91 jumps.
+- The theorem `TreeColors.StrictOrder.allPairs` covers all 4,278 pairs of earlier and later entries. The later value is greater, equality is impossible, and the reversed comparison is false.
+- Let $T(x)$ be a tower of $x$ twos. If the current gap were 4, even $T(4)=65,536$ would fall short of the following gap. Move ahead $k$ gaps and the new gap exceeds $k$ successive applications of $T$ to the earlier gap. The same is true for the integer ratios. See `TreeColors.Acceleration.gapHeights` and `TreeColors.Acceleration.ratioHeights`. Each covers all 4,186 pairs of the 92 jumps.
 - For entries $a$ and $b$ in that order, `TreeColors.Acceleration.allMargins` proves $b-a>T(a)$ and $\lfloor b/a\rfloor>T(a)$. Every new entry must satisfy the same inequalities.
-- Records 82 through 91 also compare their methods on identical data. See `TreeColors.Certificate.equalStart091` and the guide on page 95 of the paper.
+- Records 82 through 91 also compare their methods on identical data. See `TreeColors.Certificate.equalStart091` and the guide on page 96 of the paper.
 
 ## Independent definitions from record 92 onwards
 
 The older sequence includes constructions that start from an earlier value. For every entry from 92 onwards, the files defining the number have their own import tree ending in Init. The comparison has access to the archive. For example, [record 92](lean/ColorKinetic.lean) counts permitted lighting patterns in a line of channels. Its [comparison](lean/KineticVictory.lean) uses a separate representation of the earlier entries. The defining modules for each record are listed in the [ledger](lean/RECORDS.md).
 
-The current entry is `TreeColors.ninetySecondEntry`. The [standalone proof](lean/Standalone.lean) imports only Lean's built-in library. For a machine check with the pinned Lean toolchain, run
+The current entry is `TreeColors.ninetyThirdEntry`. The [standalone proof](lean/Standalone.lean) imports only Lean's built-in library. For a machine check with the pinned Lean toolchain, run
 
 ```sh
 cd lean

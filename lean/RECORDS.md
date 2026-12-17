@@ -1,4 +1,4 @@
-# 92 finite records
+# 93 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -96,6 +96,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 90 | How far can four weights take us? | `ninetiethEntry` | `ninetiethWins` |
 | 91 | Choosing eight numbers from fifteen | `ninetyFirstEntry` | `ninetyFirstWins` |
 | 92 | Exclusion on a line of signals | `ninetySecondEntry` | `ninetySecondWins` |
+| 93 | Shattering by changes of one bit | `ninetyThirdEntry` | `ninetyThirdWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -810,3 +811,11 @@ Begin with eight channels on a line. Any selection of pairwise nonadjacent sites
 The line contains channels that encode scalar operations, function graphs and quantification. We find a channel whose numerical response exceeds the entire previous comparison row. For the variable types in record 91, a single carrier suffices. We prove that representations exist and give the same answers in every model of the equations. A site with k lamps contributes at least 2^k legal configurations on its own. The empty configuration makes this bound strict. The comparison is separate from the definition, whose import tree ends in Init.
 
 Lean verifies `ninetyFirstEntry < ninetySecondEntry` by `ninetySecondWins`. The definition uses `KineticWires.lean`, `KineticFields.lean`, `KineticLine.lean`, `ColorKinetic.lean`. The final comparison appears in `KineticVictory.lean`.
+
+## 93. Shattering by changes of one bit
+
+Flip one bit on an infinite tape. Label its position 1 if this changes the answer to a yes-or-no test, and 0 otherwise. A sample of positions is shattered if every labelling occurs for some tape and some permitted test. Form the tests by refining partitions of incidence tables. Close under Boolean operations at each round and allow five operations on coordinates. Use one round for each possible pattern of the 17 initial indicators. Keep tests whose answer at every tape is fixed by a finite prefix. The record is the largest shattered sample size.
+
+Every round has finitely many distinct cuts. Compactness gives a uniform prefix for each locally constant test, so the dimension is finite. A single test asking whether any of n adjacent disjoint pairs contains two ones realizes all labellings on the n even positions. A characterization of the signal system by its operations gives this test in at most 2,560 rounds when n is the result of applying the old clock twice to record 92. For the comparison we also iterate the entire preceding arrow row x times to obtain the next index at x. The four modules defining the dimension depend only on Init.
+
+Lean verifies `ninetySecondEntry < ninetyThirdEntry` by `ninetyThirdWins`. The definition uses `CensusSample.lean`, `CensusIncidence.lean`, `CensusPanel.lean`, `ColorSensitivity.lean`. The final comparison appears in `CensusVictory.lean`.

@@ -1,0 +1,41 @@
+\recpage{Shattering by changes of one bit}
+Ask a yes-or-no question about an infinite tape of bits. Flip a bit,
+record whether the answer changes, then put the bit back. A sample of
+positions is \emph{shattered} if every pattern of changes on that sample is
+possible. We may choose a different tape and question for each pattern.
+
+\begin{method}{Find the largest shattered sample}
+\outputline{The shattering dimension $A_{93}$ of the sets of sensitive positions}
+\State Group rows by ten incidence tests and seven coordinate types
+\State Take every union of these groups as a cut
+\For{$2^{17}$ rounds}
+  \State Add type tests for the next level of lists and functions
+  \State Include projections, deletions and permutations of earlier cuts
+  \State Regroup rows by their answers and take every union again
+\EndFor
+\State Read the cuts on empty tuples, allowing any carrier
+\State Keep questions whose answer at each tape is fixed by a finite prefix
+\State \Return the largest number of distinct positions shattered
+\end{method}
+
+\subsection*{Why is the answer finite?}
+A row consists of a carrier, a tape and a tuple of typed values.
+Initial tests include equality, evaluation of a function and reading a
+bit. Each round uses finitely many tests, hence produces finitely many
+cuts, even on infinitely many rows. Compactness of binary tapes gives
+each retained question a uniform prefix length. Beyond the longest such
+prefix no flip can change an answer.
+
+\subsection*{One question suffices for the lower bound}
+Do any of the first $n$ disjoint pairs read $11$? Write the desired
+labels as $0b_0,0b_1,\ldots,0b_{n-1}$. Flipping the first bit of pair $i$
+changes the answer exactly when $b_i=1$. Thus all $2^n$ patterns occur.
+Let $P(t)$ be the clock reading after $t$ ticks in Section~92. Lean
+constructs the question for $n=P(P(A_{92}))$ in just 2,560 rounds.
+For the comparison on page~\pageref{acceleration} this gives
+\[
+ d_{93}(x)=\iter{B_{92}}{x}(x),\qquad
+ 2^{B_{93}(x)}<n\le A_{93}\quad (256\le x\le A_{92}).
+\]
+\cert{$A_{93}$ is \lean{ninetyThirdEntry}. See \lean{ninetyThirdExact},
+\lean{ninetyThirdScreen}, \lean{ninetyThirdClock}, \lean{ninetyThirdBound} and \lean{ninetyThirdWins}.}

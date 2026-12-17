@@ -734,5 +734,13 @@
       "KineticLine:lamps active total spawn",
       "KineticLine:row heat pulse capacitor;ColorKinetic:ninetySecondEntry"
     ]
+  ],
+  [
+    "Sensitivity",
+    "R93(n)",
+    [
+      "CensusSample:switchAt localTest labels realizes shattered",
+      "CensusPanel:algebra rounds panel capacity;ColorSensitivity:ninetyThirdEntry"
+    ]
   ]
 ]
