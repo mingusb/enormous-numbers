@@ -1,0 +1,48 @@
+\recpage{A tree that keeps its color at every fork}
+Color each word over $n$ letters. Start at a word $w$. At each level
+append one common block beginning with a blank. Each branch fills the
+blanks in that block with one letter. All $n$ choices occur at every fork.
+Require the root and every node, including intermediate nodes, to agree
+in color.
+
+\begin{method}{Longest avoidance of a branching word tree}
+\inputline{Alphabet size and number of colors $n\ge1$}
+\outputline{Last avoidable length cutoff $V(n)$}
+\For{$N=1,2,\ldots$}
+  \ForAll{colorings of words of length below $N$}
+    \State Seek a tree as above with root length at least $n$ and all lengths below $N$
+    \State Read its successive level lengths $f(0),f(1),\ldots$ with $n+2$ blocks of Section~28
+    \State Require a level immediately after the last length read
+  \EndFor
+  \If{every coloring admits a tree} \State \Return $N-1$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{Why one block works on every branch}
+Lean proves the infinite Carlson--Simpson word theorem~\cite{cs,leftword}.
+Think of an ultrafilter as a rule for declaring which sets are large.
+In a product $PQ$, a large set of prefixes under $P$ must each have
+a large set of acceptable suffixes under $Q$.
+
+Choose an idempotent $P$ in a minimal compact left ideal of word
+ultrafilters. Among words beginning with a variable, choose an idempotent
+$Q$ with $QP=Q$. Filling the variable with $i$ gives $Q_i$ in the same
+minimal left ideal as $P$. Right multiplication by $Q_i$ maps that ideal
+onto itself by minimality. Idempotence then gives
+\[
+                    PQ_i=P,\qquad Q_iP=Q_i,\qquad Q_iQ_j=Q_i .
+\]
+The first identity supplies a root in one large color class. The last
+lets us continue in that color after any choice. Intersect the finitely
+many requirements at each level to choose a single block for all nodes.
+Compactness now gives a finite cutoff.
+
+\bclaim{Thirty-second record.} Color words by the interval of their
+length in Section~28. Agreement after the first $n$ blocks raises the
+budget to at least $B(n)$. Two more blocks raise it by $D$ twice.
+At $n=A_{31}$,
+\[
+              A_{32}=V(n)\ge D(D(B(n)))>\iter{J}{B(n)}(n).
+\]
+\cert{$A_{32}$ is \lean{thirtySecondEntry}. See \lean{Stone.absorb},
+\lean{Grove.infinite}, \lean{Grove.long} and \lean{thirtySecondWins}.}

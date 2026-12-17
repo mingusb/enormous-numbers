@@ -643,5 +643,33 @@
       "Mosaic.lower",
       "PlotScale.thirtyFirstJump"
     ]
+  },
+  {
+    "title": "A tree that keeps its color at every fork",
+    "entry": "thirtySecondEntry",
+    "win": "thirtySecondWins",
+    "modules": [
+      "ColorStone",
+      "ColorIdealPoint",
+      "ColorWordEllis",
+      "ColorAbsorb",
+      "ColorBranch",
+      "ColorGrove"
+    ],
+    "idea": "Color the words of length below N over n letters with n colors. Starting at a word of length at least n, append one common block at each level, beginning with a blank. Fill all blanks in a block alike, allowing every choice independently. Require the root and all branches at every level to have one color. Read the level widths using n+2 blocks of Section 28 and include the level immediately after the last read. Take the largest N for which this can still be avoided.",
+    "proof": "The proof of the infinite Carlson–Simpson word theorem builds two idempotent ultrafilters under concatenation. A minimal compact left ideal gives an idempotent P on constant words. Choose a second on words beginning with a variable. Each substitution Q_i obeys P Q_i = P and Q_i P = Q_i. These identities let one choose the next level simultaneously for every existing branch. Compactness gives the finite bound and the length coloring forces two more diagonal growth steps after Section 28's threshold.",
+    "audit": [
+      "Stone.extend",
+      "Stone.smallest",
+      "Stone.Compact.translate",
+      "Stone.idempotent",
+      "Stone.absorb",
+      "Grove.branch",
+      "Grove.infinite",
+      "Grove.exactRun",
+      "Grove.long",
+      "Grove.lower",
+      "PlotScale.thirtySecondJump"
+    ]
   }
 ]

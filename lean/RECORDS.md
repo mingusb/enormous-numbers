@@ -1,4 +1,4 @@
-# 31 finite records
+# 32 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -35,6 +35,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 29 | Multiplying by the first fraction that fits | `twentyNinthEntry` | `twentyNinthWins` |
 | 30 | The last light on an infinite line | `thirtiethEntry` | `thirtiethWins` |
 | 31 | How narrow can a tiled rectangle be? | `thirtyFirstEntry` | `thirtyFirstWins` |
+| 32 | A tree that keeps its color at every fork | `thirtySecondEntry` | `thirtySecondWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -261,3 +262,11 @@ Choose a set of oriented square tiles and a bottom word. Touching edges must mat
 Overlapping side colors force the rows to agree with an entire line of cells, including the blank exterior. Binary carries force the width to be divisible by two raised to the height. Conversely every finite positive extinction time permits a rectangle of that height with sufficient horizontal padding.
 
 Lean verifies `thirtiethEntry < thirtyFirstEntry` by `thirtyFirstWins`. The proof bundle includes `ColorMosaic.lean`, `ColorPeriod.lean`, `ColorOverlap.lean`, `ColorTiling.lean`.
+
+## 32. A tree that keeps its color at every fork
+
+Color the words of length below N over n letters with n colors. Starting at a word of length at least n, append one common block at each level, beginning with a blank. Fill all blanks in a block alike, allowing every choice independently. Require the root and all branches at every level to have one color. Read the level widths using n+2 blocks of Section 28 and include the level immediately after the last read. Take the largest N for which this can still be avoided.
+
+The proof of the infinite Carlson–Simpson word theorem builds two idempotent ultrafilters under concatenation. A minimal compact left ideal gives an idempotent P on constant words. Choose a second on words beginning with a variable. Each substitution Q_i obeys P Q_i = P and Q_i P = Q_i. These identities let one choose the next level simultaneously for every existing branch. Compactness gives the finite bound and the length coloring forces two more diagonal growth steps after Section 28's threshold.
+
+Lean verifies `thirtyFirstEntry < thirtySecondEntry` by `thirtySecondWins`. The proof bundle includes `ColorStone.lean`, `ColorIdealPoint.lean`, `ColorWordEllis.lean`, `ColorAbsorb.lean`, `ColorBranch.lean`, `ColorGrove.lean`.

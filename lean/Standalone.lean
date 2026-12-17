@@ -12676,6 +12676,712 @@ theorem thirtyFirstWins : thirtiethEntry < thirtyFirstEntry :=
 end
 end TreeColors
 
+/- ColorStone.lean -/
+/-! Word ultrafilters. The compactness argument uses the free
+ultrafilter extension already proved for natural numbers. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Stone
+open Maximal Alphabet
+
+abbrev Test := Family Word
+abbrev Point := Family Test
+
+def andP (p q : Test) : Test := fun x => p x ∧ q x
+def neg (p : Test) : Test := fun x => ¬p x
+def allOf (l : List Test) : Test := fun x => ∀ p ∈ l, p x
+def jointly (F : Point) := ∀ l : List Test, (∀ p ∈ l, F p) → ∃ x, allOf l x
+structure Pure (U : Point) : Prop where
+  some : ∀ {p}, U p → ∃ x, p x
+  up : ∀ {p q}, U p → Sub p q → U q
+  meet : ∀ {p q}, U p → U q → U (andP p q)
+  either : ∀ p, U p ∨ U (neg p)
+
+def code (w : Word) (k : Nat) := Alphabet.pair k (encode w)
+def word (i : Nat) :=
+  if h : ∃ w, ∃ k, code w k = i then choose h else []
+
+theorem unpack (w : Word) (k : Nat) : word (code w k) = w := by
+  have h : ∃ v, ∃ m, code v m = code w k := ⟨_,_,rfl⟩
+  rw [word,dite_eq_left h]
+  obtain ⟨_,e⟩ := choose_spec h
+  exact inj (pairInj e).2
+
+def accepts (F U : Point) := Pure U ∧ Sub F U
+
+theorem extend {F : Point} (j : jointly F) : ∃ U, accepts F U := by
+  let P := fun r : Blocks.SetN => ∃ p, F p ∧ r = p ∘ word
+  have h : Blocks.Joint P := by
+    intro l a n
+    have cover : ∃ s : List Test, (∀ p ∈ s, F p) ∧ ∀ i, allOf s (word i) → Blocks.Hit l i := by
+      induction l with
+      | nil => exact ⟨[],by simp,by simp [Blocks.Hit]⟩
+      | cons r l ih =>
+        obtain ⟨p,u,rfl⟩ := a _ List.mem_cons_self
+        obtain ⟨s,e,b⟩ := ih (fun _ t => a _ (List.mem_cons_of_mem _ t))
+        refine ⟨p::s,List.forall_mem_cons.mpr ⟨u,e⟩,?_⟩
+        intro i m q t
+        rcases List.mem_cons.mp t with rfl|v
+        · exact m _ List.mem_cons_self
+        exact b i (fun _ t => m _ (List.mem_cons_of_mem _ t)) q v
+    obtain ⟨s,a,b⟩ := cover
+    obtain ⟨x,e⟩ := j s a
+    exact ⟨code x n,by unfold code Alphabet.pair;omega,b _ (by rw [unpack];exact e)⟩
+  obtain ⟨U,u,g⟩ := Blocks.extend h
+  refine ⟨fun p => U (p ∘ word),⟨?_,?_,?_,?_⟩,fun p f => g ⟨p,f,rfl⟩⟩
+  · intro p e
+    obtain ⟨i,_,q⟩ := u.wide _ e 0
+    exact ⟨word i,q⟩
+  · exact fun {_ _} b t => u.up b (fun _ y => t y)
+  · exact fun {_ _} b t => u.meet b t
+  exact fun p => u.either (p ∘ word)
+
+variable {U V W F : Point} {p q : Test}
+
+theorem Pure.clean (u : Pure U) (a : U p) (b : U (neg p)) : False := by
+  obtain ⟨_,v,w⟩ := u.some (u.meet a b)
+  exact w v
+
+theorem Pure.compl (u : Pure U) (b : ¬U p) : U (neg p) := (u.either p).resolve_left b
+
+theorem Pure.all (u : Pure U) (b : ∀ x, p x) : U p := by
+  apply Classical.byContradiction
+  intro e
+  obtain ⟨x,c⟩ := u.some (u.compl e)
+  exact c (b x)
+
+theorem Pure.inter (u : Pure U) {l} (e : ∀ p ∈ l, U p) : U (allOf l) := by
+  induction l with
+  | nil => exact u.all (by simp [allOf])
+  | cons p l ih =>
+    have b := ih (fun _ t => e _ (List.mem_cons_of_mem _ t))
+    apply u.up (u.meet (e _ List.mem_cons_self) b)
+    exact fun _ a => List.forall_mem_cons.mpr ⟨a.1,a.2⟩
+
+theorem Pure.eq (u : Pure U) (v : Pure V) (e : Sub U V) : U = V := by
+  apply antisym e
+  exact fun p v' => Classical.byContradiction (fun b => v.clean v' (e (u.compl b)))
+
+def prod (U V : Point) : Point := fun p => U (fun x => V (fun y => p (x++y)))
+
+theorem Pure.prod (u : Pure U) (v : Pure V) : Pure (Stone.prod U V) := by
+  constructor
+  · intro p e
+    obtain ⟨x,t⟩ := u.some e
+    obtain ⟨y,h⟩ := v.some t
+    exact ⟨_,h⟩
+  · exact fun {_ _} a b => u.up a (fun _ t => v.up t (fun _ h => b h))
+  · exact fun {_ _} a b => u.up (u.meet a b) (fun _ t => v.meet t.1 t.2)
+  intro p
+  rcases u.either (fun x => V (fun y => p (x++y))) with e|e
+  · exact .inl e
+  exact .inr (u.up e (fun _ t => v.compl t))
+
+theorem assoc (U V W : Point) : prod (prod U V) W = prod U (prod V W) := by
+  funext p
+  unfold prod
+  simp only [List.append_assoc]
+
+def point (x : Word) : Point := fun p => p x
+theorem atWord (x) : Pure (point x) :=
+  ⟨fun {_} h => ⟨_,h⟩,fun {_ _} a e => e a,fun {_ _} a b => ⟨a,b⟩, fun p => em (p x)⟩
+
+end Stone
+
+end
+end TreeColors
+
+/- ColorIdealPoint.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Stone
+open Maximal Alphabet
+
+abbrev Region := Family Point
+def must (S : Region) : Point := fun p => ∀ U, S U → U p
+structure Compact (S : Region) : Prop where
+  some : ∃ U, S U
+  pure : ∀ {U}, S U → Pure U
+  closed : ∀ {U}, accepts (must S) U → S U
+
+def Restrict (S : Region) (F : Point) : Region := fun U => S U ∧ Sub F U
+def Part (B S : Region) :=
+  Compact S ∧ ∀ {U V}, S U ∨ B U → S V → S (prod U V)
+
+variable {A B S : Region} {F U V W : Point}
+
+theorem compactOf (e : ∃ U, accepts F U) : Compact (accepts F) :=
+  ⟨e,fun {_} h => h.1,fun {_} h => ⟨h.1,fun _ b => h.2 (fun _ a => a.2 b)⟩⟩
+
+theorem Compact.restrict (s : Compact S) (a : S U) (e : Sub F U) : Compact (Restrict S F) := by
+  refine ⟨⟨U,a,e⟩,fun {_} h => s.pure h.1,fun {_} h => ?_⟩
+  exact ⟨s.closed ⟨h.1,fun p t => h.2 (fun V v => t V v.1)⟩,
+    fun p t => h.2 (fun _ v => v.2 t)⟩
+
+theorem smallest (s : Part B S) : ∃ A, Part B A ∧ Sub A S ∧
+    ∀ T, Part B T → Sub T A → Sub A T := by
+  let set := fun (D : Region) (U : Point) => S U ∧ ¬D U
+  let P := fun D => Part B (set D)
+  have lim : ∀ C, Chain C → (∀ D, C D → P D) → P (union C) := by
+    intro C c e
+    have singleton : ∃ U, set (union C) U := by
+      let F := fun p => must S p ∨ ∃ D, C D ∧ must (set D) p
+      have j : jointly F := by
+        intro l h
+        have find : ∃ D, (C D ∨ D = (fun _ => False)) ∧ ∀ p ∈ l, must (set D) p := by
+          induction l with
+          | nil => exact ⟨_,.inr rfl,by simp⟩
+          | cons p l ih =>
+            obtain ⟨D,u,r⟩ := ih (fun _ b => h _ (List.mem_cons_of_mem _ b))
+            rcases h _ List.mem_cons_self with y|⟨E,q,v⟩
+            · exact ⟨D,u,List.forall_mem_cons.mpr ⟨fun _ a => y _ a.1,r⟩⟩
+            have le : Sub D E ∨ Sub E D := by
+              rcases u with a|rfl
+              · exact c a q
+              exact .inl (fun _ x => False.elim x)
+            rcases le with m|m
+            · exact ⟨E,.inl q,List.forall_mem_cons.mpr
+                ⟨v,fun _ b _ a => r _ b _ ⟨a.1,fun k => a.2 (m k)⟩⟩⟩
+            exact ⟨D,u,List.forall_mem_cons.mpr
+              ⟨fun _ a => v _ ⟨a.1,fun k => a.2 (m k)⟩,r⟩⟩
+        obtain ⟨D,hD,m⟩ := find
+        have z : ∃ U, set D U := by
+          rcases hD with a|rfl
+          · exact (e D a).1.some
+          obtain ⟨U,t⟩ := s.1.some
+          exact ⟨_,t,id⟩
+        obtain ⟨U,t⟩ := z
+        have u := s.1.pure t.1
+        exact u.some (u.inter (fun _ h => m _ h _ t))
+      obtain ⟨U,u,g⟩ := extend j
+      refine ⟨U,s.1.closed ⟨u,fun _ p => g (.inl p)⟩,?_⟩
+      rintro ⟨D,b,t⟩
+      exact ((e D b).1.closed (U:=U) ⟨u,fun p v => g (.inr ⟨D,b,v⟩)⟩).2 t
+    refine ⟨⟨singleton,fun {_} a => s.1.pure a.1,?_⟩,?_⟩
+    · intro U u
+      refine ⟨s.1.closed ⟨u.1,fun _ p => u.2 (fun _ b => p _ b.1)⟩,?_⟩
+      rintro ⟨D,b,v⟩
+      exact ((e D b).1.closed (U:=U) ⟨u.1,fun _ p =>
+        u.2 (fun _ a => p _ ⟨a.1,fun q => a.2 ⟨D,b,q⟩⟩)⟩).2 v
+    intro U V a v
+    refine ⟨s.2 (a.imp_left And.left) v.1,?_⟩
+    rintro ⟨D,b,t⟩
+    have cast {W} (h : set (union C) W) : set D W := ⟨h.1,fun q => h.2 ⟨D,b,q⟩⟩
+    exact ((e D b).2 (a.imp_left cast) (cast v)).2 t
+  obtain ⟨D,d,m⟩ := maximal P lim
+  refine ⟨set D,d,fun _ t => t.1,?_⟩
+  intro T t h U u
+  let E := fun V => ¬ T V
+  have eq : set E = T := funext (fun V => propext
+    ⟨fun a => Classical.byContradiction a.2,fun a => ⟨(h a).1,fun f => f a⟩⟩)
+  exact Classical.byContradiction (fun b => u.2 (m E (by unfold P;rw [eq];exact t)
+    (fun _ q w => (h w).2 q) b))
+
+end Stone
+
+end
+end TreeColors
+
+/- ColorWordEllis.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Stone
+open Maximal Alphabet
+
+def translate (S : Region) (V : Point) : Region :=
+  fun W => ∃ U, S U ∧ prod U V = W
+def fiber (V W : Point) : Point :=
+  fun p => ∃ q, W q ∧ p = fun x => V (fun y => q (x++y))
+
+variable {U V W : Point} {A B S : Region}
+theorem fiberEq (u : Pure U) (v : Pure V) (w : Pure W) :
+    Sub (fiber V W) U ↔ prod U V = W := by
+  constructor
+  · exact fun e => (w.eq (u.prod v) (fun p t => e ⟨p,t,rfl⟩)).symm
+  rintro e _ ⟨q,t,rfl⟩
+  show prod U V q
+  rwa [e]
+
+theorem Compact.translate (s : Compact S) (v : Pure V) :
+    Compact (Stone.translate S V) := by
+  obtain ⟨A,a⟩ := s.some
+  refine ⟨⟨_,A,a,rfl⟩,?_,?_⟩
+  · rintro _ ⟨U,u,rfl⟩
+    exact (s.pure u).prod v
+  intro W w
+  let F := fun p => must S p ∨ fiber V W p
+  have j : jointly F := by
+    intro l h
+    have witness : ∃ q, W q ∧ ∀ U, S U → prod U V q → U (allOf l) := by
+      induction l with
+      | nil =>
+        exact ⟨fun _ => True,w.1.all (fun _ => trivial),
+          fun _ t _ => (s.pure t).all (by simp [allOf])⟩
+      | cons p l ih =>
+        obtain ⟨q,y,z⟩ := ih (fun _ t => h _ (List.mem_cons_of_mem _ t))
+        have one : ∃ r, W r ∧ ∀ U, S U → prod U V r → U p := by
+          rcases h p List.mem_cons_self with e|⟨r,u,rfl⟩
+          · exact ⟨fun _ => True,w.1.all (fun _ => trivial),fun _ t _ => e _ t⟩
+          exact ⟨r,u,fun _ _ d => d⟩
+        obtain ⟨r,i,m⟩ := one
+        refine ⟨andP r q,w.1.meet i y,?_⟩
+        intro U u e
+        have k := (s.pure u).prod v
+        have x := m _ u (k.up e (fun _ c => c.1))
+        have b := z _ u (k.up e (fun _ c => c.2))
+        exact (s.pure u).up ((s.pure u).meet x b)
+          (fun _ d => List.forall_mem_cons.mpr ⟨d.1,d.2⟩)
+    obtain ⟨q,a,t⟩ := witness
+    apply Classical.byContradiction
+    intro e
+    apply w.1.clean a
+    apply w.2
+    rintro _ ⟨U,b,rfl⟩
+    exact ((s.pure b).prod v).compl (fun d => e ((s.pure b).some (t _ b d)))
+  obtain ⟨U,u,g⟩ := extend j
+  exact ⟨U,s.closed ⟨u,fun _ t => g (.inl t)⟩,
+    (fiberEq u v w.1).mp (fun _ t => g (.inr t))⟩
+
+theorem rightPart (s : Part B S) (v : S V) : Part B (translate S V) := by
+  refine ⟨s.1.translate (s.1.pure v),?_⟩
+  rintro U _ h ⟨W,w,rfl⟩
+  have a : S U ∨ B U := by
+    rcases h with ⟨X,x,rfl⟩|q
+    · exact .inl (s.2 (.inl x) v)
+    exact .inr q
+  exact ⟨prod U W,s.2 a w,assoc ..⟩
+
+theorem idempotent (s : Compact S)
+    (m : ∀ {U V}, S U → S V → S (prod U V)) :
+    ∃ U, S U ∧ prod U U = U := by
+  let B : Region := fun _ => False
+  have t : Part B S := ⟨s,fun {_ _} q => m (q.resolve_right id)⟩
+  obtain ⟨A,a,r,b⟩ := smallest t
+  obtain ⟨V,v⟩ := a.1.some
+  obtain ⟨M,f,h⟩ := b _ (rightPart a v)
+    (by rintro _ ⟨_,u,rfl⟩; exact a.2 (.inl u) v) v
+  have z := a.1.pure v
+  have y {U} (e : A U) := fiberEq (a.1.pure e) z z
+  have g : Part B (Restrict A (fiber V V)) := by
+    refine ⟨a.1.restrict f ((y f).mpr h),?_⟩
+    intro U W e k
+    have i := e.resolve_right id
+    have o := a.2 (.inl i.1) k.1
+    exact ⟨o,(y o).mpr (by rw [assoc,(y k.1).mp k.2,(y i.1).mp i.2])⟩
+  exact ⟨V,r v,(y v).mp (b _ g (fun _ i => i.1) v).2⟩
+
+end Stone
+
+end
+end TreeColors
+
+/- ColorAbsorb.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Stone
+open Maximal Alphabet
+
+def support (p : Test) : Region := fun U => Pure U ∧ U p
+
+theorem onSet {p : Test} {x} (t : p x) : Compact (support p) :=
+  ⟨⟨point x,atWord x,t⟩,fun {_} h => h.1,fun {_} h => ⟨h.1,h.2 (fun _ a => a.2)⟩⟩
+
+def fold (f : Word → Word) (U : Point) : Point := fun p => U (p ∘ f)
+
+theorem imagePure {P} (p : Pure P) (f : Word → Word) : Pure (fold f P) := by
+  refine ⟨?_,fun {_ _} a b => p.up a (fun _ e => b e),
+    fun {_ _} a b => p.meet a b,fun a => p.either (a ∘ f)⟩
+  intro q h
+  obtain ⟨x,u⟩ := p.some h
+  exact ⟨f x,u⟩
+
+theorem imageMul (P Q : Point) (f : Rate) :
+    fold (List.map f) (prod P Q) =
+    prod (fold (List.map f) P) (fold (List.map f) Q) := by
+  funext p
+  simp only [fold,prod,Function.comp_def,List.map_append]
+
+def put (a i x : Nat) := if x = a then i else x
+def starts (a : Nat) : Test := fun w => Good (a+1) w ∧ ∃ l, w = a :: l
+
+variable {a i : Nat} {P Q : Point}
+
+theorem wordPart (a : Nat) : Part (support (Good a)) (support (Good a)) := by
+  refine ⟨onSet (x:=[]) (by simp [Good]),?_⟩
+  intro U V q t
+  have u := q.elim id id
+  exact ⟨u.1.prod t.1,u.1.up u.2 (fun _ b => t.1.up t.2 (fun _ e => join b e))⟩
+
+theorem appendStart (p : support (starts a) P) (q : support (Good (a+1)) Q) :
+    support (starts a) (prod P Q) := by
+  refine ⟨p.1.prod q.1,p.1.up p.2 ?_⟩
+  rintro _ ⟨h,l,rfl⟩
+  exact q.1.up q.2 (fun y e => ⟨join h e,_,rfl⟩)
+
+theorem variablePoint (p : support (Good a) P) (e : prod P P = P) :
+    ∃ Q, support (starts a) Q ∧ prod Q P = Q ∧ prod Q Q = Q := by
+  have letter : support (starts a) (point [a]) :=
+    ⟨atWord _,fun _ t => by rw [List.mem_singleton.mp t]; omega,[],rfl⟩
+  let S := translate (support (starts a)) P
+  have c : Compact S := (onSet (p:=starts a) (x:=[a]) letter.2).translate p.1
+  have y : ∀ {U}, S U → support (starts a) U ∧ prod U P = U := by
+    rintro _ ⟨V,v,rfl⟩
+    exact ⟨appendStart v ⟨p.1,p.1.up p.2 (fun _ g _ h => Nat.lt_succ_of_lt (g _ h))⟩,
+      by rw [assoc,e]⟩
+  have m : ∀ {U V}, S U → S V → S (prod U V) := by
+    intro U V u v
+    have w := (y v).1
+    have t := appendStart (y u).1 ⟨w.1,w.1.up w.2 (fun _ h => h.1)⟩
+    exact ⟨_,t,by rw [assoc,(y v).2]⟩
+  obtain ⟨Q,q,t⟩ := idempotent c m
+  exact ⟨Q,(y q).1,(y q).2,t⟩
+
+theorem constant (p : support (Good a) P) (i) : fold (List.map (put a i)) P = P := by
+  apply (imagePure p.1 _).eq p.1
+  intro q e
+  apply p.1.up (p.1.meet e p.2)
+  intro w h
+  have z : w.map (put a i) = w := by
+    calc
+      _ = w.map id := List.map_congr_left (fun _ m => ite_eq_right (Nat.ne_of_lt (h.2 _ m)))
+      _ = w := List.map_id _
+  exact (congrArg q z).mp h.1
+
+theorem filled (p : support (starts a) P) (b : i < a) :
+    support (Good a) (fold (List.map (put a i)) P) := by
+  refine ⟨imagePure p.1 _,p.1.up p.2 ?_⟩
+  intro w g x h
+  obtain ⟨z,t,rfl⟩ := List.mem_map.mp h
+  have l := g.1 z t
+  unfold put
+  split <;> omega
+
+theorem absorb (a : Nat) :
+    ∃ P Q, support (Good a) P ∧ support (starts a) Q ∧
+      ∀ i, i < a → prod P (fold (List.map (put a i)) Q) = P ∧ prod (fold (List.map (put a i)) Q) P = fold (List.map (put a i)) Q := by
+  obtain ⟨A,r,b,m⟩ := smallest (wordPart a)
+  obtain ⟨P,p,e⟩ := idempotent r.1 (fun {_ _} x => r.2 (.inl x))
+  obtain ⟨Q,q,d,f⟩ := variablePoint (b p) e
+  refine ⟨P,Q,b p,q,?_⟩
+  intro i h
+  let V := fold (List.map (put a i)) Q
+  have vp : prod V P = V := by
+    have g := imageMul Q P (put a i)
+    rw [d,constant (b p)] at g
+    exact g.symm
+  have v : A V := vp ▸ r.2 (.inr (filled q h)) p
+  have vv : prod V V = V := (imageMul Q Q (put a i)).symm.trans (congrArg _ f)
+  obtain ⟨W,_,t⟩ := m _ (rightPart r v)
+    (by rintro _ ⟨_,u,rfl⟩;exact r.2 (.inl u) v) p
+  refine ⟨?_,vp⟩
+  change prod P V = P
+  rw [← t,assoc,vv]
+
+end Stone
+
+end
+end TreeColors
+
+/- ColorBranch.lean -/
+/-! A monochromatic Carlson-Simpson tree with one common left-variable
+word per level. All finite choices of letters occur simultaneously. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Grove
+open Stone Alphabet
+
+def plug (a : Nat) (w : Word) (i : Nat) := w.map (put a i)
+def level (a : Nat) (w : Word) (v : Nat → Word) (f : Rate) : Nat → Word
+  | 0 => w
+  | j+1 => level a w v f j ++ plug a (v j) (f j)
+
+def Tree (a : Nat) (w : Word) (v : Nat → Word) :=
+  Good a w ∧ ∀ i, starts a (v i)
+
+def Flat {X : Type} (C : Word → X) (a : Nat) (w : Word) (v : Nat → Word) (c : X) :=
+  ∀ j (f : Rate), (∀ i, i < j → f i < a) → C (level a w v f j) = c
+
+theorem meetAll {P : Point} (p : Pure P) {a} (r : Nat → Test)
+    (h : ∀ i, i < a → P (r i)) : P (fun w => ∀ i, i < a → r i w) := by
+  induction a with
+  | zero => exact p.all (by simp)
+  | succ a ih =>
+    have g := ih (fun i s => h i (by omega))
+    apply p.up (p.meet g (h a (by omega)))
+    intro w e i s
+    rcases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ s) with rfl|m
+    · exact e.2
+    exact e.1 i m
+
+theorem dye {X : Type} {P : Point} (p : Pure P) (C : Word → X) (L : List X)
+    (h : ∀ w, C w ∈ L) : ∃ c, P (fun w => C w = c) := by
+  suffices ∀ l : List X, P (fun w => C w ∈ l) → ∃ c, P (fun w => C w = c) from
+    this L (p.all h)
+  intro l
+  induction l with
+  | nil =>
+    intro e
+    obtain ⟨_,t⟩ := p.some e
+    cases t
+  | cons c l ih =>
+    intro e
+    rcases p.either (fun w => C w = c) with t|t
+    · exact ⟨c,t⟩
+    exact ih (p.up (p.meet e t) (fun _ u => (List.mem_cons.mp u.1).resolve_left u.2))
+
+def face (a : Nat) (Q : Point) (i : Nat) := fold (List.map (put a i)) Q
+def coherent (a : Nat) (P Q : Point) :=
+  ∀ i, i < a → prod P (face a Q i) = P ∧ prod (face a Q i) P = face a Q i
+
+def next (a : Nat) (q : Test) (v : Word) : Test :=
+  fun z => ∀ i, i < a → q (plug a v i ++ z)
+def Ready (a : Nat) (Q : Point) (q : Test) :=
+  q [] ∧ ∀ i, i < a → face a Q i q
+
+variable {a : Nat} {P Q : Point}
+
+theorem beginTree (p : support (Good a) P) (e : coherent a P Q) (q : Test) (h : P q) :
+    ∃ w, Good a w ∧ Ready a Q (fun z => q (w++z)) := by
+  have y (i) (d : i < a) : prod P (face a Q i) q := by rw [(e i d).1];exact h
+  obtain ⟨w,g,k,r⟩ := p.1.some (p.1.meet p.2 (p.1.meet h
+    (meetAll p.1 (fun i w => face a Q i (fun z => q (w++z))) y)))
+  exact ⟨w,g,by simpa using k,r⟩
+
+theorem branch (s : support (starts a) Q) (e : coherent a P Q)
+    (q : Test) (b : Ready a Q q) :
+    ∃ v, starts a v ∧ Ready a Q (next a q v) := by
+  have stay (i j) (x : i < a) (y : j < a) :
+      prod (face a Q i) (face a Q j) q := by
+    have g : prod (face a Q i) (face a Q j) =
+        prod (prod (face a Q i) P) (face a Q j) := by rw [(e i x).2]
+    rw [g,assoc,(e j y).1,(e i x).2]
+    exact b.2 i x
+  let R := fun i v => q (plug a v i) ∧
+    ∀ j, j < a → face a Q j (fun z => q (plug a v i ++ z))
+  have r (i) (x : i < a) : Q (R i) :=
+    s.1.meet (b.2 i x) (meetAll s.1 (fun j v =>
+      face a Q j (fun z => q (plug a v i ++ z))) (fun j y => stay i j x y))
+  obtain ⟨v,h,t⟩ := s.1.some (s.1.meet s.2 (meetAll s.1 R r))
+  refine ⟨v,h,fun i x => ?_,?_⟩
+  · simpa using (t i x).1
+  intro j y
+  exact meetAll (imagePure s.1 (List.map (put a j))) (fun i z =>
+    q (plug a v i ++ z)) (fun i x => (t i x).2 _ y)
+
+theorem infinite (a : Nat) {X : Type} (C : Word → X) (L : List X)
+    (h : ∀ w, C w ∈ L) : ∃ w v, Tree a w v ∧ ∃ c, Flat C a w v c := by
+  obtain ⟨P,Q,p,s,e⟩ := absorb a
+  obtain ⟨c,u⟩ := dye p.1 C L h
+  obtain ⟨w,g,b⟩ := beginTree p e _ u
+  let State := Subtype (Ready a Q)
+  let init : State := ⟨fun z => C (w++z) = c,b⟩
+  let ask := fun x : State => branch s e x.val x.property
+  let take := fun x : State => choose (ask x)
+  let run : Nat → State := Nat.rec init (fun _ x =>
+    ⟨next a x.val (take x),(choose_spec (ask x)).2⟩)
+  let v := fun j => take (run j)
+  refine ⟨w,v,⟨g,fun i => (choose_spec (ask (run i))).1⟩,c,?_⟩
+  intro j f m
+  have loop (k) (t : k ≤ j) : ∀ z, (run k).val z → C (level a w v f k ++ z) = c := by
+    induction k with
+    | zero => exact fun _ r => r
+    | succ k ih =>
+      intro z r
+      have y : next a (run k).val (v k) z := r
+      rw [level,List.append_assoc]
+      exact ih (by omega) _ (y (f k) (m k t))
+  simpa using loop j (Nat.le_refl _) [] (run j).property.1
+
+theorem leftPad (a : Nat) (u w : Word) (v f) (j) :
+    level a (u++w) v f j = u ++ level a w v f j := by
+  induction j with
+  | zero => rfl
+  | succ i ih => rw [level,level,ih,List.append_assoc]
+
+def depth (w : Word) (v : Nat → Word) : Rate := fun i =>
+  (level 0 w v (fun _ => 0) i).length
+
+theorem size (w v j) : depth w v (j+1) = depth w v j + (v j).length := by
+  simp [depth,level,plug]
+
+theorem lengths (a w v f j) : (level a w v f j).length = depth w v j := by
+  induction j with
+  | zero => rfl
+  | succ j ih => rw [level,List.length_append,ih,size]; exact congrArg _ (List.length_map _)
+
+theorem Tree.inc {w v} (s : Tree a w v) : Increases (depth w v) := by
+  apply increasesOfStep
+  intro j
+  obtain ⟨z,e⟩ := (s.2 j).2
+  rw [size,e,List.length_cons]
+  omega
+
+theorem sound {w v} (s : Tree a w v) (j) {f : Rate} (h : ∀ i, i < j → f i < a) :
+    Good a (level a w v f j) := by
+  induction j with
+  | zero => exact s.1
+  | succ j ih =>
+    rw [level]
+    apply join (ih (fun i e => h i (by omega)))
+    intro i m
+    obtain ⟨x,r,rfl⟩ := List.mem_map.mp m
+    have d := (s.2 j).1 x r
+    have t := h j (Nat.lt_succ_self _)
+    unfold put
+    split <;> omega
+
+end Grove
+
+end
+end TreeColors
+
+/- ColorGrove.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Grove
+open Alphabet Ramsey
+
+def Found (n N : Nat) (C : Paint) :=
+  ∃ w v, Tree n w v ∧ n ≤ w.length ∧
+    depth w v (Front.length n (depth w v)) < N ∧
+    ∃ c, ∀ j, j ≤ Front.length n (depth w v) → ∀ f : Rate,
+      (∀ i, i < j → f i < n) → C (level n w v f j) = c
+def Counter (n N : Nat) := ∃ C, (∀ w, C w < n) ∧ ¬Found n N C
+def run (n : Nat) := peak (Counter n)
+
+end Grove
+
+def thirtySecondEntry := Grove.run thirtyFirstEntry
+
+namespace Grove
+open Alphabet Ramsey
+
+def display (X : Nat → Paint) : Paint := fun w => X w.length w
+def Prefix (n N : Nat) (X : Nat → Paint) :=
+  (∀ i, i < N → ∃ C, (∀ w, C w < n) ∧ X i = clip (menu n i) C) ∧
+    ¬Found n N (display X)
+
+theorem menus (n) : Menus (Prefix n) := by
+  constructor
+  · intro k m x y le e p
+    constructor
+    · intro i h
+      rw [← e _ h]
+      exact p.1 i (by omega)
+    rintro ⟨w,v,k',u,s,c,t⟩
+    apply p.2
+    refine ⟨w,v,k',u,Nat.lt_of_lt_of_le s le,c,?_⟩
+    intro j z f g
+    have l := Nat.lt_of_le_of_lt (weak k'.inc z) s
+    unfold display
+    rw [e _ ((lengths _ _ _ f j).symm ▸ l : (level n w v f j).length < k)]
+    exact t _ z _ g
+  intro i
+  obtain ⟨L,t⟩ := tables (menu n i) n
+  refine ⟨L,?_⟩
+  intro m x l p
+  obtain ⟨C,b,e⟩ := p.1 i l
+  rw [e];exact t C b
+
+theorem exactRun {n} (h : 0 < n) : Peak (Counter n) (run n) := by
+  have stop : ¬∀ j, ∃ N ≥ j, Counter n N := by
+    intro u
+    have many (j : Nat) : ∃ m ≥ j, ∃ X, Prefix n m X := by
+      obtain ⟨m,a,C,b,t⟩ := u j
+      refine ⟨m,a,fun i => clip (menu n i) C,fun _ _ => ⟨C,b,rfl⟩,?_⟩
+      rintro ⟨w,v,k,g,e,c,y⟩
+      apply t
+      refine ⟨w,v,k,g,e,c,?_⟩
+      intro r l f d
+      have p := y r l f d
+      simp only [display,clip] at p
+      rwa [ite_eq_left (has (sound k r d) (Nat.le_refl _))] at p
+    obtain ⟨X,H⟩ := compactPlay (menus n) many
+    have b (w) : display X w < n := by
+      obtain ⟨C,t,e⟩ := (H (w.length+1)).1 w.length (Nat.lt_succ_self _)
+      unfold display
+      rw [e]
+      unfold clip;split
+      · exact t _
+      exact h
+    let s := List.replicate n 0
+    obtain ⟨w,v,k,c,t⟩ := infinite n (fun w => display X (s++w))
+      (List.range n) (fun _ => List.mem_range.mpr (b _))
+    let f := depth (s++w) v
+    apply (H (f (Front.length n f)+1)).2
+    refine ⟨s++w,v,⟨join (zeros h _) k.1,k.2⟩,by simp [s],Nat.lt_succ_self _,c,?_⟩
+    intro j _ z g
+    rw [leftPad]
+    exact t _ z g
+  obtain ⟨m,b⟩ := Classical.not_forall.mp stop
+  apply hasPeak (b:=m)
+  · exact fun j v => Nat.le_of_not_ge (fun e => b ⟨j,e,v⟩)
+  exact ⟨0,fun _ => 0,fun _ => h,fun ⟨_,_,_,_,w,_⟩ => Nat.not_lt_zero _ w⟩
+
+open Front PlotScale
+
+theorem endpoint {n f} (h : 4 ≤ n) (l : Increases f) (s : n ≤ f 0)
+    (p : tint n (f 0) = tint n (f (Front.pivot n f))) :
+    speed (speed (gain n)) ≤ f (Front.length n f) := by
+  have v : 4 ≤ gain n := Nat.le_trans h (cutUp h n)
+  have b := high h l s p
+  apply Nat.le_trans _ (order l _)
+  unfold Front.length
+  rw [many,chain,many,chain]
+  have z := second l (Nat.le_refl _) _ _ v b
+  exact (second l (Nat.le_refl _) _ _ (Nat.le_trans v (Nat.le_of_lt z.1)) z.2).2
+
+theorem long {n} (h : 4 ≤ n) : speed (speed (gain n)) ≤ run n := by
+  apply (exactRun (by omega : 0 < n)).2
+  refine ⟨fun w => tint n w.length,fun _ => (chosen h _).1.1,?_⟩
+  rintro ⟨w,v,k,b,t,c,u⟩
+  let f := depth w v
+  have a : ∀ j, j ≤ Front.length n f → tint n (f j) = c := by
+    intro j m
+    have e : tint n (level n w v (fun _ => 0) j).length = c :=
+      u j m (fun _ => 0) (by intros;omega)
+    rwa [lengths] at e
+  have j : Front.pivot n f ≤ Front.length n f := by
+    unfold Front.length Front.pivot
+    rw [many,chain,many,chain]
+    exact Nat.le_trans (Front.later ..) (Front.later ..)
+  exact Nat.not_lt_of_le (endpoint h k.inc b
+    ((a 0 (Nat.zero_le _)).trans (a _ j).symm)) t
+
+theorem lower {n} (h : 4 ≤ n) : repeatOp unit (gain n) n < run n := by
+  have t : n ≤ gain n := cutUp h n
+  have v : 4 ≤ gain n := by omega
+  have a : repeatOp unit (gain n) n ≤ speed (gain n) :=
+    Nat.le_trans (iterMono h t _)
+      (Stair.higher (r:=1) v (by omega : 1 ≤ gain n))
+  exact Nat.lt_of_lt_of_le (Nat.lt_of_le_of_lt a
+    (Stair.grows _ _ (Nat.le_trans v (Nat.le_of_lt (Stair.grows _ _ v))))) (long h)
+
+end Grove
+
+theorem thirtyFirstLarge : 256 ≤ thirtyFirstEntry :=
+  Nat.le_trans thirtiethLarge (Nat.le_of_lt thirtyFirstWins)
+
+namespace PlotScale
+theorem thirtySecondJump : repeatOp unit (Front.gain thirtyFirstEntry) thirtyFirstEntry < thirtySecondEntry :=
+  Grove.lower (Nat.le_trans (by decide : 4 ≤ 256) thirtyFirstLarge)
+end PlotScale
+
+theorem thirtySecondWins : thirtyFirstEntry < thirtySecondEntry := by
+  have h : 4 ≤ thirtyFirstEntry := Nat.le_trans (by decide) thirtyFirstLarge
+  have s : thirtyFirstEntry ≤ Front.gain thirtyFirstEntry := Front.cutUp h thirtyFirstEntry
+  exact Nat.lt_trans (PlotScale.steps h (by omega : 0 < Front.gain thirtyFirstEntry))
+    PlotScale.thirtySecondJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -12737,6 +13443,8 @@ theorem link030 : twentyNinthEntry < thirtiethEntry := thirtiethWins
 theorem chain030 : entry < thirtiethEntry := Nat.lt_trans chain029 link030
 theorem link031 : thirtiethEntry < thirtyFirstEntry := thirtyFirstWins
 theorem chain031 : entry < thirtyFirstEntry := Nat.lt_trans chain030 link031
+theorem link032 : thirtyFirstEntry < thirtySecondEntry := thirtySecondWins
+theorem chain032 : entry < thirtySecondEntry := Nat.lt_trans chain031 link032
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -13044,4 +13752,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Mosaic.existsGrid
 #print axioms TreeColors.Mosaic.lower
 #print axioms TreeColors.PlotScale.thirtyFirstJump
-#print axioms TreeColors.Certificate.chain031
+#print axioms TreeColors.thirtySecondEntry
+#print axioms TreeColors.thirtySecondWins
+#print axioms TreeColors.Stone.extend
+#print axioms TreeColors.Stone.smallest
+#print axioms TreeColors.Stone.Compact.translate
+#print axioms TreeColors.Stone.idempotent
+#print axioms TreeColors.Stone.absorb
+#print axioms TreeColors.Grove.branch
+#print axioms TreeColors.Grove.infinite
+#print axioms TreeColors.Grove.exactRun
+#print axioms TreeColors.Grove.long
+#print axioms TreeColors.Grove.lower
+#print axioms TreeColors.PlotScale.thirtySecondJump
+#print axioms TreeColors.Certificate.chain032

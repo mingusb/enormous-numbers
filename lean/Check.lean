@@ -94,6 +94,12 @@ import ColorMosaic
 import ColorPeriod
 import ColorOverlap
 import ColorTiling
+import ColorStone
+import ColorIdealPoint
+import ColorWordEllis
+import ColorAbsorb
+import ColorBranch
+import ColorGrove
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -168,6 +174,8 @@ theorem link030 : twentyNinthEntry < thirtiethEntry := thirtiethWins
 theorem chain030 : entry < thirtiethEntry := Nat.lt_trans chain029 link030
 theorem link031 : thirtiethEntry < thirtyFirstEntry := thirtyFirstWins
 theorem chain031 : entry < thirtyFirstEntry := Nat.lt_trans chain030 link031
+theorem link032 : thirtyFirstEntry < thirtySecondEntry := thirtySecondWins
+theorem chain032 : entry < thirtySecondEntry := Nat.lt_trans chain031 link032
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -475,4 +483,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Mosaic.existsGrid
 #print axioms TreeColors.Mosaic.lower
 #print axioms TreeColors.PlotScale.thirtyFirstJump
-#print axioms TreeColors.Certificate.chain031
+#print axioms TreeColors.thirtySecondEntry
+#print axioms TreeColors.thirtySecondWins
+#print axioms TreeColors.Stone.extend
+#print axioms TreeColors.Stone.smallest
+#print axioms TreeColors.Stone.Compact.translate
+#print axioms TreeColors.Stone.idempotent
+#print axioms TreeColors.Stone.absorb
+#print axioms TreeColors.Grove.branch
+#print axioms TreeColors.Grove.infinite
+#print axioms TreeColors.Grove.exactRun
+#print axioms TreeColors.Grove.long
+#print axioms TreeColors.Grove.lower
+#print axioms TreeColors.PlotScale.thirtySecondJump
+#print axioms TreeColors.Certificate.chain032
