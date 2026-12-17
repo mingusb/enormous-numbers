@@ -195,6 +195,9 @@ import ColorBid
 import ColorStake
 import ColorIncidence
 import ColorShuffle
+import ColorOpen
+import ColorBeacons
+import ColorOpenPrice
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -325,6 +328,8 @@ theorem link058 : fiftySeventhEntry < fiftyEighthEntry := fiftyEighthWins
 theorem chain058 : entry < fiftyEighthEntry := Nat.lt_trans chain057 link058
 theorem link059 : fiftyEighthEntry < fiftyNinthEntry := fiftyNinthWins
 theorem chain059 : entry < fiftyNinthEntry := Nat.lt_trans chain058 link059
+theorem link060 : fiftyNinthEntry < sixtiethEntry := sixtiethWins
+theorem chain060 : entry < sixtiethEntry := Nat.lt_trans chain059 link060
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1045,4 +1050,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Incidence.extra
 #print axioms TreeColors.Incidence.lower
 #print axioms TreeColors.PlotScale.fiftyNinthJump
-#print axioms TreeColors.Certificate.chain059
+#print axioms TreeColors.sixtiethEntry
+#print axioms TreeColors.sixtiethWins
+#print axioms TreeColors.OpenSet.fusion
+#print axioms TreeColors.OpenSet.large
+#print axioms TreeColors.OpenSet.yes
+#print axioms TreeColors.OpenSet.no
+#print axioms TreeColors.OpenSet.galvin
+#print axioms TreeColors.Beacons.visible
+#print axioms TreeColors.Beacons.first
+#print axioms TreeColors.Beacons.forced
+#print axioms TreeColors.Beacons.detects
+#print axioms TreeColors.Beacons.fast
+#print axioms TreeColors.Beacons.lower
+#print axioms TreeColors.PlotScale.sixtiethJump
+#print axioms TreeColors.Certificate.chain060

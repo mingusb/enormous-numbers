@@ -133,6 +133,7 @@ def make(paper,out,here,n):
                        'G(n)':f'repeatOp unit (Radix.window {x}) {x}',
                        'H(n)':f'repeatOp unit (Stair.height {x}) {x}',
                        'U(n)':f'repeatOp unit (Plans.haul {x}) {x}',
+                       'V(n)':f'repeatOp unit (Beacons.chain {x}) {x}',
                        'B(n)':f'repeatOp unit (Front.gain {x}) {x}',
                        'K(n)':f'repeatOp unit (Front.speed (Front.gain {x})) {x}'}
                 expected = f'theorem {gap} : {rhs[bound]} < {y} :='

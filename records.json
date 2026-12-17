@@ -1409,5 +1409,31 @@
       "Incidence.lower",
       "PlotScale.fiftyNinthJump"
     ]
+  },
+  {
+    "title": "An infinite sequence that defeats every detector",
+    "entry": "sixtiethEntry",
+    "win": "sixtiethWins",
+    "modules": [
+      "ColorOpen",
+      "ColorBeacons",
+      "ColorOpenPrice"
+    ],
+    "idea": "A pair of short programs tests a sequence by looking for a successful finite partial sum after the first term. Find the least possible entry at index n of an increasing sequence on which every detector gives the same result on all infinite subsequences.",
+    "proof": "Any finite family of open events admits a common homogeneous sequence. A well-founded plan either forces an event by repeatedly offering large sets of choices, or its absence perpetuates itself on a large set. A free ultrafilter meets all active offers while retaining the option of skipping any term. Two short detectors then force the first gap and every subsequent gap above fast-growing thresholds.",
+    "audit": [
+      "OpenSet.fusion",
+      "OpenSet.large",
+      "OpenSet.yes",
+      "OpenSet.no",
+      "OpenSet.galvin",
+      "Beacons.visible",
+      "Beacons.first",
+      "Beacons.forced",
+      "Beacons.detects",
+      "Beacons.fast",
+      "Beacons.lower",
+      "PlotScale.sixtiethJump"
+    ]
   }
 ]

@@ -1,0 +1,41 @@
+\recpage{An infinite sequence that defeats every detector}
+A detector consists of two programs, each with budget $n$. The first
+runs on $(n,0,0)$ to obtain $m$. On a stream $y$, the second runs
+separately on $(m,y_1+\cdots+y_j,y_0)$ for every $j\ge1$.
+The detector fires if any run returns zero. A failed run contributes
+no signal.
+
+\begin{method}{Earliest possible value at position $n$, counting from zero}
+\inputline{Program budget $n$}
+\outputline{Smallest possible $x_n$}
+\State Seek a strictly increasing infinite sequence $x$ of natural numbers
+\ForAll{detectors in budget}
+  \State Require that detector to fire on all infinite subsequences of $x$ or on none
+\EndFor
+\State \Return the minimum $x_n$ subject to those requirements \Comment{Symbolic search}
+\end{method}
+
+\subsection*{Why a sequence exists}
+Firing has finite evidence. We prove a form of the open Ramsey
+theorem~\cite{galvin} for any finite family of such events.
+Use a free ultrafilter as in Section~13. A plan forces an event by
+offering a large set of next terms at each node of a well-founded tree.
+At a leaf every continuation succeeds.
+
+When there is no plan, a large set of choices still leaves no plan.
+Otherwise the child plans combine into one. At each step choose a
+larger term satisfying the finitely many active offers, and retain
+both possibilities of taking or skipping that term. Along every
+subsequence a plan reaches a leaf. Without a plan, no prefix can
+supply evidence.
+
+\subsection*{What the detectors force}
+Put $F(a)=\iter{J}{a}(a)$. Two detectors test whether any sum is
+at most $F(M(n))$ or $F(y_0+4)$, respectively. A subsequence can keep
+its first term and skip beyond either threshold. Thus $x_1>F(M(n))$
+and $x_{i+1}>F(x_i+4)$ for every $i$.
+
+\bclaim{Sixtieth record.} With $n=A_{59}$ and $V(n)=\iter{F}{n-1}(M(n))$,
+$A_{60}>\iter{J}{V(n)}(n)$.
+\cert{$A_{60}$ is \lean{sixtiethEntry}. See \lean{OpenSet.galvin},
+\lean{Beacons.fast} and \lean{sixtiethWins}.}

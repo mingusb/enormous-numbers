@@ -23952,6 +23952,323 @@ theorem fiftyNinthWins : fiftyEighthEntry < fiftyNinthEntry :=
 end
 end TreeColors
 
+/- ColorOpen.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace OpenSet
+open Blocks Ramsey
+
+variable {U : Collection} {A : Type}
+abbrev tail (x : Rate) := fun i => x (i+1)
+
+def obey (test : A → SetN) (advance : A → Nat → A) : Nat → A → Rate → Prop
+  | 0,_,_ => True
+  | k+1,a,x => test a (x 0) ∧ obey test advance k (advance a (x 0)) (tail x)
+
+theorem fusion (u : Ultra U) (test : A → SetN) (advance : A → Nat → A)
+    (good : ∀ a, U (test a)) (initial : List A) :
+    ∃ f, Increases f ∧ ∀ g, Increases g → ∀ a ∈ initial, ∀ k, obey test advance k a (f ∘ g) := by
+  have pick (P : Nat × List A) : ∃ n, P.1 ≤ n ∧ ∀ a ∈ P.2, test a n := by
+    have t : From U (P.2.map test) := by
+      intro p h
+      obtain ⟨a,_,rfl⟩ := List.mem_map.mp h
+      exact good _
+    obtain ⟨n,v,e⟩ := u.joint _ t P.1
+    exact ⟨n,v,fun a l => e _ (List.mem_map.mpr ⟨a,l,rfl⟩)⟩
+  let move := fun P : Nat × List A =>
+    let n := choose (pick P)
+    (n+1,P.2 ++ P.2.map (fun a => advance a n))
+  let s := fun i => repeatOp move i (0,initial)
+  let f := fun i => choose (pick (s i))
+  have ab (i) : f i < f (i+1) := (choose_spec (pick (s (i+1)))).1
+  have keep {a i j} (h : i ≤ j) (l : a ∈ (s i).2) : a ∈ (s j).2 := by
+    induction h with
+    | refl => exact l
+    | step _ ih => exact List.mem_append_left _ ih
+  have walk (k a g) (v : Increases g) (l : a ∈ (s (g 0)).2) :
+      obey test advance k a (f ∘ g) := by
+    induction k generalizing a g with
+    | zero => trivial
+    | succ k ih =>
+      refine ⟨(choose_spec (pick (s (g 0)))).2 _ l,?_⟩
+      apply ih _ (tail g) (fun _ _ h => v (Nat.succ_lt_succ h))
+      exact keep (show g 0+1 ≤ g (0+1) from v (Nat.lt_succ_self _))
+        (List.mem_append_right _ (List.mem_map.mpr ⟨a,l,rfl⟩))
+  exact ⟨f,increasesOfStep ab,fun g v a l k => walk k a g v (keep (Nat.zero_le _) l)⟩
+
+abbrev Event := Rate → Prop
+def sectionAt (P : Event) (a : Nat) : Event := fun x => P (fun i => match i with
+  | 0 => a
+  | j+1 => x j)
+def openEvent (P : Event) := ∀ x, P x → ∃ k, ∀ y, Agree k x y → P y
+
+inductive Plan (U : Collection) : Event → Type
+  | done {P} (h : ∀ x, P x) : Plan U P
+  | ask {P} (s : SetN) (u : U s) (child : ∀ a, s a → Plan U (sectionAt P a)) : Plan U P
+
+inductive Task (U : Collection)
+  | yes (P : Event) (p : Plan U P)
+  | no (P : Event) (p : ¬Nonempty (Plan U P))
+
+def request : Task U → SetN
+  | .yes _ (.done _) => fun _ => True
+  | .yes _ (.ask s _ _) => s
+  | .no P _ => fun a => ¬Nonempty (Plan U (sectionAt P a))
+
+def proceed : Task U → Nat → Task U
+  | .yes P (.ask s t child),a =>
+      if h : s a then .yes _ (child a h) else .yes P (.ask s t child)
+  | .no P p,a =>
+      if h : ¬Nonempty (Plan U (sectionAt P a)) then .no _ h else .no P p
+  | t,_ => t
+
+theorem large (u : Ultra U) (t : Task U) : U (request t) := by
+  cases t with
+  | yes P p =>
+    cases p with
+    | done => exact u.all (fun _ => trivial)
+    | ask s a => exact a
+  | no P h =>
+    have w : ¬U (fun a => Nonempty (Plan U (sectionAt P a))) :=
+      fun s => h ⟨.ask _ s (fun _ e => Classical.choice e)⟩
+    exact u.compl w
+
+theorem composePrefix (P : Event) (x : Rate) :
+    sectionAt P (x 0) (tail x) = P x := by
+  unfold sectionAt
+  congr 1
+  funext i;cases i <;> rfl
+
+theorem yes {P} (p : Plan U P) {x}
+    (v : ∀ k, obey request proceed k (.yes P p) x) : P x := by
+  induction p generalizing x with
+  | done h => exact h _
+  | @ask P s t child ih =>
+    have g : s (x 0) := (v 1).1
+    rw [← composePrefix P x]
+    apply ih _ g
+    intro k
+    have w := (v (k+1)).2
+    rw [proceed,dite_eq_left g] at w
+    exact w
+
+theorem no {P : Event} (p : ¬Nonempty (Plan U P)) {x k}
+    (v : obey request proceed k (.no P p) x) (a : ∀ y, Agree k x y → P y) : False := by
+  induction k generalizing P x with
+  | zero => exact p ⟨.done (fun y => a y (fun _ r => False.elim (by omega)))⟩
+  | succ k ih =>
+    have g : ¬Nonempty (Plan U (sectionAt P (x 0))) := v.1
+    have w := v.2
+    rw [proceed,dite_eq_left g] at w
+    apply ih g w
+    intro y r
+    apply a
+    rintro (_|i) l
+    · rfl
+    exact r _ (Nat.lt_of_succ_lt_succ l)
+
+def same (P : Event) (f : Rate) :=
+  ∀ x y, Increases x → Increases y → (P (f ∘ x) ↔ P (f ∘ y))
+
+theorem galvin (tests : List Event) (o : ∀ P ∈ tests, openEvent P) :
+    ∃ f, Increases f ∧ ∀ P ∈ tests, same P f := by
+  obtain ⟨U,u,_⟩ := idempotent
+  let init : Event → Task U := fun P =>
+    if p : Nonempty (Plan U P) then .yes _ (Classical.choice p) else .no _ p
+  obtain ⟨f,v,h⟩ := fusion u request proceed (large u) (tests.map init)
+  refine ⟨f,v,?_⟩
+  intro P t
+  have q (x) (a : Increases x) : P (f ∘ x) ↔ Nonempty (Plan U P) := by
+    have r := h x a _ (List.mem_map.mpr ⟨P,t,rfl⟩)
+    by_cases b : Nonempty (Plan U P)
+    · unfold init at r
+      rw [dite_eq_left b] at r
+      exact ⟨fun _ => b,fun _ => yes _ r⟩
+    unfold init at r
+    rw [dite_eq_right b] at r
+    refine ⟨?_,fun a => False.elim (b a)⟩
+    intro s
+    obtain ⟨k,e⟩ := o P t _ s
+    exact False.elim (no b (r k) e)
+  exact fun x y a b => (q x a).trans (q y b).symm
+
+end OpenSet
+
+end
+end TreeColors
+
+/- ColorBeacons.lean -/
+namespace TreeColors
+noncomputable section
+namespace Beacons
+open Ramsey Machine Scan OpenSet
+
+def total (x : Rate) : Rate
+  | 0 => x 1
+  | j+1 => total x j + x (j+2)
+def fires (n : Nat) (b : Box) (x : Rate) :=
+  ∃ m, Eval b.p b.e n 0 0 m ∧ ∃ j, Eval b.q b.d m (total x j) (x 0) 0
+def steady (n : Nat) (x : Rate) :=
+  Increases x ∧ ∀ b, Size n b → same (fires n b) x
+def start (n) := minimum (fun k => ∃ x, steady n x ∧ x n = k)
+
+end Beacons
+
+def sixtiethEntry := Beacons.start fiftyNinthEntry
+
+namespace Beacons
+open Ramsey Machine Scan OpenSet
+
+theorem determined {x y : Rate} {j} (p : Agree (j+2) x y) : total x j = total y j := by
+  induction j with
+  | zero => exact p 1 (by decide)
+  | succ j ih =>
+    rw [total,total,p (j+2) (by omega),ih (fun i h => p i (by omega))]
+
+theorem visible (n b) : openEvent (fires n b) := by
+  rintro x ⟨m,a,j,e⟩
+  refine ⟨j+2,fun y l => ⟨m,a,j,?_⟩⟩
+  rw [← determined l,← l 0 (by omega)]
+  exact e
+
+theorem first (n) : (∃ x, steady n x ∧ x n = start n) ∧ ∀ y, steady n y → start n ≤ y n := by
+  let l := pool n
+  let boxes := l.flatMap (fun p => l.flatMap (fun e =>
+    l.flatMap (fun q => l.map (Box.mk p e q))))
+  have tests (b) (s : Size n b) : fires n b ∈ boxes.map (fires n) := by
+    obtain ⟨u,v⟩ := s
+    refine List.mem_map.mpr ⟨b,?_,rfl⟩
+    exact List.mem_flatMap.mpr ⟨b.p,cover n _ (by omega),List.mem_flatMap.mpr
+      ⟨b.e,cover n _ (by omega),List.mem_flatMap.mpr
+        ⟨b.q,cover n _ (by omega),List.mem_map.mpr ⟨b.d,cover n _ (by omega),rfl⟩⟩⟩⟩
+  obtain ⟨x,p,t⟩ := galvin (boxes.map (fires n)) (by
+    intro P q
+    obtain ⟨b,_,rfl⟩ := List.mem_map.mp q
+    exact visible n b)
+  have u : steady n x := ⟨p,fun b s => t _ (tests b s)⟩
+  obtain ⟨g,v⟩ := minimumSpec (P:=fun k => ∃ y, steady n y ∧ y n = k) ⟨_,x,u,rfl⟩
+  exact ⟨g,fun _ e => v _ ⟨_,e,rfl⟩⟩
+
+theorem skips {i j : Nat} (p : i ≤ j) :
+    Increases (fun k => if k=0 then i else j+k) := by
+  apply increasesOfStep
+  intro t
+  split <;> simp <;> omega
+
+theorem tailPrice (x : Rate) (j) : x 1 ≤ total x j := by
+  induction j with
+  | zero => exact Nat.le_refl _
+  | succ j ih => exact Nat.le_trans ih (Nat.le_add_right ..)
+
+theorem forced {x : Rate} (h : Increases x) (g : Rate)
+    (u : same (fun y => y 1 ≤ g (y 0)) x) (i) : g (x i) < x (i+1) := by
+  let j := i+g (x i)
+  have a := u (fun k => i+k) (fun k => if k=0 then i else j+k)
+    (fun _ _ p => Nat.add_lt_add_left p _) (skips (by unfold j;omega))
+  simp at a
+  have b := Front.order h (j+1)
+  apply Nat.lt_of_not_ge
+  intro e
+  have := a.mp e
+  unfold j at *
+  omega
+
+end Beacons
+
+end
+end TreeColors
+
+/- ColorOpenPrice.lean -/
+namespace TreeColors
+noncomputable section
+namespace Beacons
+open Ramsey Machine Scan OpenSet Expr PlotScale
+
+def probe (v : Expr) := call zero (inc y) (call v zero v)
+def shift := inc (inc (inc (inc z)))
+def tall (p e v : Expr) : Box := ⟨p,e,Bid.proc,probe v⟩
+
+theorem detects {n p e m v} (u : Eval p e n 0 0 m) (r : Size n (tall p e v))
+    (g : Rate) (h : ∀ s, 4 ≤ g s) (a : ∀ b c, Eval Bid.proc v m b c (g c))
+    {f} (w : steady n f) (i) : Stair.layer 1 (g (f i)) < f (i+1) := by
+  have checks (t) (j) :
+      Eval Bid.proc (probe v) m (total t j) (t 0) (total t j - Stair.layer 1 (g (t 0))) :=
+    .run .lit (.up .vy) (.run (a _ _) .lit (a _ _) (Bid.outer (h _) _)) (Bid.sub _ _)
+  have eq : fires n (tall p e v) = (fun t => t 1 ≤ Stair.layer 1 (g (t 0))) := by
+    funext t
+    apply propext
+    constructor
+    · rintro ⟨b,z,j,k⟩
+      obtain rfl := unique z u
+      have d := unique k (checks t j)
+      exact Nat.le_trans (tailPrice t j) (Nat.le_of_sub_eq_zero d.symm)
+    intro l
+    have d := checks t 0
+    rw [Nat.sub_eq_zero_of_le (show total t 0 ≤ _ from l)] at d
+    exact ⟨_,u,0,d⟩
+  have b := w.2 _ r
+  rw [eq] at b
+  exact forced w.1 (fun j => Stair.layer 1 (g j)) b i
+
+def floor (n j) := repeatOp (Stair.layer 1) j (Machine.best n)
+def chain (n) := floor n (n-1)
+
+theorem base {n} (h : 256 ≤ n) : n < Machine.best n :=
+  Machine.exceed (p:=.zero) (e:=.x) (show 1+1 < n by omega) .vx
+
+theorem ahead {n} (h : 256 ≤ n) (i) : n < floor n i :=
+  Nat.lt_of_lt_of_le (base h) (Nat.le_trans (Nat.le_add_right _ _)
+    (Stair.iterUp (Stair.grows 1) (by have := base h;omega) _))
+
+theorem fast {n f} (h : 256 ≤ n) (v : steady n f) {j} (p : 0 < j) : floor n j < f j := by
+  obtain ⟨a,b,c,t⟩ := (bestSpec (by omega : 2 ≤ n)).1
+  have g := base h
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j ≠ 0)
+  induction k with
+  | zero =>
+    exact detects t (v:=x)
+      ⟨c,Nat.le_trans (by decide +kernel : cost Bid.proc + cost (probe x) ≤ 256) h⟩
+      (fun _ => Machine.best n) (by intro;omega) (fun _ _ => .vx) v 0
+  | succ k ih =>
+    have a' := detects t (v:=shift)
+      ⟨c,Nat.le_trans (by decide +kernel : cost Bid.proc + cost (probe shift) ≤ 256) h⟩
+      (fun z => z+4) (by intro;omega) (fun _ _ => .up (.up (.up (.up .vz)))) v (k+1)
+    specialize ih (Nat.succ_pos _)
+    change floor n (k+1) < f (k+1) at ih
+    have u := ahead h (k+1)
+    exact Nat.lt_of_le_of_lt (Stair.mono 1 (floor n (k+1)) (f (k+1)+4) (by omega) (by omega)) a'
+
+theorem lower {n} (h : 256 ≤ n) : repeatOp unit (chain n) n < start n := by
+  obtain ⟨x,v,b⟩ := (first n).1
+  have q := fast h v (show 0 < n by omega)
+  rw [b] at q
+  have m : n < chain n := ahead h _
+  have e : floor n n = repeatOp unit (chain n) (chain n) := by
+    conv => lhs; arg 2; rw [← Nat.sub_add_cancel (show 1 ≤ n by omega)]
+    rfl
+  rw [e] at q
+  exact Nat.lt_of_le_of_lt (iterMono (by omega) (Nat.le_of_lt m) _) q
+
+end Beacons
+
+theorem fiftyNinthLarge : 256 ≤ fiftyNinthEntry :=
+  Nat.le_trans fiftyEighthLarge (Nat.le_of_lt fiftyNinthWins)
+
+namespace PlotScale
+theorem sixtiethJump : repeatOp unit (Beacons.chain fiftyNinthEntry) fiftyNinthEntry < sixtiethEntry :=
+  Beacons.lower fiftyNinthLarge
+end PlotScale
+
+theorem sixtiethWins : fiftyNinthEntry < sixtiethEntry := by
+  have h := fiftyNinthLarge
+  have b : fiftyNinthEntry < Beacons.chain fiftyNinthEntry := Beacons.ahead h _
+  exact Nat.lt_trans (PlotScale.steps (by omega) (by omega : 0 < Beacons.chain fiftyNinthEntry))
+    PlotScale.sixtiethJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -24069,6 +24386,8 @@ theorem link058 : fiftySeventhEntry < fiftyEighthEntry := fiftyEighthWins
 theorem chain058 : entry < fiftyEighthEntry := Nat.lt_trans chain057 link058
 theorem link059 : fiftyEighthEntry < fiftyNinthEntry := fiftyNinthWins
 theorem chain059 : entry < fiftyNinthEntry := Nat.lt_trans chain058 link059
+theorem link060 : fiftyNinthEntry < sixtiethEntry := sixtiethWins
+theorem chain060 : entry < sixtiethEntry := Nat.lt_trans chain059 link060
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -24789,4 +25108,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Incidence.extra
 #print axioms TreeColors.Incidence.lower
 #print axioms TreeColors.PlotScale.fiftyNinthJump
-#print axioms TreeColors.Certificate.chain059
+#print axioms TreeColors.sixtiethEntry
+#print axioms TreeColors.sixtiethWins
+#print axioms TreeColors.OpenSet.fusion
+#print axioms TreeColors.OpenSet.large
+#print axioms TreeColors.OpenSet.yes
+#print axioms TreeColors.OpenSet.no
+#print axioms TreeColors.OpenSet.galvin
+#print axioms TreeColors.Beacons.visible
+#print axioms TreeColors.Beacons.first
+#print axioms TreeColors.Beacons.forced
+#print axioms TreeColors.Beacons.detects
+#print axioms TreeColors.Beacons.fast
+#print axioms TreeColors.Beacons.lower
+#print axioms TreeColors.PlotScale.sixtiethJump
+#print axioms TreeColors.Certificate.chain060
