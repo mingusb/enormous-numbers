@@ -99,3 +99,4 @@ record,year,key,topic,version,url
 98,1952,huffman,Optimal prefix codes,journal,https://doi.org/10.1109/jrproc.1952.273898
 99,1958,nerode,Distinguishable prefixes,journal,https://doi.org/10.1090/s0002-9939-1958-0135681-9
 100,2011,wood,Maximal independent sets,journal,https://doi.org/10.46298/dmtcs.543
+101,1982,rank,Communication rank,proceedings,https://doi.org/10.1145/800070.802208

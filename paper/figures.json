@@ -798,5 +798,13 @@
       "CaucusSeats:graph full distinct family possible maximum",
       "CaucusElection:session ballot rounds electorate size population total;ColorCaucus:hundredthEntry"
     ]
+  ],
+  [
+    "Rectangles",
+    "R101(n)",
+    [
+      "ParityMatrix:Row Space Strip Tile apart paint correct rank",
+      "ParityRing:shadow pool depth trace bank total;ColorRectangles:hundredFirstEntry"
+    ]
   ]
 ]

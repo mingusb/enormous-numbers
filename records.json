@@ -3075,5 +3075,67 @@
       "Summit.transfer100",
       "PlotScale.hundredthJump"
     ]
+  },
+  {
+    "entry": "hundredFirstEntry",
+    "win": "hundredFirstWins",
+    "modules": [
+      "ParityMatrix",
+      "ParityKeys",
+      "ParitySamples",
+      "ParityRing",
+      "ColorRectangles",
+      "ParityPivot",
+      "ParityBasis",
+      "ParityRank",
+      "ParitySpan",
+      "ParityFinite",
+      "ParityLogic",
+      "ParityFusion",
+      "ParitySampleMap",
+      "ParityWiring",
+      "ParityCoverage",
+      "ParityLinks",
+      "ParityFiling",
+      "ParityBallot",
+      "ParityCharts",
+      "ParityTrace",
+      "ParityWidth",
+      "OrbitRules",
+      "HarmonicsOrbit",
+      "OrbitGrowth",
+      "OrbitVictory"
+    ],
+    "title": "How few rectangles can draw the table?",
+    "idea": "A table compares two binary strings. A cell is white exactly when the two strings have no common one. A rectangle selects any set of rows and any set of columns and toggles all the cells where they meet. Starting from black, how few rectangles can draw the table? The strings come from Boolean polynomials on seventeen inputs and an auxiliary sample. Allow projection onto any subset of the inputs and form new polynomials, one round for each Boolean function on seventeen bits. Read each polynomial on constant tuples of numerals, keep the traces with finite support and close under addition modulo two and left shift.",
+    "proof": "There are finitely many distinct tests after each round. Let w be the least common length of the finite traces. A trace ending in a one and its shifts generate all w-bit strings by elimination. One rectangle for each row is sufficient. Pairing rows with complementary columns gives a triangular table with ones on the diagonal. Every rectangle contributes at most one independent row over the two-element field, so exactly 2^w rectangles are necessary. For comparison only, a ballot can be represented by a polynomial with projections. A further projection over five inputs and the sample gives a finite trace ending beyond the bound from record 100.",
+    "independent": "ColorRectangles",
+    "source_modules": [
+      "ParityMatrix",
+      "ParityKeys",
+      "ParitySamples",
+      "ParityRing",
+      "ColorRectangles"
+    ],
+    "implementation": "Parity.total",
+    "clearance": "iterate margin100.base (scaleUp Summit.rank101 _ margin100.base) PlotScale.hundredFirstJump",
+    "audit": [
+      "hundredFirstExact",
+      "hundredFirstAttained",
+      "hundredFirstWidth",
+      "hundredFirstCount",
+      "hundredFirstRounds",
+      "hundredFirstTransfer",
+      "hundredFirstPrice",
+      "hundredFirstWider",
+      "hundredFirstLarge",
+      "Summit.doubleRow101",
+      "Summit.extra101",
+      "Summit.extent101",
+      "Summit.tiles101",
+      "Summit.measured101",
+      "Summit.transfer101",
+      "PlotScale.hundredFirstJump"
+    ]
   }
 ]

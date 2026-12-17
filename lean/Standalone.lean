@@ -74081,6 +74081,1613 @@ theorem hundredthLarge : 256 ≤ hundredthEntry :=
 end
 end TreeColors
 
+/- ParityMatrix.lean -/
+/-! A rectangle lights up if its row and its column both pass.
+The target asks whether two polynomials over the field of two
+elements have disjoint supports. Rectangles may cancel in pairs. -/
+
+namespace Parity
+open Classical
+noncomputable section
+
+abbrev Row := Nat → Bool
+abbrev Space := Row → Prop
+abbrev Strip := Row → Bool
+abbrev Tile := Strip × Strip
+
+def apart (x y : Row) := ∀ i, x i = true → y i = false
+
+def paint (x y : Row) : List Tile → Bool
+  | [] => false
+  | a::l => (a.1 x && a.2 y) ^^ paint x y l
+
+def correct (W : Space) (l : List Tile) :=
+  ∀ x, W x → ∀ y, W y → paint x y l = decide (apart x y)
+
+def rank (W : Space) :=
+  if h : ∃ t, correct W t ∧ ∀ u, correct W u → t.length ≤ u.length
+  then (choose h).length else 0
+
+def zero : Row := fun _ => false
+def plus (f g : Row) : Row := fun i => f i ^^ g i
+def shift (f : Row) : Row := fun i => f (i+1)
+def short (n : Nat) (f : Row) := ∀ i, n ≤ i → f i = false
+
+inductive span (B : Space) : Row → Prop where
+  | silent : span B zero
+  | take {x : Row} (h : B x) (finite : ∃ n, short n x) : span B x
+  | mix {x y : Row} : span B x → span B y → span B (plus x y)
+  | down {x : Row} : span B x → span B (shift x)
+
+end
+end Parity
+
+/- ParityKeys.lean -/
+/-! A key acts on *every* binary algebra with marked constants.
+Changing the carrier by a homomorphism must commute with evaluation. -/
+
+namespace Parity
+open Classical
+noncomputable section
+
+abbrev Data.{i} := (A : Type i) × A
+abbrev Sign := Nat × Data.{4}
+abbrev Action := (A : Type 5) → (Sign → A) → (A → A → A) → A
+
+def uniform (x : Action) :=
+  ∀ (A B : Type 5) (a : Sign → A) (b : Sign → B)
+    (p : A → A → A) (q : B → B → B) (f : A → B),
+    (∀ t, f (a t) = b t) → (∀ u v, f (p u v) = q (f u) (f v)) →
+    f (x A a p) = x B b q
+
+abbrev Key := {x // uniform x}
+
+def symbol (t : Sign) : Key :=
+  ⟨fun _ a _ => a t,fun _ _ _ _ _ _ _ e _ => e t⟩
+
+def fuse (x y : Key) : Key :=
+  ⟨fun A a p => p (x.val A a p) (y.val A a p),by
+    intro A B a b p q f u v
+    rw [v,x.property A B a b p q f u v,y.property A B a b p q f u v]⟩
+
+abbrev box.{i} {A : Type i} (x : A) : Data.{i} := ⟨A,x⟩
+def tag (k : Nat) (d : Data.{4}) : Key := symbol (k,d)
+
+def t0 (v : Data.{0}) := tag 0 (box (ULift.up.{4} v))
+def t1 (v : Data.{1}) := tag 1 (box (ULift.up.{4} v))
+def t2 (v : Data.{2}) := tag 2 (box (ULift.up.{4} v))
+def t3 (v : Data.{3}) := tag 3 (box (ULift.up.{4} v))
+def t4 {A : Type 4} (x : A) := tag 4 (box x)
+def natKey (i : Nat) := t0 (box i)
+
+end
+end Parity
+
+/- ParitySamples.lean -/
+/-! The inputs to an elementary measurement are two parallel
+channels in each of four universes. A channel records a typed
+function with a current argument and a history of arguments. -/
+
+namespace Parity
+open Classical
+noncomputable section
+
+structure Channel.{i} where
+  src : Type i
+  dst : Type i
+  atNow : src
+  earlier : List src
+  arrow : src → dst
+  extra : Type i
+
+abbrev Stereo.{i} := Bool → Channel.{i}
+
+structure Sample where
+  key : Bool → Key
+  count : Bool → Nat
+  u : Stereo.{0}
+  v : Stereo.{1}
+  w : Stereo.{2}
+  z : Stereo.{3}
+
+abbrev Probe := Sample → Key
+
+def readout.{i} (x y : Channel.{i}) : List Data.{i} :=
+  [box x.atNow,box (x.arrow x.atNow),box x.arrow,box (fun _ : x.src => x.atNow),
+   box x.earlier,box (x.atNow :: x.earlier),box ([] : List x.extra),
+   box (x.atNow,y.atNow),box (x.arrow x.atNow,y.atNow)]
+
+def diagram.{i} (x y : Channel.{i}) : List (Type i) :=
+  [x.src,x.dst,x.extra,List x.extra,x.extra × y.extra,x.extra → y.extra,x.src → y.dst]
+
+def vectors.{i} (a : Stereo.{i}) :=
+  readout (a false) (a true) ++ readout (a true) (a false)
+
+def scalars.{i} (a : Stereo.{i}) :=
+  diagram (a false) (a true) ++ diagram (a true) (a false)
+
+def observations.{i} (f : Data.{i} → Key) (g : Type i → Key) (d : Data.{i} → Key)
+    (a : Stereo.{i}) : List Key :=
+  (vectors a).map f ++ (vectors a).map d ++ (scalars a).map g
+
+def raised.{i,j} (f : Data.{max i j} → Key) (g : Type (max i j) → Key)
+    (a : Stereo.{i}) : List Key :=
+  (scalars a).map (fun b => g (ULift.{j} b)) ++
+  (vectors a).map (fun x => f (box (ULift.up.{j} x.2)))
+
+def ty0 (A : Type) := t1 (box A)
+def ty1 (A : Type 1) := t2 (box A)
+def ty2 (A : Type 2) := t3 (box A)
+def ty3 (A : Type 3) := t4 A
+
+def basis (s : Sample) : List Key :=
+  let x := s.count false
+  let y := s.count true
+  [s.key false,s.key true] ++ [0,1,x,y,x+1,y+1,x+y,x*y,x-y,y-x,x^y,y^x,x/y,y/x,x%y,y%x].map natKey ++
+  [t0 (box ()),t0 (box false),t0 (box true),t0 (box False),t0 (box True),
+   ty0 Unit,ty0 Nat,ty0 Bool,ty0 Prop,ty0 Int,ty1 Type,ty2 (Type 1),ty3 (Type 2),
+   ty1 Data.{0},ty2 Data.{1},ty3 Data.{2}]
+
+def probes {A : Type u} (read : A → List Key) (n : Nat) (k : Sample → A) :=
+  (List.range n).map fun i s => ((read (k s))[i]?).getD (natKey 0)
+
+def instruments :=
+  probes basis 34 (fun s => s) ++
+  probes (observations t0 ty0 (fun x => t1 (box x))) 50 Sample.u ++
+  probes (observations t1 ty1 (fun x => t2 (box x))) 50 Sample.v ++
+  probes (observations t2 ty2 (fun x => t3 (box x))) 50 Sample.w ++
+  probes (observations t3 ty3 t4) 50 Sample.z ++
+  probes (raised.{0,0} t0 ty0) 32 Sample.u ++
+  probes (raised.{0,1} t1 ty1) 32 Sample.u ++
+  probes (raised.{1,1} t1 ty1) 32 Sample.v ++
+  probes (raised.{0,2} t2 ty2) 32 Sample.u ++
+  probes (raised.{1,2} t2 ty2) 32 Sample.v ++
+  probes (raised.{2,2} t2 ty2) 32 Sample.w ++
+  probes (raised.{0,3} t3 ty3) 32 Sample.u ++
+  probes (raised.{1,3} t3 ty3) 32 Sample.v ++
+  probes (raised.{2,3} t3 ty3) 32 Sample.w ++
+  probes (raised.{3,3} t3 ty3) 32 Sample.z
+
+end
+end Parity
+
+/- ParityRing.lean -/
+/-! Binary tensors indexed by 17 keys and an auxiliary sample.
+Add over the field of two elements, multiply pointwise, then mark
+the nonzero slices in any direction. Only the last operation spends
+a round. -/
+
+namespace Parity
+open Classical
+noncomputable section
+
+abbrev Port := Fin 17
+abbrev Point := (Port → Key) × Sample
+abbrev Tensor := Point → Prop
+abbrev Family := Tensor → Prop
+
+def matchSample (a : Port) (f : Probe) : Tensor := fun s => s.1 a = f s.2
+def agree (a b : Port) : Tensor := fun s => s.1 a = s.1 b
+def joined (a b c : Port) : Tensor := fun s => s.1 a = fuse (s.1 b) (s.1 c)
+
+def elementary (p : Tensor) :=
+  (∃ a f, f ∈ instruments ∧ p = matchSample a f) ∨
+  (∃ a b, p = agree a b) ∨ (∃ a b c, p = joined a b c)
+
+inductive ring (F : Family) : Family where
+  | one : ring F (fun _ => True)
+  | atom {f} : F f → ring F f
+  | add {f g} : ring F f → ring F g → ring F (fun s => f s ≠ g s)
+  | mul {f g} : ring F f → ring F g → ring F (fun s => f s ∧ g s)
+
+def parallel (axes : List Port) (vary : Bool) (s t : Point) :=
+  (∀ i, i ∉ axes → s.1 i = t.1 i) ∧ (vary = false → s.2 = t.2)
+
+def shadow (axes : List Port) (vary : Bool) (f : Tensor) : Tensor :=
+  fun s => ∃ t, parallel axes vary s t ∧ f t
+
+def pool : Nat → Family
+  | 0 => ring elementary
+  | n+1 => ring fun p => ∃ a b f, pool n f ∧ p = shadow a b f
+
+/-- One projection round per Boolean function of 17 bits. -/
+def depth := 2^(2^17)
+def trace (f : Tensor) : Row :=
+  fun i => decide (∃ z, f (fun _ => natKey i,z))
+
+def bank (x : Row) := ∃ f, pool depth f ∧ x = trace f
+def total := rank (span bank)
+end
+end Parity
+
+/- ColorRectangles.lean -/
+namespace TreeColors
+
+noncomputable def hundredFirstEntry := Parity.total
+
+end TreeColors
+
+/- ParityPivot.lean -/
+/-! Binary elimination. Add a fixed pivot row to any chosen rows.
+With the right choice one rectangle then vanishes identically. -/
+
+namespace Parity
+open Classical
+noncomputable section
+
+def change (k : Strip) (u : Row) (a : Tile) : Tile :=
+  (fun x => a.1 x ^^ (k x && a.1 u),a.2)
+
+theorem combine (a b c d e : Bool) :
+    (((a ^^ (b && c)) && d) ^^ e) = (((a && d) ^^ (b && (c && d))) ^^ e) := by
+  rw [Bool.and_xor_distrib_right,Bool.and_assoc]
+
+theorem mixRow (k : Strip) (u : Row) (l : List Tile) (x y : Row) :
+    paint x y (l.map (change k u)) = (paint x y l ^^ (k x && paint u y l)) := by
+  induction l with
+  | nil => simp [paint]
+  | cons a l ih =>
+    rw [List.map_cons,paint,ih,paint,paint,change,combine,Bool.and_xor_distrib_left]
+    simp only [Bool.xor_assoc]
+    rw [← Bool.xor_assoc (k x && _),Bool.xor_comm (k x && _),Bool.xor_assoc]
+
+theorem pivot {l : List Tile} {u v : Row} (h : paint u v l = true) :
+    ∃ k : Strip, ∃ w : List Tile, w.length + 1 = l.length ∧
+      ∀ x y, paint x y w = (paint x y l ^^ (k x && paint u y l)) := by
+  induction l with
+  | nil => simp [paint] at h
+  | cons a l ih =>
+    cases c : a.1 u with
+    | false =>
+      have q : paint u v l = true := by simpa [paint,c] using h
+      obtain ⟨k,w,g,f⟩ := ih q
+      refine ⟨k,a::w,by simp [g],?_⟩
+      intro x y
+      simp only [paint,c,f,Bool.false_and,Bool.false_xor,Bool.xor_assoc]
+    | true =>
+      refine ⟨a.1,l.map (change a.1 u),by simp,?_⟩
+      intro x y
+      rw [← mixRow]
+      simp only [List.map_cons,paint,change,c,Bool.and_true,Bool.xor_self,Bool.false_and,
+        Bool.false_xor]
+
+abbrev Pair := Row × Row
+
+def stairs (s : List Pair) (l : List Tile) :=
+  (∀ a ∈ s, paint a.1 a.2 l = true) ∧
+  s.Pairwise (fun a b => paint a.1 b.2 l = false)
+
+theorem independent {s l} (h : stairs s l) : s.length ≤ l.length := by
+  induction s generalizing l with
+  | nil => exact Nat.zero_le _
+  | cons a s ih =>
+    obtain ⟨k,w,b,d⟩ := pivot (h.1 a List.mem_cons_self)
+    have off (t) (v : t ∈ s) (x) : paint x t.2 w = paint x t.2 l := by
+      rw [d,(List.pairwise_cons.mp h.2).1 t v]
+      simp
+    have z : stairs s w := by
+      constructor
+      · intro t v
+        rw [off _ v]
+        exact h.1 _ (List.mem_cons_of_mem _ v)
+      exact (List.pairwise_cons.mp h.2).2.imp_of_mem
+        fun _ v u => (off _ v _).trans u
+    rw [List.length_cons,← b]
+    exact Nat.succ_le_succ (ih z)
+
+end
+end Parity
+
+/- ParityBasis.lean -/
+namespace Parity
+open Classical
+noncomputable section
+
+def put (b : Bool) (x : Row) : Row
+  | 0 => b
+  | i+1 => x i
+
+def extend (b : Bool) (p : Pair) : Pair := (put b p.1,put (!b) p.2)
+
+def chain : Nat → List Pair
+  | 0 => [(zero,zero)]
+  | n+1 => (chain n).map (extend true) ++ (chain n).map (extend false)
+
+theorem chainCount (n) : (chain n).length = 2^n := by
+  induction n with
+  | zero => rfl
+  | succ n h =>
+    rw [chain,List.length_append,List.length_map,List.length_map,h,Nat.pow_succ]
+    omega
+
+variable {x y : Row} {b : Bool} {n : Nat} {p : Pair}
+
+theorem brief : short (n+1) (put b x) ↔ short n x := by
+  refine ⟨fun h i d => h (i+1) (Nat.succ_le_succ d),?_⟩
+  intro h i v
+  cases i with
+  | zero => omega
+  | succ j => exact h j (Nat.le_of_succ_le_succ v)
+
+theorem separate : apart (put b x) (put (!b) y) ↔ apart x y := by
+  refine ⟨fun h i => h (i+1),?_⟩
+  intro h i
+  cases i with
+  | zero => simp [put]
+  | succ j => exact h j
+
+theorem validPair (a : p ∈ chain n) : short n p.1 ∧ short n p.2 ∧ apart p.1 p.2 := by
+  induction n generalizing p with
+  | zero =>
+    have u : p = (zero,zero) := by simpa [chain] using a
+    simp [u,short,zero,apart]
+  | succ n ih =>
+    rw [chain] at a
+    rcases List.mem_append.mp a with w|w <;>
+      obtain ⟨q,u,rfl⟩ := List.mem_map.mp w <;>
+      simpa only [extend,brief,separate] using ih u
+
+theorem order (n) : (chain n).Pairwise (fun a b => ¬apart a.1 b.2) := by
+  induction n with
+  | zero => simp [chain]
+  | succ n h =>
+    rw [chain]
+    refine List.pairwise_append.mpr ⟨List.pairwise_map.mpr ?_,List.pairwise_map.mpr ?_,?_⟩
+    · exact h.imp fun p w => p (separate.mp w)
+    · exact h.imp fun p w => p (separate.mp w)
+    intro p a q b h
+    obtain ⟨_,_,rfl⟩ := List.mem_map.mp a
+    obtain ⟨_,_,rfl⟩ := List.mem_map.mp b
+    exact Bool.false_ne_true (h 0 rfl).symm
+
+theorem lower {l} (h : correct (short n) l) : 2^n ≤ l.length := by
+  rw [← chainCount]
+  apply independent
+  constructor
+  · intro a u
+    obtain ⟨p,q,t⟩ := validPair u
+    rw [h _ p _ q,decide_eq_true t]
+  apply (order n).imp_of_mem
+  intro x y u v b
+  rw [h _ (validPair u).1 _ (validPair v).2.1,decide_eq_false b]
+
+end
+end Parity
+
+/- ParityRank.lean -/
+namespace Parity
+open Classical
+noncomputable section
+
+abbrev allRows (n) := (chain n).map Prod.fst
+
+theorem noRepeat (n) : (allRows n).Nodup := by
+  unfold allRows List.Nodup
+  rw [List.pairwise_map]
+  apply (order n).imp_of_mem
+  intro x y _ v b e
+  apply b
+  change x.1 = y.1 at e
+  rw [e]
+  exact (validPair v).2.2
+
+theorem present {n x} (h : short n x) : x ∈ allRows n := by
+  induction n generalizing x with
+  | zero =>
+    have e : x = zero := funext fun i => h _ (Nat.zero_le i)
+    simp [allRows,e,chain]
+  | succ n ih =>
+    have z : short n (shift x) := fun i v => h _ (Nat.succ_le_succ v)
+    obtain ⟨p,d,e⟩ := List.mem_map.mp (ih z)
+    have t : extend (x 0) p ∈ chain (n+1) := by
+      rw [chain]
+      cases x 0
+      · exact List.mem_append_right _ (List.mem_map_of_mem d)
+      · exact List.mem_append_left _ (List.mem_map_of_mem d)
+    exact List.mem_map.mpr ⟨_,t,by simp only [extend,e];funext i;cases i <;> rfl⟩
+
+def line (z : Row) : Tile := (fun x => decide (x = z),fun y => decide (apart z y))
+
+theorem display (l : List Row) (h : l.Nodup) (x y) :
+    paint x y (l.map line) = decide (x ∈ l ∧ apart x y) := by
+  induction l with
+  | nil => simp [paint]
+  | cons z l ih =>
+    obtain ⟨a,b⟩ := List.nodup_cons.mp h
+    by_cases e : x = z
+    · subst x
+      simp [paint,line,ih b,a]
+    simp [paint,line,ih b,e]
+
+theorem fullBoard (n : Nat) : correct (short n) ((allRows n).map line) := by
+  intro x h y _
+  rw [display _ (noRepeat n)]
+  simp [present h]
+
+theorem dimension (n : Nat) : rank (short n) = 2^n := by
+  let l := (allRows n).map line
+  have v : l.length = 2^n := by simp [l,chainCount]
+  have w : ∃ t, correct (short n) t ∧ ∀ u, correct (short n) u → t.length ≤ u.length :=
+    ⟨l,fullBoard n,fun u h => Nat.le_trans (Nat.le_of_eq v) (lower h)⟩
+  rw [rank,dite_eq_left w]
+  exact Nat.le_antisymm (Nat.le_trans ((choose_spec w).2 l (fullBoard n)) (Nat.le_of_eq v))
+    (lower (choose_spec w).1)
+
+end
+end Parity
+
+/- ParitySpan.lean -/
+/-! The last occupied coefficient determines the whole shift span.
+Use shifts for all shorter rows, then cancel the final bit by XOR. -/
+
+namespace Parity
+open Classical
+noncomputable section
+
+def bound (B : Space) (n : Nat) := ∀ x, B x → (∃ m, short m x) → short n x
+
+def width (B : Space) :=
+  if h : ∃ n, bound B n ∧ ∀ m, bound B m → n ≤ m then choose h else 0
+
+variable {B : Space} {x : Row} {n : Nat}
+
+theorem short.up (a : short n x) {m} (e : n ≤ m) : short m x :=
+  fun _ b => a _ (Nat.le_trans e b)
+
+theorem short.close (a : short (n+1) x) (p : x n = false) : short n x := by
+  intro i w
+  rcases Nat.eq_or_lt_of_le w with rfl|b
+  · exact p
+  exact a i b
+
+theorem boundedSpan (h : bound B n) (a : span B x) : short n x := by
+  induction a with
+  | silent => exact fun _ _ => rfl
+  | take g p => exact h _ g p
+  | mix _ _ y z => exact fun i w => by rw [plus,y i w,z i w];rfl
+  | down _ z => exact fun i w => z _ (Nat.le_succ_of_le w)
+
+theorem span.nil (h : short 0 x) : span B x :=
+  (show x = zero from funext fun i => h i (Nat.zero_le _)).symm ▸ span.silent
+
+theorem extendSpan (a : span B x) (m : short (n+1) x) (c : x n = true)
+    (h : ∀ y, short n y → span B y) : ∀ y, short (n+1) y → span B y := by
+  intro y t
+  cases d : y n with
+  | false => exact h y (t.close d)
+  | true =>
+    have r : short (n+1) (plus y x) := fun i b => by rw [plus,t i b,m i b];rfl
+    have z := h _ (r.close (by rw [plus,d,c];rfl))
+    have u : plus (plus y x) x = y := by
+      funext i
+      simp [plus]
+    rw [← u]
+    exact z.mix a
+
+theorem complete (a : span B x) (m : short (n+1) x) (c : x n = true) :
+    ∀ y, short (n+1) y → span B y := by
+  induction n generalizing x with
+  | zero => exact extendSpan a m c (fun _ h => span.nil h)
+  | succ n ih =>
+    exact extendSpan a m c (ih a.down (fun _ h => m _ (Nat.succ_le_succ h)) c)
+
+theorem attained (h : ∃ n, bound B n) : bound B (width B) ∧ ∀ m, bound B m → width B ≤ m := by
+  obtain ⟨n,b⟩ := h
+  have w : ∃ n, bound B n ∧ ∀ m, bound B m → n ≤ m := by
+    induction n using Nat.strongRecOn with
+    | ind n ih =>
+      by_cases z : ∃ m, m < n ∧ bound B m
+      · obtain ⟨m,u,k⟩ := z
+        exact ih _ u k
+      exact ⟨n,b,fun m c => Nat.le_of_not_lt fun d => z ⟨m,d,c⟩⟩
+  rw [width,dite_eq_left w]
+  exact choose_spec w
+
+theorem lastBit (a : bound B (n+1)) (h : ¬bound B n) :
+    ∃ x, B x ∧ short (n+1) x ∧ x n = true := by
+  apply Classical.byContradiction
+  intro no
+  apply h
+  intro x p t
+  have b := a x p t
+  apply b.close
+  cases e : x n with
+  | false => rfl
+  | true => exact (no ⟨x,p,b,e⟩).elim
+
+theorem shiftSpace (h : ∃ n, bound B n) : span B = short (width B) := by
+  obtain ⟨a,u⟩ := attained h
+  funext x
+  refine propext ⟨boundedSpan a,?_⟩
+  generalize width B = n at *
+  cases n with
+  | zero => exact span.nil
+  | succ m =>
+    obtain ⟨z,w,v,d⟩ := lastBit a (fun t => Nat.not_succ_le_self _ (u m t))
+    exact complete (.take w ⟨_,v⟩) v d x
+
+theorem exactRank (h : ∃ n, bound B n) : rank (span B) = 2^width B := by
+  rw [shiftSpace h,dimension]
+
+end
+end Parity
+
+/- ParityFinite.lean -/
+/-! A finite spanning family admits only finitely many simultaneous
+bit patterns. Every polynomial factors through that finite image. -/
+
+namespace Parity
+open Classical
+noncomputable section
+
+def finite {A : Type u} (F : A → Prop) := ∃ l : List A, ∀ x, F x → x ∈ l
+
+def ports := List.finRange 17
+
+theorem baseFinite : finite elementary := by
+  let p : List Tensor := ports.flatMap fun i => instruments.map (matchSample i)
+  let q : List Tensor := ports.flatMap fun i => ports.map (agree i)
+  let r : List Tensor := ports.flatMap fun i => ports.flatMap fun j => ports.map (joined i j)
+  have all (i : Port) : i ∈ ports := List.mem_finRange _
+  refine ⟨p++q++r,?_⟩
+  rintro t (⟨a,f,h,rfl⟩|⟨a,b,rfl⟩|⟨a,b,c,rfl⟩)
+  · exact List.mem_append_left _ <| List.mem_append_left _ <|
+      List.mem_flatMap.mpr ⟨_,all a,List.mem_map.mpr ⟨_,h,rfl⟩⟩
+  · exact List.mem_append_left _ <| List.mem_append_right _ <|
+      List.mem_flatMap.mpr ⟨_,all a,List.mem_map.mpr ⟨_,all b,rfl⟩⟩
+  exact List.mem_append_right _ <| List.mem_flatMap.mpr ⟨_,all a,
+    List.mem_flatMap.mpr ⟨_,all b,List.mem_map.mpr ⟨_,all c,rfl⟩⟩⟩
+
+/-- List every sublist without assuming decidable equality. -/
+def samples {A : Type u} : List A → List (List A)
+  | [] => [[]]
+  | a::l => (samples l).flatMap fun b => [b,a::b]
+
+def retain {A : Type u} (l : List A) (p : A → Prop) := l.filter fun t => decide (p t)
+
+theorem sampled {A : Type u} (l : List A) (p : A → Prop) : retain l p ∈ samples l := by
+  induction l with
+  | nil => exact List.mem_cons_self
+  | cons a l ih =>
+    rw [samples]
+    refine List.mem_flatMap.mpr ⟨_,ih,?_⟩
+    by_cases h : p a <;> simp [retain,h]
+
+theorem kept {A : Type u} {l : List A} {p : A → Prop} {x} : x ∈ retain l p ↔ x ∈ l ∧ p x := by
+  simp [retain]
+
+def signs (l : List Tensor) (s : Point) := retain l fun f => f s
+
+theorem ring.invariant {l : List Tensor} {F : Family} (h : ∀ g, F g → g ∈ l)
+    {p : Tensor} (b : ring F p) {s t} (e : signs l s = signs l t) : p s = p t := by
+  induction b with
+  | one => rfl
+  | @atom g a =>
+    have d : g ∈ signs l s ↔ g ∈ signs l t := by rw [e]
+    exact propext (by simpa [signs,kept,h g a] using d)
+  | add _ _ u v => simp only [u,v]
+  | mul _ _ u v => simp only [u,v]
+
+theorem finite.closure {F : Family} (b : finite F) : finite (ring F) := by
+  obtain ⟨l,h⟩ := b
+  refine ⟨(samples (samples l)).map (fun a s => signs l s ∈ a),?_⟩
+  intro p z
+  refine List.mem_map.mpr ⟨_,sampled (samples l) (fun a => ∃ t, signs l t = a ∧ p t),?_⟩
+  funext s
+  apply propext
+  rw [kept]
+  exact ⟨fun ⟨_,t,e,w⟩ => z.invariant h e ▸ w,fun a => ⟨sampled _ _,s,rfl,a⟩⟩
+
+theorem stages (n : Nat) : finite (pool n) := by
+  induction n with
+  | zero => exact baseFinite.closure
+  | succ n ih =>
+    rw [pool.eq_2]
+    apply finite.closure
+    obtain ⟨l,g⟩ := ih
+    refine ⟨(samples ports).flatMap fun a =>
+      [false,true].flatMap fun b => l.map (shadow a b),?_⟩
+    rintro t ⟨a,b,f,z,rfl⟩
+    refine List.mem_flatMap.mpr ⟨_,sampled ports (fun i => i ∈ a),
+      List.mem_flatMap.mpr ⟨b,by cases b <;> simp,List.mem_map.mpr ⟨_,g _ z,?_⟩⟩⟩
+    funext s
+    simp [shadow,parallel,kept,ports,List.mem_finRange]
+
+attribute [local irreducible] depth
+theorem cutoff : ∃ n, bound bank n := by
+  obtain ⟨l,g⟩ := stages depth
+  have e (w : List Row) : ∃ n, ∀ f ∈ w, (∃ k, short k f) → short n f := by
+    induction w with
+    | nil => exact ⟨0,by simp⟩
+    | cons f w ih =>
+      obtain ⟨n,d⟩ := ih
+      by_cases h : ∃ k, short k f
+      · obtain ⟨k,v⟩ := h
+        refine ⟨k+n,?_⟩
+        intro x u t
+        rcases List.mem_cons.mp u with rfl|b
+        · exact v.up (by omega)
+        exact (d _ b t).up (by omega)
+      refine ⟨n,?_⟩
+      intro x u t
+      exact d _ ((List.mem_cons.mp u).resolve_left (by rintro rfl;contradiction)) t
+  obtain ⟨n,b⟩ := e (l.map trace)
+  refine ⟨n,?_⟩
+  rintro _ ⟨f,h,rfl⟩
+  exact b _ (List.mem_map.mpr ⟨_,g _ h,rfl⟩)
+end
+end Parity
+
+/- ParityLogic.lean -/
+namespace Parity
+open Classical
+noncomputable section
+
+variable {p q : Tensor} {n m : Nat}
+
+theorem pool.same (a : pool n p) (h : ∀ s, p s ↔ q s) : pool n q :=
+  (show p = q from funext fun s => propext (h s)) ▸ a
+
+theorem unit (n) : pool n (fun _ => True) := by
+  cases n with
+  | zero => exact ring.one
+  | succ => rw [pool.eq_2]; exact ring.one
+
+theorem pool.times (a : pool n p) (b : pool n q) :
+    pool n (fun s => p s ∧ q s) := by
+  cases n with
+  | zero => exact ring.mul a b
+  | succ => rw [pool.eq_2] at *;exact ring.mul a b
+
+theorem pool.neg (a : pool n p) : pool n (fun s => ¬p s) := by
+  have t := unit n
+  have u : pool n (fun s => p s ≠ True) := by
+    cases n with
+    | zero => exact ring.add a t
+    | succ => rw [pool.eq_2] at *;exact ring.add a t
+  exact u.same fun _ => by simp
+
+theorem pool.implies (a : pool n p) (b : pool n q) : pool n (fun s => p s → q s) :=
+  (a.times b.neg).neg.same (fun _ => by simp)
+
+theorem pool.image (a : pool n p) (w : List Port) (b) : pool (n+1) (shadow w b p) := by
+  rw [pool.eq_2]
+  exact ring.atom ⟨w,b,_,a,rfl⟩
+
+theorem pool.keep (a : pool n p) : pool (n+1) p := by
+  apply (a.image [] false).same
+  intro s
+  constructor
+  · rintro ⟨t,⟨b,g⟩,u⟩
+    have z : s = t := Prod.ext (funext fun i => b i (by simp)) (g rfl)
+    exact z.symm ▸ u
+  exact fun u => ⟨s,⟨fun _ _ => rfl,fun _ => rfl⟩,u⟩
+
+theorem pool.raise (a : pool n p) (e : n ≤ m) : pool m p := by
+  induction e with
+  | refl => exact a
+  | step _ h => exact h.keep
+
+theorem first (h : elementary p) (n) : pool n p :=
+  pool.raise (n:=0) (ring.atom h) (Nat.zero_le n)
+
+theorem allAt {I : Type u} (l : List I) (g : I → Tensor) (a : ∀ i ∈ l, pool n (g i)) :
+    pool n (fun s => ∀ i ∈ l, g i s) := by
+  induction l with
+  | nil => exact (unit n).same fun _ => by simp
+  | cons i l ih =>
+    have k := a i List.mem_cons_self
+    have z := ih (fun j u => a j (List.mem_cons_of_mem _ u))
+    exact (k.times z).same (fun _ => by simp)
+
+theorem someAt {I : Type u} (l : List I) (g : I → Tensor) (a : ∀ i ∈ l, pool n (g i)) :
+    pool n (fun s => ∃ i ∈ l, g i s) :=
+  (allAt l (fun i s => ¬g i s) fun i u => (a i u).neg).neg.same fun _ => by simp
+
+theorem constant (n) (c : Prop) : pool n (fun _ => c) := by
+  by_cases b : c
+  · exact (unit n).same fun _ => iff_of_true trivial b
+  exact (unit n).neg.same fun _ => by simp [b]
+
+end
+end Parity
+
+/- ParityFusion.lean -/
+/-! Comparison only. Every uniform key is recovered by evaluating
+it once in the path algebra. Uniformity forces the result at every
+other algebra by the homomorphism from the path algebra. -/
+
+namespace Parity
+open Classical
+noncomputable section
+
+open Caucus (Dossier code bond path)
+
+def realize (p : Key) : Dossier := p.val Dossier code bond
+
+def collapse {A : Type 5} (a : Sign → A) (f : A → A → A) : Locks.Object → A
+  | .literal n d => a (n,d)
+  | .pair l r => f (collapse a f l) (collapse a f r)
+
+def eval {A : Type 5} (a : Sign → A) (f : A → A → A) (z : Dossier) :=
+  collapse a f (choose (Caucus.onto z))
+
+theorem computation {A : Type 5} (a : Sign → A) (f : A → A → A) (x : Locks.Object) :
+    eval a f (path x) = collapse a f x := by
+  rw [eval,Caucus.oneToOne (choose_spec (Caucus.onto (path x)))]
+
+theorem foldFirst (p : Key) (A : Type 5) (a : Sign → A) (f : A → A → A) :
+    eval a f (realize p) = p.val A a f := by
+  apply p.property Dossier A code a bond f (eval a f)
+  · intro t
+    exact computation a f (.literal t.1 t.2)
+  intro u v
+  obtain ⟨x,rfl⟩ := Caucus.onto u
+  obtain ⟨y,rfl⟩ := Caucus.onto v
+  rw [computation,computation]
+  exact computation a f (.pair x y)
+
+theorem unique {x y : Key} (e : realize x = realize y) : x = y := by
+  apply Subtype.ext
+  funext A a f
+  rw [← foldFirst,← foldFirst y,e]
+
+theorem allPaths (x : Dossier) : ∃ u, realize u = x := by
+  obtain ⟨s,h⟩ := x
+  induction h with
+  | one a => exact ⟨symbol a,rfl⟩
+  | two _ _ l r =>
+    obtain ⟨u,a⟩ := l
+    obtain ⟨v,b⟩ := r
+    exact ⟨fuse u v,congr (congrArg bond a) b⟩
+
+def repr (x : Dossier) := choose (allPaths x)
+
+@[simp] theorem realized (x : Dossier) : realize (repr x) = x := choose_spec (allPaths _)
+@[simp] theorem reflected (u : Key) : repr (realize u) = u := unique (realized _)
+@[simp] theorem num (n) : repr (Caucus.mark n) = natKey n := unique (realized _)
+
+theorem reflectPair (x y : Dossier) : repr (bond x y) = fuse (repr x) (repr y) := by
+  apply unique
+  rw [realized]
+  exact (congr (congrArg bond (realized x)) (realized y)).symm
+
+end
+end Parity
+
+/- ParitySampleMap.lean -/
+namespace Parity
+open Classical
+noncomputable section
+
+open Caucus (Dossier Form Page Field)
+
+def channel.{i} (s : Stereo.{i}) : Page.{i} :=
+  ⟨box (s false).atNow,box (s true).atNow,(s false).dst,(s false).arrow,
+    (s false).earlier,fun b => (s b).extra⟩
+
+def stereo.{i} (p : Page.{i}) : Stereo.{i}
+  | false => ⟨p.owner.1,p.target,p.owner.2,p.archive,p.send,p.keys false⟩
+  | true => ⟨p.other.1,p.other.1,p.other.2,[],id,p.keys true⟩
+
+@[simp] theorem replay {p : Page.{u}} : channel (stereo p) = p := by
+  obtain ⟨x,y,t,f,a,b⟩ := p
+  have e : (fun i => (stereo (Page.mk x y t f a b) i).extra) = b := by
+    funext i
+    cases i <;> rfl
+  unfold channel
+  rw [e]
+  rfl
+
+def decode (s : Sample) : Form :=
+  ⟨fun v => realize (s.key v),s.count,channel s.u,channel s.v,channel s.w,channel s.z⟩
+
+def feed (p : Form) : Sample :=
+  ⟨fun v => repr (p.name v),p.balance,stereo p.a,stereo p.b,stereo p.c,stereo p.d⟩
+
+@[simp] theorem reproduce (p) : decode (feed p) = p := by
+  simp only [decode,feed,replay,realized]
+
+def covers (l : List Field) (u : List Probe) :=
+  ∀ f ∈ l, ∃ g ∈ u, ∀ s : Sample, realize (g s) = f (decode s)
+
+def indexProbe {A : Type u} (a : A → List Key) (s : Sample → A) (i : Nat) : Probe :=
+  fun y => ((a (s y))[i]?).getD (natKey 0)
+
+theorem rearrange {A : Type u} {l : List Field} {a : A → List Key} {n} {s}
+    (indices : List Nat) (valid : ∀ i ∈ indices, i < n)
+    (e : l.map (fun f x => f (decode x)) =
+      indices.map (fun i x => realize (indexProbe a s i x))) :
+    covers l (probes a n s) := by
+  intro f u
+  have m : (fun x => f (decode x)) ∈ indices.map (fun i x => realize (indexProbe a s i x)) := by
+    rw [← e]
+    exact List.mem_map_of_mem u
+  obtain ⟨i,b,h⟩ := List.mem_map.mp m
+  exact ⟨_,List.mem_map.mpr ⟨_,List.mem_range.mpr (valid _ b),rfl⟩,congrFun h⟩
+
+theorem covers.sum {a b c} (p : covers a c) (q : covers b c) : covers (a++b) c := by
+  intro f e
+  rcases List.mem_append.mp e with u|u
+  · exact p _ u
+  exact q _ u
+
+theorem covers.sub {a b c} (p : covers a b) (h : b ⊆ c) : covers a c := by
+  intro f u
+  obtain ⟨g,v,w⟩ := p f u
+  exact ⟨g,h v,w⟩
+
+end
+end Parity
+
+/- ParityWiring.lean -/
+namespace Parity
+open Classical
+noncomputable section
+
+open Caucus (lens account publicFields printHigh printed)
+
+set_option maxHeartbeats 1600000
+set_option maxRecDepth 4096
+
+theorem counts : covers (lens account 12 (fun v => v)) (probes basis 34 (fun z => z)) :=
+  rearrange [0,1,4,5,8,9,10,11,6,7,12,13] (by simp) rfl
+
+theorem fixed : covers (publicFields.map (fun a _ => a)) (probes basis 34 (fun z => z)) :=
+  rearrange [2,3,22,21,20,19,18,23,25,26,24,28,29,30,31,32,33] (by simp) rfl
+
+theorem banks.{i} (C : Caucus.Form → Caucus.Page.{i}) (s : Sample → Stereo.{i})
+    (e : ∀ x, C (decode x) = channel (s x)) (f : Data.{i} → Key) (g : Type i → Key)
+    (d : Data.{i} → Key) :
+    covers (lens (printed (realize ∘ f) (realize ∘ g) (realize ∘ d)) 31 C)
+      (probes (observations f g d) 50 s) := by
+  apply rearrange [0,9,1,2,7,3,4,5,6,15,38,45,39,46,41,48,40,47,36,43,37,
+    18,27,19,20,25,21,22,23,24,33] (by simp)
+  simp only [lens,List.map_map,Function.comp_def,e]
+  rfl
+
+theorem boost.{i,j} (C : Caucus.Form → Caucus.Page.{i}) (s : Sample → Stereo.{i})
+    (e : ∀ x, C (decode x) = channel (s x))
+    (f : Data.{max i j} → Key) (g : Type (max i j) → Key) :
+    covers (lens (printHigh.{i,j} (realize ∘ f) (realize ∘ g)) 21 C)
+      (probes (raised.{i,j} f g) 32 s) := by
+  apply rearrange [14,23,15,16,21,17,18,19,20,29,2,9,3,10,5,12,4,11,0,7,1] (by simp)
+  simp only [lens,List.map_map,Function.comp_def,e]
+  rfl
+
+end
+end Parity
+
+/- ParityCoverage.lean -/
+namespace Parity
+open Classical
+noncomputable section
+
+set_option maxHeartbeats 800000 in
+theorem coverage : covers Caucus.fields instruments := by
+  refine ((((((counts).sub ?_).sum
+    ((fixed).sub ?_)).sum
+    ((((((banks Caucus.Form.a Sample.u (fun _ => rfl) t0 ty0 (fun x => t1 (box x))).sub ?_).sum
+       ((boost.{0,0} Caucus.Form.a Sample.u (fun _ => rfl) t0 ty0).sub ?_)).sum
+       ((boost.{0,1} Caucus.Form.a Sample.u (fun _ => rfl) t1 ty1).sub ?_)).sum
+       ((boost.{0,2} Caucus.Form.a Sample.u (fun _ => rfl) t2 ty2).sub ?_)).sum
+       ((boost.{0,3} Caucus.Form.a Sample.u (fun _ => rfl) t3 ty3).sub ?_))).sum
+    (((((banks Caucus.Form.b Sample.v (fun _ => rfl) t1 ty1 (fun x => t2 (box x))).sub ?_).sum
+       ((boost.{1,1} Caucus.Form.b Sample.v (fun _ => rfl) t1 ty1).sub ?_)).sum
+       ((boost.{1,2} Caucus.Form.b Sample.v (fun _ => rfl) t2 ty2).sub ?_)).sum
+       ((boost.{1,3} Caucus.Form.b Sample.v (fun _ => rfl) t3 ty3).sub ?_))).sum
+    ((((banks Caucus.Form.c Sample.w (fun _ => rfl) t2 ty2 (fun x => t3 (box x))).sub ?_).sum
+       ((boost.{2,2} Caucus.Form.c Sample.w (fun _ => rfl) t2 ty2).sub ?_)).sum
+       ((boost.{2,3} Caucus.Form.c Sample.w (fun _ => rfl) t3 ty3).sub ?_))).sum
+    (((banks Caucus.Form.d Sample.z (fun _ => rfl) t3 ty3 t4).sub ?_).sum
+       ((boost.{3,3} Caucus.Form.d Sample.z (fun _ => rfl) t3 ty3).sub ?_))
+  all_goals
+    intro x h
+    unfold instruments
+    repeat' first | exact h | exact List.mem_append_right _ h | apply List.mem_append_left
+
+end
+end Parity
+
+/- ParityLinks.lean -/
+namespace Parity
+open Classical
+noncomputable section
+
+open Caucus (Field)
+
+def inspects (n : Nat) (f : Field) :=
+  ∀ i : Port, pool n (fun s => realize (s.1 i) = f (decode s.2))
+
+theorem reads {f} (h : f ∈ Caucus.fields) (n) : inspects n f := by
+  intro i
+  obtain ⟨g,w,e⟩ := coverage f h
+  apply (first (p:=matchSample i g) (.inl ⟨_,_,w,rfl⟩) n).same
+  intro s
+  rw [← e]
+  exact ⟨congrArg realize,unique⟩
+
+theorem fresh (a : Port) : ∃ b c : Port, a ≠ b ∧ a ≠ c ∧ b ≠ c := by
+  by_cases e : a = 0
+  · subst a;exact ⟨1,2,by decide⟩
+  by_cases d : a = 1
+  · subst a;exact ⟨0,2,by decide⟩
+  exact ⟨0,1,e,d,by decide⟩
+
+theorem inspects.fork {n f g} (u : inspects n f) (v : inspects n g) :
+    inspects (n+1) (fun t => Caucus.bond (f t) (g t)) := by
+  intro i
+  obtain ⟨j,k,x,y,z⟩ := fresh i
+  have w := first (p:=joined i j k) (.inr (.inr ⟨_,_,_,rfl⟩)) n
+  apply ((w.times ((u j).times (v k))).image [j,k] false).same
+  intro s
+  constructor
+  · rintro ⟨t,⟨e,c⟩,a,b,d⟩
+    have m := e i (by simp [x,y])
+    change t.1 i = _ at a
+    simp only [m,c rfl,a,← b,← d]
+    rfl
+  intro a
+  let r : Port → Key := fun l => if l = j then repr (f (decode s.2))
+    else if l = k then repr (g (decode s.2)) else s.1 l
+  refine ⟨(r,s.2),⟨?_,fun _ => rfl⟩,?_,?_,?_⟩
+  · intro b h
+    simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at h
+    simp [r,h.1,h.2]
+  · simp only [joined,r,x,y,Ne.symm z,↓reduceIte]
+    rw [← reflectPair]
+    exact unique (a.trans (realized _).symm)
+  · simp [r]
+  simp [r,Ne.symm z]
+
+theorem index {n f} (h : f ∈ Caucus.dictionary n) : inspects n f := by
+  induction n generalizing f with
+  | zero => exact reads h _
+  | succ n ih =>
+    rw [Caucus.dictionary.eq_2] at h
+    rcases List.mem_append.mp h with u|u
+    · exact reads u _
+    obtain ⟨x,a,u⟩ := List.mem_flatMap.mp u
+    obtain ⟨y,b,rfl⟩ := List.mem_map.mp u
+    exact (ih a).fork (ih b)
+
+end
+end Parity
+
+/- ParityFiling.lean -/
+namespace Parity
+open Classical
+noncomputable section
+
+open Caucus (Role Field Profile Vote)
+
+abbrev Chart := Role → Port
+def faithful (e : Chart) := ∀ i j, e i = e j → i = j
+def pull (e : Chart) (s : Point) : Profile := fun i => realize (s.1 (e i))
+def readsVote (n : Nat) (p : Vote) := ∀ e, faithful e → pool n (fun s => p (pull e s))
+
+theorem file {l : List (Role × Field)} (h : ∀ x ∈ l, x ∈ Caucus.requests) :
+    readsVote 6 (Caucus.filed l) := by
+  intro e _
+  let g : Role × Field → Tensor := fun a s => pull e s a.1 = a.2 (decode s.2)
+  have t : ∀ a ∈ l, pool 5 (g a) := by
+    intro a b
+    obtain ⟨i,_,w⟩ := List.mem_flatMap.mp (h _ b)
+    obtain ⟨f,d,rfl⟩ := List.mem_map.mp w
+    exact index d (e i)
+  apply ((allAt l g t).image [] true).same
+  intro s
+  constructor
+  · rintro ⟨z,⟨q,_⟩,u⟩
+    have k : s.1 = z.1 := funext fun _ => q _ (by simp)
+    exact ⟨decode z.2,fun a m => by unfold pull;rw [k];exact u _ m⟩
+  rintro ⟨u,a⟩
+  refine ⟨(s.1,feed u),⟨fun _ _ => rfl,by simp⟩,?_⟩
+  intro j w
+  simp only [g,reproduce]
+  exact a _ w
+
+def replace (e : Chart) (p : Profile) (s : Point) : Point :=
+  (fun i => if h : ∃ j, e j = i then repr (p (choose h)) else s.1 i,s.2)
+
+theorem matchProfile {e} (k : faithful e) (p : Profile) (s : Point) :
+    pull e (replace e p s) = p := by
+  funext j
+  have a : ∃ l, e l = e j := ⟨j,rfl⟩
+  simp only [pull,replace,dite_eq_left a,realized,k (choose a) j (choose_spec a)]
+
+theorem matchOpen (e : Chart) {u p s} (a : Caucus.district u (pull e s) p) :
+    parallel (u.map e) false s (replace e p s) := by
+  refine ⟨?_,fun _ => rfl⟩
+  intro i b
+  unfold replace
+  dsimp
+  split
+  · rename_i h
+    have d : choose h ∉ u := fun y => b (List.mem_map.mpr ⟨_,y,choose_spec h⟩)
+    rw [← a _ d,pull,choose_spec h,reflected]
+  rfl
+
+theorem matchBack {e} (k : faithful e) {u : List Role} {s t} (a : parallel (u.map e) false s t) :
+    Caucus.district u (pull e s) (pull e t) := by
+  intro j b
+  have h : e j ∉ u.map e := by
+    intro c
+    obtain ⟨i,p,d⟩ := List.mem_map.mp c
+    exact b (k _ _ d ▸ p)
+  exact congrArg realize (a.1 _ h)
+
+end
+end Parity
+
+/- ParityBallot.lean -/
+/-! A full committee is checked by a polynomial on the earlier
+votes. A single zero-slice test handles all completions together. -/
+
+namespace Parity
+open Classical
+noncomputable section
+
+open Caucus (Roster Vote Conflict Role full)
+
+theorem check (v : Roster) (r : Conflict) (g : Nat → Tensor) {n} (h : ∀ i ∈ v, pool n (g i)) :
+    pool n (fun s => full r v (fun i => g i s)) := by
+  let accept := fun x y s => g x s → g y s → r x y → x = y
+  let covers := fun x y s => r x y ∧ g y s
+  have one (x) (u : x ∈ v) : pool n (fun s => ∀ y ∈ v, accept x y s) :=
+    allAt v (accept x) (fun y a => (h _ u).implies ((h _ a).implies (constant _ _)))
+  have two (x) : pool n (fun s => ∃ y ∈ v, covers x y s) :=
+    someAt v (covers x) (fun _ a => (constant _ _).times (h _ a))
+  exact (allAt _ _ one).times (allAt v _ fun x _ => two x)
+
+theorem closure {n} {v : Roster} {a : Nat → Vote} (h : ∀ i ∈ v, readsVote n (a i))
+    (r : Conflict) (u : List Role) : readsVote (n+1) (Caucus.session v r u a) := by
+  intro e k
+  have b := check v r (fun i s => a i (pull e s)) (fun i d => h i d e k)
+  apply (b.neg.image (u.map e) false).neg.same
+  intro s
+  constructor
+  · intro p f q
+    apply Classical.byContradiction
+    intro y
+    refine p ⟨_,matchOpen e q,?_⟩
+    simpa only [matchProfile k] using y
+  rintro p ⟨t,c,z⟩
+  exact z (p _ (matchBack k c))
+
+theorem ballot {n p} (h : Caucus.ballot n p) : readsVote (6+n) p := by
+  induction n generalizing p with
+  | zero =>
+    rw [Caucus.ballot] at h
+    obtain ⟨w,u,rfl⟩ := h
+    exact file u
+  | succ n ih =>
+    rw [Caucus.ballot] at h
+    obtain ⟨v,r,u,a,_,b,rfl⟩ := h
+    exact closure (v:=v) (a:=a) (fun i x => ih (b i x)) _ _
+
+end
+end Parity
+
+/- ParityCharts.lean -/
+namespace Parity
+open Classical
+noncomputable section
+
+open Caucus (Role)
+open Tickets.Axis
+attribute [local irreducible] depth Caucus.rounds Tickets.height
+
+def left : Chart
+  | none => 0
+  | some (false,false) => 1
+  | some (false,true) => 2
+  | some (true,false) => 3
+  | some (true,true) => 4
+
+def right : Chart
+  | none => 5
+  | some p => left (some p)
+
+theorem lChart : faithful left := by
+  rintro (_|⟨(_|_),(_|_)⟩) (_|⟨(_|_),(_|_)⟩) <;> decide
+
+theorem rChart : faithful right := by
+  rintro (_|⟨(_|_),(_|_)⟩) (_|⟨(_|_),(_|_)⟩) <;> decide
+
+theorem connected {s : Point} {j : Nat} (b : agree 5 1 s)
+    (q : ∀ a, pull left s (Caucus.group a) = Caucus.mark j) :
+    pull right s = Caucus.delegate j := by
+  funext k
+  rcases k with (_|⟨(_|_),(_|_)⟩)
+  · exact (congrArg realize b).trans (q north)
+  · exact q north
+  · exact q east
+  · exact q south
+  exact q west
+
+theorem spaceBound {m d : Nat} (q : m + 4 ≤ d) : 6 + 2^m + 1 ≤ 2^d := by
+  have a := Nat.pow_le_pow_right (by decide : 0 < 2) q
+  rw [Nat.pow_add] at a
+  have b : 0 < 2^m := Nat.pow_pos (by decide)
+  omega
+
+set_option exponentiation.threshold 131072 in
+theorem room : 6 + Caucus.rounds + 1 ≤ depth := by
+  have h : Caucus.fields.length * (Caucus.fields.length-1) / 2 + 4 ≤ 2^17 := by
+    rw [Caucus.fieldCount]
+    decide
+  delta depth Caucus.rounds
+  exact spaceBound h
+
+def wrap (g : Locks.Gate) (p : Caucus.Vote) : Tensor :=
+  fun s => agree 5 1 s ∧ Caucus.equal (pull left s) ∧
+    Caucus.affirm g (pull left s) ∧ p (pull right s)
+
+theorem test {g p} (a : Spectrum.binary g) (h : Caucus.ballot Caucus.rounds p) :
+    pool (6 + Caucus.rounds) (wrap g p) := by
+  have u := ballot h right rChart
+  have v := ballot ((Caucus.matching a).later
+    (Nat.le_trans (Nat.le_add_right _ 4) Caucus.room)) left lChart
+  have t := ballot (Caucus.sameNumber.later (Nat.zero_le Caucus.rounds)) left lChart
+  exact (first (p:=agree 5 1) (.inr (.inl ⟨_,_,rfl⟩)) _).times (t.times (v.times u))
+end
+end Parity
+
+/- ParityTrace.lean -/
+/-! An active trace on a single input. Only five ports and the sample
+are varied. The unvaried port records the number being tested. -/
+
+namespace Parity
+open Classical
+noncomputable section
+
+attribute [local irreducible] depth Caucus.rounds Caucus.population
+
+open Caucus (mark delegate group)
+
+def hidden : List Port := [1,2,3,4,5]
+
+def testRow (g : Locks.Gate) (p : Caucus.Vote) :=
+  trace (shadow hidden true (wrap g p))
+
+theorem inBank {g p} (a : Spectrum.binary g) (h : Caucus.ballot Caucus.rounds p) :
+    bank (testRow g p) :=
+  ⟨_,((test a h).image hidden true).raise room,rfl⟩
+
+def board (i j : Nat) : Point :=
+  (fun k => if k ∈ hidden then natKey j else natKey i, feed (Caucus.blank 0))
+
+theorem fixedBoard (i j) : pull left (board i j) none = mark i := rfl
+
+theorem otherBoard (i j) (x) : pull left (board i j) (group x) = mark j := by
+  rcases x with ⟨(_|_),(_|_)⟩ <;> rfl
+
+theorem linked (i j) : agree 5 1 (board i j) := rfl
+
+theorem run {g p i} : testRow g p i = true ↔ ∃ j, p (delegate j) ∧ g i j := by
+  rw [testRow,trace,decide_eq_true_eq]
+  constructor
+  · rintro ⟨_,s,⟨e,_⟩,d,⟨j,u⟩,a,b⟩
+    have x : pull left s none = mark i := congrArg realize (e 0 (by decide)).symm
+    exact ⟨j,connected d u ▸ b,(Caucus.result x u).mp a⟩
+  rintro ⟨j,v,h⟩
+  refine ⟨(board i j).2,board i j,⟨?_,by simp⟩,linked i j,
+    ⟨j,otherBoard i j⟩,(Caucus.result (fixedBoard i j) (otherBoard i j)).mpr h,?_⟩
+  · intro k b
+    simp [board,b]
+  rw [connected (linked i j) (otherBoard i j)]
+  exact v
+
+set_option exponentiation.threshold 131072 in
+/-- Sixteen ports would provide too few projection rounds for this translation. -/
+theorem sixteen : 2^(2^16) < Caucus.rounds := by
+  have a : 2^16 < Caucus.fields.length*(Caucus.fields.length-1)/2 := by
+    rw [Caucus.fieldCount]
+    decide
+  delta Caucus.rounds
+  exact Nat.pow_lt_pow_right (by decide) a
+
+end
+end Parity
+
+/- ParityWidth.lean -/
+namespace Parity
+open Classical
+noncomputable section
+
+open Caucus (population rounds)
+
+attribute [local irreducible] depth rounds population
+
+theorem beyond (l : List Nat) (a : l.Nodup) (h : 0 < l.length) :
+    ∃ j ∈ l, l.length ≤ j+1 := by
+  apply Classical.byContradiction
+  intro no
+  have e : l ⊆ List.range (l.length - 1) := by
+    intro i c
+    apply List.mem_range.mpr
+    exact Nat.lt_of_not_ge (fun u => no ⟨_,c,by omega⟩)
+  have x := a.length_le_of_subset e
+  rw [List.length_range] at x
+  omega
+
+theorem ceil (f : Nat → Nat) (l : List Nat) : ∃ n, ∀ i ∈ l, f i < n := by
+  induction l with
+  | nil => exact ⟨0,by simp⟩
+  | cons a l ih =>
+    obtain ⟨n,h⟩ := ih
+    refine ⟨f a+1+n,?_⟩
+    intro i p
+    rcases List.mem_cons.mp p with rfl | u
+    · omega
+    have := h i u
+    omega
+
+theorem widthBound {f : Nat → Nat} (g : Spectrum.binary (fun i j => i ≤ f j))
+    {p l} (v : Caucus.ballot rounds p) (e : Caucus.electorate p l) {j} (k : j ∈ l) :
+    f j < width bank := by
+  obtain ⟨n,a⟩ := ceil f l
+  let x := testRow (fun i j => i ≤ f j) p
+  have u : short n x := by
+    intro i h
+    cases z : x i with
+    | false => rfl
+    | true =>
+      obtain ⟨r,b,w⟩ := run.mp z
+      exact False.elim (Nat.not_le_of_gt (a r ((e.2 r).mpr b)) (Nat.le_trans h w))
+  have t : x (f j) = true := run.mpr ⟨j,(e.2 j).mp k,Nat.le_refl _⟩
+  apply Nat.lt_of_not_ge
+  intro h
+  have w := (attained cutoff).1 x (inBank g v) ⟨_,u⟩ _ h
+  simp [t] at w
+
+theorem prices {H : Nat → Nat} (g : Spectrum.binary (fun i j => i ≤ H (3^(j+1))))
+    (h : 0 < population) : ∃ n, 3^population ≤ n ∧ H n < width bank := by
+  obtain ⟨p,l,v,e,w⟩ := Caucus.achieved.1
+  obtain ⟨j,k,t⟩ := beyond l e.1 (w.symm ▸ h)
+  rw [w] at t
+  exact ⟨_,Nat.pow_le_pow_right (by decide) t,widthBound g v e k⟩
+
+end
+end Parity
+
+/- OrbitRules.lean -/
+/-! A comparison scale above the substitution rule. Each stage changes
+the operation that transforms whole substitution rules. -/
+namespace Orbit
+open Classical
+noncomputable section
+
+open Substitution (Shift cross)
+open Strata (ring)
+
+abbrev Turn := Shift → Shift
+abbrev Climb := Turn → Turn
+
+def circuit (f : Climb) (w : Turn) : Nat → Turn
+  | 0 => w
+  | n+1 => f (circuit f w n)
+
+def beyond (f : Climb) (w : Turn) (v : Shift) (u : Strata.Update)
+    (t : Spectrum.Map) (p : Nat → Nat) (x : Nat) :=
+  circuit f w (p x) v u t p x
+
+def flight := beyond (beyond cross) ring Spectrum.chorus
+  (Spectrum.chorus Cadence.sweep) Cadence.flight
+
+def height (p : Nat → Nat) (x : Nat) := p (flight (Crescendo.height p) x + 2)
+
+def condition (Y : Type 2) (i j : Nat) :=
+  ∃ p, Harmonics.traceOf Y p ∧ i ≤ height p (3^(j+1))
+
+def limit := height Kinetic.pulse
+
+theorem answers (i j) : (∃ Y, condition Y i j) ↔ i ≤ limit (3^(j+1)) := by
+  constructor
+  · rintro ⟨Y,p,t,h⟩
+    rw [← (Harmonics.traceExactly _).mp ⟨Y,t⟩] at h
+    exact h
+  intro h
+  obtain ⟨Y,t⟩ := (Harmonics.traceExactly _).mpr rfl
+  exact ⟨Y,_,t,h⟩
+
+end
+end Orbit
+
+/- HarmonicsOrbit.lean -/
+namespace Harmonics
+open Classical FlatTables
+noncomputable section
+universe u
+set_option maxHeartbeats 3500000
+set_option synthInstance.maxSize 24000
+set_option synthInstance.maxHeartbeats 800000
+set_option maxRecDepth 4096
+attribute [local irreducible] Gate Form Desk.with Fed
+
+theorem Gate.or_circuit {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))) (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))))) (wires (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))) (wires Clock (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))))))) e (fun _ _ => @Orbit.circuit) 1960 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := h1.map h1
+    let h3 := h2.map h2
+    let h4 := h3.map h3
+    let h5 := h4.map h4
+    let h6 := h5.map h5
+    let h9 := h6.map (h5.map (Form.num.map h5))
+    let h10 := e.with h9
+    let h11 := h10.with h6
+    let h12 := h11.with h5
+    let h15 := ((h9.here e).under h6).under h5
+    let h17 := (h6.here h10).under h5
+    let h19 := h5.here h11
+    let h26 := h12.with Form.num
+    let h28 := h17.under Form.num
+    let h31 := ((h15.under Form.num).ap h28).ap (h19.under Form.num)
+    let h32 := Form.num.here h12
+    let h40 := h6.every (h5.every (Form.num.every ((h31.ap (h32.succ)).test (h28.ap (h31.ap h32)))))
+    refine h9.solve ((h6.every (h5.every ((((h15.ap h17).ap h19).ap (Gate.nat 0 h12)).test h19))).and h40) ?_
+    intro Y i f
+    dsimp only
+    constructor
+    · rintro ⟨a,b⟩
+      funext u v k
+      induction k with
+      | zero => exact (a u v).symm
+      | succ k h => rw [Orbit.circuit.eq_2,b,← h]
+    rintro rfl
+    exact ⟨Orbit.circuit.eq_1,Orbit.circuit.eq_2⟩
+  decide
+
+theorem Gate.or_beyond {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))) (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))))) (wires (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))) (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))))))) e (fun _ _ => @Orbit.beyond) 2290 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := h1.map h1
+    let h3 := h2.map h2
+    let h4 := h3.map h3
+    let h5 := h4.map h4
+    let h6 := h5.map h5
+    let h7 := e.with h6
+    let h8 := h7.with h5
+    let h9 := h8.with h4
+    let h10 := h9.with h3
+    let h11 := h10.with h2
+    let h12 := h11.with h1
+    let h21 := ((((((h6.here e).under h5).under h4).under h3).under h2).under h1).under Form.num
+    let h28 := (((((h5.here h7).under h4).under h3).under h2).under h1).under Form.num
+    let h31 := (h1.here h11).under Form.num
+    let h32 := Form.num.here h12
+    let h39 := ((((h4.here h8).under h3).under h2).under h1).under Form.num
+    let h44 := (((h3.here h9).under h2).under h1).under Form.num
+    let h48 := ((h2.here h10).under h1).under Form.num
+    let h49 := ((((((Gate.or_circuit (h12.with Form.num)).ap h21).ap h28).ap (h31.ap h32)).ap h39).ap h44).ap h48
+    let h55 := h3.abstract h3 (h2.abstract h2 (h1.abstract h1 (Form.num.abstract Form.num ((h49.ap h31).ap h32))))
+    exact (h6.abstract h6 (h5.abstract h5 (h4.abstract h4 h55)))
+  decide
+
+theorem Gate.or_flight {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires Clock Clock) (wires Clock Clock))) e (fun _ _ => @Orbit.flight) 2480 := by
+  apply Gate.grow
+  · let h1 := Gate.or_beyond e
+    let h7 := Gate.sp_chorus e
+    let h12 := Gate.cad_flight e
+    let h13 := ((((h1.ap (h1.ap (Gate.su_cross e))).ap (Gate.st_ring e)).ap h7).ap (h7.ap (Gate.cad_sweep e))).ap h12
+    exact h13
+  decide
+
+theorem Gate.or_height {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires Clock Clock) (wires Clock Clock))) e (fun _ _ => @Orbit.height) 2670 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := e.with h1
+    let h3 := h2.with Form.num
+    let h5 := (h1.here e).under Form.num
+    let h13 := (Gate.l_add h3).ap (((Gate.or_flight h3).ap ((Gate.cr_height h3).ap h5)).ap (Form.num.here h2))
+    exact (h1.abstract h1 (Form.num.abstract Form.num (h5.ap (h13.ap (Gate.nat 2 h3)))))
+  decide
+
+theorem Gate.or_condition {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires Clock (wires Clock Flag))) e (fun Y _ => @Orbit.condition Y) 3100 := by
+  apply Gate.grow
+  · let h1 := e.with Form.num
+    let h2 := h1.with Form.num
+    let h3 := Form.num.map Form.num
+    let h4 := h2.with h3
+    let h6 := h3.here h2
+    let h23 := ((Gate.l_add h4).ap ((Form.num.here h1).under h3)).ap (Gate.nat 1 h4)
+    let h25 := ((Gate.or_height h4).ap h6).ap (((Gate.l_pow h4).ap (Gate.nat 3 h4)).ap h23)
+    let h26 := ((Gate.l_le h4).ap (((Form.num.here e).under Form.num).under h3)).ap h25
+    let h30 := Form.num.map Form.truth
+    exact (Form.num.abstract h30 (Form.num.abstract Form.truth (h3.some (((Gate.l_traceOf h4).ap h6).and h26))))
+  decide
+
+end
+end Harmonics
+
+/- OrbitGrowth.lean -/
+namespace Orbit
+open Classical
+noncomputable section
+
+open Chime TreeColors Spectrum Strata Substitution
+
+theorem encoded : Spectrum.binary (fun i j => i ≤ limit (3^(j+1))) :=
+  fromBox condition (Harmonics.Gate.or_condition Harmonics.desk Harmonics.Form.num) _ answers
+
+structure expands (F : Climb) : Prop where
+  again : ∀ {W}, enlarges W → enlarges (F W)
+  margin : ∀ {W V U T p x}, enlarges W → grows V → pushes U → rising T → fast p → 256 ≤ x →
+    2 * W V U T p x < F W V U T p x
+
+variable {F : Climb} {W : Turn} {V : Shift} {U : Update} {T : Map} {p : Rate} {n m x : Nat}
+
+theorem expands.each (a : expands F) (w : enlarges W) (n) :
+    enlarges (circuit F W n) := by
+  induction n with
+  | zero => exact w
+  | succ _ g => exact a.again g
+
+theorem expands.order (a : expands F) (w : enlarges W) (g : grows V) (l : pushes U)
+    (u : rising T) (s : fast p) (h : 256 ≤ x) (b : n ≤ m) :
+    circuit F W n V U T p x ≤ circuit F W m V U T p x := by
+  induction b with
+  | refl => exact Nat.le_refl _
+  | @step k _ ih =>
+    have e := a.margin (a.each w k) g l u s h
+    rw [circuit]
+    omega
+
+theorem expands.higher (a : expands F) (w : enlarges W) (g : grows V) (l : pushes U)
+    (u : rising T) (s : fast p) (h : 256 ≤ x) (r : n < p x) :
+    2 * circuit F W n V U T p x < beyond F W V U T p x :=
+  Nat.lt_of_lt_of_le (a.margin (a.each w n) g l u s h) (a.order w g l u s h (n:=n+1) r)
+
+theorem expands.next (a : expands F) : expands (beyond F) where
+  again w := {
+    again g := {
+      again l := {
+        rise := fun u p s x h => (((a.each w (p x)).again g).again l).rise u p s x h
+        carry := fun u v p q s t d x y h b => Nat.le_trans
+          ((((a.each w (p x)).again g).again l).carry u v p q s t d x y h b)
+          (a.order w g l u t (Nat.le_trans h b) (d _ _ h b))
+        margin := fun u s h => (((a.each w _).again g).again l).margin u s h
+      }
+      margin := fun l u s h => ((a.each w _).again g).margin l u s h
+    }
+    margin := fun g l u s h => (a.each w _).margin g l u s h
+  }
+  margin w g l u s h := a.higher w g l u s h (n:=0) (by have := s _ h;omega)
+
+theorem root : expands cross where
+  again w := w.next
+  margin w g l u s h := w.higher g l u s h (n:=1) (by have := s _ h;omega)
+
+theorem swift : rising flight :=
+  (((root.next.next.again ground).again Strata.base).again diagonal.more).rise Cadence.takesOff
+
+theorem lift : lifts flight :=
+  (((root.next.next.again ground).again Strata.base).again diagonal.more).carry
+    Cadence.takesOff Cadence.carries
+
+theorem measure : Spectrum.pays (flight (ArrowRows.step (Summit.count Summit.rank100))) limit :=
+  Crescendo.measure.raise lift swift
+
+end
+end Orbit
+
+/- OrbitVictory.lean -/
+namespace TreeColors
+noncomputable section
+open ArrowRows
+set_option autoImplicit false
+
+attribute [local irreducible] Caucus.rounds Caucus.population Parity.depth hundredthEntry
+  hundredFirstEntry Parity.width
+
+theorem hundredFirstExact (n) : Parity.rank (Parity.short n) = 2^n := Parity.dimension n
+
+theorem hundredFirstAttained :
+    ∃ l, Parity.correct (Parity.span Parity.bank) l ∧ l.length = 2^Parity.width Parity.bank ∧
+      ∀ u, Parity.correct (Parity.span Parity.bank) u → l.length ≤ u.length := by
+  rw [Parity.shiftSpace Parity.cutoff]
+  generalize Parity.width Parity.bank = n
+  refine ⟨_,Parity.fullBoard n,?_,?_⟩
+  · simp [Parity.allRows,Parity.chainCount]
+  intro u p
+  simpa [Parity.allRows,Parity.chainCount] using Parity.lower p
+
+theorem hundredFirstWidth : Parity.bound Parity.bank (Parity.width Parity.bank) ∧
+    ∀ n, Parity.bound Parity.bank n → Parity.width Parity.bank ≤ n := Parity.attained Parity.cutoff
+
+theorem hundredFirstCount : hundredFirstEntry = 2^Parity.width Parity.bank := by
+  unfold hundredFirstEntry Parity.total
+  exact Parity.exactRank Parity.cutoff
+
+theorem hundredFirstRounds :
+    2^(2^16) < Caucus.rounds ∧ 6 + Caucus.rounds + 1 ≤ Parity.depth :=
+  ⟨Parity.sixteen,Parity.room⟩
+
+theorem hundredFirstTransfer {p g} (h : Caucus.ballot Caucus.rounds p) (a : Spectrum.binary g) :
+    ∃ r, Parity.bank r ∧ ∀ i, r i = true ↔ ∃ j, p (Caucus.delegate j) ∧ g i j :=
+  ⟨_,Parity.inBank a h,fun _ => Parity.run⟩
+
+theorem hundredFirstPrice : ∃ n, hundredthEntry ≤ n ∧ Orbit.limit n < Parity.width Parity.bank := by
+  have pos (a m : Nat) (v : 256 ≤ a) (e : a = 3^m) : 0 < m := by
+    cases m with
+    | zero => rw [e] at v; contradiction
+    | succ k => exact Nat.zero_lt_succ k
+  have b := pos _ _ hundredthLarge hundredthCommittees
+  rw [hundredthCommittees]
+  exact Parity.prices Orbit.encoded b
+
+namespace Summit
+
+def rank101 := Orbit.flight (step (count rank100))
+
+theorem doubleRow101 {x} (h : 256 ≤ x) : 2*step (count rank100) x < rank101 x :=
+  Orbit.swift _ (Chime.rowSpeed rank100) _ h
+
+theorem beyond101 {x} (h : 256 ≤ x) : step (count rank100) x < rank101 x := by
+  have := doubleRow101 h
+  omega
+
+theorem higher101 : Higher rank100 rank101 := by
+  intro x h
+  have := doubleRow101 h
+  have := indexUnder rank100 h
+  omega
+
+theorem extra101 {x i} (h : 256 ≤ x) (u : i < step (count rank100) x) :
+    2 * Orbit.circuit (Orbit.beyond Substitution.cross) Strata.ring i Spectrum.chorus
+      (Spectrum.chorus Cadence.sweep) Cadence.flight (step (count rank100)) x < rank101 x :=
+  Orbit.root.next.higher Substitution.ground Strata.base Spectrum.diagonal.more
+    Cadence.takesOff (Chime.rowSpeed rank100) h u
+
+theorem extent101 {x} (w : fits x hundredthEntry) :
+    2^(step (count rank101) x) + 1 < Parity.width Parity.bank := by
+  obtain ⟨m,h,g⟩ := hundredFirstPrice
+  exact Nat.lt_of_le_of_lt (Orbit.measure ⟨w.1,Nat.le_trans w.2 h⟩) g
+
+theorem tiles101 {x} (w : fits x hundredthEntry) :
+    2^(2^(step (count rank101) x) + 1) < hundredFirstEntry := by
+  rw [hundredFirstCount]
+  exact Nat.pow_lt_pow_right (by decide) (extent101 w)
+
+theorem measured101 {x} (w : fits x hundredthEntry) :
+    2^(step (count rank101) x) < hundredFirstEntry :=
+  Nat.lt_trans (Nat.lt_of_le_of_lt (Nat.le_succ _) Nat.lt_two_pow_self) (tiles101 w)
+
+theorem transfer101 {x} (w : fits x hundredthEntry) :
+    fits (step (count rank101) x) hundredFirstEntry ∧
+    step (count rank101) x < hundredFirstEntry := by
+  have u := Nat.lt_trans Nat.lt_two_pow_self (measured101 w)
+  have z := Nat.lt_of_le_of_lt (Nat.le_trans w.1 (Nat.le_mul_of_pos_left x (by decide : 0 < 2)))
+    (rowDoubles rank101 w.1)
+  exact ⟨⟨Nat.le_of_lt z,Nat.le_of_lt u⟩,u⟩
+
+end Summit
+
+namespace PlotScale
+theorem hundredFirstJump :
+    repeatOp unit (Summit.count Summit.rank101 hundredthEntry) hundredthEntry < hundredFirstEntry :=
+  (Summit.transfer101 ⟨hundredthLarge,Nat.le_refl _⟩).2
+end PlotScale
+
+theorem hundredFirstWins : hundredthEntry < hundredFirstEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) hundredthLarge))
+    (Fresh.single hundredthLarge PlotScale.hundredFirstJump)
+
+theorem hundredFirstWider : Altitude.Wider ninetyNinthEntry hundredthEntry hundredFirstEntry :=
+  Fresh.shift ninetyNinthLarge hundredthWins (Fresh.single hundredthLarge PlotScale.hundredFirstJump)
+
+theorem hundredFirstLarge : 256 ≤ hundredFirstEntry :=
+  Nat.le_trans hundredthLarge (Nat.le_of_lt hundredFirstWins)
+
+end
+end TreeColors
+
 namespace TreeColors.ArrowRows
 open PlotScale
 noncomputable section
@@ -74482,6 +76089,10 @@ def curve100 (r : Nat) := step (Summit.count Summit.rank100) (curve099 r)
 theorem bound100 {r} (h : 2^r ≤ entry) :
     fits (curve100 r) hundredthEntry ∧ curve100 r < hundredthEntry :=
   Summit.transfer100 (bound099 h).1
+def curve101 (r : Nat) := step (Summit.count Summit.rank101) (curve100 r)
+theorem bound101 {r} (h : 2^r ≤ entry) :
+    fits (curve101 r) hundredFirstEntry ∧ curve101 r < hundredFirstEntry :=
+  Summit.transfer101 (bound100 h).1
 end
 end TreeColors.ArrowRows
 
@@ -75123,10 +76734,22 @@ theorem more100 {x} (h : 256 ≤ x) :
 theorem leap100 {x} (h : 256 ≤ x) :
     ArrowRows.step (Summit.count Summit.rank99) x < Summit.rank100 x :=
   Summit.beyond100 h
-noncomputable def previousValue := ninetyNinthEntry
-noncomputable def latestValue := hundredthEntry
+theorem link101 : hundredthEntry < hundredFirstEntry := hundredFirstWins
+theorem chain101 : entry < hundredFirstEntry := Nat.lt_trans chain100 link101
+theorem value101 : hundredFirstEntry = Parity.total := rfl
+theorem faster101 : Altitude.Wider ninetyNinthEntry hundredthEntry hundredFirstEntry := hundredFirstWider
+theorem beyond101 : seventySixthEntry < hundredFirstEntry := Nat.lt_trans beyond100 link101
+theorem increase101 : Summit.Higher Summit.rank100 Summit.rank101 := Summit.higher101
+theorem more101 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank100 x < Summit.count Summit.rank101 x :=
+  Summit.strictCount increase101 h
+theorem leap101 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank100) x < Summit.rank101 x :=
+  Summit.beyond101 h
+noncomputable def previousValue := hundredthEntry
+noncomputable def latestValue := hundredFirstEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond099,link100⟩
+  ⟨beyond100,link101⟩
 end TreeColors.Certificate
 
 namespace TreeColors.StrictOrder
@@ -75250,9 +76873,10 @@ noncomputable def values : List Nat :=
    ninetySeventhEntry,
    ninetyEighthEntry,
    ninetyNinthEntry,
-   hundredthEntry]
+   hundredthEntry,
+   hundredFirstEntry]
 
-theorem count : values.length = 100 := rfl
+theorem count : values.length = 101 := rfl
 
 set_option maxRecDepth 8192 in
 theorem increasing : List.Pairwise Nat.lt values :=
@@ -75355,6 +76979,7 @@ theorem increasing : List.Pairwise Nat.lt values :=
   prepend Certificate.link098 <|
   prepend Certificate.link099 <|
   prepend Certificate.link100 <|
+  prepend Certificate.link101 <|
   List.pairwise_singleton _ _
 
 theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
@@ -75728,6 +77353,8 @@ theorem margin099 : Clears ninetyEighthEntry ninetyNinthEntry :=
   iterate margin098.base (scaleUp Summit.rank99 _ margin098.base) PlotScale.ninetyNinthJump
 theorem margin100 : Clears ninetyNinthEntry hundredthEntry :=
   iterate margin099.base (scaleUp Summit.rank100 _ margin099.base) PlotScale.hundredthJump
+theorem margin101 : Clears hundredthEntry hundredFirstEntry :=
+  iterate margin100.base (scaleUp Summit.rank101 _ margin100.base) PlotScale.hundredFirstJump
 
 open StrictOrder
 set_option maxRecDepth 8192 in
@@ -75831,6 +77458,7 @@ theorem allMargins : List.Pairwise Clears values :=
   prepend margin098 <|
   prepend margin099 <|
   prepend margin100 <|
+  prepend margin101 <|
   List.pairwise_singleton _ _
 
 theorem gapHeights : Separated (gaps values) := layered (taller allMargins).1
@@ -75845,7 +77473,7 @@ theorem allRatios : List.Pairwise (fun a b => 2^a < b) (ratios values) :=
 theorem increasingGaps : List.Pairwise Nat.lt (gaps values) := increase allGaps
 theorem increasingRatios : List.Pairwise Nat.lt (ratios values) := increase allRatios
 
-theorem gapCount : (gaps values).length = 99 := by
+theorem gapCount : (gaps values).length = 100 := by
   rw [(sizes _).1,StrictOrder.count]
 
 end TreeColors.Acceleration
@@ -75971,6 +77599,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Acceleration.margin098
 #print axioms TreeColors.Acceleration.margin099
 #print axioms TreeColors.Acceleration.margin100
+#print axioms TreeColors.Acceleration.margin101
 #print axioms TreeColors.StrictOrder.literal
 #print axioms TreeColors.StrictOrder.ordinary
 #print axioms TreeColors.StrictOrder.check
@@ -77396,6 +79025,24 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Summit.measured100
 #print axioms TreeColors.Summit.transfer100
 #print axioms TreeColors.PlotScale.hundredthJump
+#print axioms TreeColors.hundredFirstEntry
+#print axioms TreeColors.hundredFirstWins
+#print axioms TreeColors.hundredFirstExact
+#print axioms TreeColors.hundredFirstAttained
+#print axioms TreeColors.hundredFirstWidth
+#print axioms TreeColors.hundredFirstCount
+#print axioms TreeColors.hundredFirstRounds
+#print axioms TreeColors.hundredFirstTransfer
+#print axioms TreeColors.hundredFirstPrice
+#print axioms TreeColors.hundredFirstWider
+#print axioms TreeColors.hundredFirstLarge
+#print axioms TreeColors.Summit.doubleRow101
+#print axioms TreeColors.Summit.extra101
+#print axioms TreeColors.Summit.extent101
+#print axioms TreeColors.Summit.tiles101
+#print axioms TreeColors.Summit.measured101
+#print axioms TreeColors.Summit.transfer101
+#print axioms TreeColors.PlotScale.hundredFirstJump
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -77496,6 +79143,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.ArrowRows.bound098
 #print axioms TreeColors.ArrowRows.bound099
 #print axioms TreeColors.ArrowRows.bound100
+#print axioms TreeColors.ArrowRows.bound101
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -77703,6 +79351,11 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.beyond100
 #print axioms TreeColors.Certificate.increase100
 #print axioms TreeColors.Certificate.more100
+#print axioms TreeColors.Certificate.value101
+#print axioms TreeColors.Certificate.faster101
+#print axioms TreeColors.Certificate.beyond101
+#print axioms TreeColors.Certificate.increase101
+#print axioms TreeColors.Certificate.more101
 #print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.leap082
 #print axioms TreeColors.Certificate.leap083
@@ -77723,6 +79376,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.leap098
 #print axioms TreeColors.Certificate.leap099
 #print axioms TreeColors.Certificate.leap100
+#print axioms TreeColors.Certificate.leap101
 #print axioms TreeColors.Certificate.method082
 #print axioms TreeColors.Certificate.common082
 #print axioms TreeColors.Certificate.equalStart082
@@ -77754,4 +79408,4 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.common091
 #print axioms TreeColors.Certificate.equalStart091
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain100
+#print axioms TreeColors.Certificate.chain101

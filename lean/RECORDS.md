@@ -1,4 +1,4 @@
-# 100 finite records
+# 101 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -104,6 +104,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 98 | The least copying needed to merge a collection | `ninetyEighthEntry` | `ninetyEighthWins` |
 | 99 | How much memory catches every reused ticket? | `ninetyNinthEntry` | `ninetyNinthWins` |
 | 100 | How many full committees can one roster support? | `hundredthEntry` | `hundredthWins` |
+| 101 | How few rectangles can draw the table? | `hundredFirstEntry` | `hundredFirstWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -882,3 +883,11 @@ List the pairs of candidates who cannot serve together. A committee is full if i
 On 3m candidates the sharp answer is 3^m. In a minimum closed neighbourhood of size t every full committee must choose someone. Choosing that person removes at least t candidates. Since t^3 is at most 3^t, induction gives the upper bound. Separate conflicting triples attain it. This is the Moon–Moser bound at multiples of three, proved using Wood's argument. There are only finitely many voting rules at each round. A unanimous candidate in conflict with every other candidate forces all the others to vote no. Two rounds suffice for one layer of record 99. A fifth dossier holds the voter number while the other four test every flash time.
 
 Lean verifies `ninetyNinthEntry < hundredthEntry` by `hundredthWins`. The definition uses `CaucusSeats.lean`, `CaucusPaths.lean`, `CaucusFields.lean`, `CaucusElection.lean`, `ColorCaucus.lean`. The final comparison appears in `CrescendoVictory.lean`.
+
+## 101. How few rectangles can draw the table?
+
+A table compares two binary strings. A cell is white exactly when the two strings have no common one. A rectangle selects any set of rows and any set of columns and toggles all the cells where they meet. Starting from black, how few rectangles can draw the table? The strings come from Boolean polynomials on seventeen inputs and an auxiliary sample. Allow projection onto any subset of the inputs and form new polynomials, one round for each Boolean function on seventeen bits. Read each polynomial on constant tuples of numerals, keep the traces with finite support and close under addition modulo two and left shift.
+
+There are finitely many distinct tests after each round. Let w be the least common length of the finite traces. A trace ending in a one and its shifts generate all w-bit strings by elimination. One rectangle for each row is sufficient. Pairing rows with complementary columns gives a triangular table with ones on the diagonal. Every rectangle contributes at most one independent row over the two-element field, so exactly 2^w rectangles are necessary. For comparison only, a ballot can be represented by a polynomial with projections. A further projection over five inputs and the sample gives a finite trace ending beyond the bound from record 100.
+
+Lean verifies `hundredthEntry < hundredFirstEntry` by `hundredFirstWins`. The definition uses `ParityMatrix.lean`, `ParityKeys.lean`, `ParitySamples.lean`, `ParityRing.lean`, `ColorRectangles.lean`. The final comparison appears in `OrbitVictory.lean`.
