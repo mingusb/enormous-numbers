@@ -1,4 +1,4 @@
-# 102 finite records
+# 103 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -106,6 +106,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 100 | How many full committees can one roster support? | `hundredthEntry` | `hundredthWins` |
 | 101 | How few rectangles can draw the table? | `hundredFirstEntry` | `hundredFirstWins` |
 | 102 | How many wires can avoid a triangle? | `hundredSecondEntry` | `hundredSecondWins` |
+| 103 | How long can the scores avoid a forbidden pair? | `hundredThirdEntry` | `hundredThirdWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -900,3 +901,11 @@ A post office has twenty letter slots and a tray with two drawers. At address i 
 The finite palette bounds the union of all finite address classes. With n available addresses a busiest address has d neighbours. None can be joined to each other, so every wire meets one of the n−d other addresses. There are at most d(n−d) wires. Splitting the addresses as evenly as possible and wiring across the split attains the integer part of n²/4. For comparison, one projection on seventeen ports and a sample can be followed in at most eighteen moves. Preserve a test address in a spare slot and use the highest occupied bit of a finite trace to bound the entire class of that address. This puts a long initial segment of addresses into the network.
 
 Lean verifies `hundredFirstEntry < hundredSecondEntry` by `hundredSecondWins`. The definition uses `ExchangeNet.lean`, `ExchangeLetters.lean`, `ExchangeInstruments.lean`, `ExchangeColours.lean`, `ColorWires.lean`. The final comparison appears in `ApogeeVictory.lean`.
+
+## 103. How long can the scores avoid a forbidden pair?
+
+At any score in a sequence of distinct numbers, count the upward steps of an increasing subsequence ending there and the downward steps of a decreasing one ending there. Both may skip earlier scores. Every such pair of counts must lie in a chosen finite diagram closed under lowering either count. A diagram comes from a mask comparing two square images, both painted in a single shade indexed by a count. Masks can be reflected, complemented, intersected and composed through an intermediate image. Give the compositions one layer per ordering of all black-and-white five-by-five rasters. How long a sequence can the best diagram support?
+
+For any permitted diagram the exact optimum is its area in cells. Label every score by the two maximal step counts ending there. An earlier score is either smaller, forcing the first label to increase, or larger, forcing the second label to increase. The labels never coincide. Conversely, use a decreasing block for each row and give later blocks larger scores. This realizes one score per cell. For comparison, relational products reproduce a change of a letter or tray. A second product detects two distinct destinations. A bounded colour class containing the largest qualifying address then supplies a square with side exceeding the new comparison bound.
+
+Lean verifies `hundredSecondEntry < hundredThirdEntry` by `hundredThirdWins`. The definition uses `GalleryRuns.lean`, `GalleryAlgebra.lean`, `GallerySurface.lean`, `GalleryPigments.lean`, `GalleryMasks.lean`, `ColorGallery.lean`. The final comparison appears in `ZenithVictory.lean`.

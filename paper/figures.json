@@ -814,5 +814,13 @@
       "ExchangeNet:Net legal arcs wires attainable capacity;ExchangeColours:move hits",
       "ExchangeColours:refine tests hue rounds eligible total;ColorWires:hundredSecondEntry"
     ]
+  ],
+  [
+    "Scores",
+    "R103(n)",
+    [
+      "GalleryRuns:Cell Board lower bounded diagram path rising falling play",
+      "GalleryAlgebra:join links art project possible;GalleryMasks:depth score;ColorGallery:hundredThirdEntry"
+    ]
   ]
 ]

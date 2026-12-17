@@ -1,0 +1,41 @@
+\recpage{How long can the scores avoid a forbidden pair?}
+At each score, look back for a rising and a falling subsequence ending
+there. Both may skip terms. Count steps, so a single score gives zero.
+In $2,1,3$ the longest such runs give $(0,0),(0,1),(1,0)$ in order.
+These three pairs alone cannot support a fourth score.
+
+\begin{method}{Play inside an allowed diagram of pairs}
+\outputline{The longest possible sequence $A_{103}$ of distinct natural numbers}
+\State Compare two $5\times5$ images by palette, tile equality, overlays and colour samples
+\State Include a calibration test for a solid image at the brightness of the other palette
+\State Close the tests under intersection, negation and swapping the images
+\For{$(2^{25})!$ layers, one per ordering of all black-and-white images}
+  \State Add every product $P Q$ where $(P Q)(x,y)$ holds if some image $z$ has $P(x,z)$ and $Q(z,y)$
+  \State Close under the same three operations again
+\EndFor
+\State Test solid images of shades $a,b$ to decide whether cell $(a,b)$ is allowed
+\State Keep finite diagrams closed under decreasing either coordinate
+\State \Return the longest play with all pairs of step counts allowed by one diagram
+\end{method}
+
+\subsection*{One score per cell, exactly}
+Label each score by both longest step counts, as in the
+Erd\H{o}s--Szekeres tableau~\cite{tableaux}. For any two scores in order,
+the later one either extends the earlier rising subsequence or extends its
+falling one~\cite{seidenberg}. So labels cannot repeat. Conversely, for
+each first coordinate $a$ in order, write a decreasing block with one
+score per cell in that row. Give later blocks larger scores. At cell
+$(a,b)$ at most $a$ rising steps and $b$ falling steps are possible.
+Every pair is therefore allowed.
+
+\bclaim{Size.}One relational product finds a move of Section~102. A
+second finds two distinct destinations of the same colour. Take the
+largest retained address $j$. Then $(j+1)^2\ge A_{102}$. For each address
+$k$ in its finite colour class the masks can test $i\le H((k+1)^2)$,
+where $H$ is \lean{Zenith.limit}. Accept if any $k$ works. Applying this
+test to both coordinates gives a finite square and hence
+\[
+ A_{103}\ge \bigl(2^{B_{103}(A_{102})}+2\bigr)^2.
+\]
+\cert{$A_{103}$ is \lean{hundredThirdEntry}. See \lean{hundredThirdArea},
+\lean{hundredThirdScale}, \lean{Summit.area103} and \lean{hundredThirdWins}.}

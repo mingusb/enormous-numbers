@@ -77112,6 +77112,1825 @@ theorem hundredSecondLarge : 256 ≤ hundredSecondEntry :=
 end
 end TreeColors
 
+/- GalleryRuns.lean -/
+/-! A scoreboard specifies which pairs of rising and falling
+subsequences may end at the same entry of a word of distinct scores.
+A single score has made no steps in either direction. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+abbrev Cell := Nat × Nat
+abbrev Board := Cell → Prop
+abbrev Score := Nat → Nat
+
+def lower (B : Board) :=
+  ∀ {a b i j : Nat}, B (i,j) → a ≤ i → b ≤ j → B (a,b)
+
+def bounded (B : Board) := ∃ t, ∀ c, B c → c.1 < t ∧ c.2 < t
+def diagram (B : Board) := lower B ∧ bounded B
+
+inductive path (f : Score) (r : Nat → Nat → Prop) : Nat → Nat → Prop
+  | start (i) : path f r i 0
+  | step {i j k} : path f r i k → i < j → r (f i) (f j) → path f r j (k+1)
+
+def rising (f : Score) := path f (fun x y => x < y)
+def falling (f : Score) := path f (fun x y => y < x)
+
+def play (B : Board) (f : Score) (n : Nat) :=
+  (∀ i j, i < j → j < n → f i ≠ f j) ∧
+  ∀ i, i < n → ∀ a b, rising f i a → falling f i b → B (a,b)
+
+def lists (B : Board) (l : List Cell) :=
+  l.Nodup ∧ ∀ c, c ∈ l ↔ B c
+
+def attained (B : Board) (n : Nat) :=
+  (∃ f, play B f n) ∧ ∀ f m, play B f m → m ≤ n
+
+end
+end Galleries
+
+/- GalleryAlgebra.lean -/
+/-! Binary relations on a surface. Boolean operations and reflection are
+free. One layer of relational product introduces one intermediate image.
+Only the initial masks are supplied. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+universe u
+abbrev Plot (X : Type u) := X → X → Prop
+abbrev Art (X : Type u) := Plot X → Prop
+
+variable {X : Type u}
+
+def turn (p : Plot X) : Plot X := fun x y => p y x
+def meet (p q : Plot X) : Plot X := fun x y => p x y ∧ q x y
+def negative (p : Plot X) : Plot X := fun x y => ¬p x y
+def join (p q : Plot X) : Plot X := fun x y => ∃ z, p x z ∧ q z y
+
+inductive mask (A : Art X) : Art X where
+  | full : mask A (fun _ _ => True)
+  | base {p} : A p → mask A p
+  | flip {p} : mask A p → mask A (turn p)
+  | stack {p q} : mask A p → mask A q → mask A (meet p q)
+  | invert {p} : mask A p → mask A (negative p)
+
+def links (A : Art X) : Art X := fun r =>
+  A r ∨ ∃ p q, A p ∧ A q ∧ r = join p q
+
+def art (L : List (Plot X)) : Nat → Art X
+  | 0 => mask (fun p => p ∈ L)
+  | k+1 => mask (links (art L k))
+
+def face (f : X → Prop) : Plot X := fun x _ => f x
+def project (h : Nat → X) (p : Plot X) : Board := fun c => p (h c.1) (h c.2)
+
+def possible (L : List (Plot X)) (h : Nat → X) (k n : Nat) :=
+  ∃ r f, art L k r ∧ diagram (project h r) ∧ play (project h r) f n
+
+def record (L : List (Plot X)) (h : Nat → X) (k : Nat) :=
+  if a : ∃ n, possible L h k n ∧ ∀ m, possible L h k m → m ≤ n
+  then choose a else 0
+
+end
+end Galleries
+
+/- GallerySurface.lean -/
+/-! A surface is a square of twenty-five tiles with two colour profiles.
+A tile is a nonassociative overlay of pixels. Each profile carries four
+typed filters. The source colour, target colour and the material used
+for the background can have different types. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+abbrev Tint.{u} := (A : Type u) × A
+
+inductive Tile where
+  | pixel (data : Tint.{4}) (tone : Nat)
+  | lay (front back : Tile)
+
+structure Filter.{u} where
+  source : Type u
+  target : Type u
+  ground : Type u
+  apply : source → target
+  tone : source
+  trail : List source
+
+abbrev Duo.{u} (A : Type u) := Bool → A
+
+structure Palette where
+  images : Duo Tile
+  light : Duo Nat
+  matte : Duo Filter.{0}
+  silk : Duo Filter.{1}
+  satin : Duo Filter.{2}
+  gloss : Duo Filter.{3}
+
+abbrev Space := Fin 25
+abbrev Image := (Space → Tile) × Palette
+
+def sample.{u} {A : Type u} (x : A) : Tint.{u} := ⟨_,x⟩
+
+-- One spectral band for each of the five material levels.
+def black (z : Tint.{0}) : Tile := .pixel (sample (ULift.up.{4} z)) 0
+def red (z : Tint.{1}) : Tile := .pixel (sample (ULift.up.{4} z)) 1
+def green (z : Tint.{2}) : Tile := .pixel (sample (ULift.up.{4} z)) 2
+def blue (z : Tint.{3}) : Tile := .pixel (sample (ULift.up.{4} z)) 3
+def white (z : Tint.{4}) : Tile := .pixel z 4
+def grey (n : Nat) := black (sample n)
+
+def neutral.{u} : Filter.{u} := ⟨ULift.{u} Nat,ULift.{u} Nat,ULift.{u} Nat,id,ULift.up 0,[]⟩
+def clear : Palette := ⟨fun _ => grey 0,fun _ => 0,fun _ => neutral,
+  fun _ => neutral,fun _ => neutral,fun _ => neutral⟩
+
+def solid (n : Nat) : Image := (fun _ => grey n, clear)
+
+end
+end Galleries
+
+/- GalleryPigments.lean -/
+/-! Access a palette through finite tables of operations. A stencil
+can use either of its two colour profiles in either argument. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+abbrev Swatch := Palette → Tile
+abbrev Tool.{u} (A : Type u) := A → A → Tile
+
+def options.{u} {A : Type u} (f : Palette → Duo A) (tools : List (Tool A)) : List Swatch :=
+  tools.flatMap fun g => [false,true].flatMap fun i =>
+    [false,true].map fun j p => g (f p i) (f p j)
+
+def standards : List Tile :=
+  [black (sample false),black (sample true),black (sample ()),
+   black (sample False),black (sample True),red (sample Nat),red (sample Int),
+   red (sample Bool),red (sample Unit),red (sample Prop),green (sample Type),
+   blue (sample (Type 1)),white (sample (Type 2)),green (sample Tint.{0}),
+   blue (sample Tint.{1}),white (sample Tint.{2})]
+
+def blend : List (Nat → Nat → Nat) :=
+  [(· + ·),(· - ·),(· * ·),(· / ·),(· % ·),(· ^ ·),min,max,
+   fun x _ => x,fun _ _ => 0,fun _ _ => 1,
+   fun x _ => x+1, fun x y => x+y+1,fun x y => x*y+1]
+
+def primary : List Swatch :=
+  standards.map (fun a _ => a) ++
+  options Palette.images [fun a _ => a,Tile.lay] ++
+  options Palette.light (blend.map (fun f a b => grey (f a b)))
+
+abbrev Mix.{u,v} (A : Type u) (B : Type v) := A → A → B
+
+def tones.{u} : List (Mix Filter.{u} Tint.{u}) :=
+  [fun x _ => sample x.tone,
+   fun x _ => sample x.apply,
+   fun x _ => sample (x.apply x.tone),
+   fun x _ => sample x.trail,
+   fun x _ => sample (x.tone::x.trail),
+   fun x _ => sample ([] : List x.ground),
+   fun x _ => sample (fun _ : x.source => x.tone),
+   fun x _ => sample (x.tone,x.trail),
+   fun x _ => sample (x.tone,x.apply x.tone),
+   fun x y => sample (x.tone,y.tone),
+   fun x y => sample (x.apply x.tone,y.tone),
+   fun x y => sample (x.apply x.tone,y.apply y.tone)]
+
+def media.{u} : List (Mix Filter.{u} (Type u)) :=
+  [fun x _ => x.source,fun x _ => x.target,fun x _ => x.ground,
+   fun x _ => List x.source,fun x _ => List x.ground,
+   fun x _ => x.source × x.ground,fun x _ => x.ground → x.source,
+   fun x y => x.ground × y.ground,fun x y => x.ground → y.ground,
+   fun x y => x.source → y.target]
+
+def dyes.{u} (a : Tint.{u} → Tile) (b : Tint.{u+1} → Tile) : List (Tool Filter.{u}) :=
+  (tones.map fun f x y => a (f x y)) ++
+  (tones.map fun f x y => b (sample (f x y))) ++
+  (media.map fun f x y => b (sample (f x y)))
+
+def glazing.{u,v} (a : Tint.{max u v} → Tile) (b : Tint.{max u v+1} → Tile) : List (Tool Filter.{u}) :=
+  (tones.map fun f x y => a (sample (ULift.up.{v} (f x y).2))) ++
+  (media.map fun f x y => b (sample (ULift.{v} (f x y))))
+
+end
+end Galleries
+
+/- GalleryMasks.lean -/
+/-! A mask compares two images. Across the pair one can match two
+tiles, match a tile against a superposition, compare palettes or
+compare a tile with a calibrated swatch. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+def swatches : List Swatch :=
+  primary ++
+  options Palette.matte (dyes black red) ++
+  options Palette.silk (dyes red green) ++
+  options Palette.satin (dyes green blue) ++
+  options Palette.gloss (dyes blue white) ++
+  options Palette.matte (glazing.{0,0} black red) ++
+  options Palette.matte (glazing.{0,1} red green) ++
+  options Palette.silk (glazing.{1,1} red green) ++
+  options Palette.matte (glazing.{0,2} green blue) ++
+  options Palette.silk (glazing.{1,2} green blue) ++
+  options Palette.satin (glazing.{2,2} green blue) ++
+  options Palette.matte (glazing.{0,3} blue white) ++
+  options Palette.silk (glazing.{1,3} blue white) ++
+  options Palette.satin (glazing.{2,3} blue white) ++
+  options Palette.gloss (glazing.{3,3} blue white)
+
+def pixel (i j : Space) : Plot Image := fun x y => x.1 i = y.1 j
+def merge (i j k : Space) : Plot Image := fun x y => x.1 i = Tile.lay (y.1 j) (y.1 k)
+def matchAt (i : Space) (f : Swatch) : Plot Image := fun x y => x.1 i = f y.2
+def same : Plot Image := fun x y => x.2 = y.2
+def cells := List.finRange 25
+
+def calibrate : Plot Image := fun x y => y = solid (x.2.light false)
+
+def backgrounds := calibrate :: same :: cells.flatMap fun i =>
+  (cells.map (pixel i)) ++
+  (cells.flatMap fun j => cells.map (merge i j)) ++
+  swatches.map (matchAt i)
+
+def arrangements : Nat → Nat
+  | 0 => 1
+  | n+1 => arrangements n * (n+1)
+
+/-- One layer per ordering of all monochrome five-by-five rasters. -/
+def depth := arrangements (2^25)
+
+def score := record backgrounds solid depth
+
+end
+end Galleries
+
+/- ColorGallery.lean -/
+namespace TreeColors
+
+noncomputable def hundredThirdEntry := Galleries.score
+
+end TreeColors
+
+/- GalleryRanks.lean -/
+/-! The two maximal lengths at an endpoint give its coordinates.
+No two endpoints can occupy the same cell. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+variable {f : Score} {r : Nat → Nat → Prop} {i j k n : Nat} {B : Board}
+
+theorem path.bound (h : path f r i k) : k ≤ i := by
+  induction h with
+  | start _ => exact Nat.zero_le _
+  | step _ e _ u => exact Nat.lt_of_le_of_lt u e
+
+theorem peak {P : Nat → Prop} (a : P 0) (b : ∀ k, P k → k ≤ n) :
+    ∃ m, P m ∧ ∀ k, P k → k ≤ m := by
+  induction n with
+  | zero => exact ⟨_,a,b⟩
+  | succ n ih =>
+    by_cases e : P (n+1)
+    · exact ⟨_,e,b⟩
+    exact ih fun k p => Nat.le_of_lt_succ <| Nat.lt_of_le_of_ne (b k p) (fun v => e (Eq.mp (congrArg P v) p))
+
+theorem longest (f : Score) (r : Nat → Nat → Prop) (i : Nat) :
+    ∃ k, path f r i k ∧ ∀ m, path f r i m → m ≤ k :=
+  peak (.start i) (n:=i) fun _ h => h.bound
+
+def height (f : Score) (r : Nat → Nat → Prop) (i : Nat) :=
+  choose (longest f r i)
+
+def place (f : Score) (i : Nat) : Cell :=
+  (height f (fun x y => x < y) i, height f (fun x y => y < x) i)
+
+theorem higher (b : i < j) (a : r (f i) (f j)) : height f r i < height f r j :=
+  (choose_spec (longest f r j)).2 _ (.step (choose_spec (longest f r i)).1 b a)
+
+theorem different (b : i < j) (a : f i ≠ f j) : place f i ≠ place f j := by
+  intro e
+  rcases Nat.lt_or_gt_of_ne a with u|v
+  · exact Nat.ne_of_lt (higher (r:=fun x y => x < y) b u) (congrArg Prod.fst e)
+  exact Nat.ne_of_lt (higher (r:=fun x y => y < x) b v) (congrArg Prod.snd e)
+
+theorem seats (p : play B f n) : ∃ l : List Cell, l.Nodup ∧ (∀ c ∈ l, B c) ∧ l.length = n := by
+  refine ⟨(List.range n).map (place f),?_,?_,by simp⟩
+  · apply List.pairwise_iff_getElem.mpr
+    intro i j u v h
+    have w : j < n := by simpa using v
+    rw [List.getElem_map,List.getElem_map,List.getElem_range,List.getElem_range]
+    exact different h (p.1 _ _ h w)
+  intro c e
+  obtain ⟨i,a,rfl⟩ := List.mem_map.mp e
+  exact p.2 i (List.mem_range.mp a) _ _ (choose_spec (longest _ _ _)).1 (choose_spec (longest _ _ _)).1
+
+theorem upper {l} (s : lists B l) (p : play B f n) : n ≤ l.length := by
+  obtain ⟨a,u,b,e⟩ := seats p
+  exact e ▸ u.length_le_of_subset fun {c} h => (s.2 c).mpr (b c h)
+
+end
+end Galleries
+
+/- GalleryGrid.lean -/
+namespace Galleries
+open Classical
+noncomputable section
+
+def before (a b : Cell) := a.1 < b.1 ∨ (a.1 = b.1 ∧ a.2 < b.2)
+
+def strip (t i : Nat) : List Cell := (List.range t).map (fun j => (i,j))
+def grid (t : Nat) := (List.range t).flatMap (strip t)
+
+theorem inStrip {t i : Nat} {c : Cell} : c ∈ strip t i ↔ c.1 = i ∧ c.2 < t := by
+  rcases c with ⟨a,b⟩
+  simp [strip,eq_comm,and_comm]
+  grind
+
+theorem inGrid {t : Nat} {c : Cell} : c ∈ grid t ↔ c.1 < t ∧ c.2 < t := by
+  simp [grid,inStrip]
+  grind
+
+theorem gridArea (t) : (grid t).length = t*t := by
+  have size (l : List Nat) : (l.flatMap (strip t)).length = l.length*t := by
+    induction l with
+    | nil => simp
+    | cons i l ih =>
+      rw [List.flatMap_cons,List.length_append,ih,List.length_cons,Nat.succ_mul,Nat.add_comm]
+      simp [strip]
+  rw [grid,size,List.length_range]
+
+theorem ordered (t : Nat) : (grid t).Pairwise before := by
+  have seq (l : List Nat) (p : l.Pairwise (fun x y => x < y)) :
+      (l.flatMap (strip t)).Pairwise before := by
+    induction l with
+    | nil => exact .nil
+    | cons i l ih =>
+      rw [List.flatMap_cons,List.pairwise_append]
+      obtain ⟨a,b⟩ := List.pairwise_cons.mp p
+      refine ⟨List.pairwise_map.mpr (List.pairwise_lt_range.imp (fun h => Or.inr ⟨rfl,h⟩)),ih b,?_⟩
+      intro x u y v
+      obtain ⟨k,h,w⟩ := List.mem_flatMap.mp v
+      left
+      rw [(inStrip.mp u).1,(inStrip.mp w).1]
+      exact a _ h
+  exact seq _ List.pairwise_lt_range
+
+theorem noCopies {l : List Cell} (a : l.Pairwise before) : l.Nodup := by
+  apply a.imp
+  rintro x y b rfl
+  unfold before at b
+  omega
+
+def layout (B : Board) (t : Nat) := (grid t).filter (fun c => decide (B c))
+
+theorem seated {B : Board} {t} (h : ∀ c, B c → c.1 < t ∧ c.2 < t) : lists B (layout B t) := by
+  refine ⟨(noCopies (ordered t)).filter _,?_⟩
+  intro c
+  rw [layout,List.mem_filter,inGrid,decide_eq_true_eq]
+  exact ⟨And.right,fun a => ⟨h c a,a⟩⟩
+
+end
+end Galleries
+
+/- GalleryParade.lean -/
+/-! Each row of the diagram becomes a decreasing block. Every score
+in one block is smaller than every score in every later block. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+def readAt (l : List Cell) (i : Nat) : Cell :=
+  if h : i < l.length then l[i] else (0,0)
+
+def grade (t : Nat) (a : Cell) := t*a.1 + (t-1-a.2)
+def parade (t : Nat) (l : List Cell) : Score := fun i => grade t (readAt l i)
+
+variable {l : List Cell} {i j k n t : Nat} {B : Board}
+
+theorem inside (u : i < l.length) : readAt l i ∈ l := by
+  rw [readAt,dite_eq_left u]
+  exact List.getElem_mem _
+
+theorem block {a b : Cell} (u : a.1 < b.1) (x : a.2 < t) : grade t a < grade t b := by
+  have w := Nat.mul_le_mul_left t u
+  rw [Nat.mul_succ] at w
+  unfold grade
+  omega
+
+theorem sorted (p : l.Pairwise before) (w : ∀ c ∈ l, c.2 < t)
+    (h : i < j) (u : j < l.length) :
+    ((readAt l i).1 < (readAt l j).1 ∧ parade t l i < parade t l j) ∨
+    ((readAt l i).2 < (readAt l j).2 ∧ parade t l j < parade t l i) := by
+  have v := Nat.lt_trans h u
+  have x := w _ (inside v)
+  have b : before (readAt l i) (readAt l j) := by
+    rw [readAt,dite_eq_left v,readAt,dite_eq_left u]
+    exact List.pairwise_iff_getElem.mp p _ _ v u h
+  rcases b with b|⟨e,a⟩
+  · exact Or.inl ⟨b,block b x⟩
+  have y := w _ (inside u)
+  right
+  refine ⟨a,?_⟩
+  unfold parade grade
+  rw [e]
+  omega
+
+theorem lengthBy {f : Score} {g : Nat → Nat} {r : Nat → Nat → Prop}
+    (u : ∀ i j, i < j → j < n → r (f i) (f j) → g i < g j)
+    (h : path f r i k) (v : i < n) : k ≤ g i := by
+  induction h with
+  | start => exact Nat.zero_le _
+  | step _ e a ih => exact Nat.lt_of_le_of_lt (ih (Nat.lt_trans e v)) (u _ _ e v a)
+
+theorem deal (p : l.Pairwise before) (w : ∀ c ∈ l, c.2 < t)
+    (d : lower B) (m : ∀ c ∈ l, B c) : play B (parade t l) l.length := by
+  constructor
+  · intro i j h u
+    rcases sorted p w h u with ⟨_,e⟩|⟨_,e⟩
+    · exact Nat.ne_of_lt e
+    exact Nat.ne_of_gt e
+  intro i v a b g f
+  have left : a ≤ (readAt l i).1 := by
+    apply lengthBy (g:=fun j => (readAt l j).1) _ g v
+    intro j k u y z
+    rcases sorted p w u y with ⟨e,_⟩|⟨_,e⟩
+    · exact e
+    exact False.elim (Nat.lt_asymm e z)
+  have right : b ≤ (readAt l i).2 := by
+    apply lengthBy (g:=fun j => (readAt l j).2) _ f v
+    intro j k u y z
+    rcases sorted p w u y with ⟨_,e⟩|⟨e,_⟩
+    · exact False.elim (Nat.lt_asymm e z)
+    exact e
+  exact d (m _ (inside v)) left right
+
+theorem area {l : List Cell} (a : diagram B) (s : lists B l) : attained B l.length := by
+  refine ⟨?_,fun _ _ p => upper s p⟩
+  obtain ⟨t,h⟩ := a.2
+  have e := seated h
+  have eq : l.length = (layout B t).length := Nat.le_antisymm
+    (s.1.length_le_of_subset fun {c} b => (e.2 c).mpr ((s.2 c).mp b))
+    (e.1.length_le_of_subset fun {c} b => (s.2 c).mpr ((e.2 c).mp b))
+  rw [eq]
+  exact ⟨_,deal ((ordered t).filter _) (fun c b => (h c ((e.2 c).mp b)).2)
+    a.1 (fun c b => (e.2 c).mp b)⟩
+
+end
+end Galleries
+
+/- GalleryChoices.lean -/
+/-! Finiteness without enumerating the points of the surface. A branch
+in a decision tree may skip any remaining tests by using identical children. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+universe u
+variable {X : Type u}
+
+def small {Y : Type u} (P : Y → Prop) := ∃ l : List Y, ∀ y, P y → y ∈ l
+
+def agrees (l : List (Plot X)) (a b c d : X) :=
+  ∀ r ∈ l, r a b ↔ r c d
+
+def determined (l : List (Plot X)) (p : Plot X) :=
+  ∀ a b c d, agrees l a b c d → (p a b ↔ p c d)
+
+def select (p q r : Plot X) : Plot X := fun x y => if p x y then q x y else r x y
+
+def choices : List (Plot X) → List (Plot X)
+  | [] => [(fun _ _ => False),(fun _ _ => True)]
+  | p::l => (choices l).flatMap fun q => (choices l).map (select p q)
+
+def branch (l : List (Plot X)) (p r : Plot X) : Plot X :=
+  fun a b => ∃ x y, agrees l a b x y ∧ p x y ∧ r x y
+
+variable {l : List (Plot X)} {p : Plot X}
+
+theorem branchTest (l : List (Plot X)) (p r : Plot X) : determined l (branch l p r) := by
+  intro a b c d h
+  constructor
+  · rintro ⟨x,y,w,u,v⟩
+    exact ⟨x,y,fun f t => (h f t).symm.trans (w f t),u,v⟩
+  rintro ⟨x,y,w,u,v⟩
+  exact ⟨x,y,fun f t => (h f t).trans (w f t),u,v⟩
+
+theorem chooseTree (h : determined l p) : p ∈ choices l := by
+  induction l generalizing p with
+  | nil =>
+    by_cases e : ∃ a b, p a b
+    · obtain ⟨x,y,w⟩ := e
+      have z : p = (fun _ _ => True) := by
+        funext a b
+        exact propext <| iff_true_intro ((h x y a b (by simp [agrees])).mp w)
+      rw [z]
+      exact List.mem_cons_of_mem _ List.mem_cons_self
+    have z : p = (fun _ _ => False) := by
+      funext a b
+      exact propext <| iff_false_intro (fun w => e ⟨a,b,w⟩)
+    rw [z]
+    exact List.mem_cons_self
+  | cons r l ih =>
+    rw [choices]
+    refine List.mem_flatMap.mpr ⟨_,ih (branchTest l r p),List.mem_map.mpr
+      ⟨_,ih (branchTest l (negative r) p),?_⟩⟩
+    funext a b
+    apply propext
+    rw [select]
+    by_cases u : r a b
+    · rw [ite_eq_left u]
+      constructor
+      · rintro ⟨x,y,w,v,g⟩
+        apply (h a b x y ?_).mpr g
+        intro f e
+        rcases List.mem_cons.mp e with rfl|b
+        · exact iff_of_true u v
+        exact w _ b
+      exact fun g => ⟨a,b,fun _ _ => Iff.rfl,u,g⟩
+    rw [ite_eq_right u]
+    constructor
+    · rintro ⟨x,y,w,v,g⟩
+      apply (h a b x y ?_).mpr g
+      intro f e
+      rcases List.mem_cons.mp e with rfl|b
+      · exact iff_of_false u v
+      exact w _ b
+    exact fun g => ⟨a,b,fun _ _ => Iff.rfl,u,g⟩
+
+end
+end Galleries
+
+/- GalleryFinite.lean -/
+namespace Galleries
+open Classical
+noncomputable section
+
+universe u
+variable {X : Type u} {A : Art X} {p : Plot X}
+
+def reflects (l : List (Plot X)) := l ++ l.map turn
+
+theorem reverse {l : List (Plot X)} {a b c d}
+    (e : agrees (reflects l) a b c d) : agrees (reflects l) b a d c := by
+  intro f t
+  rcases List.mem_append.mp t with s|s
+  · exact e (turn f) <| List.mem_append_right _ (List.mem_map.mpr ⟨_,s,rfl⟩)
+  obtain ⟨g,h,rfl⟩ := List.mem_map.mp s
+  exact e g (List.mem_append_left _ h)
+
+theorem mask.smallOf (u : small A) : small (mask A) := by
+  obtain ⟨l,h⟩ := u
+  refine ⟨choices (reflects l),?_⟩
+  intro f a
+  apply chooseTree
+  induction a with
+  | full => exact fun _ _ _ _ _ => Iff.rfl
+  | base b => exact fun _ _ _ _ e => e _ <| List.mem_append_left _ (h _ b)
+  | flip _ i => exact fun _ _ _ _ e => i _ _ _ _ (reverse e)
+  | stack _ _ i j => exact fun _ _ _ _ e => and_congr (i _ _ _ _ e) (j _ _ _ _ e)
+  | invert _ i => exact fun _ _ _ _ e => not_congr (i _ _ _ _ e)
+
+theorem linkBound (u : small A) : small (links A) := by
+  obtain ⟨l,h⟩ := u
+  refine ⟨l ++ l.flatMap (fun p => l.map (join p)),?_⟩
+  rintro r (a|⟨p,q,v,b,rfl⟩)
+  · exact List.mem_append_left _ (h _ a)
+  exact List.mem_append_right _ <| List.mem_flatMap.mpr
+    ⟨p,h _ v,List.mem_map.mpr ⟨_,h _ b,rfl⟩⟩
+
+theorem finite (l : List (Plot X)) (k : Nat) : small (art l k) := by
+  induction k with
+  | zero => exact mask.smallOf ⟨l,fun _ u => u⟩
+  | succ _ h => exact mask.smallOf (linkBound h)
+
+end
+end Galleries
+
+/- GalleryBest.lean -/
+namespace Galleries
+open Classical
+noncomputable section
+
+universe u
+variable {X : Type u} {L : List (Plot X)} {k n : Nat} {h : Nat → X} {p : Plot X}
+
+theorem maskAt (L : List (Plot X)) (k : Nat) :
+    ∃ A, art L k = mask A := by
+  cases k with
+  | zero => exact ⟨_,rfl⟩
+  | succ _ => exact ⟨_,rfl⟩
+
+theorem blank (L : List (Plot X)) (k : Nat) : art L k (fun _ _ => False) := by
+  obtain ⟨A,e⟩ := maskAt L k
+  rw [e,show (fun _ _ : X => False) = negative (fun _ _ => True) by funext a b;simp [negative]]
+  exact .invert .full
+
+theorem vacant (L : List (Plot X)) (h : Nat → X) (k : Nat) : possible L h k 0 :=
+  ⟨_,fun _ => 0,blank L k,⟨fun e => False.elim e,0,fun _ e => False.elim e⟩,
+    (fun _ _ _ b => False.elim (Nat.not_lt_zero _ b)),fun _ b => False.elim (Nat.not_lt_zero _ b)⟩
+
+theorem common (l : List (Plot X)) (h : Nat → X) :
+    ∃ b, ∀ p ∈ l, diagram (project h p) → ∀ f n, play (project h p) f n → n ≤ b := by
+  induction l with
+  | nil => exact ⟨0,by simp⟩
+  | cons r l ih =>
+    obtain ⟨b,t⟩ := ih
+    by_cases a : diagram (project h r)
+    · obtain ⟨m,v⟩ := a.2
+      refine ⟨b+(layout (project h r) m).length,?_⟩
+      intro p u e f n z
+      rcases List.mem_cons.mp u with rfl|g
+      · exact Nat.le_trans (upper (seated v) z) (Nat.le_add_left _ _)
+      exact Nat.le_trans (t _ g e _ _ z) (Nat.le_add_right _ _)
+    refine ⟨b,?_⟩
+    intro p u e
+    rcases List.mem_cons.mp u with rfl|g
+    · contradiction
+    exact t _ g e
+
+theorem optimum (L : List (Plot X)) (h : Nat → X) (k) :
+    possible L h k (record L h k) ∧ ∀ m, possible L h k m → m ≤ record L h k := by
+  obtain ⟨l,u⟩ := finite L k
+  obtain ⟨b,v⟩ := common l h
+  have w : ∀ m, possible L h k m → m ≤ b := by
+    rintro m ⟨p,f,s,d,g⟩
+    exact v _ (u _ s) d f m g
+  have a := peak (vacant L h k) w
+  rw [record,dite_eq_left a]
+  exact choose_spec a
+
+theorem earns (a : art L k p) (b : diagram (project h p))
+    {l : List Cell} (s : lists (project h p) l) : l.length ≤ record L h k := by
+  obtain ⟨f,g⟩ := (area b s).1
+  exact (optimum L h k).2 _ ⟨_,_,a,b,g⟩
+
+end
+end Galleries
+
+/- GalleryWorkshop.lean -/
+namespace Galleries
+open Classical
+noncomputable section
+
+universe u v
+variable {X : Type u} {l : List (Plot X)} {m n : Nat} {p q : Plot X}
+
+theorem art.atom (a : p ∈ l) : art l 0 p := mask.base a
+
+theorem art.pad (h : art l m p) (e : m ≤ n) : art l n p := by
+  induction e with
+  | refl => exact h
+  | step _ a => exact mask.base (Or.inl a)
+
+theorem art.all (l : List (Plot X)) (n : Nat) : art l n (fun _ _ => True) := by
+  obtain ⟨_,e⟩ := maskAt l n
+  rw [e]
+  exact .full
+
+theorem art.take (a : art l n p) (b : art l n q) : art l n (meet p q) := by
+  obtain ⟨_,e⟩ := maskAt l n
+  rw [e] at a b ⊢
+  exact .stack a b
+
+theorem art.reflect (a : art l n p) : art l n (turn p) := by
+  obtain ⟨_,e⟩ := maskAt l n
+  rw [e] at a ⊢
+  exact .flip a
+
+theorem art.neg (a : art l n p) : art l n (negative p) := by
+  obtain ⟨_,e⟩ := maskAt l n
+  rw [e] at a ⊢
+  exact .invert a
+
+theorem art.via (a : art l n p) (b : art l n q) : art l (n+1) (join p q) :=
+  mask.base (Or.inr ⟨p,q,a,b,rfl⟩)
+
+theorem art.sameAs (a : art l n p) (b : ∀ x y, p x y ↔ q x y) : art l n q := by
+  have e : p = q := funext fun x => funext fun y => propext (b x y)
+  exact e ▸ a
+
+theorem art.every {Y : Type v} (s : List Y) (f : Y → Plot X)
+    (h : ∀ i ∈ s, art l n (f i)) :
+    art l n (fun x y => ∀ i ∈ s, f i x y) := by
+  induction s with
+  | nil => exact (art.all _ _).sameAs fun _ _ => by simp
+  | cons i s u =>
+    apply ((h i List.mem_cons_self).take (u (fun j v => h _ (List.mem_cons_of_mem _ v)))).sameAs
+    simp [meet]
+
+theorem art.only (a : art l n Eq) (b : art l n p) : art l (n+1) (face (fun x => p x x)) := by
+  apply ((a.take b).via (art.all _ _)).sameAs
+  simp [join,meet,face]
+
+end
+end Galleries
+
+/- GalleryCanvas.lean -/
+namespace Galleries
+open Classical
+noncomputable section
+
+attribute [local irreducible] swatches backgrounds depth
+abbrev printAt := art backgrounds
+
+theorem colours : printAt 0 same :=
+  art.atom (by unfold backgrounds;exact List.mem_cons_of_mem _ List.mem_cons_self)
+
+theorem component {p : Plot Image} (i : Space) (h : p ∈
+    (cells.map (pixel i)) ++ (cells.flatMap fun j => cells.map (merge i j)) ++
+    swatches.map (matchAt i)) : printAt 0 p := by
+  apply art.atom
+  unfold backgrounds
+  exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_flatMap.mpr ⟨i,List.mem_finRange _,h⟩))
+
+theorem samples (i j) : printAt 0 (pixel i j) :=
+  component i (List.mem_append_left _ (List.mem_append_left _
+    (List.mem_map.mpr ⟨j,List.mem_finRange _,rfl⟩)))
+
+theorem overlay (i j k) : printAt 0 (merge i j k) :=
+  component i (List.mem_append_left _ (List.mem_append_right _ (List.mem_flatMap.mpr
+    ⟨j,List.mem_finRange _,List.mem_map.mpr ⟨k,List.mem_finRange _,rfl⟩⟩)))
+
+theorem tint (i) {f} (a : f ∈ swatches) : printAt 0 (matchAt i f) :=
+  component i (List.mem_append_right _ (List.mem_map.mpr ⟨f,a,rfl⟩))
+
+theorem across (P : Space → Prop) :
+    printAt 0 (fun x y => ∀ i, P i → x.1 i = y.1 i) := by
+  let m := cells.filter (fun i => decide (P i))
+  apply (art.every m (fun i => pixel i i) (fun _ _ => samples _ _)).sameAs
+  simp [m,cells,pixel]
+
+theorem identical : printAt 0 Eq := by
+  apply (colours.take (across fun _ => True)).sameAs
+  rintro ⟨a,b⟩ ⟨c,d⟩
+  simp [meet,same,funext_iff,and_comm]
+
+end
+end Galleries
+
+/- GalleryPost.lean -/
+/-! Comparison only. Put the letter on the tile one attachment at a
+time. Keep all typed values unchanged, including the history. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+open Exchanges (Letter attach plain Parcel Drawer Tray Office)
+attribute [local irreducible] swatches backgrounds depth Exchanges.rounds Exchanges.lenses
+
+def draw : Letter → Tile :=
+  Letter.rec (motive_1:=fun _ => Tile) (motive_2:=fun _ => Tile → Tile)
+    (fun n a _ f => f (.pixel a n)) id (fun _ _ x h t => .lay x (h t))
+
+def mail : Tile → Letter
+  | .pixel a n => plain n a
+  | .lay x y => attach (mail x) (mail y)
+
+@[simp] theorem added (x y) : draw (attach x y) = .lay (draw x) (draw y) := by
+  cases y
+  rfl
+
+@[simp] theorem drawMail (x) : draw (mail x) = x := by
+  induction x with
+  | pixel => rfl
+  | lay _ _ a b => rw [mail,added,a,b]
+
+@[simp] theorem mailDraw (x) : mail (draw x) = x :=
+  Letter.rec (motive_1:=fun s => mail (draw s) = s)
+    (motive_2:=fun l => ∀ n a, mail (draw (.send n a l)) = .send n a l)
+    (fun n a _ f => f n a)
+    (fun _ _ => rfl)
+    (fun x l p q n a => by
+      change mail (draw (attach x (.send n a l))) = _
+      rw [added,mail,p,q]
+      rfl) x
+
+theorem drawEq {x y} : draw x = draw y ↔ x = y :=
+  ⟨fun e => by simpa only [mailDraw] using congrArg mail e,congrArg draw⟩
+
+theorem mailEq {x y} : mail x = mail y ↔ x = y :=
+  ⟨fun e => by simpa only [drawMail] using congrArg draw e,congrArg mail⟩
+
+def back.{u} (p : Filter.{u}) : Parcel.{u} :=
+  ⟨sample p.tone,p.trail,p.target,p.apply,p.ground⟩
+
+def ink.{u} (p : Parcel.{u}) : Filter.{u} :=
+  ⟨p.contents.1,p.output,p.spare,p.reader,p.contents.2,p.history⟩
+
+def recover (s : Palette) : Tray := fun b =>
+  ⟨mail (s.images b),s.light b,back (s.matte b),back (s.silk b),back (s.satin b),back (s.gloss b)⟩
+
+def paint (s : Tray) : Palette :=
+  ⟨fun b => draw (s b).id,fun b => (s b).credit,fun b => ink (s b).first,
+   fun b => ink (s b).second,fun b => ink (s b).third,fun b => ink (s b).fourth⟩
+
+@[simp] theorem repainted (s) : paint (recover s) = s := by
+  simp only [paint,recover,drawMail];rfl
+
+@[simp] theorem recovered (s) : recover (paint s) = s := by
+  funext b
+  simp only [paint,recover,mailDraw];rfl
+
+end
+end Galleries
+
+/- GalleryTools.lean -/
+namespace Galleries
+open Classical
+noncomputable section
+
+open Exchanges (Drawer Lens scans Letter)
+set_option maxRecDepth 4096
+set_option maxHeartbeats 1000000
+
+def adapt (f : Lens) : Swatch := fun x => draw (f (recover x))
+
+def represents (l : List Lens) (s : List Swatch) :=
+  ∀ f ∈ l, adapt f ∈ s
+
+theorem represents.add {l m s t} (a : represents l s) (b : represents m t) :
+    represents (l++m) (s++t) := by
+  intro f w
+  rcases List.mem_append.mp w with e|e
+  · exact List.mem_append_left _ (a _ e)
+  exact List.mem_append_right _ (b _ e)
+
+universe u
+variable {A : Type u}
+
+def look (r : Drawer → Drawer → List Letter) (i j : Bool) (n : Nat) : Lens :=
+  fun t => ((r (t i) (t j))[n]?).getD (Exchanges.address 0)
+
+def pick (s : Palette → Duo A) (tools : List (Tool A)) (i j : Bool) (k : Nat) : Swatch :=
+  fun t => ((tools[k]?).getD (fun _ _ => grey 0)) (s t i) (s t j)
+
+theorem included {s : Palette → Duo A} {tools : List (Tool A)} {i j k}
+    (h : k < tools.length) : pick s tools i j k ∈ options s tools := by
+  have b (i : Bool) : i ∈ [false,true] := by cases i <;> simp
+  exact List.mem_flatMap.mpr ⟨_,List.getElem_mem h,List.mem_flatMap.mpr
+    ⟨i,b i,List.mem_map.mpr ⟨j,b j,by funext t;simp [pick,h]⟩⟩⟩
+
+theorem decode {r n} {s : Palette → Duo A} {tools : List (Tool A)} (indices : List Nat)
+    (w : ∀ a ∈ indices, a < tools.length)
+    (e : ∀ i j, (List.range n).map (fun k => adapt (look r i j k)) =
+      indices.map (pick s tools i j)) :
+    represents (scans r n) (options s tools) := by
+  intro f h
+  obtain ⟨i,_,v⟩ := List.mem_flatMap.mp h
+  obtain ⟨j,_,a⟩ := List.mem_flatMap.mp v
+  obtain ⟨k,b,rfl⟩ := List.mem_map.mp a
+  have t := List.mem_map_of_mem (f:=fun k => adapt (look r i j k)) b
+  rw [e] at t
+  obtain ⟨u,c,d⟩ := List.mem_map.mp t
+  exact d ▸ included (s:=s) (i:=i) (j:=j) (w _ c)
+
+end
+end Galleries
+
+/- GalleryConcordance.lean -/
+/-! The two tables are indexed differently. Check the entire change
+of coordinates, including the order of the two profiles. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+open Exchanges (Drawer Parcel Item sectionView survey upstairs)
+set_option maxRecDepth 4096
+set_option maxHeartbeats 1800000
+
+abbrev toneIds := [0,3,4,1,2,9,10,6,5,7,11,8]
+abbrev mediaIds := [0,2,1,5,3,4,7,8,9,6]
+abbrev dyesOrder := mediaIds.map (24+·) ++ toneIds.flatMap (fun i => [i,12+i])
+abbrev glazeOrder := toneIds ++ mediaIds.map (12+·)
+
+theorem basic.{u} (s : Palette → Duo Filter.{u}) (p : Drawer → Parcel.{u})
+    (e : ∀ t i, p (recover t i) = back (s t i))
+    (a : Item.{u} → Exchanges.Letter) (b : Item.{u+1} → Exchanges.Letter) :
+    represents (sectionView p (survey a b) 34)
+      (options s (dyes (draw ∘ a) (draw ∘ b))) := by
+  apply decode dyesOrder
+  · change ∀ i ∈ dyesOrder, i < 34
+    decide
+  intro i j
+  unfold adapt look
+  simp only [e]
+  rfl
+
+theorem coat.{u,v} (s : Palette → Duo Filter.{u}) (p : Drawer → Parcel.{u})
+    (e : ∀ t i, p (recover t i) = back (s t i))
+    (a : Item.{max u v} → Exchanges.Letter) (b : Item.{max u v+1} → Exchanges.Letter) :
+    represents (sectionView p (upstairs.{u,v} a b) 22)
+      (options s (glazing.{u,v} (draw ∘ a) (draw ∘ b))) := by
+  apply decode glazeOrder
+  · change ∀ i ∈ glazeOrder, i < 22
+    decide
+  intro i j
+  unfold adapt look
+  simp only [e]
+  rfl
+
+end
+end Galleries
+
+/- GalleryRoots.lean -/
+namespace Galleries
+open Classical
+noncomputable section
+
+open Exchanges (Lens labels fixed scans)
+set_option maxRecDepth 4096
+set_option maxHeartbeats 2000000
+
+def constant (i : Nat) : Swatch := fun _ => (standards[i]?).getD (grey 0)
+
+theorem fixedSwatches : represents (fixed.map (fun p _ => p))
+    (standards.map (fun a _ => a)) := by
+  let ids := [4,3,1,0,2,8,7,9,5,6,13,14,15,10,11,12]
+  have h : (fixed.map (fun p _ => p)).map adapt = ids.map constant := by rfl
+  intro f b
+  have t := List.mem_map_of_mem (f:=adapt) b
+  rw [h] at t
+  obtain ⟨i,a,rfl'⟩ := List.mem_map.mp t
+  have u : ∀ i ∈ ids, i < standards.length := by decide
+  rw [← rfl']
+  exact List.mem_map.mpr ⟨_,List.getElem_mem (u _ a),by funext t;simp [constant,u _ a]⟩
+
+abbrev lightOrder := [8,8,9,0,2,3,4,1,5,11,10,12,13]
+abbrev pictures : List (Tool Tile) := [fun a _ => a,Tile.lay]
+abbrev levels := blend.map (fun f a b => grey (f a b))
+
+theorem lampTable (i j) : (List.range 16).map (fun k => adapt (look labels i j k)) =
+    [pick Palette.images pictures i j 0, pick Palette.images pictures i j 1,
+     pick Palette.images pictures j i 0] ++
+    [pick Palette.light levels i j 8, pick Palette.light levels j i 8] ++
+    (lightOrder.drop 2).map (pick Palette.light levels i j) := by
+  change (fun t => draw (mail (t.images i))) ::
+    (fun t => draw (Exchanges.attach (mail (t.images i)) (mail (t.images j)))) ::
+    (fun t => draw (mail (t.images j))) ::
+    ((List.range 16).drop 3).map (fun k => adapt (look labels i j k)) = _
+  simp only [added,drawMail]
+  rfl
+
+theorem allPrimary : represents ((fixed.map (fun p _ => p)) ++ scans labels 16) primary := by
+  intro f h
+  unfold primary
+  rcases List.mem_append.mp h with e|e
+  · exact List.mem_append_left _ (List.mem_append_left _ (fixedSwatches _ e))
+  obtain ⟨i,_,v⟩ := List.mem_flatMap.mp e
+  obtain ⟨j,_,a⟩ := List.mem_flatMap.mp v
+  obtain ⟨k,b,rfl⟩ := List.mem_map.mp a
+  have t := List.mem_map_of_mem (f:=fun k => adapt (look labels i j k)) b
+  rw [lampTable] at t
+  change adapt (look labels i j k) ∈ _
+  rcases List.mem_append.mp t with g|g
+  · rcases List.mem_append.mp g with w|w
+    · apply List.mem_append_left
+      apply List.mem_append_right
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at w
+      rcases w with w|w|w <;> rw [w] <;> exact included (by decide)
+    apply List.mem_append_right
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at w
+    rcases w with w|w <;> rw [w] <;> exact included (by decide)
+  obtain ⟨u,c,d⟩ := List.mem_map.mp g
+  have w : ∀ i ∈ lightOrder.drop 2, i < levels.length := by decide
+  exact List.mem_append_right _ (d ▸ included (s:=Palette.light) (i:=i) (j:=j) (w _ c))
+
+end
+end Galleries
+
+/- GalleryMatch.lean -/
+namespace Galleries
+open Classical
+noncomputable section
+
+open Exchanges (Drawer lo mid high top last)
+set_option maxRecDepth 4096
+set_option maxHeartbeats 3200000
+
+theorem everyLens : represents Exchanges.lenses swatches :=
+  (((((((((((((allPrimary.add
+    (basic Palette.matte Drawer.first (fun _ _ => rfl) lo mid)).add
+    (basic Palette.silk Drawer.second (fun _ _ => rfl) mid high)).add
+    (basic Palette.satin Drawer.third (fun _ _ => rfl) high top)).add
+    (basic Palette.gloss Drawer.fourth (fun _ _ => rfl) top last)).add
+    (coat.{0,0} Palette.matte Drawer.first (fun _ _ => rfl) lo mid)).add
+    (coat.{0,1} Palette.matte Drawer.first (fun _ _ => rfl) mid high)).add
+    (coat.{1,1} Palette.silk Drawer.second (fun _ _ => rfl) mid high)).add
+    (coat.{0,2} Palette.matte Drawer.first (fun _ _ => rfl) high top)).add
+    (coat.{1,2} Palette.silk Drawer.second (fun _ _ => rfl) high top)).add
+    (coat.{2,2} Palette.satin Drawer.third (fun _ _ => rfl) high top)).add
+    (coat.{0,3} Palette.matte Drawer.first (fun _ _ => rfl) top last)).add
+    (coat.{1,3} Palette.silk Drawer.second (fun _ _ => rfl) top last)).add
+    (coat.{2,3} Palette.satin Drawer.third (fun _ _ => rfl) top last)).add
+    (coat.{3,3} Palette.gloss Drawer.fourth (fun _ _ => rfl) top last)
+
+end
+end Galleries
+
+/- GalleryMove.lean -/
+/-! The first twenty tiles carry the old configuration. The extra
+five stay fixed throughout any one simulated move. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+open Exchanges (Slot Direction Office move)
+attribute [local irreducible] swatches backgrounds depth Exchanges.rounds Exchanges.lenses
+
+def enlarge (i : Slot) : Space := ⟨i.val, by omega⟩
+
+def office (x : Image) : Office :=
+  ⟨fun i => mail (x.1 (enlarge i)), recover x.2⟩
+
+def fixed (d : Direction) (k : Space) := ∀ i, some i = d → enlarge i ≠ k
+
+def line (d : Direction) : Plot Image := fun x y =>
+  (∀ k, fixed d k → x.1 k = y.1 k) ∧ (none ≠ d → x.2 = y.2)
+
+theorem line0 (d) : printAt 0 (line d) := by
+  cases d with
+  | none => exact ((across (fixed none)).take (art.all _ _)).sameAs (by simp [line,meet])
+  | some k => exact ((across (fixed (some k))).take colours).sameAs (by simp [line,meet,same])
+
+variable {x y z : Image} {d : Direction}
+
+theorem turnLine (a : line d x y) : line d y x :=
+  ⟨fun k h => (a.1 k h).symm,fun h => (a.2 h).symm⟩
+
+theorem walk (a : line d x y) (b : line d y z) : line d x z :=
+  ⟨fun k h => (a.1 k h).trans (b.1 _ h),fun h => (a.2 h).trans (b.2 h)⟩
+
+theorem acts (a : line d x y) : move d (office x) (office y) := by
+  constructor
+  · intro i h
+    apply congrArg mail
+    apply a.1
+    intro j w e
+    have t : j = i := Fin.ext (congrArg (fun k : Space => k.val) e)
+    exact h (t ▸ w)
+  exact fun h => congrArg recover (a.2 h)
+
+def replace (x : Image) (p : Office) : Image :=
+  (fun k => if h : k.val < 20 then draw (p.slot ⟨k.val,h⟩) else x.1 k,paint p.tray)
+
+theorem replaced (x p) : office (replace x p) = p := by
+  have a (i : Slot) : (replace x p).1 (enlarge i) = draw (p.slot i) := by
+    simp [replace,enlarge]
+  unfold office
+  simp only [a,mailDraw]
+  rw [show (replace x p).2 = paint p.tray from rfl,recovered]
+
+theorem realizes {p} (u : move d (office x) p) : line d x (replace x p) := by
+  constructor
+  · intro k b
+    by_cases h : k.val < 20
+    · let i : Slot := ⟨k.val,h⟩
+      have q := u.1 i (fun a => b i a rfl)
+      change mail (x.1 k) = p.slot i at q
+      change x.1 k = if e : k.val < 20 then draw (p.slot ⟨k.val,e⟩) else x.1 k
+      rw [dite_eq_left h,← q,drawMail]
+    simp [replace,h]
+  intro b
+  change x.2 = paint p.tray
+  rw [← u.2 b]
+  exact (repainted _).symm
+
+theorem separate (a : line d x y) (u : office x = office y) : x = y := by
+  apply Prod.ext
+  · funext k
+    by_cases b : k.val < 20
+    · exact mailEq.mp (congrArg (fun p : Office => p.slot ⟨k.val,b⟩) u)
+    apply a.1
+    intro i _ h
+    have := congrArg (fun k : Space => k.val) h
+    unfold enlarge at this
+    simp only at this
+    omega
+  simpa only [office,repainted] using congrArg (fun p : Office => paint p.tray) u
+
+end
+end Galleries
+
+/- GalleryTrace.lean -/
+namespace Galleries
+open Classical
+noncomputable section
+
+open Exchanges (Office Test checks read Slot)
+attribute [local irreducible] swatches backgrounds depth Exchanges.rounds Exchanges.lenses checks
+
+def prints (n : Nat) (p : Test) :=
+  printAt n (face (fun x => p (office x)))
+
+def copies (n : Nat) (l : List Test) := ∀ p ∈ l, prints n p
+
+theorem initial : copies 1 checks := by
+  intro p b
+  unfold checks at b
+  obtain ⟨i,_,e⟩ := List.mem_flatMap.mp b
+  rcases List.mem_append.mp e with s|s
+  · obtain ⟨f,h,rfl⟩ := List.mem_map.mp s
+    have z := tint (enlarge i) (everyLens f h)
+    apply (identical.only z).sameAs
+    intro x _
+    exact (mailEq (x:=x.1 (enlarge i)) (y:=draw (f (recover x.2)))).symm.trans
+      (by rw [mailDraw];rfl)
+  obtain ⟨j,_,k⟩ := List.mem_flatMap.mp s
+  rcases List.mem_cons.mp k with rfl|t
+  · apply (identical.only (samples (enlarge i) (enlarge j))).sameAs
+    exact fun _ _ => mailEq.symm
+  obtain ⟨m,_,rfl⟩ := List.mem_map.mp t
+  apply (identical.only (overlay (enlarge i) (enlarge j) (enlarge m))).sameAs
+  intro x y
+  exact (mailEq (x:=x.1 (enlarge i)) (y:=Tile.lay (x.1 (enlarge j)) (x.1 (enlarge m)))).symm.trans
+    (by rw [mail];rfl)
+
+theorem agree {l : List Test} {n} (w : copies n l) (r : Office) :
+    prints n (fun s => read l s = read l r) := by
+  let F (p : Test) := if p r then face (fun x => p (office x))
+    else negative (face (fun x => p (office x)))
+  have a (p) (v : p ∈ l) : printAt n (F p) := by
+    unfold F
+    split
+    · exact w _ v
+    exact art.neg (w _ v)
+  apply (art.every l F a).sameAs
+  intro x y
+  have b (p : Test) : F p x y ↔ (p (office x) ↔ p r) := by
+    by_cases e : p r <;> simp [F,e,face,negative]
+  constructor
+  · intro h
+    apply List.filter_congr
+    intro p u
+    exact decide_eq_decide.mpr ((b p).mp (h p u))
+  exact fun h p v => (b p).mpr (Exchanges.readEq h v)
+
+theorem chip {l : List Test} {n} (w : copies n l) (c : List Test) :
+    prints n (fun s => read l s = c) := by
+  by_cases e : ∃ r, read l r = c
+  · obtain ⟨r,rfl⟩ := e
+    exact agree w _
+  apply art.sameAs (blank _ _)
+  exact fun _ _ => ⟨False.elim,fun v => e ⟨_,v⟩⟩
+
+end
+end Galleries
+
+/- GalleryTwo.lean -/
+/-! The second witness costs just one more relational product.
+Changing one part twice leaves every fixed part unchanged. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+open Exchanges (Office Test Direction move)
+attribute [local irreducible] swatches backgrounds depth Exchanges.rounds Exchanges.lenses Exchanges.checks
+
+variable {n : Nat} {p : Test}
+
+theorem prints.extend (a : prints n p) {m} (b : n ≤ m) : prints m p :=
+  art.pad a b
+
+theorem prints.first (a : prints n p) (d : Direction) :
+    prints (n+1) (fun x => ∃ y, move d x y ∧ p y) := by
+  apply (((line0 d).pad (Nat.zero_le n)).via a).sameAs
+  intro x _
+  constructor
+  · rintro ⟨y,b,e⟩
+    exact ⟨_,acts b,e⟩
+  rintro ⟨y,b,e⟩
+  exact ⟨_,realizes b,show p (office (replace x y)) from by rw [replaced];exact e⟩
+
+theorem prints.second (a : prints n p) (d : Direction) :
+    prints (n+2) (fun x => ∃ y z, y ≠ z ∧ (move d x y ∧ p y) ∧ (move d x z ∧ p z)) := by
+  have link := (line0 d).pad (Nat.zero_le n)
+  have distinct := link.take (identical.neg.pad (Nat.zero_le n))
+  have two := (art.pad a (Nat.le_succ n)).take (distinct.via a)
+  apply ((link.pad (Nat.le_succ n)).via two).sameAs
+  intro x _
+  constructor
+  · rintro ⟨y,g,h,z,⟨u,v⟩,b⟩
+    exact ⟨_,_,fun e => v (separate u e),⟨acts g,h⟩,acts (walk g u),b⟩
+  rintro ⟨y,z,w,⟨a,b⟩,c,e⟩
+  have d1 := realizes a
+  have d2 := realizes c
+  have v : replace x y ≠ replace x z := fun t => w
+    ((replaced x y).symm.trans ((congrArg office t).trans (replaced x z)))
+  refine ⟨_,d1,?_,_,⟨walk (turnLine d1) d2,v⟩,?_⟩
+  · change p (office (replace x y))
+    rwa [replaced]
+  change p (office (replace x z))
+  rwa [replaced]
+
+theorem refine {l} (u : copies n l) : copies (n+2) (Exchanges.refine l) := by
+  intro f a
+  rcases List.mem_append.mp a with e|e
+  · exact (u _ e).extend (Nat.le_add_right _ _)
+  obtain ⟨d,_,t⟩ := List.mem_flatMap.mp e
+  obtain ⟨c,_,v⟩ := List.mem_flatMap.mp t
+  have b := chip u c
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at v
+  rcases v with rfl|rfl
+  · exact (b.first d).extend (Nat.le_succ _)
+  exact b.second d
+
+theorem layoutTests (m : Nat) : copies (1+2*m) (Exchanges.tests m) := by
+  induction m with
+  | zero => exact initial
+  | succ n ih =>
+    rw [Nat.mul_succ,← Nat.add_assoc,Exchanges.tests]
+    exact refine ih
+
+end
+end Galleries
+
+/- GalleryPair.lean -/
+/-! Combine both images through one intermediate image. Its first tile
+comes from the left and all its other tiles come from the right. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+open Exchanges (Office Test rounds tests hue read start address rear front)
+attribute [local irreducible] swatches backgrounds depth rounds Exchanges.lenses Exchanges.checks Parity.depth
+
+abbrev layers := 1+2*rounds
+
+theorem saturated {p : Test}
+    (e : ∀ x y, hue rounds x = hue rounds y → (p x ↔ p y)) : prints layers p := by
+  let colours := (Exchanges.sublists (tests rounds)).filter
+    (fun c => decide (∃ x, hue rounds x = c ∧ p x))
+  have a := art.every colours
+    (fun c => negative (face (fun x => hue rounds (office x) = c)))
+    (l:=backgrounds) (n:=layers) (fun c _ => art.neg (chip (layoutTests _) c))
+  apply a.neg.sameAs
+  intro x z
+  change (¬∀ c ∈ colours, ¬ hue rounds (office x) = c) ↔ p (office x)
+  constructor
+  · intro b
+    apply Classical.byContradiction
+    intro u
+    apply b
+    intro c h q
+    obtain ⟨y,r,v⟩ := of_decide_eq_true (List.mem_filter.mp h).2
+    exact u ((e _ _ (q.trans r.symm)).mpr v)
+  intro y w
+  apply w _ _ rfl
+  exact List.mem_filter.mpr ⟨Exchanges.keepRead _ _,decide_eq_true ⟨_,rfl,y⟩⟩
+
+theorem asStart (i) : office (solid i) = start i := rfl
+
+def signal (g : Locks.Gate) : Test :=
+  fun s => Exchanges.linked g (Exchanges.showAt front s)
+
+theorem forge {g} (a : Spectrum.binary g) : prints layers (signal g) :=
+  saturated fun _ _ h => Exchanges.translation (Exchanges.circuit a) front Exchanges.frontOk _ _
+    (Exchanges.earlier h (Nat.le_trans (Nat.le_add_right _ 18) Exchanges.allowance))
+
+theorem mixed {g : Locks.Gate} {x : Image} {i j}
+    (a : (solid i).1 0 = x.1 0)
+    (b : ∀ k, k ≠ 0 → x.1 k = (solid j).1 k) :
+    signal g (office x) ↔ g i j := by
+  have u : (office x).slot 0 = address i := by
+    change mail (x.1 0) = _
+    rw [← a];rfl
+  have v (k) : (Exchanges.showAt rear (office x)).1 k = Parity.natKey j := by
+    have r : enlarge (rear k) ≠ 0 := fun h =>
+      Nat.succ_ne_zero _ (congrArg (fun m : Space => m.val) h)
+    change Exchanges.send (mail (x.1 (enlarge (rear k)))) = _
+    rw [b _ r]
+    exact Exchanges.parcelKey j
+  have w := Exchanges.rearSlot v
+  have p := Caucus.result (g:=g) (Exchanges.frontSlot u) w
+  exact ⟨fun t => p.mp t.2,fun t => ⟨⟨_,w⟩,p.mpr t⟩⟩
+
+def pair (g : Locks.Gate) : Plot Image :=
+  join (pixel 0 0) (meet (face (fun x => signal g (office x)))
+    (fun x y => ∀ k, k ≠ 0 → x.1 k = y.1 k))
+
+theorem printed {g} (a : Spectrum.binary g) : printAt (layers+1) (pair g) :=
+  ((samples _ _).pad (Nat.zero_le _)).via
+    (art.take (forge a) ((across _).pad (Nat.zero_le _)))
+
+theorem answer {g} (i j) : pair g (solid i) (solid j) ↔ g i j := by
+  constructor
+  · rintro ⟨x,a,t,b⟩
+    exact (mixed a b).mp t
+  intro z
+  let x : Image := (fun k => if k = 0 then grey i else grey j,clear)
+  have a : (solid i).1 0 = x.1 0 := rfl
+  have b : ∀ k, k ≠ 0 → x.1 k = (solid j).1 k := fun k h => by simp [x,solid,h]
+  exact ⟨x,a,(mixed a b).mpr z,b⟩
+
+end
+end Galleries
+
+/- GalleryExposure.lean -/
+namespace Galleries
+open Classical
+noncomputable section
+
+open Exchanges (rounds start hue eligible)
+attribute [local irreducible] swatches backgrounds depth rounds Exchanges.lenses Exchanges.checks Parity.depth
+
+theorem stripTest : printAt 1 (face (fun x => ∃ i, x = solid i)) := by
+  have u : printAt 0 calibrate := art.atom (by unfold backgrounds;exact List.mem_cons_self)
+  apply (u.reflect.via (art.all _ _)).sameAs
+  intro x _
+  constructor
+  · rintro ⟨y,a,_⟩
+    exact ⟨_,a⟩
+  rintro ⟨i,rfl⟩
+  exact ⟨(fun _ => grey 0,{clear with light := fun _ => i}),rfl,trivial⟩
+
+def together (j k : Nat) := hue rounds (start k) = hue rounds (start j)
+
+def patch (j : Nat) : Plot Image :=
+  face fun x => ∃ k, x = solid k ∧ together j k
+
+theorem patchTest (j) : printAt layers (patch j) := by
+  have a := agree (layoutTests rounds) (start j)
+  apply ((stripTest.pad (Nat.le_add_right 1 _)).take a).sameAs
+  intro x _
+  constructor
+  · rintro ⟨⟨k,rfl⟩,b⟩
+    exact ⟨k,rfl,by rw [together,← asStart k];exact b⟩
+  rintro ⟨k,rfl,b⟩
+  exact ⟨⟨k,rfl⟩,by rw [together,← asStart k] at b;exact b⟩
+
+def reach (g : Locks.Gate) (j : Nat) := join (pair g) (patch j)
+def expose (g : Locks.Gate) (j : Nat) := meet (reach g j) (turn (reach g j))
+def active (g : Locks.Gate) (j i : Nat) := ∃ k, together j k ∧ g i k
+
+theorem attainable {g} (a : Spectrum.binary g) (j) : printAt (layers+2) (expose g j) := by
+  have t := (printed a).via ((patchTest j).pad (Nat.le_succ _))
+  exact t.take t.reflect
+
+theorem exposure {g} {j i y} : reach g j (solid i) y ↔ active g j i := by
+  constructor
+  · rintro ⟨_,a,k,rfl,b⟩
+    exact ⟨k,b,(answer _ _).mp a⟩
+  rintro ⟨k,b,a⟩
+  exact ⟨_,(answer _ _).mpr a,k,rfl,b⟩
+
+theorem drawn {g j} (c) :
+    project solid (expose g j) c ↔ active g j c.1 ∧ active g j c.2 :=
+  and_congr exposure exposure
+
+theorem pairs (k) : 2^k ≤ arrangements (k+1) := by
+  induction k with
+  | zero => decide
+  | succ k h =>
+    rw [Nat.pow_succ,arrangements]
+    exact Nat.mul_le_mul h (by omega)
+
+theorem supplies (m n : Nat) (h : m+4 ≤ n) : 1+2*2^m+2 ≤ arrangements n := by
+  cases n with
+  | zero => omega
+  | succ k =>
+    apply Nat.le_trans _ (pairs k)
+    have a := Nat.pow_le_pow_right (by decide : 0 < 2) (show m+3 ≤ k by omega)
+    rw [Nat.pow_add] at a
+    have v : 0 < 2^m := Nat.pow_pos (by decide)
+    omega
+
+set_option exponentiation.threshold 262144 in
+theorem enough : layers+2 ≤ depth := by
+  delta depth layers rounds
+  exact supplies (2^18) (2^25) (by decide)
+
+end
+end Galleries
+
+/- GallerySpan.lean -/
+/-! A single finite class selects a whole initial segment of counters.
+Two copies of this segment give a square of allowed pairs. -/
+
+namespace Galleries
+open Classical
+noncomputable section
+
+open Exchanges (eligible)
+attribute [local irreducible] swatches backgrounds depth Exchanges.rounds Exchanges.lenses
+  Exchanges.checks Parity.depth TreeColors.hundredSecondEntry
+
+def cover (H : Nat → Nat) (i k : Nat) := i ≤ H ((k+1)*(k+1))
+
+theorem down (H) (j) : lower (project solid (expose (cover H) j)) := by
+  intro a b i k p u v
+  obtain ⟨⟨r,d,h⟩,⟨s,e,t⟩⟩ := (drawn _).mp p
+  exact (drawn _).mpr ⟨⟨r,d,Nat.le_trans u h⟩,s,e,Nat.le_trans v t⟩
+
+theorem within {j} (H) (b : eligible j) : bounded (project solid (expose (cover H) j)) := by
+  obtain ⟨m,a⟩ := b
+  obtain ⟨n,w⟩ := Parity.ceil (fun k => H ((k+1)*(k+1))) (List.range m)
+  refine ⟨n,?_⟩
+  intro c u
+  obtain ⟨⟨r,s,h⟩,⟨p,t,e⟩⟩ := (drawn c).mp u
+  exact ⟨Nat.lt_of_le_of_lt h (w r (List.mem_range.mpr (a r s))),
+         Nat.lt_of_le_of_lt e (w p (List.mem_range.mpr (a p t)))⟩
+
+theorem square {H : Nat → Nat} {j} (a : Spectrum.binary (cover H)) (b : eligible j) :
+    (H ((j+1)*(j+1))+1)^2 ≤ score := by
+  let k := H ((j+1)*(j+1))+1
+  have r (c : Cell) (s : c ∈ grid k) : project solid (expose (cover H) j) c := by
+    obtain ⟨u,v⟩ := inGrid.mp s
+    exact (drawn _).mpr ⟨⟨j,rfl,Nat.le_of_lt_succ u⟩,j,rfl,Nat.le_of_lt_succ v⟩
+  have p := deal (ordered k) (fun c h => (inGrid.mp h).2) (down H j) r
+  have t : possible backgrounds solid depth (grid k).length :=
+    ⟨_,_,(attainable a j).pad enough,⟨down H j,within H b⟩,p⟩
+  have w := (optimum backgrounds solid depth).2 _ t
+  rw [gridArea] at w
+  rw [Nat.pow_two]
+  exact w
+
+theorem longAddress : ∃ j, eligible j ∧ TreeColors.hundredSecondEntry ≤ (j+1)*(j+1) := by
+  obtain ⟨l,n,e⟩ := Exchanges.listAll
+  have u := TreeColors.hundredSecondExact n e
+  have b : l ≠ [] := by
+    intro z
+    have g := TreeColors.hundredSecondLarge
+    rw [u,z] at g
+    contradiction
+  obtain ⟨j,h,q⟩ := Exchanges.peak l id b
+  have d : l.length ≤ j+1 := by
+    rw [← List.length_range (n:=j+1)]
+    exact n.length_le_of_subset (fun {i} v => List.mem_range.mpr (Nat.lt_succ_of_le (q i v)))
+  refine ⟨j,(e j).mp h,?_⟩
+  rw [u]
+  exact Nat.le_trans (Nat.div_le_self _ _) (Nat.mul_le_mul d d)
+
+theorem exceeds {H} (a : Spectrum.binary (cover H)) :
+    ∃ y, TreeColors.hundredSecondEntry ≤ y ∧ (H y+1)^2 ≤ score := by
+  obtain ⟨j,b,e⟩ := longAddress
+  exact ⟨_,e,square a b⟩
+
+end
+end Galleries
+
+/- ZenithRules.lean -/
+/-! A comparison scale. A drive acts on the entire sequence of
+transformations, one function type above an Orbit climb. -/
+
+namespace Zenith
+open Classical
+noncomputable section
+open Orbit (Climb Turn)
+open Substitution (Shift)
+
+abbrev Drive := Climb → Climb
+
+def cycles (f : Drive) (s : Climb) : Nat → Climb
+  | 0 => s
+  | n+1 => f (cycles f s n)
+
+def surge (f : Drive) (s : Climb) (w : Turn) (v : Shift) (u : Strata.Update)
+    (t : Spectrum.Map) (p : Nat → Nat) (x : Nat) :=
+  cycles f s (p x) w v u t p x
+
+def flight := surge (surge Orbit.beyond) Substitution.cross Strata.ring
+  Spectrum.chorus (Spectrum.chorus Cadence.sweep) Cadence.flight
+
+def height (p : Nat → Nat) (x : Nat) := p (flight (Apogee.height p) x + 2)
+
+def condition (Y : Type 2) (i j : Nat) :=
+  ∃ p, Harmonics.traceOf Y p ∧ i ≤ height p ((j+1)*(j+1))
+
+def limit := height Kinetic.pulse
+
+theorem answers (i j) : (∃ Y, condition Y i j) ↔ Galleries.cover limit i j := by
+  constructor
+  · rintro ⟨Y,p,t,h⟩
+    rw [← (Harmonics.traceExactly _).mp ⟨Y,t⟩] at h
+    exact h
+  intro h
+  obtain ⟨Y,t⟩ := (Harmonics.traceExactly _).mpr rfl
+  exact ⟨Y,_,t,h⟩
+
+end
+end Zenith
+
+/- HarmonicsZenith.lean -/
+namespace Harmonics
+open Classical FlatTables
+noncomputable section
+universe u
+set_option maxHeartbeats 3500000
+set_option synthInstance.maxSize 24000
+set_option synthInstance.maxHeartbeats 800000
+set_option maxRecDepth 4096
+attribute [local irreducible] Gate Form Desk.with Fed
+
+theorem Gate.zn_cycles {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires (wires (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))) (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))))) (wires (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))) (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))))) (wires (wires (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))) (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))))) (wires Clock (wires (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))) (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))))))))) e (fun _ _ => @Zenith.cycles) 2320 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := h1.map h1
+    let h3 := h2.map h2
+    let h4 := h3.map h3
+    let h5 := h4.map h4
+    let h6 := h5.map h5
+    let h7 := h6.map h6
+    let h10 := h7.map (h6.map (Form.num.map h6))
+    let h11 := e.with h10
+    let h12 := h11.with h7
+    let h13 := h12.with h6
+    let h16 := ((h10.here e).under h7).under h6
+    let h18 := (h7.here h11).under h6
+    let h20 := h6.here h12
+    let h27 := h13.with Form.num
+    let h29 := h18.under Form.num
+    let h32 := ((h16.under Form.num).ap h29).ap (h20.under Form.num)
+    let h33 := Form.num.here h13
+    let h41 := h7.every (h6.every (Form.num.every ((h32.ap (h33.succ)).test (h29.ap (h32.ap h33)))))
+    refine h10.solve ((h7.every (h6.every ((((h16.ap h18).ap h20).ap (Gate.nat 0 h13)).test h20))).and h41) ?_
+    intro Y i f
+    dsimp only
+    constructor
+    · rintro ⟨a,b⟩
+      funext u v k
+      induction k with
+      | zero => exact (a u v).symm
+      | succ k h => rw [Zenith.cycles.eq_2,b,← h]
+    rintro rfl
+    exact ⟨Zenith.cycles.eq_1,Zenith.cycles.eq_2⟩
+  decide
+
+theorem Gate.zn_surge {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires (wires (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))) (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))))) (wires (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))) (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))))) (wires (wires (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))) (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))))) (wires (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))) (wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))))))) e (fun _ _ => @Zenith.surge) 2550 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := h1.map h1
+    let h3 := h2.map h2
+    let h4 := h3.map h3
+    let h5 := h4.map h4
+    let h6 := h5.map h5
+    let h7 := h6.map h6
+    let h8 := e.with h7
+    let h9 := h8.with h6
+    let h10 := h9.with h5
+    let h11 := h10.with h4
+    let h12 := h11.with h3
+    let h13 := h12.with h2
+    let h14 := h13.with h1
+    let h24 := (((((((h7.here e).under h6).under h5).under h4).under h3).under h2).under h1).under Form.num
+    let h32 := ((((((h6.here h8).under h5).under h4).under h3).under h2).under h1).under Form.num
+    let h35 := (h1.here h13).under Form.num
+    let h36 := Form.num.here h14
+    let h44 := (((((h5.here h9).under h4).under h3).under h2).under h1).under Form.num
+    let h50 := ((((h4.here h10).under h3).under h2).under h1).under Form.num
+    let h55 := (((h3.here h11).under h2).under h1).under Form.num
+    let h56 := ((((((Gate.zn_cycles (h14.with Form.num)).ap h24).ap h32).ap (h35.ap h36)).ap h44).ap h50).ap h55
+    let h63 := Form.num.abstract Form.num (((h56.ap (((h2.here h12).under h1).under Form.num)).ap h35).ap h36)
+    let h69 := h6.abstract h6 (h5.abstract h5 (h4.abstract h4 (h3.abstract h3 (h2.abstract h2 (h1.abstract h1 h63)))))
+    exact (h7.abstract h7 h69)
+  decide
+
+theorem Gate.zn_flight {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires Clock Clock) (wires Clock Clock))) e (fun _ _ => @Zenith.flight) 2705 := by
+  apply Gate.grow
+  · let h1 := Gate.zn_surge e
+    let h9 := Gate.sp_chorus e
+    let h12 := h9.ap (Gate.cad_sweep e)
+    let h14 := Gate.cad_flight e
+    let h15 := (((((h1.ap (h1.ap (Gate.or_beyond e))).ap (Gate.su_cross e)).ap (Gate.st_ring e)).ap h9).ap h12).ap h14
+    exact h15
+  decide
+
+theorem Gate.zn_height {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires Clock Clock) (wires Clock Clock))) e (fun _ _ => @Zenith.height) 2860 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := e.with h1
+    let h3 := h2.with Form.num
+    let h5 := (h1.here e).under Form.num
+    let h13 := (Gate.l_add h3).ap (((Gate.zn_flight h3).ap ((Gate.ap_height h3).ap h5)).ap (Form.num.here h2))
+    exact (h1.abstract h1 (Form.num.abstract Form.num (h5.ap (h13.ap (Gate.nat 2 h3)))))
+  decide
+
+theorem Gate.zn_condition {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires Clock (wires Clock Flag))) e (fun Y _ => @Zenith.condition Y) 3100 := by
+  apply Gate.grow
+  · let h1 := e.with Form.num
+    let h2 := h1.with Form.num
+    let h3 := Form.num.map Form.num
+    let h4 := h2.with h3
+    let h6 := h3.here h2
+    let h21 := ((Gate.l_add h4).ap ((Form.num.here h1).under h3)).ap (Gate.nat 1 h4)
+    let h24 := ((Gate.zn_height h4).ap h6).ap (((Gate.l_mul h4).ap h21).ap h21)
+    let h25 := ((Gate.l_le h4).ap (((Form.num.here e).under Form.num).under h3)).ap h24
+    let h29 := Form.num.map Form.truth
+    exact (Form.num.abstract h29 (Form.num.abstract Form.truth (h3.some (((Gate.l_traceOf h4).ap h6).and h25))))
+  decide
+
+end
+end Harmonics
+
+/- ZenithGrowth.lean -/
+namespace Zenith
+open Classical
+noncomputable section
+open Orbit (Climb Turn expands)
+open Chime TreeColors Spectrum Strata Substitution
+
+theorem encoded : Spectrum.binary (Galleries.cover limit) :=
+  fromBox condition (Harmonics.Gate.zn_condition Harmonics.desk Harmonics.Form.num) _ answers
+
+structure ascends (D : Drive) : Prop where
+  again : ∀ {F}, expands F → expands (D F)
+  margin : ∀ {F W V U T p x}, expands F → enlarges W → grows V → pushes U → rising T →
+    fast p → 256 ≤ x → 2 * F W V U T p x < D F W V U T p x
+
+variable {D : Drive} {F : Climb} {W : Turn} {V : Shift} {U : Update} {T : Map}
+  {p : Rate} {n m x : Nat}
+
+theorem ascends.each (a : ascends D) (b : expands F) (n) :
+    expands (cycles D F n) := by
+  induction n with
+  | zero => exact b
+  | succ _ g => exact a.again g
+
+theorem ascends.order (a : ascends D) (b : expands F) (w : enlarges W)
+    (g : grows V) (l : pushes U) (u : rising T) (s : fast p) (h : 256 ≤ x) (c : n ≤ m) :
+    cycles D F n W V U T p x ≤ cycles D F m W V U T p x := by
+  induction c with
+  | refl => exact Nat.le_refl _
+  | @step k _ ih =>
+    have e := a.margin (a.each b k) w g l u s h
+    rw [cycles]
+    omega
+
+theorem ascends.higher (a : ascends D) (b : expands F) (w : enlarges W)
+    (g : grows V) (l : pushes U) (u : rising T) (s : fast p) (h : 256 ≤ x) (c : n < p x) :
+    2 * cycles D F n W V U T p x < surge D F W V U T p x :=
+  Nat.lt_of_lt_of_le (a.margin (a.each b n) w g l u s h) (a.order b w g l u s h (n:=n+1) c)
+
+theorem ascends.next (a : ascends D) : ascends (surge D) where
+  again b := {
+    again w := {
+      again g := {
+        again l := {
+          rise := fun u p s x h => ((((a.each b (p x)).again w).again g).again l).rise u p s x h
+          carry := fun u v p q s t d x y h z => Nat.le_trans
+            (((((a.each b (p x)).again w).again g).again l).carry u v p q s t d x y h z)
+            (a.order b w g l u t (Nat.le_trans h z) (d _ _ h z))
+          margin := fun u s h => ((((a.each b _).again w).again g).again l).margin u s h
+        }
+        margin := fun l u s h => (((a.each b _).again w).again g).margin l u s h
+      }
+      margin := fun g l u s h => ((a.each b _).again w).margin g l u s h
+    }
+    margin := fun w g l u s h => (a.each b _).margin w g l u s h
+  }
+  margin b w g l u s h := a.higher b w g l u s h (n:=0) (by have := s _ h; omega)
+
+theorem root : ascends Orbit.beyond where
+  again b := b.next
+  margin b w g l u s h := b.higher w g l u s h (n:=1) (by have := s _ h;omega)
+
+theorem swift : rising flight :=
+  ((((root.next.next.again Orbit.root).again ground).again Strata.base).again diagonal.more).rise
+    Cadence.takesOff
+
+theorem lift : lifts flight :=
+  ((((root.next.next.again Orbit.root).again ground).again Strata.base).again diagonal.more).carry
+    Cadence.takesOff Cadence.carries
+
+theorem oldStage (k) : Apogee.variations k = cycles Orbit.beyond Substitution.cross k := by
+  induction k with
+  | zero => rfl
+  | succ k h => rw [Apogee.variations,cycles,h]
+
+/-- Keep the fast function and its input fixed. -/
+theorem stronger (s : fast p) (h : 256 ≤ x) : 2 * Apogee.tune p x < flight p x := by
+  unfold Apogee.tune Apogee.part
+  rw [oldStage]
+  exact root.next.higher Orbit.root ground Strata.base diagonal.more Cadence.takesOff
+    s h (n:=1) (by have := s x h;omega)
+
+theorem measure : Spectrum.pays (flight (ArrowRows.step (Summit.count Summit.rank102))) limit :=
+  Apogee.measure.raise lift swift
+
+end
+end Zenith
+
+/- ZenithVictory.lean -/
+namespace TreeColors
+noncomputable section
+open ArrowRows
+set_option autoImplicit false
+
+attribute [local irreducible] Galleries.depth Galleries.backgrounds Exchanges.rounds
+  hundredSecondEntry hundredThirdEntry
+
+theorem hundredThirdArea {B l} (a : Galleries.diagram B) (s : Galleries.lists B l) :
+    Galleries.attained B l.length := Galleries.area a s
+
+theorem hundredThirdGrid (n) :
+    Galleries.attained (fun c => c.1 < n ∧ c.2 < n) (n*n) := by
+  rw [← Galleries.gridArea]
+  refine Galleries.area ⟨?_,n,fun _ h => h⟩ ⟨Galleries.noCopies (Galleries.ordered n),
+    fun _ => Galleries.inGrid⟩
+  exact fun h a b => ⟨Nat.lt_of_le_of_lt a h.1,Nat.lt_of_le_of_lt b h.2⟩
+
+theorem hundredThirdFinite (k) : Galleries.small (Galleries.printAt k) := Galleries.finite _ k
+
+theorem hundredThirdOptimum :
+    Galleries.possible Galleries.backgrounds Galleries.solid Galleries.depth hundredThirdEntry ∧
+    ∀ m, Galleries.possible Galleries.backgrounds Galleries.solid Galleries.depth m →
+      m ≤ hundredThirdEntry := by
+  unfold hundredThirdEntry Galleries.score
+  exact Galleries.optimum _ _ _
+
+theorem hundredThirdBudget : 1+2*Exchanges.rounds+2 ≤ Galleries.depth := Galleries.enough
+
+theorem hundredThirdSimulation (k) :
+    Galleries.copies (1+2*k) (Exchanges.tests k) := Galleries.layoutTests k
+
+theorem hundredThirdSquare :
+    ∃ y, hundredSecondEntry ≤ y ∧ (Zenith.limit y+1)^2 ≤ hundredThirdEntry := by
+  unfold hundredThirdEntry
+  exact Galleries.exceeds Zenith.encoded
+
+theorem hundredThirdScale {p x} (a : Chime.fast p) (h : 256 ≤ x) :
+    2 * Apogee.tune p x < Zenith.flight p x := Zenith.stronger a h
+
+namespace Summit
+
+def rank103 := Zenith.flight (step (count rank102))
+
+theorem doubleRow103 {x} (h : 256 ≤ x) : 2*step (count rank102) x < rank103 x :=
+  Zenith.swift _ (Chime.rowSpeed rank102) _ h
+
+theorem beyond103 {x} (h : 256 ≤ x) : step (count rank102) x < rank103 x := by
+  have := doubleRow103 h
+  omega
+
+theorem higher103 : Higher rank102 rank103 := by
+  intro x h
+  have := doubleRow103 h
+  have := indexUnder rank102 h
+  omega
+
+theorem area103 {x} (w : fits x hundredSecondEntry) :
+    (2^(step (count rank103) x)+2)^2 ≤ hundredThirdEntry := by
+  obtain ⟨y,a,e⟩ := hundredThirdSquare
+  have b := Zenith.measure ⟨w.1,Nat.le_trans w.2 a⟩
+  exact Nat.le_trans (Nat.pow_le_pow_left (Nat.succ_le_succ b) 2) e
+
+theorem terrace (n : Nat) : n < (n+2)^2 := by
+  rw [Nat.pow_two]
+  exact Nat.lt_of_lt_of_le (by omega : n < n+2) (Nat.le_mul_of_pos_left _ (by omega))
+
+theorem measured103 {x} (w : fits x hundredSecondEntry) :
+    2^(step (count rank103) x) < hundredThirdEntry :=
+  Nat.lt_of_lt_of_le (terrace _) (area103 w)
+
+theorem transfer103 {x} (w : fits x hundredSecondEntry) :
+    fits (step (count rank103) x) hundredThirdEntry ∧
+    step (count rank103) x < hundredThirdEntry := by
+  have u := Nat.lt_trans Nat.lt_two_pow_self (measured103 w)
+  have z := Nat.lt_of_le_of_lt (Nat.le_trans w.1 (Nat.le_mul_of_pos_left x (by decide : 0 < 2)))
+    (rowDoubles rank103 w.1)
+  exact ⟨⟨Nat.le_of_lt z,Nat.le_of_lt u⟩,u⟩
+
+end Summit
+
+namespace PlotScale
+theorem hundredThirdJump :
+    repeatOp unit (Summit.count Summit.rank103 hundredSecondEntry) hundredSecondEntry < hundredThirdEntry :=
+  (Summit.transfer103 ⟨hundredSecondLarge,Nat.le_refl _⟩).2
+end PlotScale
+
+theorem hundredThirdWins : hundredSecondEntry < hundredThirdEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) hundredSecondLarge))
+    (Fresh.single hundredSecondLarge PlotScale.hundredThirdJump)
+
+theorem hundredThirdWider : Altitude.Wider hundredFirstEntry hundredSecondEntry hundredThirdEntry :=
+  Fresh.shift hundredFirstLarge hundredSecondWins (Fresh.single hundredSecondLarge PlotScale.hundredThirdJump)
+
+theorem hundredThirdLarge : 256 ≤ hundredThirdEntry :=
+  Nat.le_trans hundredSecondLarge (Nat.le_of_lt hundredThirdWins)
+
+end
+end TreeColors
+
 namespace TreeColors.ArrowRows
 open PlotScale
 noncomputable section
@@ -77521,6 +79340,10 @@ def curve102 (r : Nat) := step (Summit.count Summit.rank102) (curve101 r)
 theorem bound102 {r} (h : 2^r ≤ entry) :
     fits (curve102 r) hundredSecondEntry ∧ curve102 r < hundredSecondEntry :=
   Summit.transfer102 (bound101 h).1
+def curve103 (r : Nat) := step (Summit.count Summit.rank103) (curve102 r)
+theorem bound103 {r} (h : 2^r ≤ entry) :
+    fits (curve103 r) hundredThirdEntry ∧ curve103 r < hundredThirdEntry :=
+  Summit.transfer103 (bound102 h).1
 end
 end TreeColors.ArrowRows
 
@@ -78186,10 +80009,22 @@ theorem more102 {x} (h : 256 ≤ x) :
 theorem leap102 {x} (h : 256 ≤ x) :
     ArrowRows.step (Summit.count Summit.rank101) x < Summit.rank102 x :=
   Summit.beyond102 h
-noncomputable def previousValue := hundredFirstEntry
-noncomputable def latestValue := hundredSecondEntry
+theorem link103 : hundredSecondEntry < hundredThirdEntry := hundredThirdWins
+theorem chain103 : entry < hundredThirdEntry := Nat.lt_trans chain102 link103
+theorem value103 : hundredThirdEntry = Galleries.score := rfl
+theorem faster103 : Altitude.Wider hundredFirstEntry hundredSecondEntry hundredThirdEntry := hundredThirdWider
+theorem beyond103 : seventySixthEntry < hundredThirdEntry := Nat.lt_trans beyond102 link103
+theorem increase103 : Summit.Higher Summit.rank102 Summit.rank103 := Summit.higher103
+theorem more103 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank102 x < Summit.count Summit.rank103 x :=
+  Summit.strictCount increase103 h
+theorem leap103 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank102) x < Summit.rank103 x :=
+  Summit.beyond103 h
+noncomputable def previousValue := hundredSecondEntry
+noncomputable def latestValue := hundredThirdEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond101,link102⟩
+  ⟨beyond102,link103⟩
 end TreeColors.Certificate
 
 namespace TreeColors.StrictOrder
@@ -78315,9 +80150,10 @@ noncomputable def values : List Nat :=
    ninetyNinthEntry,
    hundredthEntry,
    hundredFirstEntry,
-   hundredSecondEntry]
+   hundredSecondEntry,
+   hundredThirdEntry]
 
-theorem count : values.length = 102 := rfl
+theorem count : values.length = 103 := rfl
 
 set_option maxRecDepth 8192 in
 theorem increasing : List.Pairwise Nat.lt values :=
@@ -78422,6 +80258,7 @@ theorem increasing : List.Pairwise Nat.lt values :=
   prepend Certificate.link100 <|
   prepend Certificate.link101 <|
   prepend Certificate.link102 <|
+  prepend Certificate.link103 <|
   List.pairwise_singleton _ _
 
 theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
@@ -78799,6 +80636,8 @@ theorem margin101 : Clears hundredthEntry hundredFirstEntry :=
   iterate margin100.base (scaleUp Summit.rank101 _ margin100.base) PlotScale.hundredFirstJump
 theorem margin102 : Clears hundredFirstEntry hundredSecondEntry :=
   iterate margin101.base (scaleUp Summit.rank102 _ margin101.base) PlotScale.hundredSecondJump
+theorem margin103 : Clears hundredSecondEntry hundredThirdEntry :=
+  iterate margin102.base (scaleUp Summit.rank103 _ margin102.base) PlotScale.hundredThirdJump
 
 open StrictOrder
 set_option maxRecDepth 8192 in
@@ -78904,6 +80743,7 @@ theorem allMargins : List.Pairwise Clears values :=
   prepend margin100 <|
   prepend margin101 <|
   prepend margin102 <|
+  prepend margin103 <|
   List.pairwise_singleton _ _
 
 theorem gapHeights : Separated (gaps values) := layered (taller allMargins).1
@@ -78918,7 +80758,7 @@ theorem allRatios : List.Pairwise (fun a b => 2^a < b) (ratios values) :=
 theorem increasingGaps : List.Pairwise Nat.lt (gaps values) := increase allGaps
 theorem increasingRatios : List.Pairwise Nat.lt (ratios values) := increase allRatios
 
-theorem gapCount : (gaps values).length = 101 := by
+theorem gapCount : (gaps values).length = 102 := by
   rw [(sizes _).1,StrictOrder.count]
 
 end TreeColors.Acceleration
@@ -79046,6 +80886,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Acceleration.margin100
 #print axioms TreeColors.Acceleration.margin101
 #print axioms TreeColors.Acceleration.margin102
+#print axioms TreeColors.Acceleration.margin103
 #print axioms TreeColors.StrictOrder.literal
 #print axioms TreeColors.StrictOrder.ordinary
 #print axioms TreeColors.StrictOrder.check
@@ -80507,6 +82348,23 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Summit.measured102
 #print axioms TreeColors.Summit.transfer102
 #print axioms TreeColors.PlotScale.hundredSecondJump
+#print axioms TreeColors.hundredThirdEntry
+#print axioms TreeColors.hundredThirdWins
+#print axioms TreeColors.hundredThirdArea
+#print axioms TreeColors.hundredThirdGrid
+#print axioms TreeColors.hundredThirdFinite
+#print axioms TreeColors.hundredThirdOptimum
+#print axioms TreeColors.hundredThirdBudget
+#print axioms TreeColors.hundredThirdSimulation
+#print axioms TreeColors.hundredThirdSquare
+#print axioms TreeColors.hundredThirdScale
+#print axioms TreeColors.hundredThirdWider
+#print axioms TreeColors.hundredThirdLarge
+#print axioms TreeColors.Summit.doubleRow103
+#print axioms TreeColors.Summit.area103
+#print axioms TreeColors.Summit.measured103
+#print axioms TreeColors.Summit.transfer103
+#print axioms TreeColors.PlotScale.hundredThirdJump
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -80609,6 +82467,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.ArrowRows.bound100
 #print axioms TreeColors.ArrowRows.bound101
 #print axioms TreeColors.ArrowRows.bound102
+#print axioms TreeColors.ArrowRows.bound103
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -80826,6 +82685,11 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.beyond102
 #print axioms TreeColors.Certificate.increase102
 #print axioms TreeColors.Certificate.more102
+#print axioms TreeColors.Certificate.value103
+#print axioms TreeColors.Certificate.faster103
+#print axioms TreeColors.Certificate.beyond103
+#print axioms TreeColors.Certificate.increase103
+#print axioms TreeColors.Certificate.more103
 #print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.leap082
 #print axioms TreeColors.Certificate.leap083
@@ -80848,6 +82712,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.leap100
 #print axioms TreeColors.Certificate.leap101
 #print axioms TreeColors.Certificate.leap102
+#print axioms TreeColors.Certificate.leap103
 #print axioms TreeColors.Certificate.method082
 #print axioms TreeColors.Certificate.common082
 #print axioms TreeColors.Certificate.equalStart082
@@ -80879,4 +82744,4 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.common091
 #print axioms TreeColors.Certificate.equalStart091
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain102
+#print axioms TreeColors.Certificate.chain103
