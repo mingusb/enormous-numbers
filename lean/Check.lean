@@ -157,6 +157,10 @@ import ColorOdometer
 import ColorDial
 import ColorPisano
 import ColorReturn
+import ColorBoard
+import ColorPartite
+import ColorDisplay
+import ColorCrossing
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -263,6 +267,8 @@ theorem link046 : fortyFifthEntry < fortySixthEntry := fortySixthWins
 theorem chain046 : entry < fortySixthEntry := Nat.lt_trans chain045 link046
 theorem link047 : fortySixthEntry < fortySeventhEntry := fortySeventhWins
 theorem chain047 : entry < fortySeventhEntry := Nat.lt_trans chain046 link047
+theorem link048 : fortySeventhEntry < fortyEighthEntry := fortyEighthWins
+theorem chain048 : entry < fortyEighthEntry := Nat.lt_trans chain047 link048
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -798,4 +804,19 @@ end TreeColors.Certificate
 #print axioms TreeColors.Dial.span
 #print axioms TreeColors.Dial.great
 #print axioms TreeColors.PlotScale.fortySeventhJump
-#print axioms TreeColors.Certificate.chain047
+#print axioms TreeColors.fortyEighthEntry
+#print axioms TreeColors.fortyEighthWins
+#print axioms TreeColors.Partite.relation
+#print axioms TreeColors.Partite.link
+#print axioms TreeColors.Partite.one
+#print axioms TreeColors.Partite.allPairs
+#print axioms TreeColors.Partite.initial
+#print axioms TreeColors.Partite.sufficient
+#print axioms TreeColors.Partite.least
+#print axioms TreeColors.Partite.complete
+#print axioms TreeColors.Partite.lower
+#print axioms TreeColors.Partite.crossing
+#print axioms TreeColors.Partite.perPart
+#print axioms TreeColors.Partite.product
+#print axioms TreeColors.PlotScale.fortyEighthJump
+#print axioms TreeColors.Certificate.chain048

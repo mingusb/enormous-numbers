@@ -1,0 +1,44 @@
+\recpage{One colour for every graph}
+Build a graph with $k$ numbered parts, starting at zero, each with
+$w$ vertices. Someone else colours its edges. We choose a colour and
+a set of parts. Only then do we learn which graph to display. Choosing
+one vertex per selected part must produce exactly the requested edges,
+all in our colour. A missing edge must stay absent.
+
+\begin{method}{Smallest universal display}
+\inputline{Number of colours and size offset $n\ge4$}
+\outputline{Minimum total number of vertices}
+\For{$t=1,2,\ldots$}
+  \ForAll{factorizations $t=kw$ and graphs with edges between distinct parts}
+    \ForAll{$n$-colourings of the edges}
+      \State Seek parts $S$ with $|S|=n+\min S+2$ and one colour $c$
+      \State Require every graph on $S$ to occur by choosing one vertex per part, as above
+    \EndFor
+    \If{every colouring succeeds} \State \Return $t$ \EndIf
+  \EndFor
+\EndFor
+\end{method}
+
+\subsection*{Keeping missing edges absent}
+Use the partite construction of Ne\v{s}et\v{r}il and R\"odl~\cite{partite}.
+Start with every binary row of length $k$ in each part. The row
+chosen at $i$ specifies its edges to later parts. For a pair of parts,
+replace the vertices there by words, joining two words when their
+letters are adjacent at every coordinate. An edge is now a word of edges.
+
+Section~18 gives a monochromatic line of such words. Put the original
+vertices into its blanks. A blank detects missing edges. Copies of
+outside vertices carry the position of a blank, so they can read the
+original neighbours there. Expand successively for every pair. Taking
+copies back in reverse order makes each pair have a single edge colour.
+Section~7 then supplies the desired parts if $k>P(n,2,n)$.
+
+\subsection*{Two costs that multiply}
+Requesting the complete graph forces $k>P(n,2,n)$. Split $2d$ selected
+parts into two groups of $d=2\lfloor n/4\rfloor$. Every pattern across
+them must occur, so $w^{2d}\ge2^{d^2}$.
+
+\bclaim{Forty-eighth record.} With $n=A_{47}$,
+$A_{48}\ge(P(n,2,n)+1)\,2^{\lfloor n/4\rfloor}>J(n)$.
+\cert{$A_{48}$ is \lean{fortyEighthEntry}. See \lean{Partite.allPairs},
+\lean{Partite.sufficient}, \lean{Partite.product} and \lean{fortyEighthWins}.}

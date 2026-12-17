@@ -374,5 +374,13 @@
       "ColorDial:pair invisible",
       "ColorDial:reset wait fortySeventhEntry"
     ]
+  ],
+  [
+    "Partite",
+    "1",
+    [
+      "ColorBoard:Links Paint Shape Valid supports size fortyEighthEntry",
+      "ColorBoard:Shows"
+    ]
   ]
 ]

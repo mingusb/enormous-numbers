@@ -1078,5 +1078,33 @@
       "Dial.great",
       "PlotScale.fortySeventhJump"
     ]
+  },
+  {
+    "title": "One colour for every graph",
+    "entry": "fortyEighthEntry",
+    "win": "fortyEighthWins",
+    "modules": [
+      "ColorBoard",
+      "ColorPartite",
+      "ColorDisplay",
+      "ColorCrossing"
+    ],
+    "idea": "Minimize the number of vertices in a graph with equally sized numbered parts. Under every edge colouring, one large selection of parts and one colour must work for every ordered graph on that selection. Picking one vertex per part must realize exactly the prescribed edges in that colour, including the requirement that missing edges stay absent.",
+    "proof": "Expand one pair of parts at a time using variable words over its edges. A common blank lets all outside vertices recover the correct neighbours. The expansions force colours to depend only on the pair of parts. A homogeneous subset of part numbers then supports every requested shape. The complete shape forces many parts and a separate count of patterns between two halves forces exponentially many vertices per part.",
+    "audit": [
+      "Partite.relation",
+      "Partite.link",
+      "Partite.one",
+      "Partite.allPairs",
+      "Partite.initial",
+      "Partite.sufficient",
+      "Partite.least",
+      "Partite.complete",
+      "Partite.lower",
+      "Partite.crossing",
+      "Partite.perPart",
+      "Partite.product",
+      "PlotScale.fortyEighthJump"
+    ]
   }
 ]

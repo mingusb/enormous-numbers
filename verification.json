@@ -1,14 +1,14 @@
 {
-  "record": 47,
-  "entry": "fortySeventhEntry",
-  "checked_utc": "2026-12-17T12:05:29+00:00",
+  "record": 48,
+  "entry": "fortyEighthEntry",
+  "checked_utc": "2026-12-17T12:12:13+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "9bc1b7cfec5c104b652be8d3490d7c732928114e95daa467c996db84495f4b88",
-  "standalone_sha256": "1b019300a51946dc4f16a3a2658e5f23c1a020b91cbe53f3e6469045ab2acaa8",
+  "bundle_sha256": "bb81c7b6b560cbd641455e3aba9440e7a321744268ebf512760e633ce6a4262e",
+  "standalone_sha256": "2d2ed2fd24582d30c0a3611620b8a478810b0dc285457f0e577ae6c4de6ee5fc",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 535,
+  "standalone_reports": 550,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -2541,7 +2541,82 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain047": [
+    "TreeColors.fortyEighthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fortyEighthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Partite.relation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Partite.link": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Partite.one": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Partite.allPairs": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Partite.initial": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Partite.sufficient": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Partite.least": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Partite.complete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Partite.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Partite.crossing": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Partite.perPart": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Partite.product": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.fortyEighthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain048": [
       "Classical.choice",
       "Quot.sound",
       "propext"

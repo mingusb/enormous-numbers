@@ -1,4 +1,4 @@
-# 47 finite records
+# 48 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -51,6 +51,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 45 | Certificates for disjoint sets | `fortyFifthEntry` | `fortyFifthWins` |
 | 46 | Sandpiles that trigger other sandpiles | `fortySixthEntry` | `fortySixthWins` |
 | 47 | When do the Fibonacci dials appear to reset? | `fortySeventhEntry` | `fortySeventhWins` |
+| 48 | One colour for every graph | `fortyEighthEntry` | `fortyEighthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -405,3 +406,11 @@ Two dials advance by the changes in consecutive Fibonacci numbers. Observers are
 Every undetectable shift is divisible by two to the shortest common prefix length. Otherwise a multiple would flip the last necessary bit without touching the others. Fibonacci doubling gives a return at three times half this power of two. At the previous precision the last digit is wrong, and subtracting a smaller period excludes all earlier returns. Thus the minimum is known exactly in terms of the controllers' common horizon.
 
 Lean verifies `fortySixthEntry < fortySeventhEntry` by `fortySeventhWins`. The proof bundle includes `ColorDial.lean`, `ColorPisano.lean`, `ColorReturn.lean`.
+
+## 48. One colour for every graph
+
+Minimize the number of vertices in a graph with equally sized numbered parts. Under every edge colouring, one large selection of parts and one colour must work for every ordered graph on that selection. Picking one vertex per part must realize exactly the prescribed edges in that colour, including the requirement that missing edges stay absent.
+
+Expand one pair of parts at a time using variable words over its edges. A common blank lets all outside vertices recover the correct neighbours. The expansions force colours to depend only on the pair of parts. A homogeneous subset of part numbers then supports every requested shape. The complete shape forces many parts and a separate count of patterns between two halves forces exponentially many vertices per part.
+
+Lean verifies `fortySeventhEntry < fortyEighthEntry` by `fortyEighthWins`. The proof bundle includes `ColorBoard.lean`, `ColorPartite.lean`, `ColorDisplay.lean`, `ColorCrossing.lean`.

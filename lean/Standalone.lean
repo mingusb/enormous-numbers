@@ -19252,6 +19252,463 @@ theorem fortySeventhWins : fortySixthEntry < fortySeventhEntry := by
 end
 end TreeColors
 
+/- ColorBoard.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Partite
+open Ramsey
+
+abbrev Links (X : Type) := Nat → Nat → X → X → Prop
+abbrev Paint (X : Type) := Nat → Nat → X → X → Nat
+abbrev Shape := Nat → Nat → Prop
+def Valid {X} (n : Nat) (C : Paint X) := ∀ i j x y, C i j x y < n
+
+def Shows {X} (n k : Nat) (L : List X) (G : Links X) :=
+  ∀ C, Valid n C → ∃ f, Increases f ∧ f (demand n 2 f - 1) < k ∧
+    ∃ c, ∀ H : Shape, ∃ v : Nat → X, (∀ i, v i ∈ L) ∧
+      ∀ a b, a < b → b < demand n 2 f →
+        (G (f a) (f b) (v a) (v b) ↔ H a b) ∧
+        (H a b → C (f a) (f b) (v a) (v b) = c)
+
+def supports (n t : Nat) :=
+  ∃ (k : Nat) (X : Type) (L : List X) (G : Links X),
+    L ≠ [] ∧ k * L.length = t ∧ Shows n k L G
+def size (n) := minimum (supports n)
+
+end Partite
+
+def fortyEighthEntry := Partite.size fortySeventhEntry
+
+namespace Partite
+open Alphabet
+variable {X Y : Type}
+
+def Copy (L : List X) (G : Links X) (M : List Y) (F : Links Y) (p : Nat → X → Y) :=
+  (∀ i x, x ∈ L → p i x ∈ M) ∧
+  ∀ i j, i < j → ∀ x ∈ L, ∀ y ∈ L, F i j (p i x) (p j y) ↔ G i j x y
+
+def pulled (C : Paint Y) (p : Nat → X → Y) : Paint X := fun i j x y => C i j (p i x) (p j y)
+
+def FlatAt (L : List X) (G : Links X) (C : Paint X) (i j c : Nat) :=
+  ∀ x ∈ L, ∀ y ∈ L, G i j x y → C i j x y = c
+
+def Lift (n : Nat) (qs : List (Nat × Nat)) (L : List X) (G : Links X) :=
+  ∃ (Y : Type) (M : List Y) (F : Links Y), M ≠ [] ∧ ∀ C, Valid n C →
+    ∃ p, Copy L G M F p ∧ ∃ D : Nat → Nat → Nat, (∀ i j, D i j < n) ∧
+      ∀ i j, (i,j) ∈ qs → FlatAt L G (pulled C p) i j (D i j)
+
+/-- A vertex in either chosen part becomes a word.
+Other vertices remember a coordinate where a blank was filled. -/
+abbrev Node (X : Type) := List X × Nat
+
+def names (L : List X) (N : Nat) : List (Node X) :=
+  (words L (N+1)).flatMap fun w => (List.range (N+1)).map (fun i => (w,i))
+
+def both (R : X → X → Prop) : List X → List X → Prop
+  | [],[] => True
+  | x::u,y::v => R x y ∧ both R u v
+  | _,_ => False
+
+def read (x : Node X) (h : Nat) (z : X) := x.1.getD h (x.1.getD 0 z)
+
+def graph (G : Links X) (r s : Nat) (z : X) : Links (Node X) := fun i j x y =>
+  if i = r ∧ j = s then both (G i j) x.1 y.1 else
+    G i j (read x y.2 z) (read y x.2 z)
+
+def plant (l : Line) (w : Nat → X) (a : X) :=
+  l.map (fun e => (e.map w).getD a)
+
+def embed (r s : Nat) (l : Line) (W : Nat → X × X) (h : Nat) (i : Nat) (a : X) : Node X :=
+  if i = r then (plant l (fun k => (W k).1) a,0)
+  else if i = s then (plant l (fun k => (W k).2) a,0)
+  else ([a],h)
+
+theorem origin {l : Line} {h} (e : l[h]? = some none) (a : X) (w : Nat → X) (z) :
+    read (plant l w a,0) h z = a := by
+  simp [plant,read,List.getD_eq_getElem?_getD,e]
+
+theorem other (a : X) (i j z) : read ([a],i) j z = a := by
+  cases j <;> simp [read]
+
+theorem relation (R : X → X → Prop) (W : Nat → X × X) (x y : X) (l : Line)
+    (e : ∀ k, R (W k).1 (W k).2) :
+    both R (plant l (fun k => (W k).1) x) (plant l (fun k => (W k).2) y) ↔
+    (none ∈ l → R x y) := by
+  induction l with
+  | nil => simp [plant,both]
+  | cons a l ih =>
+    unfold plant at *
+    cases a with
+    | none => simp only [List.map_cons,both,ih,Option.map_none,Option.getD_none];simp;grind
+    | some a => simp [both,ih,e]
+
+theorem link {r s i j h : Nat} {l : Line} {G : Links X} {W : Nat → X × X}
+    (t : r < s) (f : i < j) (p : l[h]? = some none)
+    (e : ∀ k, G r s (W k).1 (W k).2) (z x y : X) :
+    graph G r s z i j (embed r s l W h i x) (embed r s l W h j y) ↔ G i j x y := by
+  unfold graph
+  split
+  next a =>
+    obtain ⟨rfl,rfl⟩ := a
+    have v : none ∈ l := List.mem_iff_getElem?.mpr ⟨_,p⟩
+    simp only [embed,ite_true,ite_eq_right (Nat.ne_of_gt t),relation _ _ _ _ _ e,v,true_implies]
+  next a =>
+    unfold embed
+    split <;> split <;> try split <;> try split
+    all_goals first | solve | omega | simp only [origin p,other]
+
+theorem grow {l : Line} {L : List X} {w : Nat → X} {a : X}
+    (e : ∀ k, w k ∈ L) (f : a ∈ L) :
+    plant l w a ∈ words L (l.length+1) := by
+  apply wordsMem (by simp [plant])
+  intro b t
+  obtain ⟨_|k,_,rfl⟩ := List.mem_map.mp t
+  · exact f
+  exact e k
+
+theorem listed {r s i h} {l : Line} {L : List X} {W : Nat → X × X} {a}
+    (p : l[h]? = some none) (e : ∀ k, (W k).1 ∈ L ∧ (W k).2 ∈ L) (f : a ∈ L) :
+    embed r s l W h i a ∈ names L l.length := by
+  obtain ⟨q,_⟩ := List.getElem?_eq_some_iff.mp p
+  unfold embed names
+  split
+  · exact List.mem_flatMap.mpr ⟨_,grow (fun k => (e k).1) f,
+      List.mem_map.mpr ⟨_,List.mem_range.mpr (Nat.succ_pos _),rfl⟩⟩
+  split
+  · exact List.mem_flatMap.mpr ⟨_,grow (fun k => (e k).2) f,
+      List.mem_map.mpr ⟨_,List.mem_range.mpr (Nat.succ_pos _),rfl⟩⟩
+  have b : [a] ∈ words L (l.length+1) := wordsMem (by simp) (by simpa)
+  exact List.mem_flatMap.mpr ⟨_,b,List.mem_map.mpr ⟨h,List.mem_range.mpr (by omega),rfl⟩⟩
+
+end Partite
+
+end
+end TreeColors
+
+/- ColorPartite.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Partite
+open Alphabet
+variable {X : Type} {n r s : Nat} {L : List X} {G : Links X}
+
+def pairs (L : List X) := L.flatMap fun a => L.map (fun b => (a,b))
+def edges (L : List X) (G : Links X) (r s : Nat) :=
+  (pairs L).filter (fun p => decide (G r s p.1 p.2))
+
+theorem edge {x y : X} :
+    (x,y) ∈ edges L G r s ↔ x ∈ L ∧ y ∈ L ∧ G r s x y := by
+  simp [edges,pairs]
+  grind
+
+theorem trivialLift (a : 0 < n) (v : L ≠ []) (G : Links X) : Lift n [] L G := by
+  refine ⟨X,L,G,v,fun _ _ => ⟨fun _ x => x,⟨fun _ _ h => h,fun _ _ _ _ _ _ _ => Iff.rfl⟩,
+    fun _ _ => 0,fun _ _ => a,?_⟩⟩
+  simp
+
+def toNode (W : Nat → X) (w : Word) : Node X := (w.map W,0)
+
+theorem insert (l : Line) (i) (w : Nat → X) :
+    toNode w (fill l i) = (plant l w (w i),0) := by
+  unfold fill toNode plant
+  rw [List.map_map]
+  congr 2
+  funext e
+  cases e <;> rfl
+
+theorem one (a : 0 < n) (v : L ≠ []) (t : r < s) : Lift n [(r,s)] L G := by
+  let E := edges L G r s
+  by_cases emp : E = []
+  · refine ⟨X,L,G,v,fun C _ => ⟨fun _ x => x,⟨fun _ _ h => h,fun _ _ _ _ _ _ _ => Iff.rfl⟩,
+      fun _ _ => 0,fun _ _ => a,?_⟩⟩
+    intro i j g x u y w b
+    obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp g)
+    have z : (x,y) ∈ E := edge.mpr ⟨u,w,b⟩
+    rw [emp] at z
+    contradiction
+  obtain ⟨⟨x,y⟩,m⟩ := List.exists_mem_of_ne_nil E emp
+  let W := fun k => E.getD k (x,y)
+  have all (k) : (W k).1 ∈ L ∧ (W k).2 ∈ L ∧ G r s (W k).1 (W k).2 := by
+    apply edge.mp
+    change W k ∈ E
+    unfold W
+    rw [List.getD_eq_getElem?_getD]
+    cases e : E[k]? with
+    | none => exact m
+    | some b => exact List.mem_iff_getElem?.mpr ⟨_,e⟩
+  obtain ⟨N,U⟩ := hj E.length Nat (List.range n)
+  refine ⟨Node X,names L N,graph G r s x,?_,?_⟩
+  · have e : ([],0) ∈ names L N := List.mem_flatMap.mpr ⟨[],wordsMem (by simp) (by simp),
+      List.mem_map.mpr ⟨0,List.mem_range.mpr (by omega),rfl⟩⟩
+    exact List.ne_nil_of_mem e
+  intro C b
+  let left := fun k => (W k).1
+  let right := fun k => (W k).2
+  let D := fun w => C r s (toNode left w) (toNode right w)
+  obtain ⟨l,valid,len,q⟩ := U D (fun w => List.mem_range.mpr (b ..))
+  obtain ⟨h,p⟩ := List.mem_iff_getElem?.mp valid.1
+  subst N
+  refine ⟨embed r s l W h, ⟨fun _ _ e =>
+    listed p (fun k => ⟨(all k).1,(all k).2.1⟩) e,
+    fun _ _ u x _ y _ => link t u p (fun k => (all k).2.2) _ x y⟩,
+    fun _ _ => D (fill l 0),fun _ _ => b ..,?_⟩
+  intro i j e u f w z d
+  obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp e)
+  obtain ⟨k,jk⟩ := List.mem_iff_getElem?.mp (show (u,w) ∈ E from edge.mpr ⟨f,z,d⟩)
+  obtain ⟨lt,_⟩ := List.getElem?_eq_some_iff.mp jk
+  have lft : left k = u := by simp [left,W,List.getD_eq_getElem?_getD,jk]
+  have rgt : right k = w := by simp [right,W,List.getD_eq_getElem?_getD,jk]
+  have mono := q k (by omega)
+  unfold D at mono
+  rw [insert,insert,lft,rgt] at mono
+  simpa only [pulled,embed,ite_true,ite_eq_right (Nat.ne_of_gt t)] using mono
+
+theorem allPairs (a : 0 < n) (qs : List (Nat × Nat)) (sorted : ∀ p ∈ qs, p.1 < p.2)
+    (v : L ≠ []) (G : Links X) : Lift n qs L G := by
+  induction qs with
+  | nil => exact trivialLift a v G
+  | cons p qs ih =>
+    obtain ⟨r,s⟩ := p
+    obtain ⟨lt,b⟩ := List.forall_mem_cons.mp sorted
+    obtain ⟨Y,M,F,w,g⟩ := ih b
+    obtain ⟨Z,T,H,u,jc⟩ := one (G:=F) (r:=r) (s:=s) a w lt
+    refine ⟨Z,T,H,u,?_⟩
+    intro C d
+    obtain ⟨p,cp,A,am,o⟩ := jc C d
+    obtain ⟨q,cq,B,bm,y⟩ := g (pulled C p) (fun _ _ _ _ => d ..)
+    refine ⟨fun i x => p i (q i x), ⟨fun i x e => cp.1 i _ (cq.1 i x e),?_⟩,
+      fun i j => if i=r ∧ j=s then A i j else B i j,?_,?_⟩
+    · intro i j e x t y w
+      exact (cp.2 i j e _ (cq.1 i _ t) _ (cq.1 j _ w)).trans (cq.2 i j e x t y w)
+    · intro i j; dsimp only; split
+      · exact am _ _
+      exact bm _ _
+    intro i j m
+    dsimp only
+    split
+    next eq =>
+      obtain ⟨rfl,rfl⟩ := eq
+      intro x t z f e
+      exact o i j List.mem_cons_self _ (cq.1 i _ t) _ (cq.1 j _ f) ((cq.2 i j lt x t z f).mpr e)
+    next ne =>
+      have h := (List.mem_cons.mp m).resolve_left (fun e => ne (Prod.mk.inj e))
+      exact y i j h
+
+end Partite
+
+end
+end TreeColors
+
+/- ColorDisplay.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Partite
+open Query Suite
+variable {n k : Nat}
+
+def pairsBelow (k : Nat) := (pairs (List.range k)).filter (fun p => decide (p.1 < p.2))
+def seed : Links Tape := fun _ j x _ => x j = true
+
+theorem initial (k : Nat) (H : Shape) {f} (a : Increases f) :
+    ∃ w : Nat → Tape, (∀ i, w i ∈ inputs k) ∧
+      ∀ i j, f j < k → (seed (f i) (f j) (w i) (w j) ↔ H i j) := by
+  let t := fun i u => decide (∃ b, f b = u ∧ H i b)
+  let w := fun i => choose (sampleOf k (t i))
+  have d (i) : w i ∈ inputs k ∧ Agree k (t i) (w i) := choose_spec (sampleOf k (t i))
+  refine ⟨w,fun i => (d i).1,?_⟩
+  intro i j u
+  rw [seed,← (d i).2 _ u]
+  unfold t
+  rw [decide_eq_true_eq]
+  constructor
+  · rintro ⟨b,e,h⟩
+    have q : b = j := by
+      rcases Nat.lt_trichotomy b j with s|s|s
+      · have := a s;omega
+      · exact s
+      have := a s;omega
+    exact q ▸ h
+  exact fun h => ⟨j,rfl,h⟩
+
+theorem sufficient (h : 0 < n) (u : Ramsey.run n 2 n < k) :
+    ∃ t, supports n t := by
+  have v : inputs k ≠ [] := by
+    intro e
+    have l := Suite.length k
+    rw [e,List.length_nil] at l
+    have q : 0 < 2^k := Nat.pow_pos (by decide)
+    omega
+  obtain ⟨Y,M,G,w,z⟩ := allPairs h (pairsBelow k)
+    (fun p b => of_decide_eq_true (List.mem_filter.mp b).2) v seed
+  refine ⟨_,k,Y,M,G,w,rfl,?_⟩
+  intro C d
+  obtain ⟨p,e,D,t,r⟩ := z C d
+  let A : Ramsey.Paint := fun l => D (l.getD 0 0) (l.getD 1 0)
+  have exist : Ramsey.Large n 2 k A := by
+    apply Classical.byContradiction
+    intro bad
+    exact Nat.not_le_of_lt u ((Ramsey.exactRun (by decide : 0 < 2) h).2 k
+      ⟨A,fun _ => t ..,bad⟩)
+  obtain ⟨f,a,s,c,o⟩ := exist
+  refine ⟨f,a,s,c,?_⟩
+  intro H
+  obtain ⟨m,b,l⟩ := initial k H a
+  refine ⟨fun i => p (f i) (m i),fun i => e.1 _ _ (b i),?_⟩
+  intro i j ij q
+  have lt : f i < f j := a ij
+  have fk : f j < k := Nat.lt_of_le_of_lt (Ramsey.weak a (by omega)) s
+  have y := (e.2 _ _ lt _ (b i) _ (b j)).trans (l i j fk)
+  refine ⟨y,?_⟩
+  intro he
+  have mem : (f i, f j) ∈ pairsBelow k := by
+    simp [pairsBelow,pairs,lt,fk,Nat.lt_trans lt fk]
+  have v := r _ _ mem _ (b i) _ (b j) ((l i j fk).mpr he)
+  let g : Rate := fun u => if u = 0 then i else j+(u-1)
+  have gi : Increases g := by
+    intro a b z
+    unfold g
+    split <;> split <;> omega
+  have color : D (f i) (f j) = c := by
+    have ok := o g gi (show j < Ramsey.demand n 2 f from q)
+    simpa [A,Ramsey.chunk,g] using ok
+  exact v.trans color
+
+theorem least (h : 0 < n) : supports n (size n) ∧ ∀ t, supports n t → size n ≤ t :=
+  minimumSpec (sufficient h (Nat.lt_succ_self _))
+
+theorem complete (h : 0 < n) : Ramsey.run n 2 n < size n := by
+  obtain ⟨k,X,L,G,v,e,w⟩ := (least h).1
+  obtain ⟨C,t,r⟩ := (Ramsey.exactRun (n:=n) (by decide : 0 < 2) h).1
+  have b : k ≤ size n := by
+    rw [← e]
+    exact Nat.le_mul_of_pos_right _ (List.length_pos_iff.mpr v)
+  apply Nat.lt_of_not_ge
+  intro u
+  obtain ⟨f,a,s,c,g⟩ := w (fun i j _ _ => C [i,j]) (fun _ _ _ _ => t _)
+  obtain ⟨m,_,p⟩ := g (fun _ _ => True)
+  apply r
+  refine ⟨f,a,Nat.lt_of_lt_of_le s (Nat.le_trans b u),c,?_⟩
+  intro l inc last
+  exact (p (l 0) (l 1) (inc (by decide)) last).2 trivial
+
+theorem lower (h : 4 ≤ n) : PlotScale.unit n < size n := by
+  have r := Reactor.payoff h
+  have w := Vectors.lower n n
+  have d := Ramsey.fromVector (n:=n) (by omega : 0 < n) (by decide : 2 ≤ 2)
+  have f := complete (by omega : 0 < n)
+  omega
+
+end Partite
+
+theorem fortySeventhLarge : 256 ≤ fortySeventhEntry :=
+  Nat.le_trans fortySixthLarge (Nat.le_of_lt fortySeventhWins)
+
+namespace PlotScale
+theorem fortyEighthJump : unit fortySeventhEntry < fortyEighthEntry :=
+  Partite.lower (Nat.le_trans (by decide) fortySeventhLarge)
+end PlotScale
+
+theorem fortyEighthWins : fortySeventhEntry < fortyEighthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) fortySeventhLarge)) PlotScale.fortyEighthJump
+
+end
+end TreeColors
+
+/- ColorCrossing.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Partite
+
+variable {X : Type} {n k : Nat} {L : List X} {G : Links X}
+
+def options (L : List X) : Nat → List (List X)
+  | 0 => [[]]
+  | k+1 => L.flatMap fun x => (options L k).map (x :: ·)
+
+theorem total (L : List X) (k) : (options L k).length = L.length^k := by
+  induction k with
+  | zero => simp [options]
+  | succ k ih =>
+    rw [options,List.length_flatMap,Nat.pow_succ,Nat.mul_comm]
+    simp [ih,List.map_const']
+
+theorem pack (p : Nat → X) (g : ∀ j, p j ∈ L) (l : List Nat) :
+    l.map p ∈ options L l.length := by
+  induction l with
+  | nil => simp [options]
+  | cons i l ih =>
+    rw [List.length_cons,options]
+    exact List.mem_flatMap.mpr ⟨_,g i,List.mem_map.mpr ⟨_,ih,rfl⟩⟩
+
+theorem crossing (a : 0 < n) (h : Shows n k L G) (d : Nat) (pos : 0 < d)
+    (wide : d+d ≤ n) : 2^(d*d) ≤ L.length^(d+d) := by
+  obtain ⟨f,_,_,_,w⟩ := h (fun _ _ _ _ => 0) (fun _ _ _ _ => a)
+  let H := fun (z i j : Nat) => z.testBit ((j-d)+d*i) = true
+  let p := fun z => choose (w (H z))
+  let rows := fun z => (List.range (d+d)).map (p z)
+  have recover {x y : Nat} (eq : rows x = rows y) (i j) (li : i < d) (lj : j < d) :
+      H x i (d+j) ↔ H y i (d+j) := by
+    have r := List.map_inj_left.mp eq
+    have u (z) := ((choose_spec (w (H z))).2 i (d+j) (by omega) (by unfold Ramsey.demand;omega)).1
+    have vx := u x
+    dsimp only [p] at r
+    rw [r i (List.mem_range.mpr (by omega)), r (d+j) (List.mem_range.mpr (by omega))] at vx
+    exact vx.symm.trans (u y)
+  have nodup : ((List.range (2^(d*d))).map rows).Nodup := by
+    apply List.pairwise_map.mpr
+    apply List.pairwise_lt_range.imp_of_mem
+    intro x y hx hy lt eq
+    apply Nat.ne_of_lt lt
+    apply Nat.eq_of_testBit_eq
+    intro i
+    by_cases e : i < d*d
+    · have v := recover eq (i/d) (i%d) ((Nat.div_lt_iff_lt_mul pos).mpr e) (Nat.mod_lt _ pos)
+      unfold H at v
+      rw [Nat.add_sub_cancel_left,Nat.mod_add_div] at v
+      exact Bool.eq_iff_iff.mpr v
+    have b := Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_of_not_gt e)
+    rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (List.mem_range.mp hx) b),
+        Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (List.mem_range.mp hy) b)]
+  have ub : ((List.range (2^(d*d))).map rows).length ≤ (options L (d+d)).length := by
+    apply nodup.length_le_of_subset
+    intro x m
+    obtain ⟨z,_,rfl⟩ := List.mem_map.mp m
+    simpa [rows] using pack (p z) (choose_spec (w (H z))).1 (List.range (d+d))
+  simpa [total] using ub
+
+theorem perPart (a : 4 ≤ n) (h : Shows n k L G) : 2^(n/4) ≤ L.length := by
+  let d := 2*(n/4)
+  have p : 0 < d := by unfold d;omega
+  have w := crossing (by omega : 0 < n) h d p (by unfold d;omega)
+  have c : d*d = n/4*(d+d) := by
+    rw [← Nat.two_mul d]
+    unfold d
+    ac_rfl
+  rw [c,Nat.pow_mul] at w
+  exact Nat.le_of_not_gt (fun s => Nat.not_le_of_gt (Nat.pow_lt_pow_left s (by omega)) w)
+
+theorem product (a : 4 ≤ n) : (Ramsey.run n 2 n + 1) * 2^(n/4) ≤ size n := by
+  obtain ⟨k,X,L,G,_,e,w⟩ := (least (by omega : 0 < n)).1
+  obtain ⟨C,t,r⟩ := (Ramsey.exactRun (n:=n) (by decide : 0 < 2) (by omega : 0 < n)).1
+  have b : Ramsey.run n 2 n < k := by
+    apply Nat.lt_of_not_ge
+    intro u
+    obtain ⟨f,l,s,c,g⟩ := w (fun i j _ _ => C [i,j]) (fun _ _ _ _ => t _)
+    obtain ⟨m,_,p⟩ := g (fun _ _ => True)
+    exact r ⟨f,l,Nat.lt_of_lt_of_le s u,c,
+      fun z inc last => (p (z 0) (z 1) (inc (by decide)) last).2 trivial⟩
+  rw [← e]
+  exact Nat.mul_le_mul b (perPart a w)
+
+end Partite
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -19345,6 +19802,8 @@ theorem link046 : fortyFifthEntry < fortySixthEntry := fortySixthWins
 theorem chain046 : entry < fortySixthEntry := Nat.lt_trans chain045 link046
 theorem link047 : fortySixthEntry < fortySeventhEntry := fortySeventhWins
 theorem chain047 : entry < fortySeventhEntry := Nat.lt_trans chain046 link047
+theorem link048 : fortySeventhEntry < fortyEighthEntry := fortyEighthWins
+theorem chain048 : entry < fortyEighthEntry := Nat.lt_trans chain047 link048
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -19880,4 +20339,19 @@ end TreeColors.Certificate
 #print axioms TreeColors.Dial.span
 #print axioms TreeColors.Dial.great
 #print axioms TreeColors.PlotScale.fortySeventhJump
-#print axioms TreeColors.Certificate.chain047
+#print axioms TreeColors.fortyEighthEntry
+#print axioms TreeColors.fortyEighthWins
+#print axioms TreeColors.Partite.relation
+#print axioms TreeColors.Partite.link
+#print axioms TreeColors.Partite.one
+#print axioms TreeColors.Partite.allPairs
+#print axioms TreeColors.Partite.initial
+#print axioms TreeColors.Partite.sufficient
+#print axioms TreeColors.Partite.least
+#print axioms TreeColors.Partite.complete
+#print axioms TreeColors.Partite.lower
+#print axioms TreeColors.Partite.crossing
+#print axioms TreeColors.Partite.perPart
+#print axioms TreeColors.Partite.product
+#print axioms TreeColors.PlotScale.fortyEighthJump
+#print axioms TreeColors.Certificate.chain048
