@@ -229,6 +229,7 @@ import ColorChart
 import ColorEcho
 import ColorArrowRows
 import ColorAntipodes
+import ColorTurns
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -547,6 +548,10 @@ def curve076 (r : Nat) := step Y (curve075 r)
 theorem bound076 {r} (h : 2^r ≤ entry) :
     fits (curve076 r) seventySixthEntry ∧ curve076 r < seventySixthEntry :=
   carry (bound075 h).1 deep seventySixthJump
+def curve077 (r : Nat) := step Y (curve076 r)
+theorem bound077 {r} (h : 2^r ≤ entry) :
+    fits (curve077 r) seventySeventhEntry ∧ curve077 r < seventySeventhEntry :=
+  carry (bound076 h).1 deep seventySeventhJump
 end
 end TreeColors.ArrowRows
 
@@ -701,6 +706,8 @@ theorem link075 : seventyFourthEntry < seventyFifthEntry := seventyFifthWins
 theorem chain075 : entry < seventyFifthEntry := Nat.lt_trans chain074 link075
 theorem link076 : seventyFifthEntry < seventySixthEntry := seventySixthWins
 theorem chain076 : entry < seventySixthEntry := Nat.lt_trans chain075 link076
+theorem link077 : seventySixthEntry < seventySeventhEntry := seventySeventhWins
+theorem chain077 : entry < seventySeventhEntry := Nat.lt_trans chain076 link077
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1667,6 +1674,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.ChorusCode.sharp
 #print axioms TreeColors.ChorusCode.lower
 #print axioms TreeColors.PlotScale.seventySixthJump
+#print axioms TreeColors.seventySeventhEntry
+#print axioms TreeColors.seventySeventhWins
+#print axioms TreeColors.CircuitTowers.costFull
+#print axioms TreeColors.CircuitTowers.drop
+#print axioms TreeColors.CircuitTowers.lowerCost
+#print axioms TreeColors.CircuitTowers.attain
+#print axioms TreeColors.CircuitTowers.optimal
+#print axioms TreeColors.CircuitTowers.standard
+#print axioms TreeColors.CircuitTowers.lower
+#print axioms TreeColors.PlotScale.seventySeventhJump
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -1743,7 +1760,8 @@ end TreeColors.Certificate
 #print axioms TreeColors.ArrowRows.bound074
 #print axioms TreeColors.ArrowRows.bound075
 #print axioms TreeColors.ArrowRows.bound076
-#print axioms TreeColors.Certificate.chain076
+#print axioms TreeColors.ArrowRows.bound077
+#print axioms TreeColors.Certificate.chain077
 namespace TreeColors.ArrowRows
 theorem measured001 : curve001 rayoBits ≤ entry := (bound001 GameComparison.exponential).2
 theorem measured002 : curve002 rayoBits < secondEntry :=
@@ -1896,6 +1914,8 @@ theorem measured075 : curve075 rayoBits < seventyFifthEntry :=
   (bound075 GameComparison.exponential).2
 theorem measured076 : curve076 rayoBits < seventySixthEntry :=
   (bound076 GameComparison.exponential).2
+theorem measured077 : curve077 rayoBits < seventySeventhEntry :=
+  (bound077 GameComparison.exponential).2
 end TreeColors.ArrowRows
 #print axioms TreeColors.ArrowRows.measured001
 #print axioms TreeColors.ArrowRows.measured002
@@ -1973,3 +1993,4 @@ end TreeColors.ArrowRows
 #print axioms TreeColors.ArrowRows.measured074
 #print axioms TreeColors.ArrowRows.measured075
 #print axioms TreeColors.ArrowRows.measured076
+#print axioms TreeColors.ArrowRows.measured077

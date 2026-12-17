@@ -41,27 +41,28 @@ and \lean{lake build} in the unpacked directory. The external benchmark is
 absent from the definitions of all $A_j$.
 
 \subsection*{How to check a point on the curve}
-Take $A_{13}$ as an example. The source names the preceding number
-\lean{twelfthEntry} and the new one \lean{thirteenthEntry}. The proof of
-\lean{Blocks.fromRamsey} shows that the new game includes the singleton
-choices of Section~7. The comparison in \lean{Ramsey.fromVector} then
-reduces the bound to the controlled vector game of Section~4.
-Writing $n=A_{12}$, the complete estimate is
+For $A_{13}$, \lean{Blocks.fromRamsey} includes the singleton choices of Section~7.
+Then \lean{Ramsey.fromVector} reduces the bound to the controlled vector game
+of Section~4. With $n=A_{12}$, we obtain
 \[
  A_{13}\ \ge\ P(n,n,n)+\binom{2n}{2}\ \ge\ V(n,n)\ >\ J(n)\ >\ n.
 \]
-The theorem \lean{PlotScale.thirteenthJump} puts point 13 on row $1$.
-The paper builder checks each jump against the certified source.
-To obtain bounds using only arrows, Section~8 supplies $Q(x)<M(n)$
+\lean{PlotScale.thirteenthJump} puts point 13 on row $1$.
+Section~8 supplies $Q(x)<M(n)$
 for $256\le x\le n$. Substitution through repeated applications is
 justified in \lean{ArrowRows.folds}. The larger formulas $V,Z,Y$ in
 Sections~60, 65 and 75 use $M$ where the hatted versions use $Q$.
 The optional benchmark in \lean{Check.lean} supplies $R$ to each bound.
 
+\subsection*{How to check the opening inequality}
+Eight successors of the empty set name $8$ within the symbol budget, so $R>8$.
+Hence $256<2^R\le A_1<A_{75}$. Apply \lean{ArrowRows.carry} at $2^R$ with
+\lean{ArrowRows.deep} and \lean{PlotScale.seventySixthJump} to obtain
+$\iter{J}{\widehat Y(2^R)}(2^R)<A_{76}$. The blue expression expands
+$\widehat Y(2^R)$. Apply \lean{seventySeventhWins} and divide by $R>0$.
+
 \subsection*{Finding an earlier edition}
-The public repository \href{https://github.com/mingusb/enormous-numbers}{\lean{mingusb/enormous-numbers}}
-preserves the proofs by numbered Git tag. Each edition has its own
-archive. The digest below identifies the archive used for these pages.
+Numbered Git tags in \href{https://github.com/mingusb/enormous-numbers}{\lean{mingusb/enormous-numbers}} preserve each edition and its proof archive.
 \par\vfill\noindent{\small\color{mute}Verified archive\quad\lean{SHA-256}\quad\lean{\digestfirst}\lean{\digestlast}}
 \clearpage
 \begingroup\small
@@ -223,5 +224,8 @@ TU Braunschweig, lecture notes (2019), 50--51.
 \emph{SIAM Review} \textbf{24} (1982), 195--221.
 \bibitem{partitions} G. Moshkovitz and A. Shapira.
 \href{https://arxiv.org/abs/1206.4001}{Ramsey theory, integer partitions and a new proof of the Erd\H{o}s--Szekeres theorem}. arXiv:1206.4001 (2012).
+\bibitem{cyclic} M. D. Atkinson.
+\href{https://www.cs.otago.ac.nz/staffpriv/mike/Papers/Hanoi/CyclicHanoi.pdf}{The cyclic towers of Hanoi}.
+\emph{Information Processing Letters} \textbf{13} (1981), 118--119.
 \end{thebibliography}
 \endgroup

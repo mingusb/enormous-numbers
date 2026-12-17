@@ -1,4 +1,4 @@
-# 76 finite records
+# 77 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -80,6 +80,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 74 | How large a grid does a drawing require? | `seventyFourthEntry` | `seventyFourthWins` |
 | 75 | Tests that must succeed infinitely often | `seventyFifthEntry` | `seventyFifthWins` |
 | 76 | How many signals can disagree by half? | `seventySixthEntry` | `seventySixthWins` |
+| 77 | Shortest routes around three pegs | `seventySeventhEntry` | `seventySeventhWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -666,3 +667,11 @@ Every signal starts with a positive sign and each pair differs in at least half 
 The squared length of the sum of k signals is at least k squared from their common first position. Nonpositive pairwise dot products bound the same squared length by k times the signal length. Recursively adjoining equal and opposite halves attains the resulting bound. The separate ArrowRows comparisons translate every earlier plotted threshold to an arrow-only lower bound from any certified seed.
 
 Lean verifies `seventyFifthEntry < seventySixthEntry` by `seventySixthWins`. The proof bundle includes `ColorArrowRows.lean`, `ColorAntipodes.lean`.
+
+## 77. Shortest routes around three pegs
+
+In the cyclic Towers of Hanoi a disk moves only one peg clockwise. Minimize the moves needed to transfer a stack two pegs clockwise. Use Section 75 at n for the number of disks.
+
+A recursive potential gives the exact minimum from every legal starting position to any target peg. A move of a smaller disk decreases the potential by at most one by induction. When the largest disk moves all other disks must be stacked at the third peg, so the same inequality reduces to three cases. Recursive moves realize the potential exactly.
+
+Lean verifies `seventySixthEntry < seventySeventhEntry` by `seventySeventhWins`. The proof bundle includes `ColorTurns.lean`.

@@ -606,5 +606,13 @@
       "ColorAntipodes:Book dot admits",
       "ColorAntipodes:sign row pack room seventySixthEntry"
     ]
+  ],
+  [
+    "Cyclic Hanoi",
+    "Y(n)",
+    [
+      "ColorTurns:Move distance moves",
+      "ColorTurns:lengths cost"
+    ]
   ]
 ]

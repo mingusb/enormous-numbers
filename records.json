@@ -1842,5 +1842,25 @@
       "ChorusCode.lower",
       "PlotScale.seventySixthJump"
     ]
+  },
+  {
+    "title": "Shortest routes around three pegs",
+    "entry": "seventySeventhEntry",
+    "win": "seventySeventhWins",
+    "modules": [
+      "ColorTurns"
+    ],
+    "idea": "In the cyclic Towers of Hanoi a disk moves only one peg clockwise. Minimize the moves needed to transfer a stack two pegs clockwise. Use Section 75 at n for the number of disks.",
+    "proof": "A recursive potential gives the exact minimum from every legal starting position to any target peg. A move of a smaller disk decreases the potential by at most one by induction. When the largest disk moves all other disks must be stacked at the third peg, so the same inequality reduces to three cases. Recursive moves realize the potential exactly.",
+    "audit": [
+      "CircuitTowers.costFull",
+      "CircuitTowers.drop",
+      "CircuitTowers.lowerCost",
+      "CircuitTowers.attain",
+      "CircuitTowers.optimal",
+      "CircuitTowers.standard",
+      "CircuitTowers.lower",
+      "PlotScale.seventySeventhJump"
+    ]
   }
 ]

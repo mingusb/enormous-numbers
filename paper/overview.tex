@@ -8,40 +8,52 @@ Enormous finite numbers in Lean\par}
 \par\vspace{12pt}
 \noindent\begin{minipage}{\linewidth}
 \small\noindent\textbf{Abstract.}
-We construct \totalrecords\ finite integers too large to write out in decimal.
-For each adjacent pair, Lean proves a strict inequality and a quantitative
-lower bound on the jump. The proofs use only Lean's built-in library.
+We construct an increasing sequence of \totalrecords\ finite numbers. Lean checks every
+jump with its built-in library. Section~1 fixes the formal model of Rayo's number $R$.
 \end{minipage}
 \par\medskip
-\subsection*{A common lower bound in Rayo's number and Knuth arrows}
-Let $R$ be the formal benchmark of Section~1. Start at $L_1=\max(256,2^R)$.
-At record $j$ take $x=L_{j-1}$. Read the coloured dot below $j$ to find $k$,
-then apply $J$ successively $k$ times. Lean proves
+\subsection*{How much larger than Rayo's number?}
+\begingroup\large
+\newcommand{\baseR}{2^R}
+\newcommand{\jumpR}{(t\mapsto t\mathbin{\uparrow^{t-2}}t)}
+\newcommand{\iterR}[2]{\jumpR^{[#1]}(#2)}
+\newcommand{\countR}{%
+  \Bigl[\bigl(x\mapsto\iterR{x}{x}\bigr)^{[\baseR]}
+  \circ\bigl(y\mapsto\iterR{y\mathbin{\uparrow^{y-2}}y}{y}\bigr)^{[\baseR+1]}\Bigr]\!(\baseR)}
 \[
-  J(x)=\ar{x}{x-2}{x},\qquad L_j=\iter{J}{k}(x)<A_j\quad (j\ge2).
+ \frac{A_{77}}{R}>\frac{A_{76}}{R}>
+ \frac{1}{R}\,
+ \underbrace{\left[\;\jumpR\quad\circ\quad\cdots\quad\circ\quad\jumpR\;\right]}_{
+ \makebox[0pt][c]{\color{link}\fontsize{11.5}{14}\selectfont
+ $\displaystyle\countR\ \text{copies}$}}
+ \bigl(\baseR\bigr)
 \]
+\endgroup
+\noindent
+Read the blue expression from right to left. It gives the number of times to
+apply the rule above the brace. Each input $t$ supplies $t-2$ Knuth
+arrows~\cite{knuth}. Bracketed powers count iterations.
+\par\smallskip
 \begin{center}
 \input{growth}
 \end{center}
 \vspace{-5pt}
 \noindent\textbf{Figure 1.}\enspace
-The curve shows the increasing order of the numbers. Vertical spacing
-carries no ratio information. Below it each column gives the step count
-for one jump. Click either dot for its construction.
-\par\medskip
-\noindent\textbf{Reading the dots.}\enspace
-Even the bottom row means one application of $J$ with $x-2$ Knuth
-arrows~\cite{knuth}. The upper rows use only repeated applications of $J$.
-Write $\iter{f}{r}$ for $r$ applications of $f$ and put
+The curve shows order, with no scale for ratios. Each coloured dot gives the number $k$
+of steps certified for that jump. Click either dot to read the construction.
+\par\smallskip
+\noindent\textbf{Reading the full chain.}\enspace
+Start at $L_1=2^R$. At each record $j\ge2$, take $x=L_{j-1}$.
+With $J(x)=\ar{x}{x-2}{x}$, Lean proves $L_j=\iter{J}{k}(x)<A_j$.
+The upper rows use
 \[
-  F(x)=\iter{J}{x}(x),\qquad Q(x)=\iter{J}{J(x)}(x).
+ F(x)=\iter{J}{x}(x),\qquad Q(x)=\iter{J}{J(x)}(x),\qquad
+ \widehat V(x)=\iter{F}{x-1}(Q(x)),
 \]
 \[
-  \widehat V(x)=\iter{F}{x-1}(Q(x)),\qquad \widehat Z(x)=\iter{Q}{x+1}(x),\qquad
-  \widehat Y(x)=\iter{F}{x}(\widehat Z(x)).
+ \widehat Z(x)=\iter{Q}{x+1}(x),\qquad \widehat Y(x)=\iter{F}{x}(\widehat Z(x)).
 \]
-Of \jumpcount\ jumps, \bigjumps\ use $Q$ or higher. For example,
-record 66 uses $\widehat Z(x)$ steps. Record 67 takes just one guaranteed step
-from that much larger lower bound. Hats indicate arrow bounds for the stronger formulas in the text.
+Of \jumpcount\ jumps, \bigjumps\ use $Q$ or higher. Hats mark arrow bounds
+for the stronger formulas in the text. The opening inequality takes the jump into $A_{76}$ from the smaller starting value $L_1$.
 \cert{In \lean{TreeColors.ArrowRows}, \lean{measured001} proves $L_1\le A_1$ and
 \lean{measured\recordid} proves $L_{\totalrecords}<A_{\totalrecords}$. The definitions are independent of $R$.}
