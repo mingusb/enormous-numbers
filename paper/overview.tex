@@ -31,23 +31,19 @@ Section~1 specifies the model of Rayo's number $R$ used below.
 \noindent
 Start at $2^R$ and apply the rule $t\mapsto t{\uparrow^{t-2}}t$ as many times as the blue expression specifies.
 Each step uses $t-2$ Knuth arrows~\cite{knuth}. Square brackets mark iteration counts.
-\par\smallskip
-\begin{center}
-\input{growth}
-\end{center}
-\vspace{-5pt}
+\par\vspace{7pt}
+\noindent\makebox[\linewidth]{\input{growth}}\par\vspace{2pt}
 \noindent\textbf{Figure 1.}\enspace
-Record $j+1$ ends gap $g_j=A_{j+1}-A_j$. The dot shows $j-1$ guaranteed
-steps from $g_1$ to $g_j$, each building a tower $T(x)=2\uparrow\uparrow x$ of $x$ twos.
-{\color[HTML]{A4430B}Squares} count Lean code in that record's modules, excluding blanks and comments.
-Click a point for the exact count.
+At record $j+1$, each dot marks $j-1$ guaranteed tower steps from $g_1$ to
+$g_j=A_{j+1}-A_j$, with $T(x)=2\uparrow\uparrow x$ a tower of $x$ twos.
+{\color[HTML]{A4430B}Squares} count Lean lines excluding blanks and comments.
+{\color{paperink}Diamonds} link to the cited papers. Open diamonds mark preprint dates.
 \par\smallskip
 \noindent\textbf{How far apart are the gaps?}\enspace
 With $q_i=\lfloor A_{i+1}/A_i\rfloor$, Lean proves for $1\le i<j\le\jumpcount$
 \[
     g_j>\iter{T}{j-i}(g_i),\qquad q_j>\iter{T}{j-i}(q_i).
 \]
-\noindent Even \towercount\ tower steps from the first gap fall short of the last. The same holds for the ratios.
 \par\smallskip
 \noindent\textbf{What the colours tell us.}\enspace
 Start at $L_1=2^R$. At record $j+1$, set $x=L_j$ and read $k$ by dot colour.

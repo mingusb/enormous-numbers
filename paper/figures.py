@@ -103,11 +103,53 @@ def save_counts(out, rows):
         for i,code,*_ in rows))
 
 
-def graph(data, counts):
-    """Use record numbers for both axes. Record i ends gap i-1 for i >= 2."""
+def paper_years(paper, n):
+    """One selected reference per challenge, checked against its bibliography entry."""
+    with (paper.parent/'PaperYears.csv').open(encoding='utf8',newline='') as f:
+        rows = list(csv.DictReader(f))
+    if [r['record'] for r in rows] != [str(i) for i in range(1,n+1)]:
+        raise ValueError('PaperYears.csv needs one row per record, in order')
+    bib = (paper/'references.tex').read_text().split(r'\end{thebibliography}')[0]
+    items = re.findall(r'\\bibitem\{([^}]+)\}(.*?)(?=\\bibitem\{|\Z)',bib,re.S)
+    refs = dict(items)
+    if len(refs) != len(items):
+        raise ValueError('Duplicate bibliography key')
+    for r in rows:
+        key, year, url = r['key'], r['year'], r['url']
+        entry = refs[key]
+        # Ignore years in DOI strings and old online dates. Use the cited edition.
+        published = re.sub(r'\\href\{[^}]+\}', '', entry)
+        if (not re.fullmatch(r'[A-Za-z0-9-]+',key)
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 '-]*",r['topic'])
+                or not re.fullmatch(r'(?:1[89]|20)\d{2}',year)
+                or not re.search(r'\b'+year+r'\b',published)
+                or not url.startswith('https://') or r'\href{'+url+'}' not in entry
+                or r['version'] not in ('journal','proceedings','chapter','preprint')
+                or (r['version']=='preprint') != ('Preprint,' in entry)):
+            raise ValueError('Check citation for record '+r['record'])
+    return rows
+
+
+def save_dates(out, refs):
+    lines = []
+    for r in refs:
+        status = ' preprint' if r['version']=='preprint' else ''
+        lines.append(r'\expandafter\def\csname related'+r['record']+r'\endcsname{'
+                     + r['topic']+r'\enspace\textbf{'+r['year']+'}'+status+r'~\cite{'+r['key']+'}}')
+    (out/'paperdates.tex').write_text('\n'.join(lines)+'\n')
+
+
+def year_axis(refs):
+    lo = min(int(r['year']) for r in refs)//20*20
+    hi = (max(int(r['year']) for r in refs)//10+1)*10
+    return lo, hi
+
+
+def graph(data, counts, refs):
+    """Use record numbers for all three scales. Record i ends gap i-1 for i >= 2."""
     import math
-    if len(counts) != len(data):
-        raise ValueError("One size per record required")
+    if len(counts) != len(data) or len(refs) != len(data):
+        raise ValueError("One size and date per record required")
     levels = {'':0,'1':0,'n':1,'T(n)':1,'J(n)':2,'G(n)':2,'H(n)':2,'B(n)':2,
               'K(n)':2,'U(n)':2,'M(n)':3,'V(n)':4,'Z(n)':5,'Y(n)':6}
     levels.update({f'D{j-77}(n)':7 for j in range(78,len(data)+1)})
@@ -116,7 +158,7 @@ def graph(data, counts):
     colours = ['455D6D','0097A9','1065B0','7447A4','BE6000','C12642','811353','00613D']
     n = len(data)
     count, last = n-1, n-2
-    w, h = 392, 135
+    w, h = 392, 104
     step = w/count
     bottom, top = 40, 80000
     while min(counts) <= bottom:
@@ -139,11 +181,41 @@ def graph(data, counts):
     def link(j,body):
         return r'\hyperref[entry:'+str(j)+']{'+body+'}'
 
+    # A single record grid passes through all three scales. Dates occupy
+    # their own band, so their links cannot cover a line-count or gap link.
+    base, cap = h+10, h+62
+    lo, hi = year_axis(refs)
+    def yy(y):
+        return base+(cap-base)*(y-lo)/(hi-lo)
+    tex.append(rf'\fill[paperink!3] (0,{base}) rectangle ({w},{cap});')
+    for yr in range(lo,hi+1,40):
+        y = yy(yr)
+        tex.append(rf'\draw[paperink!19,line width=.42pt] (-3,{y:.2f})--({w},{y:.2f});')
+        node(-8,y,str(yr),'east','text=paperink',r'\sffamily\bfseries\footnotesize')
+    tex.append(rf'\draw[paperink!65,line width=.55pt] (0,{base})--(0,{cap});')
+    # The PDF link box is narrower than the spacing between consecutive dates.
+    hit_width = max(.05,step-2.15)  # hyperref adds a 1 pt border on both sides.
+    for i,r in enumerate(refs,1):
+        x,y = xx(i),yy(int(r['year']))
+        shade = 'white' if r['version']=='preprint' else 'paperink'
+        edge = 'paperink' if r['version']=='preprint' else 'white'
+        a = min(2.18,.50*step)
+        tex.append(rf'\filldraw[draw={edge},fill={shade},line width=.36pt] '
+                   rf'({x-a:.2f},{y:.2f})--({x:.2f},{y+a:.2f})--'
+                   rf'({x+a:.2f},{y:.2f})--({x:.2f},{y-a:.2f})--cycle;')
+        node(x,y,r'\hyperlink{cite.'+r['key']+r'}{\phantom{\rule{'+f'{hit_width:.2f}pt'+r'}{7pt}}}')
+    ty = cap+12
+    tex.append(rf'\fill[paperink] (-3,{ty})--(0,{ty+3})--(3,{ty})--(0,{ty-3})--cycle;')
+    node(8,ty,'Year of cited paper','west','text=paperink')
+    tex.append(rf'\fill[spine] (136,{ty}) circle (2.5pt);')
+    node(143,ty,'Tower steps from the first gap','west','text=link')
+    tex.append(rf'\fill[trace] (313,{ty-2.2}) rectangle (317.4,{ty+2.2});')
+    node(322,ty,'Lean lines (log)','west','text=sizeink')
     stride = 10 if n<116 else 20
     ticks = [v for v in range(stride,n,stride) if n-v>=.56*stride]
     for i in [1,*ticks,n]:
         x = xx(i)
-        tex.append(rf'\draw[light!70,line width=.38pt,densely dashed] ({x:.2f},0)--({x:.2f},{h});')
+        tex.append(rf'\draw[light!70,line width=.38pt,densely dashed] ({x:.2f},0)--({x:.2f},{cap});')
         node(x,-12,link(i,str(i)))
     node(-10,-12,'Record','east',font=r'\sffamily\bfseries\footnotesize')
     for j in [0,*range(2*stride,last-7,2*stride),last]:
@@ -159,12 +231,9 @@ def graph(data, counts):
             y = right(v)
             tex.append(rf'\draw[trace,line width=.55pt] ({w+2},{y:.2f})--({w+5},{y:.2f});')
             node(w+8,y,format(v,','),'west','text=sizeink',r'\sffamily\bfseries\footnotesize')
-    node(0,h+13,'Tower steps above the first gap','west','text=link')
-    node(w,h+13,'Lean lines per record (log scale)','east','text=sizeink')
     tex.append(rf'\draw[spine,line width=1pt] ({xx(2):.2f},0) -- ({w},{h});')
-    node(11,h-17,rf'$g_{{{count}}}>T^{{[{last}]}}(g_1)$','west','text=link',r'\normalsize')
-    node(11,h-37,r'$T(4)=2^{2^{2^2}}=65{,}536$','west','text=ink',r'\normalsize')
-    node(11,h-54,r'$T(65{,}536)$ has $65{,}536$ twos.','west','text=ink',r'\small')
+    node(9,h-15,rf'$g_{{{count}}}>T^{{[{last}]}}(g_1)$','west','text=link',r'\normalsize')
+    node(9,h-32,r'$T(4)=2^{2^{2^2}}=65{,}536$','west','text=ink',r'\small')
     pts = [(xx(i),right(c)) for i,c in enumerate(counts,1)]
     path = ' -- '.join(f'({x:.2f},{y:.2f})' for x,y in pts)
     tex.append(rf'\draw[trace,line width=.75pt,line join=round] {path};')
@@ -192,7 +261,7 @@ def graph(data, counts):
     peak = counts.index(max(counts))+1
     x,y = pts[peak-1]
     side = 1 if x<w*.56 else -1
-    label_y = max(20, min(y-14, 65))
+    label_y = max(20, min(y-14, 54))
     tex.append(rf'\draw[trace,line width=.5pt] ({x+side*2:.2f},{y-1:.2f}) -- ({x+side*10:.2f},{label_y:.2f}) -- ({x+side*18:.2f},{label_y:.2f});')
     node(x+side*21,label_y,f'Record {peak} · {counts[peak-1]:,} lines',
          'west' if side>0 else 'east','text=sizeink,fill=white,inner sep=1pt',r'\sffamily\bfseries\footnotesize')
@@ -207,6 +276,8 @@ def make(paper,out,here,n):
     data = json.loads((paper/'figures.json').read_text())
     if len(data)!=n:
         raise ValueError('Update figures.json for the new record')
+    refs = paper_years(paper,n)
+    save_dates(out,refs)
     proof = (here/'verification.json').read_text()
     records = json.loads((here/'records.json').read_text())
     with ZipFile(here/'TreeColors.zip') as archive:
@@ -264,4 +335,4 @@ def make(paper,out,here,n):
                 if ' '.join(expected.split()) not in text:
                     raise ValueError(f'Check bound for {gap}')
             (out/f'code-{i}.tex').write_text(r'\noindent'+r'\hfill'.join(body)+'%\n')
-    (out/'growth.tex').write_text(graph(data, [r[1] for r in rows]))
+    (out/'growth.tex').write_text(graph(data, [r[1] for r in rows], refs))

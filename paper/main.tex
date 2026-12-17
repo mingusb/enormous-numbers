@@ -69,6 +69,8 @@
 \DeclareUnicodeCharacter{2089}{\ensuremath{_{9}}}
 \input{edition}
 \input{linecounts}
+\input{paperdates}
+\definecolor{paperink}{HTML}{6635AD}
 \definecolor{ink}{RGB}{18,34,44}
 \definecolor{mute}{RGB}{56,78,89}
 \definecolor{link}{RGB}{14,71,97}
@@ -95,6 +97,8 @@
 \renewcommand{\headrulewidth}{.36pt}
 \fancypagestyle{opening}{\fancyhead[L]{\run{Cognatory\quad/\quad Formal mathematics}}
   \fancyhead[R]{\run{\totalrecords\ verified records}}}
+\fancypagestyle{record}{\fancyhead[R]{\sffamily\footnotesize
+  \color{paperink}Related paper\enspace\textperiodcentered\enspace\csname related\thesection\endcsname}}
 \titleformat{\section}{\color{ink}\Large\bfseries}{\thesection.}{.55em}{}
 \titlespacing*{\section}{0pt}{2pt}{7pt}
 \titleformat{\subsection}{\normalsize\bfseries\color{ink}}{}{0pt}{}
@@ -121,7 +125,7 @@
 \newcommand{\lean}[1]{\texttt{#1}}
 \newcommand{\cert}[1]{\par\vfill\begingroup\noindent\color{mute}\rule{\linewidth}{.38pt}\par
   \noindent\raggedright\small\textbf{Lean}\quad #1\par\endgroup}
-\newcommand{\recpage}[1]{\clearpage\section{#1}\label{entry:\thesection}}
+\newcommand{\recpage}[1]{\clearpage\section{#1}\label{entry:\thesection}\thispagestyle{record}}
 \newcommand{\bclaim}[1]{\par\smallskip\noindent\textbf{#1}\enspace}
 \newcommand{\prev}{A_{j-1}}
 \newcommand{\terms}[1]{\langle #1\rangle}

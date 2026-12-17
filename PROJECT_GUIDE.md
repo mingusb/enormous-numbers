@@ -29,6 +29,8 @@ The separate [set-theoretic benchmark](lean/TreeColorsVictory.lean) uses a speci
 
 ## The first-page comparison
 
+The violet diamonds share the record axis with the other points. Each links to a paper about a mathematical ingredient of that record. The page header identifies the ingredient, year and reference. [Download the citation table](PaperYears.csv) for the sources. The year follows the journal issue, proceedings or chapter cited. An open diamond marks a preprint and uses the year of the cited posting. The date describes the reference. It makes no claim about priority, the age of the problem or when a Lean proof was written.
+
 The orange squares on the logarithmic right axis show Lean source lines introduced at each record. Select a point to see its count on the corresponding page. [Download the line counts](LeanLines.csv) for the exact numbers and module assignments. They come from the verified ZIP. A line counts if it contains Lean code, including an import or a proof step. Blank and comment-only lines are excluded, and each source module counts once. The combined file, global checks and separate external benchmark are excluded. The CSV also gives the physical line counts including blanks and comments. Regenerating the paper writes this table in the build directory.
 
 The [Lean proof](lean/Opening.lean) checks the two ratios in the opening display. The model names 8 with room to spare, so the starting value simplifies to $2^R$. After building the benchmark, run `lake env lean -DwarningAsError=true Opening.lean` from `lean/`. The theorem `TreeColors.ArrowRows.singleLineRatios` checks the fully expanded expression.

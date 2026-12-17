@@ -11,7 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
-from figures import make
+from figures import make, paper_years, year_axis
 
 PAPER = Path(__file__).resolve().parent
 HERE = PAPER.parent
@@ -112,6 +112,36 @@ def render():
                             if (l['from'].height < 6) == (initial == 1))
             if [p[1] for p in points] != list(range(initial,n+1)):
                 raise ValueError('Check Figure 1 record links')
+        refs = paper_years(PAPER,n)
+        def centre(mark):
+            box = mark['from']
+            return (box.x0+box.x1)/2, (box.y0+box.y1)/2
+        dates = sorted((l for l in doc[0].get_links()
+                        if l.get('nameddest','').startswith('cite.') and l['from'].width < 6.5),
+                       key=centre)
+        if len(dates) != n:
+            raise ValueError('Check the number of Figure 1 paper links')
+        if any(a['from'].intersects(b['from']) for a,b in zip(dates,dates[1:])):
+            raise ValueError('Overlapping dates in Figure 1')
+        tick = {}
+        lo, hi = year_axis(refs)
+        for year in range(lo,hi+1,40):
+            [box] = doc[0].search_for(str(year))
+            tick[year] = (box.y0+box.y1)/2
+        end = max(tick)
+        xvals = {m['page']:centre(m)[0] for m in marks}
+        for i, (r,l) in enumerate(zip(refs,dates),1):
+            dest = 'cite.'+r['key']
+            x, y = centre(l)
+            predicted = tick[lo]+(int(r['year'])-lo)*(tick[end]-tick[lo])/(end-lo)
+            if (l['nameddest']!=dest or l['page'] < n+4 or abs(x-xvals[i])>.05
+                    or abs(y-predicted)>1.2):
+                raise ValueError('Check date or bibliography link at record '+str(i))
+            head = doc[i].get_text(clip=(0,0,612,62))
+            if (r['year'] not in head or 'Related paper' not in head
+                    or not any(t.get('nameddest')==dest and t['from'].y0<62
+                               for t in doc[i].get_links())):
+                raise ValueError('Check header citation for record '+str(i))
         for i in range(1,n+1):
             text = doc[i].get_text()
             if f'{volumes[i-1]:,} Lean code lines' not in ' '.join(text.split()):

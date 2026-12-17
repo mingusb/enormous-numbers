@@ -1,0 +1,101 @@
+record,year,key,topic,version,url
+1,1985,milner,Bisimulation,journal,https://doi.org/10.1145/2455.2460
+2,1970,wainer,Fast-growing hierarchies,journal,https://doi.org/10.1007/bf01973619
+3,2005,hinze,Church numerals,journal,https://doi.org/10.1017/s0956796804005313
+4,2011,dickson,Controlled vector sequences,proceedings,https://doi.org/10.1109/lics.2011.39
+5,1952,higman,Subsequence order,journal,https://doi.org/10.1112/plms/s3-2.1.326
+6,1960,kruskal,Tree embeddings,journal,https://doi.org/10.1090/S0002-9947-1960-0111704-1
+7,1977,paris,Large homogeneous sets,chapter,https://doi.org/10.1016/s0049-237x(08)71130-3
+8,1962,rado,Busy beavers,journal,https://doi.org/10.1002/j.1538-7305.1962.tb00480.x
+9,2002,queries,Query complexity,journal,https://doi.org/10.1016/s0304-3975(01)00144-x
+10,1982,hydra,Hydra games,journal,https://doi.org/10.1112/blms/14.4.285
+11,2021,lucas,Rewriting lengths,journal,https://doi.org/10.1007/s10817-021-09603-1
+12,2022,finite,Finite satisfiability,journal,https://doi.org/10.46298/lmcs-18(2:17)2022
+13,1975,milliken,Block sums,journal,https://doi.org/10.1016/0097-3165(75)90039-4
+14,2020,stacks,Multiple stacks,journal,https://doi.org/10.1016/j.ic.2020.104588
+15,1944,goodstein,Goodstein sequences,journal,https://doi.org/10.2307/2268019
+16,2023,normal,Strong normalization,proceedings,https://doi.org/10.4204/eptcs.376.8
+17,1969,karp,Reachability trees,journal,https://doi.org/10.1016/s0022-0000(69)80011-5
+18,1963,hj,Combinatorial lines,journal,https://doi.org/10.2307/1993764
+19,1987,nets,Random hitting sets,journal,https://doi.org/10.1007/bf02187876
+20,1992,socias,Ideal chains,journal,https://doi.org/10.7146/math.scand.a-12421
+21,1999,index,One-way communication,journal,https://doi.org/10.1007/s000370050018
+22,2001,maclagan,Monomial ideals,journal,https://doi.org/10.1090/S0002-9939-00-05816-0
+23,1946,post,Correspondence problem,journal,https://doi.org/10.1090/S0002-9904-1946-08555-9
+24,1970,mortality,Matrix mortality,journal,https://doi.org/10.1002/sapm1970491105
+25,2025,rote,Probabilistic automata,proceedings,https://doi.org/10.4230/LIPIcs.MFCS.2025.86
+26,2011,perm,Separable permutations,journal,https://doi.org/10.1112/blms/bdr022
+27,1950,canonical,Canonical Ramsey theory,journal,https://doi.org/10.1112/jlms/s1-25.4.249
+28,1965,nw,Transfinite sequences,journal,https://doi.org/10.1017/S0305004100038603
+29,1987,frac,Fraction programs,chapter,https://doi.org/10.1007/978-1-4612-4808-8_2
+30,1948,ack,Double recursion,journal,https://doi.org/10.1090/S0002-9904-1948-09121-2
+31,1961,wang,Wang tiles,journal,https://doi.org/10.1002/j.1538-7305.1961.tb03975.x
+32,1984,cs,Variable words,journal,https://doi.org/10.1016/0001-8708(84)90026-4
+33,1984,cs,Dual Ramsey theorem,journal,https://doi.org/10.1016/0001-8708(84)90026-4
+34,1972,glr,Vector space partitions,journal,https://doi.org/10.1073/pnas.69.1.119
+35,1975,chaitin,Program size,journal,https://doi.org/10.1145/321892.321894
+36,2018,threshold,Threshold degree,journal,https://doi.org/10.1137/15m1015704
+37,1935,birkhoff,Abelian subgroups,journal,https://doi.org/10.1112/plms/s2-38.1.385
+38,2016,irrational,Irrationality exponents,journal,https://doi.org/10.1090/proc/12841
+39,2018,comte,Zero estimates,journal,https://doi.org/10.5802/aif.3213
+40,1936,eckart,Matrix approximation,journal,https://doi.org/10.1007/bf02288367
+41,1992,gowers,Block sequences,journal,https://doi.org/10.1016/0195-6698(92)90020-Z
+42,2019,nagel,FI- and OI-modules,journal,https://doi.org/10.1016/j.jalgebra.2019.06.029
+43,1982,mayr,Word problems,journal,https://doi.org/10.1016/0001-8708(82)90048-2
+44,1961,ehrenfeucht,Comparison games,journal,https://doi.org/10.4064/fm-49-2-129-141
+45,2015,kaibel,Disjointness certificates,journal,https://doi.org/10.1007/s00454-014-9655-9
+46,2017,sand,Chip firing,journal,https://doi.org/10.37236/6823
+47,1960,wall,Fibonacci periods,journal,https://doi.org/10.2307/2309169
+48,1989,partite,Partite construction,journal,https://doi.org/10.1016/0012-365x(89)90097-6
+49,2025,neri,Martingale fluctuations,journal,https://doi.org/10.1090/btran/229
+50,1996,polyvdw,Polynomial progressions,journal,https://doi.org/10.1090/s0894-0347-96-00194-4
+51,1960,plotkin,Binary distance bounds,journal,https://doi.org/10.1109/tit.1960.1057584
+52,2017,arrays,Better quasi-orders,journal,https://doi.org/10.4171/emss/4-2-2
+53,1969,olson,Zero-sum sequences,journal,https://doi.org/10.1016/0022-314X(69)90021-3
+54,2020,intersection,Automata intersection,chapter,https://doi.org/10.1007/978-3-030-48516-0_6
+55,2004,learner,Mind changes,journal,https://doi.org/10.1016/j.ic.2003.11.001
+56,1931,godel,Sequence coding,journal,https://doi.org/10.1007/bf01700692
+57,2004,kneser,Kneser graphs,journal,https://doi.org/10.1007/s00493-004-0011-1
+58,1953,gale,Perfect information games,chapter,https://doi.org/10.1515/9781400881970-014
+59,1992,ding,Subgraph order,journal,https://doi.org/10.1002/jgt.3190160509
+60,1973,galvin,Borel Ramsey theorem,journal,https://doi.org/10.2307/2272055
+61,1994,prouhet,Equal power sums,journal,https://doi.org/10.5169/seals-61102
+62,2013,hydragroups,Hydra groups,journal,https://doi.org/10.4171/cmh/294
+63,2018,automaton,Orders of automata,journal,https://doi.org/10.1016/j.jalgebra.2017.11.049
+64,2019,cube,Edge isoperimetry,journal,https://doi.org/10.1016/j.jcta.2018.12.001
+65,1959,limit,Limit computability,journal,https://doi.org/10.2307/1970028
+66,1998,gottesman,Pauli operators,journal,https://doi.org/10.1103/physreva.57.127
+67,1950,canonical,Canonical Ramsey theory,journal,https://doi.org/10.1112/jlms/s1-25.4.249
+68,1922,curtiss,Unit fractions,journal,https://doi.org/10.2307/2299023
+69,2015,ergodic,Ergodic averages,journal,https://doi.org/10.1017/etds.2013.90
+70,2004,wtypes,Well-founded trees,chapter,https://doi.org/10.1007/978-3-540-24849-1_14
+71,1982,cycles,Shift-register cycles,journal,https://doi.org/10.1137/1024041
+72,1948,hall,Distinct representatives,journal,https://doi.org/10.1090/s0002-9904-1948-09098-x
+73,2014,partitions,Ordered Ramsey numbers,journal,https://doi.org/10.1016/j.aim.2014.06.008
+74,1989,coordinates,Order type coordinates,proceedings,https://doi.org/10.1145/73007.73046
+75,1973,galvin,Borel Ramsey theorem,journal,https://doi.org/10.2307/2272055
+76,1960,plotkin,Binary distance bounds,journal,https://doi.org/10.1109/tit.1960.1057584
+77,1981,cyclic,Cyclic Hanoi,journal,https://doi.org/10.1016/0020-0190(81)90123-x
+78,1956,moore,Machine identification,chapter,https://doi.org/10.1515/9781400882618-006
+79,1986,unary,Unary automata,journal,https://doi.org/10.1016/0304-3975(86)90142-8
+80,1901,bouton,Nim,journal,https://doi.org/10.2307/1967631
+81,1916,konig,Bipartite edge colouring,journal,https://doi.org/10.1007/BF01456961
+82,2002,frob,Coin representations,preprint,https://arxiv.org/abs/math/0204037
+83,1976,animals,Lattice animals,journal,https://www.researchgate.net/publication/265307837_Extremal_animals_---_Journal_of_Combinatorics_Information_System_Sciences_11976_1-8
+84,2011,freight,Circular transport,journal,https://doi.org/10.1007/s10851-011-0284-0
+85,1970,sethi,Register allocation,journal,https://doi.org/10.1145/321607.321620
+86,2025,farey,Farey neighbours,journal,https://doi.org/10.1017/bsl.2025.10085
+87,2004,egg,Egg dropping,journal,https://doi.org/10.1080/0025570x.2004.11953281
+88,1954,kleene,Degrees of unsolvability,journal,https://doi.org/10.2307/1969708
+89,2002,vt,Single deletions,chapter,https://doi.org/10.1515/9783110198119.273
+90,2010,balance,Bachet's problem,preprint,https://arxiv.org/abs/1010.5486
+91,1961,egz,Zero-sum subsequences,journal,https://www.renyi.hu/~p_erdos/1961-25.pdf
+92,2006,weitz,Weighted independent sets,proceedings,https://doi.org/10.1145/1132516.1132538
+93,1971,vc,Shattering,journal,https://doi.org/10.1137/1116025
+94,1991,synthesis,Shift-register synthesis,journal,https://doi.org/10.1109/18.133246
+95,1946,rooks,Rook placements,journal,https://doi.org/10.1215/s0012-7094-46-01324-5
+96,1997,distance,Distance graphs,journal,https://doi.org/10.1016/s0012-365x(96)00170-7
+97,2013,swaps,Transposition graphs,journal,https://doi.org/10.1016/j.disc.2013.07.013
+98,1952,huffman,Optimal prefix codes,journal,https://doi.org/10.1109/jrproc.1952.273898
+99,1958,nerode,Distinguishable prefixes,journal,https://doi.org/10.1090/s0002-9939-1958-0135681-9
+100,2011,wood,Maximal independent sets,journal,https://doi.org/10.46298/dmtcs.543
