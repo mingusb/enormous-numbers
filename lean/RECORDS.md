@@ -1,4 +1,4 @@
-# 43 finite records
+# 44 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -47,6 +47,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 41 | Keeping colors while stacks fall | `fortyFirstEntry` | `fortyFirstWins` |
 | 42 | Fresh variables at every turn | `fortySecondEntry` | `fortySecondWins` |
 | 43 | The widest line an identity needs | `fortyThirdEntry` | `fortyThirdWins` |
+| 44 | Pointing to a difference in two strings | `fortyFourthEntry` | `fortyFourthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -369,3 +370,11 @@ Represent a word by a control symbol and two strings, each written nearest the c
 A degree bound is possible exactly when the endpoints are connected by contextual substitutions at that bound. The component indicator rules out every integer linear shortcut. With deterministic forward steps and a terminal destination the connection yields the forward path. A short book evaluates Ackermann by stacking pending calls and erases the answer. The return word before erasure is unavoidable.
 
 Lean verifies `fortySecondEntry < fortyThirdEntry` by `fortyThirdWins`. The proof bundle includes `ColorIdentity.lean`, `ColorEquation.lean`, `ColorBook.lean`, `ColorDegree.lean`.
+
+## 44. Pointing to a difference in two strings
+
+A challenger points to a bit in either finite string. A defender must point to the same bit in the other. The challenger chooses which side of the cuts to retain in both strings. Ask for the least round count by which every pair of strings with different zero-padded controller answers can be separated.
+
+Two unequal runs of zeros can survive k rounds exactly when both lengths are at least two to the k minus one. Appending the same bit preserves survival. Place a single one just inside and just outside a long scan window. The replies differ but the strings are still indistinguishable for many rounds. A matching prefix bound gives finiteness for all total controllers.
+
+Lean verifies `fortyThirdEntry < fortyFourthEntry` by `fortyFourthWins`. The proof bundle includes `ColorIntervals.lean`, `ColorUnary.lean`, `ColorPointer.lean`.

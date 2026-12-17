@@ -1,0 +1,45 @@
+\recpage{Pointing to a difference in two strings}
+A controller from Section~9 gives different answers on two finite
+binary strings padded on the right with zeros. Both players see both
+strings, without the padding. How many rounds must a challenger play
+to expose a difference? We use an interval game in the spirit of
+Ehrenfeucht and Fra\"iss\'e~\cite{libkin}.
+
+\begin{method}{Rounds needed to force a mismatch}
+\inputline{Controller budget $n$}
+\outputline{Least sufficient round count}
+\Function{Survive}{$k,x,y$}
+  \If{$k=0$} \State \Return true \EndIf
+  \ForAll{choices of either string and a split $l\,a\,r$ at one bit $a$}
+    \State Seek a split $u\,a\,v$ of the other string at the same bit
+    \State Require both $\named{Survive}(k-1,l,u)$ and $\named{Survive}(k-1,r,v)$
+    \If{no reply works} \State \Return false \EndIf
+  \EndFor
+  \State \Return true
+\EndFunction
+\State \Return least $k$ for which no pair with different answers survives for any allowed controller
+\end{method}
+
+\subsection*{When does a run of zeros reveal its length?}
+After the defender replies, the challenger keeps either the two left
+pieces or the two right pieces. Write $t_k=2^k-1$. Two unequal runs of
+zeros survive $k$ rounds exactly when both lengths reach $t_k$.
+
+Indeed $t_{k+1}=2t_k+1$. On long runs, copy any side shorter than
+$t_k$ exactly. Otherwise leave at least $t_k$ on each side. Conversely,
+if the shorter length is $b<t_{k+1}$, challenge the longer run with
+$\min(t_k,b)$ zeros on the left. No reply can satisfy the length
+condition on both sides. This necessity holds for any bit labels.
+Thus surviving $k+1$ rounds forces agreement on the first $t_k$ padded
+bits. Section~19 gives a finite sufficient prefix for all controllers.
+
+\subsection*{Moving a single bit}
+Section~9 supplies a controller that looks for a one among the first
+$L=\iter{J}{M(n)}(M(n))+2$ bits. Strings $0^{L-1}1$ and $0^L1$ give
+opposite answers. Appending the same bit preserves survival, so the
+defender lasts $k$ rounds whenever $2^k\le L$.
+
+\bclaim{Forty-fourth record.} At $n=A_{43}$, $2^{\iter{J}{M(n)}(n)}\le L<2^{A_{44}}$.
+The first inequality uses $J(y)\ge 2^{J(x)}$ for $y>x\ge4$.
+\cert{$A_{44}$ is \lean{fortyFourthEntry}. See \lean{Intervals.threshold},
+\lean{Intervals.common}, \lean{Intervals.obstruction} and \lean{fortyFourthWins}.}

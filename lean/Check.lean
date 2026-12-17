@@ -146,6 +146,9 @@ import ColorIdentity
 import ColorEquation
 import ColorBook
 import ColorDegree
+import ColorIntervals
+import ColorUnary
+import ColorPointer
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -244,6 +247,8 @@ theorem link042 : fortyFirstEntry < fortySecondEntry := fortySecondWins
 theorem chain042 : entry < fortySecondEntry := Nat.lt_trans chain041 link042
 theorem link043 : fortySecondEntry < fortyThirdEntry := fortyThirdWins
 theorem chain043 : entry < fortyThirdEntry := Nat.lt_trans chain042 link043
+theorem link044 : fortyThirdEntry < fortyFourthEntry := fortyFourthWins
+theorem chain044 : entry < fortyFourthEntry := Nat.lt_trans chain043 link044
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -719,4 +724,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Identity.invoice
 #print axioms TreeColors.Identity.lower
 #print axioms TreeColors.PlotScale.fortyThirdJump
-#print axioms TreeColors.Certificate.chain043
+#print axioms TreeColors.fortyFourthEntry
+#print axioms TreeColors.fortyFourthWins
+#print axioms TreeColors.Intervals.lengths
+#print axioms TreeColors.Intervals.common
+#print axioms TreeColors.Intervals.upper
+#print axioms TreeColors.Intervals.optimum
+#print axioms TreeColors.Intervals.partition
+#print axioms TreeColors.Intervals.threshold
+#print axioms TreeColors.Intervals.snoc
+#print axioms TreeColors.Intervals.exponential
+#print axioms TreeColors.Intervals.obstruction
+#print axioms TreeColors.Intervals.lower
+#print axioms TreeColors.PlotScale.fortyFourthJump
+#print axioms TreeColors.Certificate.chain044

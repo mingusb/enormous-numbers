@@ -971,5 +971,30 @@
       "Identity.lower",
       "PlotScale.fortyThirdJump"
     ]
+  },
+  {
+    "title": "Pointing to a difference in two strings",
+    "entry": "fortyFourthEntry",
+    "win": "fortyFourthWins",
+    "modules": [
+      "ColorIntervals",
+      "ColorUnary",
+      "ColorPointer"
+    ],
+    "idea": "A challenger points to a bit in either finite string. A defender must point to the same bit in the other. The challenger chooses which side of the cuts to retain in both strings. Ask for the least round count by which every pair of strings with different zero-padded controller answers can be separated.",
+    "proof": "Two unequal runs of zeros can survive k rounds exactly when both lengths are at least two to the k minus one. Appending the same bit preserves survival. Place a single one just inside and just outside a long scan window. The replies differ but the strings are still indistinguishable for many rounds. A matching prefix bound gives finiteness for all total controllers.",
+    "audit": [
+      "Intervals.lengths",
+      "Intervals.common",
+      "Intervals.upper",
+      "Intervals.optimum",
+      "Intervals.partition",
+      "Intervals.threshold",
+      "Intervals.snoc",
+      "Intervals.exponential",
+      "Intervals.obstruction",
+      "Intervals.lower",
+      "PlotScale.fortyFourthJump"
+    ]
   }
 ]

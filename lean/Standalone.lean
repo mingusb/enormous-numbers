@@ -18110,6 +18110,306 @@ theorem fortyThirdWins : fortySecondEntry < fortyThirdEntry :=
 end
 end TreeColors
 
+/- ColorIntervals.lean -/
+namespace TreeColors
+noncomputable section
+namespace Intervals
+
+abbrev Bits := List Bool
+abbrev Rel := Bits → Bits → Prop
+
+def answer (R : Rel) (x y : Bits) :=
+  ∀ l a r, x = l ++ a::r →
+    ∃ u v, y = u ++ a::v ∧ R l u ∧ R r v
+
+def same : Nat → Rel
+  | 0 => fun _ _ => True
+  | k+1 => fun x y => answer (same k) x y ∧ answer (same k) y x
+
+def pad (x : Bits) : Query.Tape := fun i => x.getD i false
+
+def Enough (n k) := ∀ f, Suite.Allowed n f →
+  ∀ x y, same k x y → f (pad x) = f (pad y)
+
+def depth (n) := minimum (Enough n)
+
+end Intervals
+
+def fortyFourthEntry := Intervals.depth fortyThirdEntry
+
+namespace Intervals
+
+theorem reflexive (k) (x) : same k x x := by
+  induction k generalizing x with
+  | zero => trivial
+  | succ k ih =>
+    have h : answer (same k) x x := fun l b r e => ⟨l,r,e,ih _,ih _⟩
+    exact ⟨h,h⟩
+
+def Close (k a b : Nat) := a = b ∨ 2^k ≤ a+1 ∧ 2^k ≤ b+1
+
+theorem cut {w : Bits} {i} (h : i < w.length) :
+    ∃ l a r, w = l ++ a::r ∧ l.length = i := by
+  refine ⟨w.take i,w[i],w.drop (i+1),?_,by rw [List.length_take,Nat.min_eq_left (by omega)]⟩
+  rw [← List.drop_eq_getElem_cons h,List.take_append_drop]
+
+theorem shortLength {k} (ih : ∀ x y, same k x y → Close k x.length y.length)
+    {x y : Bits} (e : answer (same k) x y)
+    (l : y.length < x.length) : 2^(k+1) ≤ y.length+1 := by
+  let i := min (2^k-1) y.length
+  have t : 0 < 2^k := Nat.pow_pos (by decide)
+  obtain ⟨u,a,v,h,g⟩ := cut (w:=x) (i:=i) (by unfold i;omega)
+  obtain ⟨r,s,b,c,d⟩ := e _ _ _ h
+  have p := ih _ _ c
+  have q := ih _ _ d
+  unfold Close at p q
+  have X := congrArg List.length h
+  have Y := congrArg List.length b
+  simp only [List.length_append,List.length_cons] at X Y
+  unfold i at g
+  rw [Nat.pow_succ]
+  omega
+
+theorem lengths (k x y) (e : same k x y) : Close k x.length y.length := by
+  induction k generalizing x y with
+  | zero => exact .inr ⟨Nat.succ_pos _,Nat.succ_pos _⟩
+  | succ k ih =>
+    rcases Nat.lt_trichotomy x.length y.length with t|t|t
+    · have h := shortLength ih e.2 t
+      exact .inr ⟨h,by omega⟩
+    · exact .inl t
+    have h := shortLength ih e.1 t
+    exact .inr ⟨by omega,h⟩
+
+theorem spot {k x y i} (u : answer (same k) x y) (h : i < x.length)
+    (l : i+1 < 2^k) : x[i]? = y[i]? := by
+  obtain ⟨p,a,q,z,t⟩ := cut h
+  obtain ⟨r,s,b,v,_⟩ := u _ _ _ z
+  have m := lengths _ _ _ v
+  unfold Close at m
+  have w : r.length = i := by omega
+  rw [z,b,List.getElem?_append_right (by omega),List.getElem?_append_right (by omega)]
+  simp [w,t]
+
+theorem common {k x y} (u : same (k+1) x y) :
+    Agree (2^k-1) (pad x) (pad y) := by
+  intro i l
+  simp only [pad,List.getD_eq_getElem?_getD]
+  by_cases b : i < x.length
+  · rw [spot u.1 b (by omega)]
+  by_cases a : i < y.length
+  · rw [spot u.2 a (by omega)]
+  simp [List.getElem?_eq_none (Nat.le_of_not_gt b),List.getElem?_eq_none (Nat.le_of_not_gt a)]
+
+theorem upper {n k} (h : Suite.horizon n < 2^k) : Enough n (k+1) := by
+  intro f g x y e
+  exact Suite.universal n _ g _ _ (fun i l => common e i (by omega))
+
+theorem optimum (n) : Enough n (depth n) ∧ ∀ k, Enough n k → depth n ≤ k :=
+  minimumSpec (P:=Enough n) ⟨_,upper (k:=Suite.horizon n) Nat.lt_two_pow_self⟩
+
+end Intervals
+
+end
+end TreeColors
+
+/- ColorUnary.lean -/
+namespace TreeColors
+noncomputable section
+namespace Intervals
+
+def strip (n) := List.replicate n false
+
+theorem stripSplit (a b : Nat) : strip (a+1+b) = strip a ++ false::strip b := by
+  apply Eq.symm
+  apply List.eq_replicate_iff.mpr
+  constructor
+  · simp [strip];omega
+  intro x u
+  simp only [strip,List.mem_append,List.mem_replicate,List.mem_cons] at u
+  grind
+
+theorem partition {k i j m} (h : 2^(k+1) ≤ i+1+j+1) (v : 2^(k+1) ≤ m+1) :
+    ∃ p q, m = p+1+q ∧ Close k i p ∧ Close k j q := by
+  rw [Nat.pow_succ] at h v
+  have z : 0 < 2^k := Nat.pow_pos (by decide)
+  by_cases a : i+1 < 2^k
+  · refine ⟨i,m-(i+1),by omega,.inl rfl,.inr ?_⟩
+    omega
+  by_cases b : j+1 < 2^k
+  · refine ⟨m-(j+1),j,by omega,.inr ?_,.inl rfl⟩
+    omega
+  exact ⟨2^k-1,m-2^k,by omega,.inr (by omega),.inr (by omega)⟩
+
+theorem half {k}
+    (ih : ∀ i j, Close k i j → same k (strip i) (strip j)) {n m}
+    (u : 2^(k+1) ≤ n+1) (v : 2^(k+1) ≤ m+1) :
+    answer (same k) (strip n) (strip m) := by
+  intro l a r e
+  have w := List.eq_replicate_iff.mp e.symm
+  have t : n = l.length+1+r.length := by
+    have h := w.1
+    rw [List.length_append,List.length_cons] at h
+    omega
+  have i : l = strip l.length :=
+    List.eq_replicate_iff.mpr ⟨rfl,fun x z => w.2 x (List.mem_append_left _ z)⟩
+  have j : r = strip r.length :=
+    List.eq_replicate_iff.mpr ⟨rfl,fun x z => w.2 x (List.mem_append_right _
+      (List.mem_cons_of_mem _ z))⟩
+  have d : a = false := w.2 _ (List.mem_append_right _ List.mem_cons_self)
+  obtain ⟨p,q,c,b,g⟩ := partition (i:=l.length) (j:=r.length) (by omega) v
+  exact ⟨strip p,strip q,by rw [d,c,stripSplit],by rw [i];exact ih _ _ b,by rw [j];exact ih _ _ g⟩
+
+theorem unary (k i j) (a : Close k i j) : same k (strip i) (strip j) := by
+  induction k generalizing i j with
+  | zero => trivial
+  | succ k ih =>
+    rcases a with rfl|⟨u,v⟩
+    · exact reflexive _ _
+    exact ⟨half ih u v,half ih v u⟩
+
+theorem threshold (k i j) : same k (strip i) (strip j) ↔ Close k i j := by
+  refine ⟨fun u => ?_,unary k i j⟩
+  simpa only [strip,List.length_replicate] using lengths _ _ _ u
+
+theorem weaken {x y k} (e : same (k+1) x y) : same k x y := by
+  induction k generalizing x y with
+  | zero => trivial
+  | succ k ih =>
+    have u {a b} (p : answer (same (k+1)) a b) : answer (same k) a b := by
+      intro l a r e
+      obtain ⟨u,v,t,x,y⟩ := p _ _ _ e
+      exact ⟨u,v,t,ih x,ih y⟩
+    exact ⟨u e.1,u e.2⟩
+
+theorem snocHalf {k} (b : Bool)
+    (ih : ∀ x y, same k x y → same k (x++[b]) (y++[b])) {x y : Bits}
+    (t : same (k+1) x y) : answer (same k) (x++[b]) (y++[b]) := by
+  intro l a r e
+  have last (h : x = l) (v : [b] = a::r) :
+      ∃ u w, y++[b] = u++a::w ∧ same k l u ∧ same k r w := by
+    obtain ⟨rfl,rfl⟩ := List.cons.inj v
+    exact ⟨y,[],rfl,h ▸ weaken t,reflexive ..⟩
+  rcases List.append_eq_append_iff.mp e with ⟨u,s,p⟩|⟨u,s,p⟩
+  · have z := congrArg List.length p
+    simp only [List.length_cons,List.length_nil,List.length_append] at z
+    obtain rfl : u = [] := List.length_eq_zero_iff.mp (by omega)
+    exact last (by simpa using s.symm) p
+  rcases List.append_eq_cons_iff.mp p.symm with ⟨rfl,v⟩|⟨w,rfl,rfl⟩
+  · exact last (by simpa using s) v
+  obtain ⟨u,v,p,e,g⟩ := t.1 _ _ _ s
+  exact ⟨u,v++[b],by simp [p],e,ih _ _ g⟩
+
+theorem snoc (b) (k) (x y : Bits) (t : same k x y) : same k (x++[b]) (y++[b]) := by
+  induction k generalizing x y with
+  | zero => trivial
+  | succ k ih => exact ⟨snocHalf b ih t,snocHalf b ih ⟨t.2,t.1⟩⟩
+
+end Intervals
+
+end
+end TreeColors
+
+/- ColorPointer.lean -/
+namespace TreeColors
+noncomputable section
+namespace Intervals
+open PlotScale
+
+theorem onePow (x : Nat) : arrows 2 1 x = 2^x := by
+  induction x with
+  | zero => rfl
+  | succ x ih =>
+    change 2 * arrows 2 1 x = _
+    rw [ih,Nat.pow_succ,Nat.mul_comm]
+
+theorem doubleNext {x y : Nat} (a : 4 ≤ x) (b : x < y) : 2^unit x ≤ unit y := by
+  have u : 2 ≤ x := by omega
+  have c : 2 ≤ x+1 := by omega
+  apply Nat.le_trans _ (monotone (x:=x+1) (by omega) b)
+  rw [← onePow]
+  have h : unit x ≤ arrows (x+1) (x-2+1) x :=
+    Nat.le_trans (bases u (Nat.le_succ x) _ x x (Nat.le_refl x)) (level c _)
+  have p := bases c (Nat.le_refl _) (x-2) _ _ h
+  have q := Nat.le_trans (bases (by decide : 2 ≤ 2) c 1 (unit x) _ (Nat.le_refl _))
+    (levels c (by omega : 1 ≤ x-2) _)
+  apply Nat.le_trans q
+  unfold unit
+  rw [show x+1-2 = x-2+1 by omega]
+  exact p
+
+theorem exponential {x y} (a : 4 ≤ x) (b : x < y) (k) :
+    2^(repeatOp unit (k+1) x) ≤ repeatOp unit (k+1) y := by
+  induction k with
+  | zero => exact doubleNext a b
+  | succ k ih =>
+    exact doubleNext (iterBound a _) (Nat.lt_of_lt_of_le Nat.lt_two_pow_self ih)
+
+def marked (j) := strip j ++ [true]
+
+theorem landmark (i j) : pad (marked j) i = true ↔ i = j := by
+  simp only [pad,marked,strip,List.getD_eq_getElem?_getD]
+  by_cases g : i < j
+  · rw [List.getElem?_append_left (by simpa),List.getElem?_replicate,ite_eq_left g]
+    simp;omega
+  rw [List.getElem?_append_right (by simp;omega),List.length_replicate]
+  cases t : i-j with
+  | zero => simp;omega
+  | succ k => simp;omega
+
+theorem seen (m i j) :
+    Scan.seen (pad (marked j)) i m = true ↔ i ≤ j ∧ j < i+m := by
+  induction m generalizing i with
+  | zero => simp [Scan.seen]
+  | succ m ih =>
+    rw [Scan.seen,Bool.or_eq_true,landmark,ih];omega
+
+theorem obstruction {n s} (h : Suite.Allowed n (fun x => Scan.seen x 0 (s+1))) :
+    s+1 < 2^(depth n) := by
+  apply Nat.lt_of_not_ge
+  intro e
+  have a := unary (depth n) s (s+1) (.inr ⟨e,by omega⟩)
+  have g := (optimum n).1 _ h _ _ (snoc true _ _ _ a)
+  have u := (seen (s+1) 0 s).mpr (by omega)
+  have v := (seen (s+1) 0 (s+1)).mp (g ▸ u)
+  omega
+
+theorem lower {n : Nat} (h : 64 ≤ n) :
+    repeatOp unit (Machine.best n) n < depth n := by
+  obtain ⟨p,e,l,b⟩ := (Machine.bestSpec (by omega : 2 ≤ n)).1
+  have g : n < Machine.best n := Machine.exceed (p:=.zero) (e:=.x)
+    (show 1+1 < n by omega) .vx
+  have t := obstruction (n:=n) (s:=repeatOp unit (Machine.best n) (Machine.best n)+1)
+    ⟨Scan.device p e,⟨l,Nat.le_trans Scan.overhead h⟩,Scan.window (by omega) b⟩
+  have z : 2^(repeatOp unit (Machine.best n) n) ≤
+      repeatOp unit (Machine.best n) (Machine.best n) := by
+    have a := exponential (by omega : 4 ≤ n) g (Machine.best n-1)
+    rwa [show Machine.best n-1+1 = Machine.best n by omega] at a
+  apply Nat.lt_of_not_ge
+  intro w
+  have := Nat.pow_le_pow_right (by decide : 0 < 2) w
+  omega
+
+end Intervals
+
+theorem fortyThirdLarge : 256 ≤ fortyThirdEntry :=
+  Nat.le_trans fortySecondLarge (Nat.le_of_lt fortyThirdWins)
+
+namespace PlotScale
+theorem fortyFourthJump : repeatOp unit (Machine.best fortyThirdEntry) fortyThirdEntry < fortyFourthEntry :=
+  Intervals.lower (Nat.le_trans (by decide : 64 ≤ 256) fortyThirdLarge)
+end PlotScale
+
+theorem fortyFourthWins : fortyThirdEntry < fortyFourthEntry := by
+  have h := fortyThirdLarge
+  have b : fortyThirdEntry < Machine.best fortyThirdEntry :=
+    Machine.exceed (p:=.zero) (e:=.x) (show 1+1 < fortyThirdEntry by omega) .vx
+  exact Nat.lt_trans (PlotScale.steps (by omega) (by omega : 0 < Machine.best fortyThirdEntry))
+    PlotScale.fortyFourthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -18195,6 +18495,8 @@ theorem link042 : fortyFirstEntry < fortySecondEntry := fortySecondWins
 theorem chain042 : entry < fortySecondEntry := Nat.lt_trans chain041 link042
 theorem link043 : fortySecondEntry < fortyThirdEntry := fortyThirdWins
 theorem chain043 : entry < fortyThirdEntry := Nat.lt_trans chain042 link043
+theorem link044 : fortyThirdEntry < fortyFourthEntry := fortyFourthWins
+theorem chain044 : entry < fortyFourthEntry := Nat.lt_trans chain043 link044
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -18670,4 +18972,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Identity.invoice
 #print axioms TreeColors.Identity.lower
 #print axioms TreeColors.PlotScale.fortyThirdJump
-#print axioms TreeColors.Certificate.chain043
+#print axioms TreeColors.fortyFourthEntry
+#print axioms TreeColors.fortyFourthWins
+#print axioms TreeColors.Intervals.lengths
+#print axioms TreeColors.Intervals.common
+#print axioms TreeColors.Intervals.upper
+#print axioms TreeColors.Intervals.optimum
+#print axioms TreeColors.Intervals.partition
+#print axioms TreeColors.Intervals.threshold
+#print axioms TreeColors.Intervals.snoc
+#print axioms TreeColors.Intervals.exponential
+#print axioms TreeColors.Intervals.obstruction
+#print axioms TreeColors.Intervals.lower
+#print axioms TreeColors.PlotScale.fortyFourthJump
+#print axioms TreeColors.Certificate.chain044
