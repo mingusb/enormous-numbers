@@ -1,4 +1,4 @@
-# 62 finite records
+# 63 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -66,6 +66,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 60 | An infinite sequence that defeats every detector | `sixtiethEntry` | `sixtiethWins` |
 | 61 | Two dice with the same moments | `sixtyFirstEntry` | `sixtyFirstWins` |
 | 62 | The shortest route to one switch | `sixtySecondEntry` | `sixtySecondWins` |
+| 63 | When every binary stream returns | `sixtyThirdEntry` | `sixtyThirdWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -540,3 +541,11 @@ Build two sets of reversible moves on the same space. A word in either set must 
 Extend each injective letter operation to a permutation using extra layers. Count the deletions by tracking the time when each letter and its descendants disappear. A single move changes the remaining count by at most one, even on the extra layers. Visiting the switch, flipping and returning attains the lower bound on every input.
 
 Lean verifies `sixtyFirstEntry < sixtySecondEntry` by `sixtySecondWins`. The proof bundle includes `ColorLamps.lean`, `ColorGrowthWord.lean`.
+
+## 63. When every binary stream returns
+
+At each vertex of the infinite binary tree, a short rule decides whether to exchange the two children. Among the resulting maps with a common positive return time for all branches, maximize the least such time.
+
+Any map preserving first differences must be the identity if an odd iterate fixes every stream. Squaring halves the least even period. This forces the maximum to be a power of two. A short rule realizes subtraction with borrow on an enormous initial block, whose period is proved exactly by splitting off the first bit.
+
+Lean verifies `sixtySecondEntry < sixtyThirdEntry` by `sixtyThirdWins`. The proof bundle includes `ColorPrefixOrder.lean`, `ColorRotor.lean`.

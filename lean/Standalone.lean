@@ -24892,6 +24892,276 @@ theorem sixtySecondWins : sixtyFirstEntry < sixtySecondEntry :=
 end
 end TreeColors
 
+/- ColorPrefixOrder.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace PrefixOrder
+open Query Machine Scan
+
+abbrev Map := Tape → Tape
+def ones (x : Tape) : Rate
+  | 0 => 0
+  | i+1 => ones x i + (x i).toNat
+def move (n : Nat) (b : Box) : Map := fun x i =>
+  if ∃ m, Eval b.p b.e n 0 0 m ∧ Eval b.q b.d m (i+1) (ones x i) 0
+  then !x i else x i
+def fixes (f : Map) (k : Nat) := ∀ x, repeatOp f k x = x
+def order (f : Map) (k : Nat) :=
+  0 < k ∧ fixes f k ∧ ∀ t, 0 < t → fixes f t → k ≤ t
+def candidate (n k) := ∃ b, Size n b ∧ order (move n b) k
+def largest (n) := peak (candidate n)
+end PrefixOrder
+
+def sixtyThirdEntry := PrefixOrder.largest sixtySecondEntry
+
+namespace PrefixOrder
+open Query Machine Scan
+
+def sameBefore (i : Nat) (x y : Tape) := ∀ j, j < i → x j = y j
+def rooted (f : Map) :=
+  ∀ i x y, sameBefore i x y → (f x i = f y i ↔ x i = y i)
+
+theorem amount {i x y} (h : sameBefore i x y) : ones x i = ones y i := by
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    rw [ones,ones,h i (by omega),ih (fun j e => h j (by omega))]
+
+theorem normal (n b) : rooted (move n b) := by
+  intro i x y h
+  unfold move
+  rw [amount h]
+  split <;> simp
+
+variable {f : Map}
+
+theorem square (h : rooted f) : rooted (f ∘ f) := by
+  intro i x y p
+  have e : sameBefore i (f x) (f y) :=
+    fun j l => (h j x y (fun t u => p t (by omega))).mpr (p j l)
+  exact (h i _ _ e).trans (h i _ _ p)
+
+theorem twice (f : Map) (k : Nat) (x) :
+    repeatOp f (2*k) x = repeatOp (f ∘ f) k x := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [Nat.mul_succ,repeatOp,repeatOp,ih];rfl
+
+theorem odd {t} (h : rooted f) (a : fixes f (2*t+1)) : fixes f 1 := by
+  intro x
+  change f x = x
+  funext i
+  induction i using Nat.strongRecOn with
+  | ind i ih =>
+    have s (k) : sameBefore i (repeatOp f k x) x := by
+      induction k with
+      | zero => exact fun _ _ => rfl
+      | succ k u =>
+        intro j l
+        exact ((h j _ _ (fun r p => u r (by omega))).mpr (u j l)).trans (ih j l)
+    have e (k) : repeatOp f (2*k) x i = x i := by
+      induction k with
+      | zero => rfl
+      | succ k u =>
+        rw [Nat.mul_succ,repeatOp,repeatOp]
+        have z := (h i _ _ (s (2*k))).mpr u
+        have p := h i _ _ (s (2*k+1))
+        rw [repeatOp,z] at p
+        revert p
+        cases f (f (repeatOp f (2*k) x)) i <;> cases f x i <;> cases x i <;> simp
+    exact (((h i _ _ (s (2*t))).mpr (e t)).symm).trans (congrFun (a x) i)
+
+theorem halves {k} (h : order f (2*k)) : order (f ∘ f) k := by
+  refine ⟨by have := h.1;omega,fun x => (twice f k x).symm.trans (h.2.1 x),?_⟩
+  intro t p a
+  have := h.2.2 _ (show 0 < 2*t by omega) (fun x => (twice f t x).trans (a x))
+  omega
+
+theorem power {k} (h : rooted f) (v : order f k) : ∃ j : Nat, k = 2^j := by
+  induction k using Nat.strongRecOn generalizing f with
+  | ind k ih =>
+    have p := v.1
+    by_cases a : k = 2*(k/2)
+    · obtain ⟨j,e⟩ := ih (k/2) (by omega) (square h) (halves (a ▸ v : order f (2*(k/2))))
+      exact ⟨j+1,by rw [Nat.pow_succ,←e];omega⟩
+    have z := v.2.1
+    rw [show k = 2*(k/2)+1 by omega] at z
+    have q := v.2.2 1 (by decide) (odd h z)
+    exact ⟨0,by rw [Nat.pow_zero];omega⟩
+
+theorem bounded (n) : ∃ m, ∀ k, candidate n k → k ≤ m := by
+  let boxes := (pool n).flatMap (fun p => (pool n).flatMap (fun e =>
+    (pool n).flatMap (fun q => (pool n).map (Box.mk p e q))))
+  obtain ⟨m,a⟩ := boundOn boxes (fun g => order (move n g)) (by
+    intro g j k u v
+    exact Nat.le_antisymm (u.2.2 _ v.1 v.2.1) (v.2.2 _ u.1 u.2.1))
+  refine ⟨m,?_⟩
+  rintro k ⟨b,⟨x,y⟩,z⟩
+  exact a b (List.mem_flatMap.mpr ⟨b.p,cover n _ (by omega),List.mem_flatMap.mpr
+    ⟨b.e,cover n _ (by omega),List.mem_flatMap.mpr
+      ⟨b.q,cover n _ (by omega),List.mem_map.mpr ⟨b.d,cover n _ (by omega),rfl⟩⟩⟩⟩) k z
+
+end PrefixOrder
+
+end
+end TreeColors
+
+/- ColorRotor.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace PrefixOrder
+open Query Machine Scan
+
+def rotor (k : Nat) : Map := fun x i =>
+  if i < k ∧ ones x i = 0 then !x i else x i
+def rest (x : Tape) : Tape := fun i => x (i+1)
+def pad (x : Tape) : Tape
+  | 0 => false
+  | i+1 => x i
+
+theorem split (x i) : ones x (i+1) = (x 0).toNat + ones (rest x) i := by
+  induction i with
+  | zero => simp [ones]
+  | succ i h => rw [ones,h,ones,Nat.add_assoc];rfl
+
+theorem bit (k x) : rotor (k+1) x 0 = !(x 0) := by simp [rotor,ones]
+theorem part (k x) :
+    rest (rotor (k+1) x) = if x 0 then rest x else rotor k (rest x) := by
+  funext i
+  change rotor (k+1) x (i+1) = _
+  cases h : x 0 <;> simp [rotor,split,h,rest]
+
+theorem pair (k x) :
+    rest (rotor (k+1) (rotor (k+1) x)) = rotor k (rest x) := by
+  rw [part,part,bit]
+  cases x 0 <;> rfl
+
+theorem pairs (k t x) :
+    let y := repeatOp (rotor (k+1)) (2*t) x
+    y 0 = x 0 ∧ rest y = repeatOp (rotor k) t (rest x) := by
+  induction t with
+  | zero => exact ⟨rfl,rfl⟩
+  | succ t ih =>
+    dsimp only at ih ⊢
+    rw [Nat.mul_succ,repeatOp,repeatOp,bit,bit,Bool.not_not,ih.1,pair,ih.2]
+    exact ⟨rfl,rfl⟩
+
+theorem exactOrder (k : Nat) : order (rotor k) (2^k) := by
+  induction k with
+  | zero =>
+    refine ⟨by decide,?_,fun _ p _ => p⟩
+    intro x
+    change rotor 0 x = x
+    funext i
+    simp [rotor]
+  | succ k ih =>
+    rw [Nat.pow_succ,Nat.mul_comm]
+    have p := ih.1
+    refine ⟨by omega,?_,?_⟩
+    · intro x
+      have u := pairs k (2^k) x
+      funext i
+      cases i with
+      | zero => exact u.1
+      | succ i => exact congrFun (u.2.trans (ih.2.1 _)) i
+    intro t q a
+    by_cases z : t = 2*(t/2)
+    · have r : fixes (rotor k) (t/2) := by
+        intro x
+        have e := (pairs k (t/2) (pad x)).2
+        rw [← z,a] at e
+        exact e.symm
+      have := ih.2.2 _ (by omega) r
+      omega
+    have u := congrFun (a (fun _ => false)) 0
+    rw [show t = 2*(t/2)+1 by omega,repeatOp,bit,(pairs _ _ _).1] at u
+    contradiction
+
+open Machine.Expr PlotScale
+
+def width (m) := Stair.layer 1 (Stair.layer 1 m)
+def check := test z (Beacons.probe (call x zero x)) (inc zero)
+
+theorem gates {p e m n} (s : Eval p e n 0 0 m) (a : 4 ≤ m) :
+    move n ⟨p,e,Bid.proc,check⟩ = rotor (width m) := by
+  have w : 4 ≤ Stair.layer 1 m := Nat.le_trans a (Nat.le_of_lt (Stair.grows _ _ a))
+  funext v i
+  have t : Eval Bid.proc (call x zero x) m (i+1) (ones v i) (Stair.layer 1 m) :=
+    .run .vx .lit .vx (Bid.outer a _)
+  have y : Eval Bid.proc (Beacons.probe (call x zero x)) m (i+1) (ones v i) (i+1-width m) :=
+    .run .lit (.up .vy) (.run t .lit t (Bid.outer w _)) (Bid.sub _ _)
+  have d : Eval Bid.proc check m (i+1) (ones v i) 0 ↔ i < width m ∧ ones v i = 0 := by
+    cases j : ones v i with
+    | zero =>
+      rw [j] at y
+      constructor
+      · intro q
+        have u := unique q (.yes .vz y)
+        omega
+      intro g
+      rw [Nat.sub_eq_zero_of_le g.1] at y
+      exact .yes .vz y
+    | succ j =>
+      constructor
+      · intro q
+        cases unique q (.no .vz (.up .lit))
+      intro h
+      omega
+  have c : (∃ l, Eval p e n 0 0 l ∧ Eval Bid.proc check l (i+1) (ones v i) 0) ↔
+      i < width m ∧ ones v i = 0 := by
+    constructor
+    · rintro ⟨l,u,j⟩
+      obtain rfl := unique u s
+      exact d.mp j
+    intro q
+    exact ⟨_,s,d.mpr q⟩
+  simp only [move,rotor,c]
+
+theorem high {n} (h : 256 ≤ n) : candidate n (2^width (Machine.best n)) := by
+  obtain ⟨p,e,l,b⟩ := (bestSpec (by omega : 2 ≤ n)).1
+  have g := Beacons.base h
+  refine ⟨⟨p,e,Bid.proc,check⟩,⟨l,Nat.le_trans
+    (by decide +kernel : cost Bid.proc + cost check ≤ 256) h⟩,?_⟩
+  rw [gates b (by omega)]
+  exact exactOrder _
+
+theorem attained {n} (h : 256 ≤ n) : Peak (candidate n) (largest n) := by
+  obtain ⟨_,v⟩ := bounded n
+  exact hasPeak v ⟨_,high h⟩
+
+theorem form {n} (h : 256 ≤ n) : ∃ j : Nat, largest n = 2^j := by
+  obtain ⟨b,_,e⟩ := (attained h).1
+  exact power (normal n b) e
+
+theorem lower {n} (h : 256 ≤ n) : repeatOp unit (Machine.best n) n < largest n := by
+  have g := Beacons.base h
+  have m := Stair.grows 1 (Machine.best n) (by omega)
+  have t := iterMono (by omega : 4 ≤ n) (Nat.le_of_lt g) (Machine.best n)
+  have a : Stair.layer 1 (Machine.best n) < width (Machine.best n) := Stair.grows _ _ (by omega)
+  exact Nat.lt_of_lt_of_le (Nat.lt_trans (Nat.lt_of_le_of_lt t a) Nat.lt_two_pow_self)
+    ((attained h).2 _ (high h))
+end PrefixOrder
+
+theorem sixtySecondLarge : 256 ≤ sixtySecondEntry :=
+  Nat.le_trans sixtyFirstLarge (Nat.le_of_lt sixtySecondWins)
+
+namespace PlotScale
+theorem sixtyThirdJump :
+    repeatOp unit (Machine.best sixtySecondEntry) sixtySecondEntry < sixtyThirdEntry :=
+  PrefixOrder.lower sixtySecondLarge
+end PlotScale
+
+theorem sixtyThirdWins : sixtySecondEntry < sixtyThirdEntry := by
+  have h := sixtySecondLarge
+  have b := Beacons.base h
+  exact Nat.lt_trans (PlotScale.steps (by omega) (by omega : 0 < Machine.best sixtySecondEntry))
+    PlotScale.sixtyThirdJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -25015,6 +25285,8 @@ theorem link061 : sixtiethEntry < sixtyFirstEntry := sixtyFirstWins
 theorem chain061 : entry < sixtyFirstEntry := Nat.lt_trans chain060 link061
 theorem link062 : sixtyFirstEntry < sixtySecondEntry := sixtySecondWins
 theorem chain062 : entry < sixtySecondEntry := Nat.lt_trans chain061 link062
+theorem link063 : sixtySecondEntry < sixtyThirdEntry := sixtyThirdWins
+theorem chain063 : entry < sixtyThirdEntry := Nat.lt_trans chain062 link063
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -25781,4 +26053,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Lamps.dominates
 #print axioms TreeColors.Lamps.lower
 #print axioms TreeColors.PlotScale.sixtySecondJump
-#print axioms TreeColors.Certificate.chain062
+#print axioms TreeColors.sixtyThirdEntry
+#print axioms TreeColors.sixtyThirdWins
+#print axioms TreeColors.PrefixOrder.normal
+#print axioms TreeColors.PrefixOrder.square
+#print axioms TreeColors.PrefixOrder.odd
+#print axioms TreeColors.PrefixOrder.halves
+#print axioms TreeColors.PrefixOrder.power
+#print axioms TreeColors.PrefixOrder.bounded
+#print axioms TreeColors.PrefixOrder.pairs
+#print axioms TreeColors.PrefixOrder.exactOrder
+#print axioms TreeColors.PrefixOrder.gates
+#print axioms TreeColors.PrefixOrder.high
+#print axioms TreeColors.PrefixOrder.attained
+#print axioms TreeColors.PrefixOrder.form
+#print axioms TreeColors.PrefixOrder.lower
+#print axioms TreeColors.PlotScale.sixtyThirdJump
+#print axioms TreeColors.Certificate.chain063

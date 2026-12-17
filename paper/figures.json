@@ -494,5 +494,13 @@
       "ColorLamps:Word Point Site inflate up down",
       "ColorLamps:lamp out back reaches price goal expense sixtySecondEntry"
     ]
+  ],
+  [
+    "Rotor",
+    "M(n)",
+    [
+      "ColorPrefixOrder:Map ones move fixes",
+      "ColorPrefixOrder:order candidate largest sixtyThirdEntry;ColorRotor:rotor width check"
+    ]
   ]
 ]

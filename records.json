@@ -1489,5 +1489,32 @@
       "Lamps.lower",
       "PlotScale.sixtySecondJump"
     ]
+  },
+  {
+    "title": "When every binary stream returns",
+    "entry": "sixtyThirdEntry",
+    "win": "sixtyThirdWins",
+    "modules": [
+      "ColorPrefixOrder",
+      "ColorRotor"
+    ],
+    "idea": "At each vertex of the infinite binary tree, a short rule decides whether to exchange the two children. Among the resulting maps with a common positive return time for all branches, maximize the least such time.",
+    "proof": "Any map preserving first differences must be the identity if an odd iterate fixes every stream. Squaring halves the least even period. This forces the maximum to be a power of two. A short rule realizes subtraction with borrow on an enormous initial block, whose period is proved exactly by splitting off the first bit.",
+    "audit": [
+      "PrefixOrder.normal",
+      "PrefixOrder.square",
+      "PrefixOrder.odd",
+      "PrefixOrder.halves",
+      "PrefixOrder.power",
+      "PrefixOrder.bounded",
+      "PrefixOrder.pairs",
+      "PrefixOrder.exactOrder",
+      "PrefixOrder.gates",
+      "PrefixOrder.high",
+      "PrefixOrder.attained",
+      "PrefixOrder.form",
+      "PrefixOrder.lower",
+      "PlotScale.sixtyThirdJump"
+    ]
   }
 ]

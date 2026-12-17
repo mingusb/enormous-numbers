@@ -202,6 +202,8 @@ import ColorDice
 import ColorDiceWeights
 import ColorLamps
 import ColorGrowthWord
+import ColorPrefixOrder
+import ColorRotor
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -338,6 +340,8 @@ theorem link061 : sixtiethEntry < sixtyFirstEntry := sixtyFirstWins
 theorem chain061 : entry < sixtyFirstEntry := Nat.lt_trans chain060 link061
 theorem link062 : sixtyFirstEntry < sixtySecondEntry := sixtySecondWins
 theorem chain062 : entry < sixtySecondEntry := Nat.lt_trans chain061 link062
+theorem link063 : sixtySecondEntry < sixtyThirdEntry := sixtyThirdWins
+theorem chain063 : entry < sixtyThirdEntry := Nat.lt_trans chain062 link063
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1104,4 +1108,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Lamps.dominates
 #print axioms TreeColors.Lamps.lower
 #print axioms TreeColors.PlotScale.sixtySecondJump
-#print axioms TreeColors.Certificate.chain062
+#print axioms TreeColors.sixtyThirdEntry
+#print axioms TreeColors.sixtyThirdWins
+#print axioms TreeColors.PrefixOrder.normal
+#print axioms TreeColors.PrefixOrder.square
+#print axioms TreeColors.PrefixOrder.odd
+#print axioms TreeColors.PrefixOrder.halves
+#print axioms TreeColors.PrefixOrder.power
+#print axioms TreeColors.PrefixOrder.bounded
+#print axioms TreeColors.PrefixOrder.pairs
+#print axioms TreeColors.PrefixOrder.exactOrder
+#print axioms TreeColors.PrefixOrder.gates
+#print axioms TreeColors.PrefixOrder.high
+#print axioms TreeColors.PrefixOrder.attained
+#print axioms TreeColors.PrefixOrder.form
+#print axioms TreeColors.PrefixOrder.lower
+#print axioms TreeColors.PlotScale.sixtyThirdJump
+#print axioms TreeColors.Certificate.chain063

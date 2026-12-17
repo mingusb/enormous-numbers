@@ -1,14 +1,14 @@
 {
-  "record": 62,
-  "entry": "sixtySecondEntry",
-  "checked_utc": "2026-12-17T13:36:08+00:00",
+  "record": 63,
+  "entry": "sixtyThirdEntry",
+  "checked_utc": "2026-12-17T13:40:10+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "7e1301691bf5d6c5b2805bb69f148e44fbaafea3ab10b285bacd74ac70c4b5f2",
-  "standalone_sha256": "b187f0cff6cc20b8ece74be64cc33d2896b2ebaeef2d99fa924ccacef0a4264d",
+  "bundle_sha256": "356c2815d3280892293071b2354ffebf7238d9b2eaaacbe04fd16ac78d68b665",
+  "standalone_sha256": "2673e8bfdad8e6e66694547134122cfef3cadfb49c28c702ab0b575ca8d6e920",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 766,
+  "standalone_reports": 782,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -3625,7 +3625,81 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain062": [
+    "TreeColors.sixtyThirdEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.sixtyThirdWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PrefixOrder.normal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PrefixOrder.square": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PrefixOrder.odd": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PrefixOrder.halves": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PrefixOrder.power": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PrefixOrder.bounded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PrefixOrder.pairs": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PrefixOrder.exactOrder": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PrefixOrder.gates": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PrefixOrder.high": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PrefixOrder.attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PrefixOrder.form": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PrefixOrder.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.sixtyThirdJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain063": [
       "Classical.choice",
       "Quot.sound",
       "propext"
