@@ -2189,5 +2189,45 @@
     ],
     "primitive": "Infill.price",
     "lift": "Infill.strict"
+  },
+  {
+    "title": "How high can we test with fragile instruments?",
+    "entry": "eightySeventhEntry",
+    "win": "eightySeventhWins",
+    "rule": "Drops.run",
+    "escape": "Summit.escape87",
+    "clears": "Altitude.stage87",
+    "modules": [
+      "ColorDrops",
+      "ColorArchives",
+      "ColorTelescope",
+      "ColorThresholds"
+    ],
+    "idea": "A breakable probe reveals whether a floor is above an unknown safety threshold. Find the minimum number of trials needed in the worst case over all heights specified by short programs. Access to the directory of Section 86 now extends to full numerical output tables along every well-founded plan in the specified language.",
+    "proof": "Induction characterizes all solvable heights at a given trial budget. A program returning v can be extended to specify a tower of height 2^v, which forces more than v trials. The table at a branching plan records outputs with simultaneous access to its children's tables. The construction exceeds all answers at the allowed program depth even with this stronger source.",
+    "audit": [
+      "Drops.exactHeight",
+      "Drops.binary",
+      "Drops.single",
+      "Drops.optimal",
+      "Drops.towers",
+      "Archives.returned",
+      "Archives.noAnswer",
+      "Archives.branchQuery",
+      "Archives.recorded",
+      "Archives.allTrees",
+      "Levels.Chain.overSource",
+      "Levels.boostOK",
+      "Levels.access87",
+      "Levels.stronger87",
+      "Drops.resists",
+      "Drops.strict",
+      "Levels.sound87",
+      "Summit.escape87",
+      "PlotScale.eightySeventhJump",
+      "eightySeventhWider"
+    ],
+    "primitive": "Drops.price",
+    "lift": "Drops.strict"
   }
 ]

@@ -1,0 +1,42 @@
+\recpage{How high can we test with fragile instruments?}
+A probe survives a drop from every floor up to an unknown cutoff.
+A higher drop breaks it. A surviving probe can be reused. How many
+floors can we investigate with $e$ probes and at most $t$ drops if
+we must always identify the cutoff, including the case of no safe floor?
+
+\begin{method}{Find the greatest searchable height~\cite{egg}}
+\inputline{Numbers $e$ of probes and $t$ of trials}
+\outputline{Maximum height $H(e,t)$}
+\If{$e=0$ or $t=0$} \State \Return 0 \EndIf
+\State $a\gets H(e-1,t-1)$, \quad $b\gets H(e,t-1)$
+\State \Return $a+1+b$, testing floor $a+1$ first
+\end{method}
+
+\subsection*{Both outcomes matter}
+A break leaves at most $a$ floors to check below the test. Survival
+leaves at most $b$ above it. The indicated test attains the bound.
+For a shorter building, lower the first test to the roof if necessary.
+Thus every height through $H(e,t)$ is possible.
+
+The operator $U$ uses $n+1$ probes and asks for the least trial
+budget sufficient for all heights named at depth at most $2n$.
+A program returning $v$ at depth $n$ can be extended to name $2^v$
+by repeated doubling. Its building has $2^v+1$ possible cutoffs.
+Just $v$ drops yield at most $2^v$ answer strings.
+
+\subsection*{What if the competitor can look up whole computations?}
+A table stores $v+1$ if a program returns the single number $v$, and
+zero otherwise. Its definition uses classical choice. At a leaf the
+table describes programs using Section~86's directory. At a fork it
+describes programs that can also read every child table. The new source
+offers the old directory and these tables for every well-founded
+tree described using that directory. Each tree can be infinite, but
+each descent ends.
+
+\bclaim{Record 87.} Set $n=A_{86}$. Solve the probe problem with
+the new source. Its answer selects how often to apply Section~86's
+upgrade, once per index starting at zero through that answer. The result
+beats every single-number output at depth at most $n$ using this source.
+\cert{$A_{87}$ is \lean{eightySeventhEntry}. See \lean{Drops.exactHeight},
+\lean{Archives.recorded}, \lean{Levels.access87},
+\lean{Drops.resists} and \lean{eightySeventhWins}.}

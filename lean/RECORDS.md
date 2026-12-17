@@ -1,4 +1,4 @@
-# 86 finite records
+# 87 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -90,6 +90,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 84 | The least work to move freight around a ring | `eightyFourthEntry` | `eightyFourthWins` |
 | 85 | How many temporary results must stay live? | `eightyFifthEntry` | `eightyFifthWins` |
 | 86 | A fraction inside every gap | `eightySixthEntry` | `eightySixthWins` |
+| 87 | How high can we test with fragile instruments? | `eightySeventhEntry` | `eightySeventhWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -756,3 +757,11 @@ Choose an open interval with both endpoint denominators bounded, and insert a ra
 Different denominators admit the mediant. Equal denominators admit a point on the next grid. Consecutive unit fractions force the sharp bound of twice the denominator limit minus one for limits at least two. The new rule escapes every program in the specified size class with simultaneous access to all the addressed plans. Separate gap and whole-ratio certificates now include repeated use of the prior numerical rule in the exponent.
 
 Lean verifies `eightyFifthEntry < eightySixthEntry` by `eightySixthWins`. The proof bundle includes `ColorExchange.lean`, `ColorJoint.lean`, `ColorNetworked.lean`, `ColorInfill.lean`, `ColorResolution.lean`.
+
+## 87. How high can we test with fragile instruments?
+
+A breakable probe reveals whether a floor is above an unknown safety threshold. Find the minimum number of trials needed in the worst case over all heights specified by short programs. Access to the directory of Section 86 now extends to full numerical output tables along every well-founded plan in the specified language.
+
+Induction characterizes all solvable heights at a given trial budget. A program returning v can be extended to specify a tower of height 2^v, which forces more than v trials. The table at a branching plan records outputs with simultaneous access to its children's tables. The construction exceeds all answers at the allowed program depth even with this stronger source.
+
+Lean verifies `eightySixthEntry < eightySeventhEntry` by `eightySeventhWins`. The proof bundle includes `ColorDrops.lean`, `ColorArchives.lean`, `ColorTelescope.lean`, `ColorThresholds.lean`.
