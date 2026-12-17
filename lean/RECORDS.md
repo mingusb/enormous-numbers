@@ -1,4 +1,4 @@
-# 69 finite records
+# 70 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -73,6 +73,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 67 | Which positions determine a colour match? | `sixtySeventhEntry` | `sixtySeventhWins` |
 | 68 | Approaching one with unit fractions | `sixtyEighthEntry` | `sixtyEighthWins` |
 | 69 | How long can averaging keep removing energy? | `sixtyNinthEntry` | `sixtyNinthWins` |
+| 70 | Let the first answer schedule the second call | `seventiethEntry` | `seventiethWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -603,3 +604,11 @@ Take periodic integer signals and add up the squared moving averages over all cy
 A sum of nonnegative energies cannot lose that fraction more than m times. For sharpness use square waves. Before their final active scale the losses are nondecreasing, then all are zero. Working backwards and clearing denominators produces a mixture with equal positive losses at all m doublings. This requires the full window of length two to the power m plus one.
 
 Lean verifies `sixtyEighthEntry < sixtyNinthEntry` by `sixtyNinthWins`. The proof bundle includes `ColorWave.lean`, `ColorPeriodic.lean`, `ColorSpectrum.lean`, `ColorFlatten.lean`.
+
+## 70. Let the first answer schedule the second call
+
+At each request evaluate the zero child first. Use its price both to select a second child and to increase the starting budget there. The top rule spends that price on the depth and repetition count of its own scheduling instructions.
+
+Both calls evaluate strict subtrees. Even an arbitrarily large first answer cannot prevent termination. Ordinary repeated requests already majorize the vector recursion from Section 4. Higher levels convert a bound on an entire continuation into an iterated stronger bound. The first three outer requests suffice for the plotted jump and all further requests strictly increase the price.
+
+Lean verifies `sixtyNinthEntry < seventiethEntry` by `seventiethWins`. The proof bundle includes `ColorQuotes.lean`.

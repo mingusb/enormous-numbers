@@ -1676,5 +1676,29 @@
       "Wave.sharp",
       "PlotScale.sixtyNinthJump"
     ]
+  },
+  {
+    "title": "Let the first answer schedule the second call",
+    "entry": "seventiethEntry",
+    "win": "seventiethWins",
+    "modules": [
+      "ColorQuotes"
+    ],
+    "idea": "At each request evaluate the zero child first. Use its price both to select a second child and to increase the starting budget there. The top rule spends that price on the depth and repetition count of its own scheduling instructions.",
+    "proof": "Both calls evaluate strict subtrees. Even an arbitrarily large first answer cannot prevent termination. Ordinary repeated requests already majorize the vector recursion from Section 4. Higher levels convert a bound on an entire continuation into an iterated stronger bound. The first three outer requests suffice for the plotted jump and all further requests strictly increase the price.",
+    "audit": [
+      "Quotes.gain",
+      "Quotes.charge",
+      "Quotes.wait",
+      "Quotes.up",
+      "Quotes.count",
+      "Quotes.second",
+      "Quotes.liftLevel",
+      "Quotes.large",
+      "Quotes.order",
+      "Quotes.double",
+      "Quotes.lower",
+      "PlotScale.seventiethJump"
+    ]
   }
 ]

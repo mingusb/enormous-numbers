@@ -219,6 +219,7 @@ import ColorWave
 import ColorPeriodic
 import ColorSpectrum
 import ColorFlatten
+import ColorQuotes
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -369,6 +370,8 @@ theorem link068 : sixtySeventhEntry < sixtyEighthEntry := sixtyEighthWins
 theorem chain068 : entry < sixtyEighthEntry := Nat.lt_trans chain067 link068
 theorem link069 : sixtyEighthEntry < sixtyNinthEntry := sixtyNinthWins
 theorem chain069 : entry < sixtyNinthEntry := Nat.lt_trans chain068 link069
+theorem link070 : sixtyNinthEntry < seventiethEntry := seventiethWins
+theorem chain070 : entry < seventiethEntry := Nat.lt_trans chain069 link070
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1242,4 +1245,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Wave.necessary
 #print axioms TreeColors.Wave.sharp
 #print axioms TreeColors.PlotScale.sixtyNinthJump
-#print axioms TreeColors.Certificate.chain069
+#print axioms TreeColors.seventiethEntry
+#print axioms TreeColors.seventiethWins
+#print axioms TreeColors.Quotes.gain
+#print axioms TreeColors.Quotes.charge
+#print axioms TreeColors.Quotes.wait
+#print axioms TreeColors.Quotes.up
+#print axioms TreeColors.Quotes.count
+#print axioms TreeColors.Quotes.second
+#print axioms TreeColors.Quotes.liftLevel
+#print axioms TreeColors.Quotes.large
+#print axioms TreeColors.Quotes.order
+#print axioms TreeColors.Quotes.double
+#print axioms TreeColors.Quotes.lower
+#print axioms TreeColors.PlotScale.seventiethJump
+#print axioms TreeColors.Certificate.chain070

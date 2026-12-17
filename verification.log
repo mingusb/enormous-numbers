@@ -872,7 +872,21 @@ STANDALONE
 'TreeColors.Wave.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Wave.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.sixtyNinthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain069' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.seventiethEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.seventiethWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Quotes.gain' does not depend on any axioms
+'TreeColors.Quotes.charge' does not depend on any axioms
+'TreeColors.Quotes.wait' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.up' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.count' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.second' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.liftLevel' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.large' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.order' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.double' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.lower' depends on axioms: [propext, Quot.sound]
+'TreeColors.PlotScale.seventiethJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain070' depends on axioms: [propext, Classical.choice, Quot.sound]
 MODULES
 BENCHMARK
 Completion.Protection.Direct.Compact.Certification.GameComparison.comparison (b d : ℕ) (big : 10 < b) (room : b ≤ d) :
@@ -1767,5 +1781,19 @@ TreeColors.thirdScale :
 'TreeColors.Wave.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.Wave.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.sixtyNinthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain069' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.seventiethEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.seventiethWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Quotes.gain' does not depend on any axioms
+'TreeColors.Quotes.charge' does not depend on any axioms
+'TreeColors.Quotes.wait' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.up' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.count' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.second' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.liftLevel' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.large' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.order' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.double' depends on axioms: [propext, Quot.sound]
+'TreeColors.Quotes.lower' depends on axioms: [propext, Quot.sound]
+'TreeColors.PlotScale.seventiethJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain070' depends on axioms: [propext, Classical.choice, Quot.sound]
 VERIFIED

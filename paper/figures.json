@@ -550,5 +550,13 @@
       "ColorWave:Seq sum raw energy meter loss",
       "ColorWave:mix enough required cost sixtyNinthEntry"
     ]
+  ],
+  [
+    "Quotes",
+    "U(n)",
+    [
+      "ColorQuotes:Request value",
+      "ColorQuotes:level schedule cost seventiethEntry"
+    ]
   ]
 ]
