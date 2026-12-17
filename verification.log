@@ -43,7 +43,17 @@ STANDALONE
 'TreeColors.PlotScale.fifthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.sixthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.seventhJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain007' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.eighthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.eighthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Machine.unique' does not depend on any axioms
+'TreeColors.Machine.bestSpec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Machine.escapes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Machine.exactSize' does not depend on any axioms
+'TreeColors.Machine.rankRun' does not depend on any axioms
+'TreeColors.Machine.outerRun' depends on axioms: [propext, Quot.sound]
+'TreeColors.Machine.demonstration' depends on axioms: [propext, Quot.sound]
+'TreeColors.PlotScale.eighthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain008' depends on axioms: [propext, Classical.choice, Quot.sound]
 MODULES
 BENCHMARK
 Completion.Protection.Direct.Compact.Certification.GameComparison.comparison (b d : ℕ) (big : 10 < b) (room : b ≤ d) :
@@ -109,5 +119,15 @@ TreeColors.thirdScale :
 'TreeColors.PlotScale.fifthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.sixthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
 'TreeColors.PlotScale.seventhJump' depends on axioms: [propext, Classical.choice, Quot.sound]
-'TreeColors.Certificate.chain007' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.eighthEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.eighthWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Machine.unique' does not depend on any axioms
+'TreeColors.Machine.bestSpec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Machine.escapes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Machine.exactSize' does not depend on any axioms
+'TreeColors.Machine.rankRun' does not depend on any axioms
+'TreeColors.Machine.outerRun' depends on axioms: [propext, Quot.sound]
+'TreeColors.Machine.demonstration' depends on axioms: [propext, Quot.sound]
+'TreeColors.PlotScale.eighthJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeColors.Certificate.chain008' depends on axioms: [propext, Classical.choice, Quot.sound]
 VERIFIED

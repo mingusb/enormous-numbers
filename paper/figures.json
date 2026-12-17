@@ -54,5 +54,13 @@
       "ColorParty:demand Large",
       "ColorParty:Counter run seventhEntry"
     ]
+  ],
+  [
+    "Programs",
+    "J(n)",
+    [
+      "ColorMachine:Output best eighthEntry",
+      "ColorMachineScale:routine main"
+    ]
   ]
 ]

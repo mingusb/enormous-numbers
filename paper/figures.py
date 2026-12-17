@@ -71,7 +71,8 @@ def make(paper,out,here,n):
                 labels.extend(row['entry'] for row in json.loads((here/'records.json').read_text()))
                 x, y = labels[i-2:i]
                 rhs = {'1':f'unit {x}', 'n':f'repeatOp unit {x} {x}',
-                       'T(n)':f'repeatOp unit (stack {x} {x}) {x}'}
+                       'T(n)':f'repeatOp unit (stack {x} {x}) {x}',
+                       'J(n)':f'repeatOp unit (unit {x}) {x}'}
                 expected = f'theorem {gap} : {rhs[bound]} < {y} :='
                 if ' '.join(expected.split()) not in ' '.join(text.split()):
                     raise ValueError(f'Check bound for {gap}')

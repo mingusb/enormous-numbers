@@ -1,4 +1,4 @@
-# 7 finite records
+# 8 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -11,6 +11,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 5 | Words with gaps | `fifthEntry` | `fifthWins` |
 | 6 | Playing words inside branching trees | `sixthEntry` | `sixthWins` |
 | 7 | Delaying a single-color set | `seventhEntry` | `seventhWins` |
+| 8 | The largest halting output | `eighthEntry` | `eighthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -45,3 +46,11 @@ Let n be the sixth entry. Color each n-element subset of positions 0 through Nâˆ
 The infinite Ramsey theorem and a finite-choice compactness argument force a finite maximum. From any bad vector play, color a subset by a coordinate that drops between its first two positions. A single-color set meeting the threshold would force that coordinate to descend below zero. Thus this Ramsey number is at least the score of the square vector game at the same budget. The plot comparisons in ColorPlot are separate from all number definitions.
 
 Lean verifies `sixthEntry < seventhEntry` by `seventhWins`. The proof bundle includes `ColorRamsey.lean`, `ColorParty.lean`, `ColorPlot.lean`.
+
+## 8. The largest halting output
+
+A program is a recursive three-argument procedure and a main expression. The initial arguments are n, zero and zero. Set n to the seventh record. The number is the greatest output of a halting program with at most n syntax nodes, counting every occurrence in both expressions. There is no instruction for an arrow or a large constant.
+
+Each halting program has a unique output. Bounded syntax gives a finite set of programs. A fixed 41-node program realizes J(n) successive applications of J, starting at n, where J(t) joins t to itself by tâˆ’2 arrows. There is room to wrap its result in a successor. The same reasoning proves no fixed program in this language computes the maximum at every sufficiently large input. This is an output extremum specific to the stated machine model.
+
+Lean verifies `seventhEntry < eighthEntry` by `eighthWins`. The proof bundle includes `ColorMachine.lean`, `ColorMachineScale.lean`.

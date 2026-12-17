@@ -81,5 +81,26 @@
       "PlotScale.sixthJump",
       "PlotScale.seventhJump"
     ]
+  },
+  {
+    "title": "The largest halting output",
+    "entry": "eighthEntry",
+    "win": "eighthWins",
+    "modules": [
+      "ColorMachine",
+      "ColorMachineScale"
+    ],
+    "idea": "A program is a recursive three-argument procedure and a main expression. The initial arguments are n, zero and zero. Set n to the seventh record. The number is the greatest output of a halting program with at most n syntax nodes, counting every occurrence in both expressions. There is no instruction for an arrow or a large constant.",
+    "proof": "Each halting program has a unique output. Bounded syntax gives a finite set of programs. A fixed 41-node program realizes J(n) successive applications of J, starting at n, where J(t) joins t to itself by t−2 arrows. There is room to wrap its result in a successor. The same reasoning proves no fixed program in this language computes the maximum at every sufficiently large input. This is an output extremum specific to the stated machine model.",
+    "audit": [
+      "Machine.unique",
+      "Machine.bestSpec",
+      "Machine.escapes",
+      "Machine.exactSize",
+      "Machine.rankRun",
+      "Machine.outerRun",
+      "Machine.demonstration",
+      "PlotScale.eighthJump"
+    ]
   }
 ]
