@@ -109,6 +109,9 @@ import ColorBinary
 import ColorVisit
 import ColorSubspace
 import ColorAxes
+import ColorPipeline
+import ColorMassTail
+import ColorQuantile
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -189,6 +192,8 @@ theorem link033 : thirtySecondEntry < thirtyThirdEntry := thirtyThirdWins
 theorem chain033 : entry < thirtyThirdEntry := Nat.lt_trans chain032 link033
 theorem link034 : thirtyThirdEntry < thirtyFourthEntry := thirtyFourthWins
 theorem chain034 : entry < thirtyFourthEntry := Nat.lt_trans chain033 link034
+theorem link035 : thirtyFourthEntry < thirtyFifthEntry := thirtyFifthWins
+theorem chain035 : entry < thirtyFifthEntry := Nat.lt_trans chain034 link035
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -536,4 +541,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Binary.fromRamsey
 #print axioms TreeColors.Binary.lower
 #print axioms TreeColors.PlotScale.thirtyFourthJump
-#print axioms TreeColors.Certificate.chain034
+#print axioms TreeColors.thirtyFifthEntry
+#print axioms TreeColors.thirtyFifthWins
+#print axioms TreeColors.Pipeline.readExpr
+#print axioms TreeColors.Pipeline.decode
+#print axioms TreeColors.Pipeline.unambiguous
+#print axioms TreeColors.Pipeline.prefixCount
+#print axioms TreeColors.Pipeline.upper
+#print axioms TreeColors.Pipeline.exactQuantile
+#print axioms TreeColors.Pipeline.charged
+#print axioms TreeColors.Pipeline.sizePipeline
+#print axioms TreeColors.Pipeline.compute
+#print axioms TreeColors.Pipeline.deep
+#print axioms TreeColors.Pipeline.lower
+#print axioms TreeColors.PlotScale.thirtyFifthJump
+#print axioms TreeColors.Certificate.chain035

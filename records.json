@@ -725,5 +725,31 @@
       "Binary.lower",
       "PlotScale.thirtyFourthJump"
     ]
+  },
+  {
+    "title": "The upper tail of random program outputs",
+    "entry": "thirtyFifthEntry",
+    "win": "thirtyFifthWins",
+    "modules": [
+      "ColorPipeline",
+      "ColorMassTail",
+      "ColorQuantile"
+    ],
+    "idea": "A string of random hexadecimal digits can encode a sequence of programs. Each answer becomes the next input. Find the least threshold b for which the fraction of strings of any fixed length producing an answer at least b is at most two to the negative n squared. Strings without a completed output contribute no event.",
+    "proof": "The decoder has unique prefixes. Beyond twice n squared digits before the stop token the possible strings already have sufficiently small mass. Conversely every complete successful packet shorter than n squared bits assigns too much probability to its own output for that output to reach the threshold. A short packet first attains M(n), then applies the 41-node growth procedure n times.",
+    "audit": [
+      "Pipeline.readExpr",
+      "Pipeline.decode",
+      "Pipeline.unambiguous",
+      "Pipeline.prefixCount",
+      "Pipeline.upper",
+      "Pipeline.exactQuantile",
+      "Pipeline.charged",
+      "Pipeline.sizePipeline",
+      "Pipeline.compute",
+      "Pipeline.deep",
+      "Pipeline.lower",
+      "PlotScale.thirtyFifthJump"
+    ]
   }
 ]

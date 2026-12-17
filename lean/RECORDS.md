@@ -1,4 +1,4 @@
-# 34 finite records
+# 35 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -38,6 +38,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 32 | A tree that keeps its color at every fork | `thirtySecondEntry` | `thirtySecondWins` |
 | 33 | One color for every merger of blocks | `thirtyThirdEntry` | `thirtyThirdWins` |
 | 34 | One color for every binary subspace | `thirtyFourthEntry` | `thirtyFourthWins` |
+| 35 | The upper tail of random program outputs | `thirtyFifthEntry` | `thirtyFifthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -288,3 +289,11 @@ Color the reduced binary matrices with n independent rows and fewer than N colum
 Represent each column by a binary integer. In a reduced matrix the linear images of 0 through 2^m−1 first occur in numerical order. A pivot adds a translated copy of the previous range and a nonpivot stays in that range. This converts matrix multiplication into a merger of ordered blocks in Section 33. Conversely ordinary row selections realize all subsets of pivot positions, transferring the subset bound.
 
 Lean verifies `thirtyThirdEntry < thirtyFourthEntry` by `thirtyFourthWins`. The proof bundle includes `ColorBinary.lean`, `ColorVisit.lean`, `ColorSubspace.lean`, `ColorAxes.lean`.
+
+## 35. The upper tail of random program outputs
+
+A string of random hexadecimal digits can encode a sequence of programs. Each answer becomes the next input. Find the least threshold b for which the fraction of strings of any fixed length producing an answer at least b is at most two to the negative n squared. Strings without a completed output contribute no event.
+
+The decoder has unique prefixes. Beyond twice n squared digits before the stop token the possible strings already have sufficiently small mass. Conversely every complete successful packet shorter than n squared bits assigns too much probability to its own output for that output to reach the threshold. A short packet first attains M(n), then applies the 41-node growth procedure n times.
+
+Lean verifies `thirtyFourthEntry < thirtyFifthEntry` by `thirtyFifthWins`. The proof bundle includes `ColorPipeline.lean`, `ColorMassTail.lean`, `ColorQuantile.lean`.

@@ -270,5 +270,13 @@
       "ColorBinary:Basis applyBits",
       "ColorBinary:image Found run thirtyFourthEntry"
     ]
+  ],
+  [
+    "Random code",
+    "M(n)",
+    [
+      "ColorPipeline:body packet Result",
+      "ColorPipeline:Output Tail digits Safe quantile thirtyFifthEntry"
+    ]
   ]
 ]

@@ -14456,6 +14456,328 @@ theorem thirtyFourthWins : thirtyThirdEntry < thirtyFourthEntry :=
 end
 end TreeColors
 
+/- ColorPipeline.lean -/
+/-! The upper tail of a random pipeline. Tokens are drawn uniformly
+from a hexadecimal alphabet. All probabilities are integer comparisons. -/
+namespace TreeColors
+noncomputable section
+namespace Pipeline
+open Machine Expr
+
+abbrev Tape := List Nat
+abbrev Chain := List (Expr × Expr)
+
+def text : Expr → Tape
+  | zero => [0]
+  | x => [1]
+  | y => [2]
+  | z => [3]
+  | inc e => 4 :: text e
+  | dec e => 5 :: text e
+  | mul e f => 6 :: (text e ++ text f)
+  | test e f g => 7 :: (text e ++ text f ++ text g)
+  | call e f g => 8 :: (text e ++ text f ++ text g)
+
+def body : Chain → Tape
+  | [] => []
+  | (p,e)::s => 9 :: (text p ++ text e ++ body s)
+
+def packet (s : Chain) := body s ++ [10]
+
+inductive Result : Chain → Nat → Nat → Prop
+  | done {n} : Result [] n n
+  | step {n p e m s r} : Eval p e n 0 0 m → Result s m r →
+      Result ((p,e)::s) n r
+
+def Output (n : Nat) (w : Tape) (r : Nat) :=
+  ∃ s v, packet s ++ v = w ∧ Result s n r
+def Tail (n b : Nat) (w : Tape) := ∃ r, b ≤ r ∧ Output n w r
+def digits := List.range 16
+def Safe (n b : Nat) :=
+  ∀ t, 2^(n^2) * Lot.mass digits t (Tail n b) ≤ 16^t
+def quantile (n : Nat) := minimum (Safe n)
+
+end Pipeline
+
+def thirtyFifthEntry := Pipeline.quantile thirtyFourthEntry
+
+namespace Pipeline
+open Machine Expr
+
+theorem size (e : Expr) : (text e).length = cost e := by
+  induction e <;> simp_all [cost,text,Nat.add_assoc]
+
+theorem tiny (e : Expr) : ∀ i ∈ text e, i < 10 := by
+  induction e <;> simp_all [text] <;> grind
+
+theorem tokens (s) : ∀ i ∈ body s, i < 10 := by
+  induction s with
+  | nil => simp [body]
+  | cons a s ih =>
+    cases a
+    simp only [body,List.forall_mem_cons,List.forall_mem_append]
+    exact ⟨by decide,⟨tiny _,tiny _⟩,ih⟩
+
+theorem readExpr {e f : Expr} {u v : Tape} (h : text e ++ u = text f ++ v) :
+    e = f ∧ u = v := by
+  induction e generalizing u f v <;> cases f <;> simp [text] at h
+  all_goals first
+  | exact ⟨rfl,h⟩
+  | (rename_i ih _;obtain ⟨rfl,rfl⟩ := ih h;exact ⟨rfl,rfl⟩)
+  | (rename_i a b _ _;obtain ⟨rfl,t⟩ := a h;obtain ⟨rfl,rfl⟩ := b t;exact ⟨rfl,rfl⟩)
+  | (rename_i a b c _ _ _;obtain ⟨rfl,t⟩ := a h;obtain ⟨rfl,w⟩ := b t
+     obtain ⟨rfl,rfl⟩ := c w;exact ⟨rfl,rfl⟩)
+
+theorem decode {s t : Chain} {u v : Tape} (h : packet s ++ u = packet t ++ v) :
+    s = t ∧ u = v := by
+  induction s generalizing t with
+  | nil =>
+    cases t with
+    | nil => exact ⟨rfl,List.append_cancel_left h⟩
+    | cons a t => cases a; simp [packet,body] at h
+  | cons a s ih =>
+    cases a
+    cases t with
+    | nil => simp [packet,body] at h
+    | cons b t =>
+      cases b
+      simp [packet,body] at h
+      obtain ⟨rfl,d⟩ := readExpr h
+      obtain ⟨rfl,g⟩ := readExpr d
+      obtain ⟨rfl,rfl⟩ := ih (t:=t) (by simpa [packet] using g)
+      exact ⟨rfl,rfl⟩
+
+theorem deterministic {s n u} (e : Result s n u) :
+    ∀ {v}, Result s n v → u = v := by
+  induction e with
+  | done => intro _ h;cases h;rfl
+  | step a _ ih =>
+    intro _ h
+    cases h with
+    | step c d =>
+      obtain rfl := Machine.unique a c
+      exact ih d
+
+theorem unambiguous {n w i j} (h : Output n w i) (p : Output n w j) : i = j := by
+  obtain ⟨_,_,a,b⟩ := h
+  obtain ⟨_,_,c,d⟩ := p
+  obtain ⟨rfl,rfl⟩ := decode (a.trans c.symm)
+  exact deterministic b d
+
+end Pipeline
+
+end
+end TreeColors
+
+/- ColorMassTail.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Pipeline
+open Lot
+
+def ten (k : Nat) (w : Tape) := ∀ i ∈ w.take k, i < 10
+
+theorem prefixCount (k m : Nat) : mass digits (k+m) (ten k) = 10^k*16^m := by
+  induction k with
+  | zero =>
+    have e : ten 0 = fun l => ∀ _ ∈ l, True := by funext l;simp [ten]
+    rw [e,Nat.zero_add,product,total,Nat.pow_zero,Nat.one_mul]
+    rfl
+  | succ k ih =>
+    have y : k+1+m = (k+m)+1 := by omega
+    have a : tally digits (fun i => i < 10) = 10 := by
+      change tally [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15] _ = _
+      simp [tally,sum]
+    rw [y,mass,Nat.pow_succ,Nat.mul_comm (10^k),Nat.mul_assoc,← ih]
+    calc
+      _ = tally digits (fun i => i < 10) * mass digits (k+m) (ten k) := by
+        rw [tally,← sumMul]
+        apply congrArg (sum digits)
+        funext x
+        by_cases b : x < 10
+        · have q : (fun l => ten (k+1) (x::l)) = ten k := by funext l;simp [ten,b]
+          rw [q,ite_eq_left b,Nat.one_mul]
+        have q : (fun l => ten (k+1) (x::l)) = fun _ => False := by
+          funext l;simp [ten,b]
+        rw [q,never,ite_eq_right b,Nat.zero_mul]
+      _ = _ := by rw [a]
+
+def cheap (k n b : Nat) := ∀ s, (packet s).length ≤ k → ∀ v, Result s n v → v < b
+
+theorem caps (k n) : ∃ b, cheap k n b := by
+  let l := words digits k
+  obtain ⟨b,h⟩ := Machine.boundOn l (fun w v => Output n w v) (fun _ _ _ => unambiguous)
+  refine ⟨b+1,?_⟩
+  intro s a v t
+  apply Nat.lt_succ_of_le
+  apply h (packet s) _ _ ⟨s,[],List.append_nil _,t⟩
+  apply wordsMem a
+  intro i q
+  apply List.mem_range.mpr
+  rcases List.mem_append.mp q with m|m
+  · exact Nat.lt_trans (tokens s i m) (by decide)
+  rw [List.mem_singleton.mp m];decide
+
+theorem longPacket {n b k w} (e : cheap k n b) (u : Tail n b w) :
+    k ≤ List.length w ∧ ten k w := by
+  obtain ⟨r,y,s,t,rfl,a⟩ := u
+  have j : k < (packet s).length := Nat.lt_of_not_ge
+    (fun f => Nat.not_lt_of_ge y (e s f r a))
+  have p : k ≤ (body s).length := by simp [packet] at j;omega
+  refine ⟨by rw [List.length_append];omega,?_⟩
+  unfold ten packet
+  rw [List.append_assoc,List.take_append_of_le_length p]
+  exact fun i h => tokens s i (List.mem_of_mem_take h)
+
+theorem upper {n b} (p : cheap (2*n^2) n b) : Safe n b := by
+  intro t
+  by_cases h : 2*n^2 ≤ t
+  · obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le h
+    have u : mass digits (2*n^2+m) (Tail n b) ≤ 10^(2*n^2)*16^m := by
+      rw [← prefixCount]
+      exact mono (fun _ e => (longPacket p e).2) _
+    apply Nat.le_trans (Nat.mul_le_mul_left _ u)
+    rw [← Nat.mul_assoc,Nat.pow_add,Nat.pow_mul,Nat.pow_mul,← Nat.mul_pow]
+    exact Nat.mul_le_mul_right _ (Nat.pow_le_pow_left (by decide) _)
+  have zero (k : Nat) (Q : Tape → Prop)
+      (g : ∀ w, Q w → w.length ≠ k) : mass digits k Q = 0 := by
+    induction k generalizing Q with
+    | zero =>
+      rw [mass,ite_eq_right (fun a => g [] a rfl)]
+    | succ k ih =>
+      rw [mass]
+      have a : (fun i => mass digits k (fun w => Q (i::w))) = fun _ => 0 :=
+        funext (fun i => ih _ (fun _ t b => g _ t (congrArg Nat.succ b)))
+      rw [a]
+      rfl
+  rw [zero t _ (fun _ e => Nat.ne_of_gt (Nat.lt_of_lt_of_le (Nat.lt_of_not_ge h)
+      (longPacket p e).1)),Nat.mul_zero]
+  exact Nat.zero_le _
+
+theorem exactQuantile (n : Nat) : Safe n (quantile n) ∧ ∀ b, Safe n b → quantile n ≤ b := by
+  obtain ⟨b,h⟩ := caps (2*n^2) n
+  exact minimumSpec ⟨b,upper h⟩
+
+end Pipeline
+
+end
+end TreeColors
+
+/- ColorQuantile.lean -/
+namespace TreeColors
+noncomputable section
+namespace Pipeline
+open Machine Lot PlotScale
+
+theorem contributes {l : Tape} {f : Nat → Nat} {x} (u : x ∈ l)
+    (b : 0 < f x) : 0 < sum l f := by
+  induction l with
+  | nil => cases u
+  | cons a l ih =>
+    rw [sumStep]
+    rcases List.mem_cons.mp u with e|r
+    · subst a;omega
+    have := ih r;omega
+
+theorem nonzero {w : Tape} {P} (a : ∀ i ∈ w, i < 16) (r : P w) :
+    0 < mass digits w.length P := by
+  induction w generalizing P with
+  | nil =>
+    change 0 < mass digits 0 P
+    rw [mass,ite_eq_left r];exact Nat.zero_lt_one
+  | cons i w ih =>
+    rw [List.length_cons,mass]
+    have h := List.forall_mem_cons.mp a
+    exact contributes (x:=i) (List.mem_range.mpr h.1) (ih (P:=fun l => P (i::l)) h.2 r)
+
+theorem charged {n v s} (p : Result s n v) (a : 4*(packet s).length < n^2) :
+    v < quantile n := by
+  apply Nat.lt_of_not_ge
+  intro e
+  have h : Tail n (quantile n) (packet s) := ⟨v,e,s,[],List.append_nil _,p⟩
+  have b : ∀ i ∈ packet s, i < 16 := by
+    intro i q
+    rcases List.mem_append.mp q with m|m
+    · exact Nat.lt_trans (tokens s i m) (by decide)
+    rw [List.mem_singleton.mp m];decide
+  have small := Nat.le_trans (Nat.le_mul_of_pos_right _ (nonzero b h))
+    ((exactQuantile n).1 (packet s).length)
+  have large := Nat.pow_lt_pow_right (by decide : 1 < 2) a
+  rw [Nat.pow_mul] at large
+  exact Nat.not_lt_of_le small large
+
+def leap (x : Nat) := repeatOp unit (unit x) x
+def pipeline (n : Nat) : Chain := List.replicate n (routine,main)
+
+theorem sizePipeline (n : Nat) : (body (pipeline n)).length = 42*n := by
+  induction n with
+  | zero => rfl
+  | succ i ih =>
+    rw [show pipeline (i+1) = (routine,main) :: pipeline i from List.replicate_succ,
+      body,List.length_cons,List.length_append,List.length_append,size,size,exactSize,ih]
+    omega
+
+theorem compute (k n : Nat) (h : 4 ≤ n) : Result (pipeline k) n (repeatOp leap k n) := by
+  induction k generalizing n with
+  | zero => exact .done
+  | succ i ih =>
+    rw [show pipeline (i+1) = (routine,main) :: pipeline i from List.replicate_succ,
+      Vectors.turn]
+    exact .step (demonstration h) (ih _ (iterBound h _))
+
+theorem deep {n} (b : 256 ≤ n) : repeatOp leap n (best n) < quantile n := by
+  obtain ⟨p,e,c,h⟩ := (bestSpec (by omega : 2 ≤ n)).1
+  have m := Machine.lower (by omega : 64 ≤ n)
+  have g : 4 ≤ best n := Nat.le_trans (iterBound (by omega) _) (Nat.le_of_lt m)
+  apply charged (.step h (compute n (best n) g))
+  rw [packet,List.length_append,body,List.length_cons,List.length_append,List.length_append,
+    size,size,sizePipeline,List.length_singleton]
+  have y := Nat.mul_le_mul_right n b
+  rw [Nat.pow_two]
+  omega
+
+theorem first {x} (a : 4 ≤ x) {i} (q : 0 < i) : leap x ≤ repeatOp leap i x := by
+  induction q with
+  | refl => exact Nat.le_refl _
+  | @step j _ ih =>
+    rw [repeatOp]
+    have t := iterBound a (unit x)
+    change 4 ≤ leap x at t
+    have m := Nat.le_trans t ih
+    exact Nat.le_trans ih (Nat.le_of_lt (steps m (Nat.lt_trans (by omega) (rise m))))
+
+theorem lower {n} (h : 256 ≤ n) : repeatOp unit (best n) n < quantile n := by
+  have b : 4 ≤ n := by omega
+  have y := Nat.lt_trans (steps b (Nat.lt_trans (by omega) (rise b)))
+    (Machine.lower (by omega : 64 ≤ n))
+  have p : 4 ≤ best n := by omega
+  have e : repeatOp unit (best n) n ≤ leap (best n) :=
+    Calculus.repeatBound (fun _ _ s m => monotone s m) (fun _ a => Nat.le_of_lt (rise a))
+      b (Nat.le_of_lt y) (Nat.le_of_lt (rise p))
+  exact Nat.lt_of_le_of_lt (Nat.le_trans e (first p (by omega : 0 < n))) (deep h)
+
+end Pipeline
+
+theorem thirtyFourthLarge : 256 ≤ thirtyFourthEntry :=
+  Nat.le_trans thirtyThirdLarge (Nat.le_of_lt thirtyFourthWins)
+
+namespace PlotScale
+theorem thirtyFifthJump : repeatOp unit (Machine.best thirtyFourthEntry) thirtyFourthEntry < thirtyFifthEntry :=
+  Pipeline.lower thirtyFourthLarge
+end PlotScale
+
+theorem thirtyFifthWins : thirtyFourthEntry < thirtyFifthEntry := by
+  have a := thirtyFourthLarge
+  have b := Machine.lower (Nat.le_trans (by decide : 64 ≤ 256) a)
+  have s : 4 ≤ thirtyFourthEntry := Nat.le_trans (by decide) a
+  have g : 4 ≤ Machine.best thirtyFourthEntry := Nat.le_trans (PlotScale.iterBound s _) (Nat.le_of_lt b)
+  exact Nat.lt_trans (PlotScale.steps s (by omega : 0 < Machine.best thirtyFourthEntry))
+    PlotScale.thirtyFifthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -14523,6 +14845,8 @@ theorem link033 : thirtySecondEntry < thirtyThirdEntry := thirtyThirdWins
 theorem chain033 : entry < thirtyThirdEntry := Nat.lt_trans chain032 link033
 theorem link034 : thirtyThirdEntry < thirtyFourthEntry := thirtyFourthWins
 theorem chain034 : entry < thirtyFourthEntry := Nat.lt_trans chain033 link034
+theorem link035 : thirtyFourthEntry < thirtyFifthEntry := thirtyFifthWins
+theorem chain035 : entry < thirtyFifthEntry := Nat.lt_trans chain034 link035
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -14870,4 +15194,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Binary.fromRamsey
 #print axioms TreeColors.Binary.lower
 #print axioms TreeColors.PlotScale.thirtyFourthJump
-#print axioms TreeColors.Certificate.chain034
+#print axioms TreeColors.thirtyFifthEntry
+#print axioms TreeColors.thirtyFifthWins
+#print axioms TreeColors.Pipeline.readExpr
+#print axioms TreeColors.Pipeline.decode
+#print axioms TreeColors.Pipeline.unambiguous
+#print axioms TreeColors.Pipeline.prefixCount
+#print axioms TreeColors.Pipeline.upper
+#print axioms TreeColors.Pipeline.exactQuantile
+#print axioms TreeColors.Pipeline.charged
+#print axioms TreeColors.Pipeline.sizePipeline
+#print axioms TreeColors.Pipeline.compute
+#print axioms TreeColors.Pipeline.deep
+#print axioms TreeColors.Pipeline.lower
+#print axioms TreeColors.PlotScale.thirtyFifthJump
+#print axioms TreeColors.Certificate.chain035
