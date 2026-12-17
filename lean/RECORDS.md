@@ -1,4 +1,4 @@
-# 96 finite records
+# 97 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -100,6 +100,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 94 | One feedback rule for a whole bank of signals | `ninetyFourthEntry` | `ninetyFourthWins` |
 | 95 | Rooks on the cheapest winning offers | `ninetyFifthEntry` | `ninetyFifthWins` |
 | 96 | Coloring a ruler with forbidden distances | `ninetySixthEntry` | `ninetySixthWins` |
+| 97 | How many arrangements can the swaps produce? | `ninetySeventhEntry` | `ninetySeventhWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -846,3 +847,11 @@ Take a table of mathematical data. Expand each row into 92 columns, recording wh
 Only finitely many observations are possible at every finite depth. All forbidden distances therefore lie in a bounded interval, and a finite periodic coloring works. If the first d positive distances are forbidden, d+1 consecutive marks need distinct colors. The comparison proves that equality of observations preserves the winning condition of each game in record 95. A high square of its optimal placement then forces a long initial interval of forbidden distances. The new index dominates twice the result of any earlier stage in a diagonal iteration over transformations of operators.
 
 Lean verifies `ninetyFifthEntry < ninetySixthEntry` by `ninetySixthWins`. The definition uses `DistancesGraph.lean`, `DistancesSheet.lean`, `DistancesPattern.lean`, `ColorDistances.lean`. The final comparison appears in `SpectrumVictory.lean`.
+
+## 97. How many arrangements can the swaps produce?
+
+Number an infinite bank of lockers. Relations on trees of typed data specify which pairs of numbered lockers may exchange contents. Start with 79 primitive relations. Form converses, complements, intersections and compositions, allowing one round per two-letter transition table on the primitives. Ignore any relation that mentions unboundedly many lockers among its numerical pairs. Count the different arrangements reachable by any finite sequence of allowed swaps.
+
+All accepted swaps take place below some common cutoff. Inserting one new position gives an exhaustive list of the permutations below each cutoff, without duplicates. If all swaps within the first n places are allowed, at least n! arrangements are reachable. This is exact when no other place can move. The algebra can compare all 92 columns of record 96, then compare every layer by checking extension in both directions. A single finite relation authorizes a complete block whose size exceeds two raised to the new arrow bound. The comparison grows by iterating transformations of the operators used for 96.
+
+Lean verifies `ninetySixthEntry < ninetySeventhEntry` by `ninetySeventhWins`. The definition uses `LocksExchange.lean`, `LocksObjects.lean`, `LocksAlgebra.lean`, `ColorLocks.lean`. The final comparison appears in `StrataVictory.lean`.

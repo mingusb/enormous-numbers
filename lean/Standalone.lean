@@ -67319,6 +67319,2142 @@ theorem ninetySixthLarge : 256 ≤ ninetySixthEntry :=
 end
 end TreeColors
 
+/- LocksExchange.lean -/
+/-! Numbered lockers can exchange contents. A single authorization
+may unlock several pairs. Only authorizations mentioning a finite
+set of lockers take effect. Count different final arrangements. -/
+namespace Locks
+open Classical
+noncomputable section
+
+abbrev Gate := Nat → Nat → Prop
+abbrev Motion := Nat → Nat
+
+def localTo (g : Gate) (k : Nat) := ∀ i j, g i j → i < k ∧ j < k
+
+def allowed (l : List Gate) (i j : Nat) := ∃ g ∈ l, (∃ k, localTo g k) ∧ g i j
+
+def exchange (i j x : Nat) := if x = i then j else if x = j then i else x
+
+inductive reachable (l : List Gate) : Motion → Prop where
+  | initial : reachable l id
+  | move {f i j} : reachable l f → allowed l i j → reachable l (fun x => exchange i j (f x))
+
+def exactList (l : List Gate) (a : List Motion) :=
+  a.Nodup ∧ ∀ f, f ∈ a ↔ reachable l f
+
+def order (l : List Gate) :=
+  if h : ∃ a, exactList l a then (choose h).length else 0
+
+end
+end Locks
+
+/- LocksObjects.lean -/
+/-! Binary relations on trees with arbitrary typed values as leaves.
+The primitive arrows describe the graph of an operation. Edges
+between compound trees may be reversed or composed. -/
+namespace Locks
+open Classical
+noncomputable section
+
+universe u v
+abbrev Val.{l} := (A : Type l) × A
+
+inductive Object where
+  | literal (level : Nat) (value : Val.{4})
+  | pair (l r : Object)
+
+abbrev Rel := Object → Object → Prop
+abbrev put {A : Type u} (x : A) : Val.{u} := ⟨A,x⟩
+
+def ground (v : Val.{0}) : Object := .literal 0 (put (ULift.up.{4} v))
+def first (v : Val.{1}) : Object := .literal 1 (put (ULift.up.{4} v))
+def second (v : Val.{2}) : Object := .literal 2 (put (ULift.up.{4} v))
+def third (v : Val.{3}) : Object := .literal 3 (put (ULift.up.{4} v))
+def fourth (v : Type 3) : Object := .literal 4 (put v)
+
+def natural (i : Nat) := ground (put i)
+
+def arc {A : Type u} (l r : A → Object) : Rel :=
+  fun x y => ∃ i, x = l i ∧ y = r i
+
+def both {A : Type u} {B : Type v} (l : A → Object) (r : B → Object)
+    (f : A → B → Object) : Rel :=
+  fun x y => ∃ i j, x = .pair (l i) (r j) ∧ y = f i j
+
+def rules (data : Val.{u} → Object) (kind : Type u → Object) : List Rel :=
+  [arc data (fun x => kind x.1),
+   arc data (fun x => data (put (fun _ : x.1 => x.2))),
+   arc kind (fun A => kind (List A)),
+   arc kind (fun A => data (put ([] : List A))),
+   both kind kind (fun A B => kind (A × B)),
+   both kind kind (fun A B => kind (A → B)),
+   both data data (fun x y => data (put (x.2,y.2))),
+   fun x y => ∃ (v : Val.{u}) (l : List v.1),
+     x = .pair (data v) (data (put l)) ∧ y = data (put (v.2::l)),
+   fun x y => ∃ (v : Val.{u}) (A : Type u) (f : v.1 → A),
+     x = .pair (data (put f)) (.pair (data v) (kind A)) ∧ y = data (put (f v.2))]
+
+def shift.{i,j} (lo : Val.{i} → Object) (name : Type i → Object)
+    (hi : Val.{max i j} → Object) (title : Type (max i j) → Object) :=
+  [arc lo (fun x => hi (put (ULift.up.{j} x.2))),
+   arc name (fun A => title (ULift.{j} A))]
+
+def left : Rel := fun x y => ∃ z, x = .pair y z
+def right : Rel := fun x y => ∃ z, x = .pair z y
+def successor := arc natural (fun i => natural (i+1))
+def weak : Rel := fun x y => ∃ i j, x = natural i ∧ y = natural j ∧ i ≤ j
+def fixed (v : Object) : Rel := fun _ y => y = v
+
+def base :=
+  [Eq,left,right,successor,weak] ++
+  [natural 0,ground (put True),ground (put true),ground (put ()),
+   first (put Nat),first (put Prop),first (put Bool),first (put Unit),
+   second (put Type),second (put Val.{0}),third (put (Type 1)),third (put Val.{1}),
+   fourth (Type 2),fourth Val.{2}].map fixed ++
+  [arc ground (fun v => first (put v)),arc first (fun v => second (put v)),
+   arc second (fun v => third (put v)),arc third (fun v => .literal 4 (put v))]
+
+def operations := base ++
+  rules ground (fun A => first (put A)) ++ rules first (fun A => second (put A)) ++
+  rules second (fun A => third (put A)) ++ rules third fourth ++
+  shift.{0,0} ground (fun A => first (put A)) ground (fun A => first (put A)) ++
+  shift.{1,1} first (fun A => second (put A)) first (fun A => second (put A)) ++
+  shift.{2,2} second (fun A => third (put A)) second (fun A => third (put A)) ++
+  shift.{3,3} third fourth third fourth ++
+  shift.{0,1} ground (fun A => first (put A)) first (fun A => second (put A)) ++
+  shift.{0,2} ground (fun A => first (put A)) second (fun A => third (put A)) ++
+  shift.{0,3} ground (fun A => first (put A)) third fourth ++
+  shift.{1,2} first (fun A => second (put A)) second (fun A => third (put A)) ++
+  shift.{1,3} first (fun A => second (put A)) third fourth ++
+  shift.{2,3} second (fun A => third (put A)) third fourth
+
+end
+end Locks
+
+/- LocksAlgebra.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+def backwards (r : Rel) : Rel := fun x y => r y x
+def outside (r : Rel) : Rel := fun x y => ¬ r x y
+def meet (r s : Rel) : Rel := fun x y => r x y ∧ s x y
+def through (r s : Rel) : Rel := fun x y => ∃ z, r x z ∧ s z y
+
+def build : Nat → List Rel
+  | 0 => operations
+  | n+1 =>
+    let b := build n
+    b ++ b.map backwards ++ b.map outside ++
+      b.flatMap (fun r => b.flatMap fun s => [meet r s,through r s])
+
+/-- One round per possible two-letter transition table on the primitive relations. -/
+def budget := operations.length ^ (2 * operations.length)
+
+def authorizations : List Gate :=
+  (build budget).map fun r i j => r (natural i) (natural j)
+
+def total := order authorizations
+
+end
+end Locks
+
+/- ColorLocks.lean -/
+namespace TreeColors
+
+noncomputable def ninetySeventhEntry := Locks.total
+
+end TreeColors
+
+/- LocksPermutations.lean -/
+/-! Insert one new place at a time. The image of the last place
+selects the block of the list and removing its swap recovers
+the previous arrangement. -/
+namespace Locks
+open Classical
+noncomputable section
+
+def factorial : Nat → Nat
+  | 0 => 1
+  | n+1 => (n+1)*factorial n
+
+def swap (i j : Nat) (f : Motion) : Motion := fun x => exchange i j (f x)
+
+def arrangements : Nat → List Motion
+  | 0 => [id]
+  | n+1 => (List.range (n+1)).flatMap fun j => (arrangements n).map (swap n j)
+
+def acts (n : Nat) (f : Motion) :=
+  (∀ i j, f i = f j → i = j) ∧ ∀ i, n ≤ i → f i = i
+
+variable {n : Nat} {f : Motion}
+
+theorem restore (i j x : Nat) : exchange i j (exchange i j x) = x := by
+  by_cases u : x = i
+  · subst x
+    by_cases d : j = i <;> simp [exchange,d]
+  by_cases v : x = j
+  · subst x
+    simp [exchange,u]
+  simp [exchange,u,v]
+
+theorem undo (i j : Nat) (f) : swap i j (swap i j f) = f := funext fun _ => restore _ _ _
+
+theorem acts.weaken (a : acts n f) : acts (n+1) f :=
+  ⟨a.1,fun i h => a.2 i (by omega)⟩
+
+theorem acts.swap {i j} (a : acts n f) (u : i < n) (v : j < n) : acts n (Locks.swap i j f) := by
+  constructor
+  · intro x y e
+    exact a.1 _ _ ((restore i j (f x)).symm.trans
+      ((congrArg (exchange i j) e).trans (restore i j (f y))))
+  intro k h
+  simp [Locks.swap,a.2 k h,exchange,show k ≠ i from by omega,show k ≠ j from by omega]
+
+theorem acts.bound (a : acts n f) (i) (d : i < n) : f i < n := by
+  apply Nat.lt_of_not_ge
+  intro h
+  have := a.1 (f i) i (a.2 _ h)
+  omega
+
+theorem all (n : Nat) (f : Motion) : f ∈ arrangements n ↔ acts n f := by
+  induction n generalizing f with
+  | zero =>
+    rw [arrangements,List.mem_singleton]
+    exact ⟨fun h => by rw [h]; exact ⟨fun _ _ d => d,fun _ _ => rfl⟩,
+      fun t => funext fun i => t.2 i (Nat.zero_le _)⟩
+  | succ n ih =>
+    rw [arrangements]
+    constructor
+    · intro u
+      obtain ⟨i,h,w⟩ := List.mem_flatMap.mp u
+      obtain ⟨p,v,rfl⟩ := List.mem_map.mp w
+      exact ((ih p).mp v).weaken.swap (Nat.lt_succ_self _) (List.mem_range.mp h)
+    intro h
+    have b := h.bound n (Nat.lt_succ_self _)
+    have d : acts n (swap n (f n) f) := by
+      have g := h.swap (Nat.lt_succ_self _) b
+      refine ⟨g.1,fun i u => ?_⟩
+      rcases Nat.eq_or_lt_of_le u with rfl|l
+      · by_cases w : f n = n <;> simp [swap,exchange,w]
+      exact g.2 i l
+    exact List.mem_flatMap.mpr ⟨_,List.mem_range.mpr b,List.mem_map.mpr
+      ⟨_,(ih _).mpr d,undo _ _ _⟩⟩
+
+theorem last {n} (i) (h : f ∈ arrangements n) : swap n i f n = i := by
+  have g := (all _ _).mp h
+  simp [swap,g.2 n (Nat.le_refl _),exchange]
+
+theorem noRepeat (n) : (arrangements n).Nodup := by
+  induction n with
+  | zero => simp [arrangements]
+  | succ n ih =>
+    rw [arrangements,List.nodup_iff_pairwise_ne,List.pairwise_flatMap]
+    constructor
+    · intro i _
+      apply List.pairwise_map.mpr
+      apply (List.nodup_iff_pairwise_ne.mp ih).imp
+      intro f g e d
+      exact e ((undo n i f).symm.trans ((congrArg (swap n i) d).trans (undo n i g)))
+    apply (List.nodup_iff_pairwise_ne.mp List.nodup_range).imp
+    intro i j d f h g u e
+    obtain ⟨a,c,rfl⟩ := List.mem_map.mp h
+    obtain ⟨b,q,rfl⟩ := List.mem_map.mp u
+    exact d ((last i c).symm.trans ((congrFun e n).trans (last j q)))
+
+theorem many (n) : (arrangements n).length = factorial n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    have h (l : List Nat) :
+        (l.flatMap fun i => (arrangements n).map (swap n i)).length =
+          l.length * factorial n := by
+      induction l with
+      | nil => simp
+      | cons i l d => simp [List.flatMap_cons,ih,d,Nat.succ_mul,Nat.add_comm]
+    rw [arrangements,h,List.length_range,factorial]
+
+end
+end Locks
+
+/- LocksBound.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+variable {l : List Gate} {n : Nat} {f : Motion}
+
+def limits (l : List Gate) (n : Nat) := ∀ i j, allowed l i j → i < n ∧ j < n
+
+theorem limited (l : List Gate) : ∃ n, limits l n := by
+  induction l with
+  | nil => exact ⟨0,by simp [limits,allowed]⟩
+  | cons g l ih =>
+    obtain ⟨k,d⟩ := ih
+    by_cases h : ∃ j, localTo g j
+    · obtain ⟨m,u⟩ := h
+      refine ⟨max m k,?_⟩
+      rintro i j ⟨p,v,w,a⟩
+      rcases List.mem_cons.mp v with rfl|z
+      · have := u i j a
+        omega
+      have := d i j ⟨_,z,w,a⟩
+      omega
+    refine ⟨k,?_⟩
+    rintro i j ⟨p,v,w,a⟩
+    rcases List.mem_cons.mp v with rfl|z
+    · exact absurd w h
+    exact d i j ⟨_,z,w,a⟩
+
+theorem confined (u : limits l n) (v : reachable l f) : acts n f := by
+  induction v with
+  | initial => exact ⟨fun _ _ e => e,fun _ _ => rfl⟩
+  | move _ w ih => exact ih.swap (u _ _ w).1 (u _ _ w).2
+
+theorem enumeration (l) : ∃ a, exactList l a ∧ order l = a.length := by
+  obtain ⟨n,d⟩ := limited l
+  have h : ∃ a, exactList l a := by
+    refine ⟨(arrangements n).filter fun f => decide (reachable l f),
+      (noRepeat n).sublist List.filter_sublist,?_⟩
+    intro f
+    simp only [List.mem_filter,decide_eq_true_eq]
+    exact ⟨And.right,fun v => ⟨(all _ _).mpr (confined d v),v⟩⟩
+  rw [order,dite_eq_left h]
+  exact ⟨_,choose_spec h,rfl⟩
+
+theorem upper (d : limits l n) : order l ≤ factorial n := by
+  obtain ⟨a,u,e⟩ := enumeration l
+  rw [e,← many]
+  exact u.1.length_le_of_subset fun _ m => (all _ _).mpr (confined d ((u.2 _).mp m))
+
+def complete (l : List Gate) (n : Nat) := ∀ i j, i < n → j < n → allowed l i j
+
+theorem realize (u : complete l n) (v : f ∈ arrangements n) : reachable l f := by
+  induction n generalizing f with
+  | zero =>
+    rw [arrangements,List.mem_singleton] at v
+    rw [v]
+    exact .initial
+  | succ n ih =>
+    obtain ⟨j,r,t⟩ := List.mem_flatMap.mp v
+    obtain ⟨g,k,rfl⟩ := List.mem_map.mp t
+    have b : complete l n := fun i j a b => u i j (Nat.lt_succ_of_lt a) (Nat.lt_succ_of_lt b)
+    exact .move (ih b k) (u _ _ (Nat.lt_succ_self _) (List.mem_range.mp r))
+
+theorem lower (d : complete l n) : factorial n ≤ order l := by
+  obtain ⟨a,u,e⟩ := enumeration l
+  rw [e,← many]
+  exact (noRepeat n).length_le_of_subset fun _ m => (u.2 _).mpr (realize d m)
+
+theorem exactOrder (u : complete l n) (v : limits l n) : order l = factorial n :=
+  Nat.le_antisymm (upper v) (lower u)
+
+theorem enough {n} (h : 1 ≤ n) : n ≤ factorial n := by
+  cases n with
+  | zero => omega
+  | succ n =>
+    have pos (k) : 0 < factorial k := by
+      induction k with
+      | zero => exact Nat.zero_lt_succ _
+      | succ k t => exact Nat.mul_pos (Nat.zero_lt_succ _) t
+    exact Nat.le_mul_of_pos_right _ (pos n)
+
+end
+end Locks
+
+/- LocksCore.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+variable {m n : Nat} {r s : Rel}
+
+def made (r : Rel) (n : Nat) := r ∈ build n
+
+theorem made.raise (h : made r n) (w : n ≤ m) : made r m := by
+  induction w with
+  | refl => exact h
+  | step _ ih =>
+    unfold made at *
+    rw [build]
+    exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ ih))
+
+theorem made.rev (h : made r n) : made (backwards r) (n+1) := by
+  unfold made
+  rw [build]
+  exact List.mem_append_left _ (List.mem_append_left _
+    (List.mem_append_right _ (List.mem_map.mpr ⟨_,h,rfl⟩)))
+
+theorem made.neg (h : made r n) : made (outside r) (n+1) := by
+  unfold made
+  rw [build]
+  exact List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨_,h,rfl⟩))
+
+theorem made.inter (h : made r n) (k : made s m) : made (meet r s) (max n m+1) := by
+  unfold made
+  rw [build]
+  exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨_,h.raise (Nat.le_max_left _ _),
+    List.mem_flatMap.mpr ⟨_,k.raise (Nat.le_max_right _ _),List.mem_cons_self⟩⟩)
+
+theorem made.seq (h : made r n) (k : made s m) : made (through r s) (max n m+1) := by
+  unfold made
+  rw [build]
+  exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨_,h.raise (Nat.le_max_left _ _),
+    List.mem_flatMap.mpr ⟨_,k.raise (Nat.le_max_right _ _),by simp⟩⟩)
+
+theorem baseRule (h : r ∈ base) : made r 0 := by
+  change r ∈ operations
+  simp only [operations,List.mem_append,h,true_or]
+
+theorem eqRule : made Eq 0 := baseRule (by simp [base])
+theorem leftRule : made left 0 := baseRule (by simp [base])
+theorem rightRule : made right 0 := baseRule (by simp [base])
+
+def anyEdge : Rel := fun _ _ => True
+
+theorem anyRule : made anyEdge 3 := by
+  have h := (eqRule.inter eqRule.neg).neg
+  have t : outside (meet Eq (outside Eq)) = anyEdge := by
+    funext x y
+    simp [outside,meet,anyEdge]
+  rw [t] at h
+  exact h
+
+theorem budgetSize : operations.length = 79 := by decide
+
+end
+end Locks
+
+/- LocksCompute.lean -/
+/-! Local computations have exact graphs on every input in their
+promised domain. A condition is represented by a relation with
+all possible targets on a true input and no targets otherwise. -/
+namespace Locks
+open Classical
+noncomputable section
+
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+def computes (e x : I → Object) (n : Nat) :=
+  ∃ r, made r n ∧ ∀ i b, r (e i) b ↔ b = x i
+
+def answers (e : I → Object) (p : I → Prop) (n : Nat) :=
+  ∃ r, made r n ∧ ∀ i b, r (e i) b ↔ p i
+
+theorem computes.raise (t : computes e x n) (v : n ≤ m) : computes e x m := by
+  obtain ⟨r,t,u⟩ := t
+  exact ⟨r,t.raise v,u⟩
+
+theorem answers.raise (t : answers e p n) (v : n ≤ m) : answers e p m := by
+  obtain ⟨r,t,u⟩ := t
+  exact ⟨r,t.raise v,u⟩
+
+theorem computes.change (t : computes e x n) (v : ∀ i, x i = y i) : computes e y n :=
+  funext v ▸ t
+
+theorem answers.change (t : answers e p n) (v : ∀ i, p i ↔ q i) : answers e q n := by
+  rw [← funext fun i => propext (v i)]
+  exact t
+
+theorem computes.pull (t : computes e x n) (a : J → I) :
+    computes (fun j => e (a j)) (fun j => x (a j)) n := by
+  obtain ⟨r,t,u⟩ := t
+  exact ⟨r,t,fun j => u _⟩
+
+theorem answers.pull (t : answers e p n) (a : J → I) :
+    answers (fun j => e (a j)) (fun j => p (a j)) n := by
+  obtain ⟨r,t,u⟩ := t
+  exact ⟨r,t,fun j => u _⟩
+
+theorem computes.self (e : I → Object) : computes e e 0 :=
+  ⟨_,eqRule,fun _ _ => eq_comm⟩
+
+theorem computes.step {r : Rel} (t : computes e x n)
+    (u : made r m) (v : ∀ i b, r (x i) b ↔ b = y i) :
+    computes e y (max n m + 1) := by
+  obtain ⟨s,w,h⟩ := t
+  refine ⟨_,w.seq u,?_⟩
+  intro i b
+  simp only [through,h,exists_eq_left,v]
+
+theorem computes.bind (u : computes e x n) (t : computes x y m) :
+    computes e y (max n m+1) := by
+  obtain ⟨_,r,s⟩ := t
+  exact u.step r s
+
+theorem computes.branch (u : computes e x n) (t : answers x p m) :
+    answers e p (max n m+1) := by
+  obtain ⟨s,w,h⟩ := u
+  obtain ⟨r,a,b⟩ := t
+  refine ⟨_,w.seq a,?_⟩
+  intro i j
+  simp only [through,h,exists_eq_left,b]
+
+theorem computes.join (u : computes e x n) (t : computes e y m) :
+    computes e (fun i => Object.pair (x i) (y i)) (max n m+3) := by
+  obtain ⟨r,w,h⟩ := u
+  obtain ⟨s,a,b⟩ := t
+  refine ⟨_,((w.seq leftRule.rev).inter (a.seq rightRule.rev)).raise (by omega),?_⟩
+  intro i j
+  simp only [meet,through,h,b,exists_eq_left,backwards,left,right]
+  cases j <;> simp
+
+theorem pairLeft (x y : I → Object) :
+    computes (fun i => Object.pair (x i) (y i)) x 0 :=
+  ⟨_,leftRule,fun i j => by simp [left,eq_comm]⟩
+
+theorem pairRight (x y : I → Object) :
+    computes (fun i => Object.pair (x i) (y i)) y 0 :=
+  ⟨_,rightRule,fun i j => by simp [right,eq_comm]⟩
+
+theorem computes.left (u : computes e (fun i => Object.pair (x i) (y i)) n) :
+    computes e x (n+1) := by simpa using u.bind (pairLeft x y)
+
+theorem computes.right (u : computes e (fun i => Object.pair (x i) (y i)) n) :
+    computes e y (n+1) := by simpa using u.bind (pairRight x y)
+
+end
+end Locks
+
+/- LocksAnswers.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+theorem answers.not (u : answers e p n) : answers e (fun i => ¬ p i) (n+1) := by
+  obtain ⟨r,t,w⟩ := u
+  exact ⟨_,t.neg,fun i b => not_congr (w i b)⟩
+
+theorem answers.and (u : answers e p n) (v : answers e q m) :
+    answers e (fun i => p i ∧ q i) (max n m+1) := by
+  obtain ⟨r,t,w⟩ := u
+  obtain ⟨s,z,h⟩ := v
+  exact ⟨_,t.inter z,fun i b => and_congr (w i b) (h i b)⟩
+
+theorem answers.imp (u : answers e p n) (v : answers e q m) :
+    answers e (fun i => p i → q i) (max n m+3) :=
+  ((u.and v.not).not.raise (by omega)).change fun _ => by simp
+
+theorem answers.or (u : answers e p n) (v : answers e q m) :
+    answers e (fun i => p i ∨ q i) (max n m+3) :=
+  ((u.not.and v.not).not.raise (by omega)).change fun i => by by_cases a : p i <;> simp [a]
+
+theorem answers.iff (u : answers e p n) (v : answers e q m) :
+    answers e (fun i => p i ↔ q i) (max n m+4) :=
+  (((u.imp v).and (v.imp u)).raise (by omega)).change fun _ =>
+    ⟨fun h => ⟨h.1,h.2⟩,fun h => ⟨h.mp,h.mpr⟩⟩
+
+theorem answers.true (e : I → Object) : answers e (fun _ => True) 3 :=
+  ⟨_,anyRule,fun _ _ => Iff.rfl⟩
+
+theorem computes.test {r} (v : made r k) (u : computes e x n) (t : computes e y m) :
+    answers e (fun i => r (x i) (y i)) (max n (max m k)+6) := by
+  obtain ⟨f,a,b⟩ := u
+  obtain ⟨g,c,d⟩ := t
+  refine ⟨_,(((a.seq v).inter c).seq anyRule).raise (by omega),?_⟩
+  intro i j
+  simp only [through,anyEdge,and_true,meet,b,d,exists_eq_left,exists_eq_right]
+
+theorem computes.same (u : computes e x n) (t : computes e y m) :
+    answers e (fun i => x i = y i) (max n m+6) :=
+  (computes.test eqRule u t).raise (by omega)
+
+theorem computes.existsRight {r} (v : made r k) (u : computes e x n) :
+    answers e (fun i => ∃ y, r (x i) y) (max n k+5) := by
+  obtain ⟨f,a,b⟩ := u
+  refine ⟨_,((a.seq v).seq anyRule).raise (by omega),?_⟩
+  intro i j
+  simp only [through,b,exists_eq_left,anyEdge,and_true]
+
+theorem computes.when (u : computes e x n) (v : computes e y m) (w : answers e p k)
+    (h : ∀ i, (p i → x i = z i) ∧ (¬ p i → y i = z i)) :
+    computes e z (max n (max m k)+5) := by
+  obtain ⟨f,a,b⟩ := u
+  obtain ⟨g,c,d⟩ := v
+  obtain ⟨t,r,s⟩ := w
+  refine ⟨_,(((a.inter r).neg.inter (c.inter r.neg).neg).neg).raise (by omega),?_⟩
+  intro i j
+  by_cases e : p i
+  · simp [outside,meet,b,d,s,e,(h i).1 e]
+  simp [outside,meet,b,d,s,e,(h i).2 e]
+
+end
+end Locks
+
+/- LocksBinder.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+def domain {A : Type v} (f : A → Object) (n : Nat) :=
+  answers id (fun x => ∃ a, x = f a) n
+
+def attach {A : Type v} (e : I → Object) (f : A → Object) :=
+  fun i : I × A => Object.pair (e i.1) (f i.2)
+
+theorem computes.shift {A : Type v} (r : computes e x n) (f : A → Object) :
+    computes (attach e f) (fun t => x t.1) (n+1) := by
+  have a := r.pull (Prod.fst : I × A → I)
+  exact ((pairLeft _ _).bind a).raise (by omega)
+
+theorem answers.shift {A : Type v} (r : answers e p n) (f : A → Object) :
+    answers (attach e f) (fun t => p t.1) (n+1) := by
+  have a := r.pull (Prod.fst : I × A → I)
+  exact ((pairLeft _ _).branch a).raise (by omega)
+
+theorem current {A : Type v} (e : I → Object) (f : A → Object) :
+    computes (attach e f) (fun t => f t.2) 0 := pairRight _ _
+
+theorem domain.some {A : Type v} {f : A → Object} {P : I → A → Prop} (l : domain f n)
+    (u : answers (attach e f) (fun i => P i.1 i.2) m) :
+    answers e (fun i => ∃ x, P i x) (max n m+4) := by
+  obtain ⟨r,v,w⟩ := (computes.branch (pairRight (fun x : Object × Object => x.1)
+    (fun x => x.2)) (answers.pull l Prod.snd))
+  obtain ⟨s,h,g⟩ := u
+  refine ⟨_,(leftRule.rev.seq (v.inter h)).raise (by omega),?_⟩
+  intro i j
+  constructor
+  · rintro ⟨t,⟨y,rfl⟩,a,b⟩
+    obtain ⟨x,d⟩ := (w (e i,y) j).mp a
+    change y = f x at d
+    subst y
+    exact ⟨x,(g (i,x) j).mp b⟩
+  rintro ⟨x,d⟩
+  exact ⟨_,⟨_,rfl⟩,(w (e i,f x) j).mpr ⟨x,rfl⟩,(g (i,x) j).mpr d⟩
+
+theorem domain.every {A : Type v} {f : A → Object} {P : I → A → Prop} (l : domain f n)
+    (u : answers (attach e f) (fun i => P i.1 i.2) m) :
+    answers e (fun i => ∀ x, P i x) (max n m+6) :=
+  (((domain.some (P:=fun i x => ¬ P i x) l u.not).not).raise (by omega)).change
+    fun _ => by simp
+
+theorem domain.where {A : Type v} {f : A → Object} (l : domain f n)
+    {B : Type w} {g : B → Object} {good : A → Prop}
+    (v : answers f good m) (u : ∀ x, (∃ y, x = g y) ↔ ∃ z, x = f z ∧ good z) :
+    domain g (max n m + 1) := by
+  obtain ⟨r,c,d⟩ := l
+  obtain ⟨s,h,t⟩ := v
+  refine ⟨_,c.inter h,fun i j => ?_⟩
+  constructor
+  · rintro ⟨a,b⟩
+    obtain ⟨y,e⟩ := (d i j).mp a
+    subst i
+    exact (u _).mpr ⟨y,rfl,(t y j).mp b⟩
+  intro b
+  obtain ⟨y,e,w⟩ := (u _).mp b
+  subst i
+  exact ⟨(d _ _).mpr ⟨_,rfl⟩,(t _ _).mpr w⟩
+
+end
+end Locks
+
+/- LocksDomain.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+variable {A : Type v} {B : Type w} {f : A → Object} {g : B → Object}
+
+theorem domain.fromArc {l : A → Object} (h : made (arc f l) n) : domain f (n+5) := by
+  apply answers.raise
+  · apply (computes.existsRight h (computes.self id)).change
+    intro i
+    exact ⟨fun ⟨_,v,r,_⟩ => ⟨v,r⟩,fun ⟨v,r⟩ => ⟨_,v,r,rfl⟩⟩
+  omega
+
+theorem domain.find (h : domain f n) (u : computes e x m) :
+    answers e (fun i => ∃ t, x i = f t) (max m n+1) :=
+  u.branch (answers.pull h x)
+
+theorem domain.product (a : domain f n) (b : domain g m) :
+    domain (fun p : A × B => Object.pair (f p.1) (g p.2)) (max n m+2) := by
+  obtain ⟨r,u,d⟩ := a
+  obtain ⟨s,v,t⟩ := b
+  refine ⟨_,((leftRule.seq u).inter (rightRule.seq v)).raise (by omega),?_⟩
+  intro i j
+  constructor
+  · rintro ⟨⟨y,⟨w,h⟩,m⟩,z,⟨k,l⟩,p⟩
+    have r := Object.pair.inj (h.symm.trans l)
+    obtain ⟨a,x⟩ := (d y j).mp m
+    obtain ⟨b,u⟩ := (t z j).mp p
+    exact ⟨(a,b),h.trans (congr (congrArg Object.pair x) (r.2.trans u))⟩
+  rintro ⟨⟨a,b⟩,rfl⟩
+  exact ⟨⟨_,⟨_,rfl⟩,(d _ _).mpr ⟨a,rfl⟩⟩,_,⟨_,rfl⟩,(t _ _).mpr ⟨b,rfl⟩⟩
+
+theorem domain.equiv (a : domain f n) (u : ∀ y, (∃ z, y = f z) ↔ (∃ t, y = g t)) :
+    domain g n := answers.change a u
+
+def separates (f : A → Object) := ∀ ⦃i j⦄, f i = f j → i = j
+
+theorem applyArc {a : I → A} {l} (s : separates f) (r : made (arc f l) 0)
+    (u : computes e (fun i => f (a i)) n) : computes e (fun i => l (a i)) (n+1) := by
+  apply computes.raise
+  · apply computes.step u r
+    intro i t
+    constructor
+    · rintro ⟨b,d,q⟩
+      exact q.trans (congrArg l (s d).symm)
+    exact fun q => ⟨a i,rfl,q⟩
+  omega
+
+theorem applyBoth {a : I → A} {b : I → B} {l} (s : separates f) (t : separates g)
+    (r : made (both f g l) 0) (u : computes e (fun i => f (a i)) n)
+    (v : computes e (fun i => g (b i)) m) :
+    computes e (fun i => l (a i) (b i)) (max n m+4) := by
+  apply computes.raise
+  · apply computes.step (u.join v) r
+    intro i w
+    constructor
+    · rintro ⟨c,d,h,q⟩
+      have k := Object.pair.inj h
+      have p := s k.1
+      have r := t k.2
+      subst c d
+      exact q
+    exact fun q => ⟨a i,b i,rfl,q⟩
+  omega
+
+theorem natDomain : domain natural 5 :=
+  domain.fromArc (l:=fun i => natural (i+1)) (baseRule (by simp [base,successor]))
+
+theorem pure {x} (h : fixed x ∈ base) (e : I → Object) : computes e (fun _ => x) 0 :=
+  ⟨_,baseRule h,fun _ _ => Iff.rfl⟩
+
+end
+end Locks
+
+/- LocksCode.lean -/
+/-! Compare the relational generators with the observations of
+earlier constructions. No previous numbers are evaluated. -/
+namespace Locks
+open Classical
+noncomputable section
+
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+open Rooks (Card Check Size)
+
+def key : Card → Object
+  | .low t => ground t
+  | .mid t => first t
+  | .high t => second t
+  | .top t => third t
+  | .sky a => fourth a
+
+theorem valEq {A : Type u} {x y : A} (h : put x = put y) : x = y :=
+  eq_of_heq (Sigma.mk.inj h).2
+
+theorem faithful : separates key := by
+  intro a b e
+  cases a <;> cases b <;>
+    simp only [key,ground,first,second,third,fourth,Object.literal.injEq] at e <;>
+    obtain ⟨h,d⟩ := e <;> try contradiction
+  · exact congrArg _ (congrArg ULift.down (valEq d))
+  · exact congrArg _ (congrArg ULift.down (valEq d))
+  · exact congrArg _ (congrArg ULift.down (valEq d))
+  · exact congrArg _ (congrArg ULift.down (valEq d))
+  exact congrArg _ (valEq d)
+
+theorem natFaithful : separates natural :=
+  fun _ _ h => Rooks.inSmall.one (faithful (i:=Rooks.small.dot _) (j:=Rooks.small.dot _) h)
+
+theorem le {a b : I → Nat} (r : computes e (fun i => natural (a i)) n)
+    (s : computes e (fun i => natural (b i)) m) :
+    answers e (fun i => a i ≤ b i) (max n m+6) := by
+  apply answers.raise
+  · apply (computes.test (baseRule (show weak ∈ _ from by simp [base])) r s).change
+    intro i
+    constructor
+    · rintro ⟨x,y,a',b',h⟩
+      rw [natFaithful a',natFaithful b']
+      exact h
+    exact fun t => ⟨_,_,rfl,rfl,t⟩
+  omega
+
+theorem succ {a : I → Nat} (r : computes e (fun i => natural (a i)) n) :
+    computes e (fun i => natural (a i+1)) (n+1) :=
+  applyArc natFaithful (l:=fun i => natural (i+1)) (baseRule (by simp [base,successor])) r
+
+structure Zone (s : Size.{u}) : Prop where
+  sound : Rooks.Sound s
+  ops : ∀ ⦃r⦄, r ∈ rules (fun t => key (s.showAt t)) (fun A => key (s.name A)) → made r 0
+
+theorem zone0 : Zone Rooks.small := by
+  refine ⟨Rooks.inSmall,?_⟩
+  intro r h
+  change r ∈ rules ground (fun A => first (put A)) at h
+  change r ∈ operations
+  simp only [operations,List.mem_append,h,true_or,or_true]
+
+theorem zone1 : Zone Rooks.middle := by
+  refine ⟨Rooks.inMiddle,?_⟩
+  intro r h
+  change r ∈ rules first (fun A => second (put A)) at h
+  change r ∈ operations
+  simp only [operations,List.mem_append,h,true_or,or_true]
+
+theorem zone2 : Zone Rooks.large := by
+  refine ⟨Rooks.inLarge,?_⟩
+  intro r h
+  change r ∈ rules second (fun A => third (put A)) at h
+  change r ∈ operations
+  simp only [operations,List.mem_append,h,true_or,or_true]
+
+theorem zone3 : Zone Rooks.upper := by
+  refine ⟨Rooks.inUpper,?_⟩
+  intro r h
+  change r ∈ rules third fourth at h
+  change r ∈ operations
+  simp only [operations,List.mem_append,h,true_or,or_true]
+
+variable {s : Size.{u}}
+
+theorem Zone.points (t : Zone s) : separates (fun v => key (s.showAt v)) :=
+  fun _ _ d => t.sound.see (faithful d)
+
+theorem Zone.tags (t : Zone s) : separates (fun A => key (s.name A)) :=
+  fun _ _ d => t.sound.mark (faithful d)
+
+theorem Zone.objects (t : Zone s) : domain (fun v => key (s.showAt v)) 5 :=
+  domain.fromArc (l:=fun v => key (s.name v.1)) (t.ops (by simp [rules]))
+
+theorem Zone.types (t : Zone s) : domain (fun v => key (s.name v)) 5 :=
+  domain.fromArc (l:=fun v => key (s.name (List v))) (t.ops (by simp [rules]))
+
+end
+end Locks
+
+/- LocksTests.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+open Rooks (Card Check Size)
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+variable {s : Size.{u}} {t : Size.{max u v}}
+
+theorem cardDomain : domain key 17 := by
+  have s := (((zone0.objects.or zone1.objects).or zone2.objects).or zone3.objects).or zone3.types
+  apply (s.raise (by decide : _ ≤ 17)).change
+  intro i
+  constructor
+  · rintro ((((⟨v,d⟩|⟨v,d⟩)|⟨v,d⟩)|⟨v,d⟩)|⟨v,d⟩)
+    · exact ⟨.low v,d⟩
+    · exact ⟨.mid v,d⟩
+    · exact ⟨.high v,d⟩
+    · exact ⟨.top v,d⟩
+    exact ⟨.sky v,d⟩
+  rintro ⟨x,rfl⟩
+  cases x with
+  | low v => exact .inl (.inl (.inl (.inl ⟨v,rfl⟩)))
+  | mid v => exact .inl (.inl (.inl (.inr ⟨v,rfl⟩)))
+  | high v => exact .inl (.inl (.inr ⟨v,rfl⟩))
+  | top v => exact .inl (.inr ⟨v,rfl⟩)
+  | sky v => exact .inr ⟨v,rfl⟩
+
+def expresses (p : Check) :=
+  ∀ ⦃I : Type 5⦄ ⦃e : I → Object⦄ ⦃n⦄ ⦃x y z : I → Card⦄,
+    computes e (fun i => key (x i)) n → computes e (fun i => key (y i)) n →
+    computes e (fun i => key (z i)) n →
+    answers e (fun i => p (x i) (y i) (z i)) (n+24)
+
+theorem via {p : Check} {r} (u : made r 0)
+    (h : ∀ x y z, r (key x) (key y) ↔ p x y z) : expresses p := by
+  intro I e n x y z f g _
+  exact ((computes.test u f g).raise (by omega)).change (fun i => h _ _ _)
+
+theorem joint {p : Check} {r} (u : made r 0)
+    (h : ∀ x y z, r (.pair (key x) (key y)) (key z) ↔ p x y z) : expresses p := by
+  intro I e n x y z f g t
+  exact ((computes.test u (f.join g) t).raise (by omega)).change (fun i => h _ _ _)
+
+theorem viaArc {A : Type v} (f g : A → Card) {p : Check}
+    (u : made (arc (fun t => key (f t)) (fun t => key (g t))) 0)
+    (h : ∀ x y z, p x y z ↔ ∃ i, x = f i ∧ y = g i) : expresses p := by
+  refine via u ?_
+  intro x y z
+  rw [h]
+  exact exists_congr fun _ => and_congr
+    ⟨fun a => faithful a,congrArg key⟩ ⟨fun a => faithful a,congrArg key⟩
+
+theorem viaBoth {A : Type v} {B : Type w} (f : A → Card) (g : B → Card) (l : A → B → Card)
+    {p : Check}
+    (u : made (both (fun t => key (f t)) (fun t => key (g t)) (fun i j => key (l i j))) 0)
+    (h : ∀ x y z, p x y z ↔ ∃ i j, x = f i ∧ y = g j ∧ z = l i j) : expresses p := by
+  refine joint u ?_
+  intro x y z
+  rw [h]
+  constructor
+  · rintro ⟨i,j,d,w⟩
+    obtain ⟨a,b⟩ := Object.pair.inj d
+    exact ⟨i,j,faithful a,faithful b,faithful w⟩
+  rintro ⟨i,j,rfl,rfl,rfl⟩
+  exact ⟨i,j,rfl,rfl⟩
+
+theorem viaFixed {x} (v : fixed (key x) ∈ base) : expresses (Rooks.fixedCard x) := by
+  intro I e n a b c r _ _
+  exact ((r.same (pure v e)).raise (by omega)).change
+    (fun _ => ⟨fun d => faithful d,congrArg key⟩)
+
+end
+end Locks
+
+/- LocksNative.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+open Rooks (Card Check Size)
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+variable {s : Size.{u}} {t : Size.{max u v}}
+
+def application (s : Size.{u}) : Rel := fun x y =>
+  ∃ (v : Val.{u}) (A : Type u) (f : v.1 → A),
+    x = .pair (key (s.dot f)) (.pair (key (s.showAt v)) (key (s.name A))) ∧
+    y = key (s.dot (f v.2))
+
+def attachList (s : Size.{u}) : Rel := fun x y =>
+  ∃ (v : Val.{u}) (l : List v.1),
+    x = .pair (key (s.showAt v)) (key (s.dot l)) ∧ y = key (s.dot (v.2::l))
+
+theorem Zone.call (h : Zone s) : made (application s) 0 :=
+  h.ops (by unfold application; simp [rules,Rooks.Size.dot])
+
+theorem Zone.insert (h : Zone s) : made (attachList s) 0 :=
+  h.ops (by unfold attachList; simp [rules,Rooks.Size.dot])
+
+theorem Zone.listed (h : Zone s) : expresses (Rooks.insertAt s) := by
+  refine joint h.insert ?_
+  intro x y z
+  constructor
+  · rintro ⟨v,l,u,w⟩
+    obtain ⟨a,b⟩ := Object.pair.inj u
+    exact ⟨v,faithful a,l,faithful b,faithful w⟩
+  rintro ⟨v,rfl,l,rfl,rfl⟩
+  exact ⟨v,l,rfl,rfl⟩
+
+theorem Zone.applied (h : Zone s) : expresses (Rooks.evaluate s) := by
+  intro I e n x y z f g t
+  let label := fun A => key (s.name A)
+  have b := (f.shift label).join ((g.shift label).join (current e label))
+  have p := computes.test h.call b (t.shift label)
+  apply ((domain.some (P:=fun i A => application s
+    (.pair (key (x i)) (.pair (key (y i)) (label A))) (key (z i))) h.types p).raise
+    (by omega)).change
+  intro i
+  constructor
+  · rintro ⟨_,v,A,l,d,w⟩
+    obtain ⟨a,c⟩ := Object.pair.inj d
+    exact ⟨v,put (l v.2),faithful (Object.pair.inj c).1,faithful w,l,faithful a,rfl⟩
+  rintro ⟨v,w,a,b,l,d,r⟩
+  refine ⟨w.1,v,w.1,l,?_,?_⟩
+  · rw [a,d]
+  rw [b,r]
+
+theorem Zone.checks (h : Zone s) {p} (u : p ∈ Rooks.tests s) : expresses p := by
+  simp [Rooks.tests] at u
+  rcases u with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  · exact viaArc s.showAt (fun v => s.name v.1) (h.ops (by simp [rules])) (fun _ _ _ => Iff.rfl)
+  · exact viaBoth s.name s.name (fun A B => s.name (A × B))
+      (h.ops (by simp [rules])) (fun _ _ _ => Iff.rfl)
+  · exact viaBoth s.showAt s.showAt (fun v w => s.dot (v.2,w.2))
+      (h.ops (by simp [rules,Rooks.Size.dot])) (fun _ _ _ => Iff.rfl)
+  · exact viaBoth s.name s.name (fun A B => s.name (A → B))
+      (h.ops (by simp [rules])) (fun _ _ _ => Iff.rfl)
+  · exact h.applied
+  · exact viaArc s.name (fun A => s.name (List A))
+      (h.ops (by simp [rules])) (fun _ _ _ => Iff.rfl)
+  · exact viaArc s.name (fun A => s.dot ([] : List A))
+      (h.ops (by simp [rules,Rooks.Size.dot])) (fun _ _ _ => Iff.rfl)
+  exact h.listed
+
+end
+end Locks
+
+/- LocksTranslation.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+open Rooks (Card Check Size)
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+variable {s : Size.{u}} {t : Size.{max u v}}
+
+def crossed (s : Size.{u}) (t : Size.{max u v}) :=
+  ∀ ⦃r⦄, r ∈ shift.{u,v} (fun x => key (s.showAt x)) (fun A => key (s.name A))
+    (fun x => key (t.showAt x)) (fun A => key (t.name A)) → made r 0
+
+theorem link01 : crossed.{0,1} Rooks.small Rooks.middle := by
+  intro r h
+  change r ∈ shift.{0,1} ground (fun A => first (put A)) first (fun A => second (put A)) at h
+  change r ∈ operations
+  simp only [operations,List.mem_append,h,true_or,or_true]
+
+theorem link02 : crossed.{0,2} Rooks.small Rooks.large := by
+  intro r h
+  change r ∈ shift.{0,2} ground (fun A => first (put A)) second (fun A => third (put A)) at h
+  change r ∈ operations
+  simp only [operations,List.mem_append,h,true_or,or_true]
+
+theorem link03 : crossed.{0,3} Rooks.small Rooks.upper := by
+  intro r h
+  change r ∈ shift.{0,3} ground (fun A => first (put A)) third fourth at h
+  change r ∈ operations
+  simp only [operations,List.mem_append,h,true_or,or_true]
+
+theorem link12 : crossed.{1,2} Rooks.middle Rooks.large := by
+  intro r h
+  change r ∈ shift.{1,2} first (fun A => second (put A)) second (fun A => third (put A)) at h
+  change r ∈ operations
+  simp only [operations,List.mem_append,h,true_or,or_true]
+
+theorem link13 : crossed.{1,3} Rooks.middle Rooks.upper := by
+  intro r h
+  change r ∈ shift.{1,3} first (fun A => second (put A)) third fourth at h
+  change r ∈ operations
+  simp only [operations,List.mem_append,h,true_or,or_true]
+
+theorem link23 : crossed.{2,3} Rooks.large Rooks.upper := by
+  intro r h
+  change r ∈ shift.{2,3} second (fun A => third (put A)) third fourth at h
+  change r ∈ operations
+  simp only [operations,List.mem_append,h,or_true]
+
+theorem raised {p} (u : crossed.{u,v} s t) (h : p ∈ Rooks.lifts.{u,v} s t) : expresses p := by
+  simp [Rooks.lifts] at h
+  rcases h with rfl|rfl
+  · exact viaArc s.name (fun A => t.name (ULift.{v} A)) (u (by simp [shift]))
+      (fun _ _ _ => Iff.rfl)
+  exact viaArc s.showAt (fun i => t.dot (ULift.up.{v} i.2))
+    (u (by simp [shift,Rooks.Size.dot])) (fun _ _ _ => Iff.rfl)
+
+theorem connection {t : Size.{u+1}} {p} (h : p ∈ Rooks.next s t)
+    (q : arc (fun x => key (s.showAt x)) (fun x => key (t.dot x)) ∈ base)
+    (v : fixed (key (t.name (Type u))) ∈ base) (w : fixed (key (t.name Val.{u})) ∈ base) :
+    expresses p := by
+  simp [Rooks.next] at h
+  rcases h with rfl|rfl|rfl
+  · exact viaArc s.showAt (fun x => t.dot x) (baseRule q) (fun _ _ _ => Iff.rfl)
+  · exact viaFixed v
+  exact viaFixed w
+
+theorem primitives {p} (h : p ∈ Rooks.pieces) : expresses p := by
+  simp [Rooks.pieces] at h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  · exact via eqRule (fun _ _ _ => ⟨fun t => faithful t,congrArg key⟩)
+  · exact viaArc (fun i : Nat => Rooks.small.dot i) (fun i => Rooks.small.dot (i+1))
+      (baseRule (show successor ∈ _ from by simp [base])) (fun _ _ _ => Iff.rfl)
+  all_goals
+    refine viaFixed ?_
+    simp [base,key,Rooks.small,Rooks.Size.dot,natural,put]
+
+theorem interpret {p} (h : p ∈ Rooks.checks) : expresses p := by
+  simp only [Rooks.checks,List.mem_append] at h
+  rcases h with h|d
+  case inr => exact raised link23 d
+  rcases h with h|d
+  case inr => exact raised link13 d
+  rcases h with h|d
+  case inr => exact raised link12 d
+  rcases h with h|d
+  case inr => exact raised link03 d
+  rcases h with h|d
+  case inr => exact raised link02 d
+  rcases h with h|d
+  case inr => exact raised link01 d
+  rcases h with h|d
+  case inr =>
+    refine connection d ?_ ?_ ?_ <;>
+      simp [base,key,Rooks.Size.dot,Rooks.large,Rooks.upper,put]
+  rcases h with h|d
+  case inr =>
+    refine connection d ?_ ?_ ?_ <;>
+      simp [base,key,Rooks.Size.dot,Rooks.middle,Rooks.large,put]
+  rcases h with h|d
+  case inr =>
+    refine connection d ?_ ?_ ?_ <;>
+      simp [base,key,Rooks.Size.dot,Rooks.small,Rooks.middle,put]
+  rcases h with (((w|w)|w)|w)|w
+  · exact primitives w
+  · exact zone0.checks w
+  · exact zone1.checks w
+  · exact zone2.checks w
+  exact zone3.checks w
+
+end
+end Locks
+
+/- LocksGames.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+open Rooks (Card Game)
+variable {I : Type 5} {e : I → Object} {t : I → Rooks.Table} {n j m : Nat}
+
+def names (e : I → Object) (j : Nat) (t : I → Rooks.Table) (n : Nat) :=
+  ∀ i, i < j → computes e (fun a => key (t a i)) n
+
+theorem names.more (q : names e j t n) :
+    names (attach e key) (j+1) (fun v => Rooks.push v.2 (t v.1)) (n+1) := by
+  intro i h
+  cases i with
+  | zero => exact (current e key).raise (Nat.zero_le _)
+  | succ i => exact (q i (Nat.lt_of_succ_lt_succ h)).shift key
+
+theorem games {g : Game} (s : g ∈ Rooks.stock j m) (q : names e j t n) :
+    answers e (fun a => Rooks.win g (t a)) (n + 24 + 8*m) := by
+  induction m generalizing I e j n g t with
+  | zero =>
+    simp only [Rooks.stock,Rooks.openings,List.mem_flatMap,List.mem_map,List.mem_range] at s
+    obtain ⟨c,w,i,x,j,y,k,z,rfl⟩ := s
+    exact interpret w (q _ x) (q _ y) (q _ z)
+  | succ m ih =>
+    rw [Rooks.stock] at s
+    rcases List.mem_append.mp s with a|a
+    · rcases List.mem_append.mp a with h|h
+      · exact (ih h q).raise (by omega)
+      obtain ⟨l,b,h⟩ := List.mem_flatMap.mp h
+      obtain ⟨r,d,rfl⟩ := List.mem_map.mp h
+      exact (((ih b q).not.or (ih d q).not).raise (by omega))
+    obtain ⟨f,b,rfl⟩ := List.mem_map.mp a
+    exact (domain.some (P:=fun i x => ¬Rooks.win f (Rooks.push x (t i)))
+      cardDomain (ih b q.more).not).raise (by omega)
+
+theorem readBinary {p} (h : Spectrum.binary p) {a b : I → Nat}
+    (l : computes e (fun i => natural (a i)) n) (r : computes e (fun i => natural (b i)) n) :
+    answers e (fun i => p (a i) (b i)) (n + 24 + 8*Rooks.rounds) := by
+  obtain ⟨g,d,t⟩ := h
+  have u : names e 2 (fun i => Rooks.start (a i) (b i)) n := by
+    intro k _
+    cases k with
+    | zero => exact l
+    | succ _ => exact r
+  exact (games d u).change fun _ => t _ _
+
+end
+end Locks
+
+/- LocksActions.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+open Rooks (Card Check Size)
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+variable {s : Size.{u}} {t : Size.{max u v}}
+
+abbrev data (s : Size.{u}) (x : Val.{u}) := key (s.showAt x)
+abbrev kind (s : Size.{u}) (A : Type u) := key (s.name A)
+
+variable {a b : I → Val.{v}} {c : Size.{v}} {A B : I → Type v}
+
+theorem Zone.kindOf (h : Zone c) (q : computes e (fun i => data c (a i)) n) :
+    computes e (fun i => kind c (a i).1) (n+1) :=
+  applyArc h.points (l:=fun x => kind c x.1) (h.ops (by simp [rules,kind])) q
+
+theorem Zone.sequence (h : Zone c) (q : computes e (fun i => kind c (A i)) n) :
+    computes e (fun i => kind c (List (A i))) (n+1) :=
+  applyArc h.tags (l:=fun x => kind c (List x)) (h.ops (by simp [rules,kind])) q
+
+theorem Zone.nil (h : Zone c) (q : computes e (fun i => kind c (A i)) n) :
+    computes e (fun i => data c (put ([] : List (A i)))) (n+1) :=
+  applyArc h.tags (l:=fun x => data c (put ([] : List x))) (h.ops (by simp [rules,data])) q
+
+theorem Zone.products (h : Zone c) (q : computes e (fun i => kind c (A i)) n)
+    (r : computes e (fun i => kind c (B i)) m) :
+    computes e (fun i => kind c (A i × B i)) (max n m+4) :=
+  applyBoth h.tags h.tags (l:=fun x y => kind c (x × y)) (h.ops (by simp [rules,kind])) q r
+
+theorem Zone.arrow (h : Zone c) (q : computes e (fun i => kind c (A i)) n)
+    (r : computes e (fun i => kind c (B i)) m) :
+    computes e (fun i => kind c (A i → B i)) (max n m+4) :=
+  applyBoth h.tags h.tags (l:=fun x y => kind c (x → y)) (h.ops (by simp [rules,kind])) q r
+
+theorem Zone.pair (h : Zone c) (q : computes e (fun i => data c (a i)) n)
+    (r : computes e (fun i => data c (b i)) m) :
+    computes e (fun i => data c (put ((a i).2,(b i).2))) (max n m+4) :=
+  applyBoth h.points h.points (l:=fun x y => data c (put (x.2,y.2)))
+    (h.ops (by simp [rules,data])) q r
+
+theorem Zone.cons (h : Zone c) {l : ∀ i, List (a i).1}
+    (q : computes e (fun i => data c (a i)) n)
+    (r : computes e (fun i => data c (put (l i))) m) :
+    computes e (fun i => data c (put ((a i).2::l i))) (max n m+4) := by
+  apply computes.raise
+  · apply computes.step (q.join r) h.insert
+    intro i z
+    constructor
+    · rintro ⟨v,b,d,u⟩
+      have g := h.points (Object.pair.inj d).1
+      subst v
+      have t := valEq (h.points (Object.pair.inj d).2)
+      subst b
+      exact u
+    exact fun d => ⟨a i,l i,rfl,d⟩
+  omega
+
+theorem Zone.run (h : Zone c) {f : ∀ i, (a i).1 → (b i).1}
+    (q : computes e (fun i => data c (a i)) n) (w : computes e (fun i => data c (b i)) m)
+    (r : computes e (fun i => data c (put (f i))) k) :
+    computes e (fun i => data c (put (f i (a i).2))) (max n (max m k) + 8) := by
+  apply computes.raise
+  · apply computes.step (r.join (q.join (h.kindOf w))) h.call
+    intro i z
+    constructor
+    · rintro ⟨v,A,g,d,u⟩
+      obtain ⟨v',w'⟩ := Object.pair.inj (Object.pair.inj d).2
+      have t := h.points v'
+      have s := h.tags w'
+      subst v A
+      have y := valEq (h.points (Object.pair.inj d).1)
+      subst g
+      exact u
+    exact fun d => ⟨a i,(b i).1,f i,rfl,d⟩
+  omega
+
+end
+end Locks
+
+/- LocksSample.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+open Rooks (Card Check Size)
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+variable {s : Size.{u}} {t : Size.{max u v}}
+
+open Distances (Sample Row)
+
+abbrev Draft.{l} :=
+  (Type l × Type l) × (Val.{l} × Val.{l}) × (Val.{l} × Val.{l})
+
+def raw (s : Size.{u}) (r : Draft.{u}) :=
+  Object.pair (.pair (kind s r.1.1) (kind s r.1.2))
+    (.pair (.pair (data s r.2.1.1) (data s r.2.1.2))
+           (.pair (data s r.2.2.1) (data s r.2.2.2)))
+
+def ok (r : Draft.{u}) :=
+  r.2.2.1.1 = (r.2.1.1.1 → r.2.1.2.1) ∧ r.2.2.2.1 = List r.2.1.1.1
+
+def sketch (r : Sample.{u}) : Draft.{u} := ((r.α,r.β),(r.v,r.w),put r.fn,put r.seq)
+
+def sheet (s : Size.{u}) (r : Sample.{u}) := raw s (sketch r)
+
+theorem sketchOf {r : Draft.{u}} (u : ok r) : ∃ b, r = sketch b := by
+  rcases r with ⟨⟨A,B⟩,⟨v,w⟩,⟨F,f⟩,L,l⟩
+  change F = (v.1 → w.1) ∧ L = List v.1 at u
+  obtain ⟨rfl,rfl⟩ := u
+  exact ⟨⟨A,B,v,w,f,l⟩,rfl⟩
+
+theorem Zone.wellShaped (h : Zone s) : answers (raw s) ok 16 := by
+  have a := (computes.self (raw s)).right
+  have l := h.kindOf a.left.left
+  have r := h.kindOf a.left.right
+  have u := h.kindOf a.right.left
+  have v := h.kindOf a.right.right
+  apply (((u.same (h.arrow l r)).and (v.same (h.sequence l))).raise (by decide)).change
+  intro i
+  exact and_congr ⟨fun e => h.tags e,congrArg (kind s)⟩
+    ⟨fun e => h.tags e,congrArg (kind s)⟩
+
+theorem Zone.sampled (h : Zone s) : domain (sheet s) 17 := by
+  have q := h.objects.product h.objects
+  have d : domain (raw s) 11 := (h.types.product h.types).product (q.product q)
+  apply domain.where d h.wellShaped
+  intro x
+  constructor
+  · rintro ⟨r,rfl⟩
+    exact ⟨sketch r,rfl,rfl,rfl⟩
+  rintro ⟨r,t,u⟩
+  obtain ⟨b,rfl⟩ := sketchOf u
+  exact ⟨b,t⟩
+
+def row (r : Row) := Object.pair (natural r.index)
+  (.pair (.pair (sheet Rooks.small r.a) (sheet Rooks.middle r.b))
+    (.pair (sheet Rooks.large r.c) (sheet Rooks.upper r.d)))
+
+theorem rowDomain : domain row 23 := by
+  have q := natDomain.product ((zone0.sampled.product zone1.sampled).product
+    (zone2.sampled.product zone3.sampled))
+  apply q.equiv
+  intro i
+  constructor
+  · rintro ⟨⟨n,⟨a,b⟩,c,d⟩,t⟩
+    exact ⟨⟨n,a,b,c,d⟩,t⟩
+  rintro ⟨r,t⟩
+  exact ⟨(r.index,(r.a,r.b),r.c,r.d),t⟩
+
+end
+end Locks
+
+/- LocksView.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+open Rooks (Card Check Size)
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+variable {s : Size.{u}} {t : Size.{max u v}}
+
+open Distances (Sample Row Column pigment)
+
+def rendered (p : Column) := ∃ f : Row → Card, (∀ i, p i = pigment (f i)) ∧
+  computes row (fun i => key (f i)) 16
+
+variable {a : Row → Sample.{u}} {v₀ : Val.{u} → Distances.Ink}
+    {t₀ : Val.{u+1} → Distances.Ink}
+
+structure Tray (s : Size.{u}) (a : Row → Sample.{u}) (v₀ : Val.{u} → Distances.Ink)
+    (t₀ : Val.{u+1} → Distances.Ink) : Prop where
+  here : Zone s
+  showVal : ∀ x, v₀ x = pigment (s.showAt x)
+  showType : ∀ A, t₀ (put A) = pigment (s.name A)
+  get : computes row (fun i => sheet s (a i)) 3
+
+theorem tray0 : Tray Rooks.small Row.a Distances.ink0 Distances.ink1 :=
+  ⟨zone0,fun _ => rfl,fun _ => rfl,(computes.self row).right.left.left⟩
+
+theorem tray1 : Tray Rooks.middle Row.b Distances.ink1 Distances.ink2 :=
+  ⟨zone1,fun _ => rfl,fun _ => rfl,(computes.self row).right.left.right⟩
+
+theorem tray2 : Tray Rooks.large Row.c Distances.ink2 Distances.ink3 :=
+  ⟨zone2,fun _ => rfl,fun _ => rfl,(computes.self row).right.right.left⟩
+
+theorem tray3 : Tray Rooks.upper Row.d Distances.ink3 Distances.ink4 :=
+  ⟨zone3,fun _ => rfl,fun _ => rfl,(computes.self row).right.right.right⟩
+
+variable {p : Column}
+
+theorem Tray.points (d : Tray s a v₀ t₀) (h : p ∈ Distances.specimens a v₀) :
+    rendered p := by
+  have f := d.get.right.left.left
+  have g := d.get.right.left.right
+  have u := d.get.right.right.left
+  have l := d.get.right.right.right
+  simp [Distances.specimens] at h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  · exact ⟨_,fun _ => d.showVal _,f.raise (by decide)⟩
+  · exact ⟨_,fun _ => d.showVal _,g.raise (by decide)⟩
+  · exact ⟨_,fun _ => d.showVal _,u.raise (by decide)⟩
+  · have v := d.here.run (f:=fun i => (a i).fn) f g u
+    exact ⟨_,fun _ => d.showVal _,v.raise (by decide)⟩
+  · exact ⟨_,fun _ => d.showVal _,(d.here.pair f g).raise (by decide)⟩
+  · exact ⟨_,fun _ => d.showVal _,l.raise (by decide)⟩
+  · have v := d.here.cons (l:=fun i => (a i).seq) f l
+    exact ⟨_,fun _ => d.showVal _,v.raise (by decide)⟩
+  exact ⟨_,fun _ => d.showVal _,(d.here.nil d.get.left.left).raise (by decide)⟩
+
+end
+end Locks
+
+/- LocksInk.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+open Rooks (Card Check Size)
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+variable {s : Size.{u}} {t : Size.{max u v}}
+
+open Distances (Sample Row Column Ink pigment ink0 ink1 ink2 ink3 ink4)
+
+inductive linked : Ink → Object → Prop where
+  | low (v) : linked (ink0 v) (ground v)
+  | mid (v) : linked (ink1 v) (first v)
+  | high (v) : linked (ink2 v) (second v)
+  | top (v) : linked (ink3 v) (third v)
+  | full (v) : linked (ink4 v) (.literal 4 v)
+
+theorem links (c : Card) : linked (pigment c) (key c) := by
+  cases c with
+  | low => exact .low _
+  | mid => exact .mid _
+  | high => exact .high _
+  | top => exact .top _
+  | sky => exact .full _
+
+theorem linked.exact {i j x y} (a : linked i x) (b : linked j y) :
+    x = y ↔ i = j := by
+  cases a <;> cases b <;> simp only [ground,first,second,third,
+    ink0,ink1,ink2,ink3,ink4,Object.literal.injEq,Prod.mk.injEq]
+  all_goals
+    constructor
+    · rintro ⟨q,t⟩
+      first | contradiction | exact ⟨q,t⟩ | exact ⟨q,by rw [ULift.up.inj (valEq t)]⟩
+    · rintro ⟨q,t⟩
+      first
+      | contradiction
+      | exact ⟨q,t⟩
+      | exact ⟨q,by rw [Distances.packed (Distances.packed (Distances.packed (Distances.packed t)))]⟩
+      | exact ⟨q,by rw [Distances.packed (Distances.packed (Distances.packed t))]⟩
+      | exact ⟨q,by rw [Distances.packed (Distances.packed t)]⟩
+      | exact ⟨q,by rw [Distances.packed t]⟩
+
+def legible (p : Column) := ∃ f, (∀ i, linked (p i) (f i)) ∧ computes row f 16
+
+theorem rendered.read {p} (a : rendered p) : legible p := by
+  obtain ⟨f,h,d⟩ := a
+  exact ⟨_,fun i => by rw [h]; exact links _,d⟩
+
+end
+end Locks
+
+/- LocksColumns.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+open Rooks (Card Check Size)
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+variable {s : Size.{u}} {t : Size.{max u v}}
+
+open Distances (Sample Row Column Ink pigment ink0 ink1 ink2 ink3 ink4)
+variable {a : Row → Sample.{u}} {v₀ : Val.{u} → Ink}
+    {t₀ : Val.{u+1} → Ink} {p : Column}
+
+theorem Tray.spaces (d : Tray s a v₀ t₀)
+    (r : Val.{u} → Object) (h : ∀ x, linked (t₀ (put x)) (r x))
+    (q : arc (data s) r ∈ base) (w : p ∈ Distances.spaces a t₀) : legible p := by
+  have l := d.get.left.left
+  have b := d.get.left.right
+  have v := d.get.right.left.left
+  have t := d.get.right.left.right
+  simp [Distances.spaces] at w
+  rcases w with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  · exact rendered.read ⟨_,fun _ => d.showType _,l.raise (by decide)⟩
+  · exact rendered.read ⟨_,fun _ => d.showType _,b.raise (by decide)⟩
+  · exact rendered.read ⟨_,fun _ => d.showType _,(d.here.kindOf v).raise (by decide)⟩
+  · exact rendered.read ⟨_,fun _ => d.showType _,(d.here.kindOf t).raise (by decide)⟩
+  · exact rendered.read ⟨_,fun _ => d.showType _,(d.here.products l b).raise (by decide)⟩
+  · exact rendered.read ⟨_,fun _ => d.showType _,(d.here.arrow l b).raise (by decide)⟩
+  · exact rendered.read ⟨_,fun _ => d.showType _,(d.here.sequence l).raise (by decide)⟩
+  exact ⟨_,fun i => h (a i).v,(applyArc d.here.points (baseRule q) v).raise (by decide)⟩
+
+theorem Tray.promote (d : Tray s a v₀ t₀) {q : Val.{max u v} → Ink}
+    {r : Val.{(max u v)+1} → Ink} {b} (z : Tray t b q r)
+    (l : crossed.{u,v} s t) (w : p ∈ Distances.promoted.{u,v} a q r) : rendered p := by
+  simp [Distances.promoted] at w
+  rcases w with rfl|rfl
+  · have g := applyArc d.here.points (l:=fun v' => key (t.dot (ULift.up.{v} v'.2)))
+      (l (by simp [shift,Rooks.Size.dot])) d.get.right.left.left
+    exact ⟨_,fun _ => z.showVal _,g.raise (by decide)⟩
+  have g := applyArc d.here.tags (l:=fun A => key (t.name (ULift.{v} A)))
+    (l (by simp [shift])) d.get.left.left
+  exact ⟨_,fun _ => z.showType _,g.raise (by decide)⟩
+
+end
+end Locks
+
+/- LocksAll.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+open Distances (Column ink0 ink1 ink2 ink3 ink4)
+variable {p : Column}
+
+theorem constant {x y} (u : linked x y) (v : fixed y ∈ base) :
+    legible (fun _ => x) := ⟨_,fun _ => u,(pure v row).raise (by decide)⟩
+
+theorem stock (q : p ∈ Distances.standards) : legible p := by
+  simp [Distances.standards] at q
+  rcases q with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  · exact ⟨_,fun _ => linked.low _,(computes.self row).left.raise (by decide)⟩
+  · exact ⟨_,fun _ => linked.low _,(succ (computes.self row).left).raise (by decide)⟩
+  · exact constant (.low (put (0 : Nat))) (by simp [base,natural])
+  · exact constant (.low (put True)) (by simp [base])
+  · exact constant (.low (put true)) (by simp [base])
+  · exact constant (.low (put ())) (by simp [base])
+  · exact constant (.mid (put Nat)) (by simp [base])
+  · exact constant (.mid (put Prop)) (by simp [base])
+  · exact constant (.mid (put Bool)) (by simp [base])
+  · exact constant (.mid (put Unit)) (by simp [base])
+  · exact constant (.high (put Type)) (by simp [base])
+  · exact constant (.high (put Val.{0})) (by simp [base])
+  · exact constant (.top (put (Type 1))) (by simp [base])
+  · exact constant (.top (put Val.{1})) (by simp [base])
+  · exact constant (links (.sky (Type 2))) (by simp [key,base])
+  · exact constant (links (.sky Val.{2})) (by simp [key,base])
+
+theorem allColumns (q : p ∈ Distances.columns) : legible p := by
+  simp only [Distances.columns,List.mem_append] at q
+  rcases q with q|v
+  case inr => exact (tray2.promote tray3 link23 v).read
+  rcases q with q|v
+  case inr => exact (tray1.promote tray3 link13 v).read
+  rcases q with q|v
+  case inr => exact (tray1.promote tray2 link12 v).read
+  rcases q with q|v
+  case inr => exact (tray0.promote tray3 link03 v).read
+  rcases q with q|v
+  case inr => exact (tray0.promote tray2 link02 v).read
+  rcases q with q|v
+  case inr => exact (tray0.promote tray1 link01 v).read
+  rcases q with q|v
+  case inr =>
+    exact tray3.spaces (fun t => .literal 4 (put t)) (fun _ => .full _)
+      (show arc third (fun t => Object.literal 4 (put t)) ∈ base from by simp [base]) v
+  rcases q with q|v
+  case inr =>
+    exact tray2.spaces (fun t => third (put t)) (fun _ => .top _)
+      (show arc second (fun t => third (put t)) ∈ base from by simp [base]) v
+  rcases q with q|v
+  case inr =>
+    exact tray1.spaces (fun t => second (put t)) (fun _ => .high _)
+      (show arc first (fun t => second (put t)) ∈ base from by simp [base]) v
+  rcases q with q|v
+  case inr =>
+    exact tray0.spaces (fun t => first (put t)) (fun _ => .mid _)
+      (show arc ground (fun t => first (put t)) ∈ base from by simp [base]) v
+  rcases q with (((h|h)|h)|h)|h
+  · exact stock h
+  · exact (tray0.points h).read
+  · exact (tray1.points h).read
+  · exact (tray2.points h).read
+  exact (tray3.points h).read
+
+end
+end Locks
+
+/- LocksMatrix.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+universe u v w
+variable {I : Type u} {J : Type v} {e : I → Object}
+    {p q : I → Prop} {x y z : I → Object} {m n k : Nat}
+
+open Distances (Table Row Position read legal columns matrix extend twin)
+
+theorem answers.finite {A : Type v} (l : List A) {P : I → A → Prop}
+    (s : ∀ x ∈ l, answers e (fun i => P i x) n) :
+    answers e (fun i => ∀ x ∈ l, P i x) (n+l.length+3) := by
+  induction l with
+  | nil => exact ((answers.true e).raise (by omega)).change fun _ => by simp
+  | cons x l ih =>
+    have h := (s x List.mem_cons_self).and (ih (fun y u => s y (List.mem_cons_of_mem _ u)))
+    exact (h.raise (by rw [List.length_cons]; omega)).change fun _ => by simp
+
+def access (e : I → Object) (m : Nat) (a : I → Table) (n : Nat) :=
+  ∀ i, i < m → computes e (fun t => row (a t i)) n
+
+variable {a b : I → Table}
+
+def cells (m : Nat) := (List.range m).flatMap fun i => columns.map fun c => (i,c)
+
+theorem inCells {p} : p ∈ cells m ↔ legal m p := by
+  rcases p with ⟨i,f⟩
+  simp [cells,legal]
+
+theorem cellCount (m) : (cells m).length = 92*m := by
+  have t (l : List Nat) :
+      (l.flatMap fun i => columns.map fun c => (i,c)).length = 92*l.length := by
+    induction l with
+    | nil => simp
+    | cons i l ih => simp [ih,Distances.width,Nat.mul_succ,Nat.add_comm]
+  simp [cells,t]
+
+theorem access.compare (u : access e m a n) (p q : Position) (l : legal m p) (r : legal m q) :
+    answers e (fun i => read (a i) p = read (a i) q) (n+23) := by
+  obtain ⟨f,w,t⟩ := allColumns l.2
+  obtain ⟨g,v,s⟩ := allColumns r.2
+  have a₀ := (u _ l.1).bind (t.pull (fun i => a i p.1))
+  have a₁ := (u _ r.1).bind (s.pull (fun i => a i q.1))
+  exact ((a₀.same a₁).raise (by omega)).change fun i => (w _).exact (v _)
+
+theorem sameMatrix {a b : Table} :
+    (∀ p ∈ cells m, ∀ q ∈ cells m, (read a p = read a q ↔ read b p = read b q)) ↔
+      matrix m a = matrix m b := by
+  constructor
+  · intro h
+    funext p
+    apply propext
+    constructor
+    · rintro ⟨s,t,w⟩
+      exact ⟨s,t,(h _ (inCells.mpr s) _ (inCells.mpr t)).mp w⟩
+    rintro ⟨s,t,w⟩
+    exact ⟨s,t,(h _ (inCells.mpr s) _ (inCells.mpr t)).mpr w⟩
+  intro h p r q s
+  have w := congrFun h (p,q)
+  simpa only [matrix,inCells.mp r,inCells.mp s,true_and] using Iff.of_eq w
+
+theorem baseCase (u : access e m a n) (v : access e m b n) :
+    answers e (fun i => twin m 0 (a i) (b i)) (n+184*m+33) := by
+  have t := answers.finite (e:=e) (P:=fun i p => ∀ q ∈ cells m,
+    (read (a i) p = read (a i) q ↔ read (b i) p = read (b i) q)) (cells m)
+    (fun p h => answers.finite (P:=fun i q =>
+      (read (a i) p = read (a i) q ↔ read (b i) p = read (b i) q)) (cells m)
+      (fun q r => (u.compare p q (inCells.mp h) (inCells.mp r)).iff
+        (v.compare p q (inCells.mp h) (inCells.mp r))))
+  exact (t.raise (by rw [cellCount]; omega)).change fun _ => sameMatrix
+
+end
+end Locks
+
+/- LocksExtend.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+open Distances (Table Row extend twin impression)
+variable {I : Type 5} {e : I → Object} {m n h : Nat} {a b : I → Table}
+
+theorem access.add (u : access e m a n) :
+    access (attach e row) (m+1) (fun j => extend (a j.1) j.2) (n+1) := by
+  intro i z
+  cases i with
+  | zero => exact (current e row).raise (Nat.zero_le _)
+  | succ i => exact (u _ (Nat.lt_of_succ_lt_succ z)).shift row
+
+theorem access.wait (u : access e m a n) :
+    access (attach e row) m (fun j => a j.1) (n+1) :=
+  fun _ h => (u _ h).shift row
+
+def covers (m h : Nat) (a b : Table) :=
+  ∀ r, ∃ s, twin (m+1) h (extend a r) (extend b s)
+
+theorem equivalent {a b : Table} :
+    covers m h a b ∧ covers m h b a ↔ twin m (h+1) a b := by
+  constructor
+  · rintro ⟨u,v⟩
+    change (fun s => ∃ r, impression (m+1) (extend a r) h = s) =
+      (fun s => ∃ r, impression (m+1) (extend b r) h = s)
+    funext t
+    apply propext
+    constructor
+    · rintro ⟨r,rfl⟩
+      obtain ⟨s,d⟩ := u r
+      exact ⟨_,d.rev⟩
+    rintro ⟨r,rfl⟩
+    obtain ⟨s,d⟩ := v r
+    exact ⟨_,d.rev⟩
+  exact fun w => ⟨w.more,w.rev.more⟩
+
+def depth (n m h : Nat) := n + 184*m + 33 + 200*h
+
+def readable (h : Nat) :=
+  ∀ ⦃I : Type 5⦄ ⦃e : I → Object⦄ ⦃m n⦄ ⦃a b : I → Table⦄, access e m a n → access e m b n →
+    answers e (fun i => twin m h (a i) (b i)) (depth n m h)
+
+theorem oneSide (d : readable h) (u : access e m a n) (v : access e m b n) :
+    answers e (fun i => covers m h (a i) (b i)) (depth n m h + 199) := by
+  have h₁ := d u.add.wait v.wait.add
+  have e₀ := rowDomain.some (P:=fun p : I × Row => fun s =>
+    twin (m+1) h (extend (a p.1) p.2) (extend (b p.1) s)) h₁
+  exact (rowDomain.every (P:=fun i r => ∃ s, twin (m+1) h (extend (a i) r) (extend (b i) s)) e₀).raise
+    (by unfold depth; omega)
+
+theorem everyLayer (h) : readable h := by
+  induction h with
+  | zero =>
+    intro I e m n a b p q
+    exact baseCase p q
+  | succ h ih =>
+    intro I e m n a b p q
+    exact (((oneSide ih p q).and (oneSide ih q p)).raise (by unfold depth; omega)).change
+      (fun _ => equivalent)
+
+end
+end Locks
+
+/- LocksOrigin.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+open Rooks (Size)
+open Distances (Sample Row origin)
+universe u v
+variable {I : Type u} {e : I → Object} {s : Size.{v}}
+
+theorem link00 : crossed.{0,0} Rooks.small Rooks.small := by
+  intro r h
+  change r ∈ shift.{0,0} ground (fun A => first (put A)) ground (fun A => first (put A)) at h
+  change r ∈ operations
+  simp only [operations,List.mem_append,h,true_or,or_true]
+
+theorem neutralCode (d : Zone s) (l : crossed.{0,v} Rooks.small s) (e : I → Object) :
+    computes e (fun _ => sheet s Distances.neutral) 12 := by
+  have z : computes e (fun _ => data Rooks.small (put 0)) 0 :=
+    pure (show fixed (natural 0) ∈ base by simp [base]) e
+  have y := applyArc zone0.points (l:=fun v' => key (s.dot (ULift.up.{v} v'.2)))
+    (l (by simp [shift,Rooks.Size.dot])) z
+  have t := d.kindOf y
+  have q : computes e (fun _ => data s (put (fun _ : ULift.{v} Nat => ULift.up.{v} 0))) 2 :=
+    applyArc d.points (l:=fun x => data s (put (fun _ : x.1 => x.2)))
+      (d.ops (by simp [rules,data])) y
+  exact ((t.join t).join ((y.join y).join (q.join (d.nil t)))).raise (by decide)
+
+theorem originCode {a : I → Nat} {n} (h : computes e (fun i => natural (a i)) n) :
+    computes e (fun i => row (origin (a i))) (n+21) := by
+  have r := (neutralCode zone0 link00 e).join (neutralCode zone1 link01 e)
+  have t := (neutralCode zone2 link02 e).join (neutralCode zone3 link03 e)
+  exact (h.join (r.join t)).raise (by omega)
+
+def observation := 240 + 200 * Distances.layers
+
+theorem appearance {I : Type 5} {e : I → Object} {a b : I → Nat} {n}
+    (h : computes e (fun i => natural (a i)) n) (g : computes e (fun i => natural (b i)) n) :
+    answers e (fun i => Distances.pattern (a i) (b i)) (n+observation) := by
+  have u : access e 1 (fun i _ => origin (a i)) (n+21) := fun _ _ => originCode h
+  have v : access e 1 (fun i _ => origin (b i)) (n+21) := fun _ _ => originCode g
+  exact (everyLayer Distances.layers u v).raise (by unfold observation depth; omega)
+
+end
+end Locks
+
+/- LocksRare.lean -/
+namespace Locks
+open Classical
+noncomputable section
+
+open Distances (pattern rare)
+variable {I : Type 5} {e : I → Object} {n : Nat} {x : I → Nat}
+
+theorem rarity (r : computes e (fun i => natural (x i)) n) :
+    answers e (fun i => rare pattern (x i)) (n+observation+24) := by
+  have a := (r.shift natural).shift natural
+  have b := (current (attach e natural) natural).raise (show 0 ≤ n+2 by omega)
+  have k := (current e natural).shift natural
+  have p := (appearance a b).imp (le b k)
+  have u := natDomain.every (P:=fun i : I × Nat => fun j =>
+    pattern (x i.1) j → j ≤ i.2) p
+  have t := natDomain.some (P:=fun i k => ∀ j, pattern (x i) j → j ≤ k) u
+  apply (t.raise (by omega)).change
+  intro i
+  exact ⟨fun ⟨k,h⟩ => ⟨k+1,fun j z => Nat.lt_succ_of_le (h j z)⟩,
+    fun ⟨k,h⟩ => ⟨k,fun j z => Nat.le_of_lt (h j z)⟩⟩
+
+theorem wide : ∃ d, rare pattern d ∧ Distances.palette ≤ d+1 := by
+  have hi : 256 ≤ Distances.palette := TreeColors.ninetySixthLarge
+  by_cases a : ∃ d, rare pattern d ∧ Distances.palette ≤ d+1
+  · exact a
+  have u : ∀ d, rare pattern d → d < Distances.palette-1 := by
+    intro d h
+    have v := Nat.lt_of_not_ge (fun z => a ⟨d,h,z⟩)
+    omega
+  have t := Distances.optimum.2 _ _ (Distances.wheel (by omega) u)
+  omega
+
+end
+end Locks
+
+/- LocksBlock.lean -/
+/-! A finite authorization containing every swap through a prescribed
+threshold. The construction is valid for any threshold encoded by
+a binary game, without a monotonicity condition on its values. -/
+namespace Locks
+open Classical
+noncomputable section
+
+set_option maxRecDepth 4096
+open Distances (pattern rare)
+
+def block (f : Nat → Nat) (i j : Nat) :=
+  ∃ d, rare pattern d ∧ i ≤ f (d+1) ∧ j ≤ f (d+1)
+
+theorem blockLocal (f : Nat → Nat) : ∃ k, localTo (block f) k := by
+  obtain ⟨u,h⟩ := Distances.cut
+  obtain ⟨k,t⟩ := Distances.finiteRange (fun j => f (j+1)) u
+  refine ⟨k,?_⟩
+  rintro i j ⟨d,r,a,b⟩
+  have e := t d (h d r)
+  exact ⟨Nat.lt_of_le_of_lt a e,Nat.lt_of_le_of_lt b e⟩
+
+abbrev Input := ULift.{5} (Nat × Nat)
+def input (i : Input) := (natural i.down.1).pair (natural i.down.2)
+
+theorem extract {n} {g : Gate} (a : answers input (fun i => g i.down.1 i.down.2) n)
+    (u : n+3 ≤ budget) : g ∈ authorizations := by
+  obtain ⟨r,d,h⟩ := a
+  have t := (leftRule.rev.seq (d.inter rightRule)).raise (m:=budget) (by omega)
+  refine List.mem_map.mpr ⟨_,t,?_⟩
+  funext i j
+  apply propext
+  constructor
+  · rintro ⟨v,⟨a,rfl⟩,b,c⟩
+    obtain ⟨w,q⟩ := c
+    have e := (Object.pair.inj q).2
+    subst a
+    exact (h (ULift.up (i,j)) _).mp b
+  intro w
+  exact ⟨_,⟨_,rfl⟩,(h (ULift.up (i,j)) _).mpr w,_,rfl⟩
+
+def expense := observation + 8*Rooks.rounds + 64
+
+theorem within : expense+3 ≤ budget := by decide
+
+theorem admitted {f : Nat → Nat} (q : Spectrum.binary (fun i j => i ≤ f (j+1))) :
+    block f ∈ authorizations := by
+  apply extract _ within
+  have a := ((computes.self input).left).shift natural
+  have b := ((computes.self input).right).shift natural
+  have c := current input natural
+  have d := c.raise (show 0 ≤ 2 by decide)
+  have l := (rarity c).and ((readBinary q a d).and (readBinary q b d))
+  exact (natDomain.some (P:=fun (z : Input) t =>
+    rare pattern t ∧ z.down.1 ≤ f (t+1) ∧ z.down.2 ≤ f (t+1)) l).raise
+      (by unfold expense; omega)
+
+theorem fullBlock {f : Nat → Nat} (q : Spectrum.binary (fun i j => i ≤ f (j+1))) {d}
+    (u : rare pattern d) : complete authorizations (f (d+1) + 1) :=
+  fun _ _ i j => ⟨block f,admitted q,blockLocal f,d,u,Nat.le_of_lt_succ i,Nat.le_of_lt_succ j⟩
+
+theorem groupBound {f : Nat → Nat} (q : Spectrum.binary (fun i j => i ≤ f (j+1))) :
+    ∃ n, Distances.palette ≤ n ∧ factorial (f n+1) ≤ total := by
+  obtain ⟨d,t,u⟩ := wide
+  exact ⟨_,u,lower (fullBlock q t)⟩
+
+end
+end Locks
+
+/- StrataThreshold.lean -/
+namespace Strata
+open Classical
+noncomputable section
+
+open Spectrum (Map)
+
+abbrev Update := Map → Map
+
+def levels (V : Update → Update) (U : Update) : Nat → Update
+  | 0 => U
+  | n+1 => V (levels V U n)
+
+def ring (V : Update → Update) (U : Update) (T : Map) (p : Nat → Nat) (x : Nat) :=
+  levels V U (p x) T p x
+
+def peak := ring (ring Spectrum.chorus) (Spectrum.chorus Cadence.sweep) Cadence.flight
+
+def threshold (p : Nat → Nat) (x : Nat) := p (peak (Spectrum.roof p) x + 2)
+
+def pass (Y : Type 2) (i j : Nat) :=
+  ∃ p, Harmonics.traceOf Y p ∧ i ≤ threshold p (j+1)
+
+def limit (x : Nat) := threshold Kinetic.pulse x
+
+theorem passes (i j) : (∃ Y, pass Y i j) ↔ i ≤ limit (j+1) := by
+  constructor
+  · rintro ⟨Y,p,t,h⟩
+    rw [← (Harmonics.traceExactly _).mp ⟨Y,t⟩] at h
+    exact h
+  intro h
+  obtain ⟨Y,t⟩ := (Harmonics.traceExactly _).mpr rfl
+  exact ⟨Y,_,t,h⟩
+
+end
+end Strata
+
+/- HarmonicsStrata.lean -/
+namespace Harmonics
+open Classical FlatTables
+noncomputable section
+universe u
+set_option maxHeartbeats 3500000
+set_option synthInstance.maxSize 24000
+set_option synthInstance.maxHeartbeats 800000
+set_option maxRecDepth 4096
+attribute [local irreducible] Gate Form Desk.with Fed
+
+theorem Gate.st_levels {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires Clock (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))))))) e (fun _ _ => @Strata.levels) 300 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := h1.map h1
+    let h3 := h2.map h2
+    let h4 := h3.map h3
+    let h7 := h4.map (h3.map (Form.num.map h3))
+    let h8 := e.with h7
+    let h9 := h8.with h4
+    let h10 := h9.with h3
+    let h13 := ((h7.here e).under h4).under h3
+    let h15 := (h4.here h8).under h3
+    let h17 := h3.here h9
+    let h24 := h10.with Form.num
+    let h26 := h15.under Form.num
+    let h29 := ((h13.under Form.num).ap h26).ap (h17.under Form.num)
+    let h30 := Form.num.here h10
+    let h38 := h4.every (h3.every (Form.num.every ((h29.ap (h30.succ)).test (h26.ap (h29.ap h30)))))
+    refine h7.solve ((h4.every (h3.every ((((h13.ap h15).ap h17).ap (Gate.nat 0 h10)).test h17))).and h38) ?_
+    intro Y i f
+    dsimp only
+    constructor
+    · rintro ⟨a,b⟩
+      funext u v k
+      induction k with
+      | zero => exact (a u v).symm
+      | succ k h => rw [Strata.levels.eq_2,b,← h]
+    rintro rfl
+    exact ⟨Strata.levels.eq_1,Strata.levels.eq_2⟩
+  decide
+
+theorem Gate.st_ring {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))) (wires (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock))) (wires (wires (wires Clock Clock) (wires Clock Clock)) (wires (wires Clock Clock) (wires Clock Clock)))))) e (fun _ _ => @Strata.ring) 1150 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := h1.map h1
+    let h3 := h2.map h2
+    let h4 := h3.map h3
+    let h5 := e.with h4
+    let h6 := h5.with h3
+    let h7 := h6.with h2
+    let h8 := h7.with h1
+    let h16 := (Gate.st_levels (h8.with Form.num)).ap (((((h4.here e).under h3).under h2).under h1).under Form.num)
+    let h23 := (h1.here h7).under Form.num
+    let h24 := Form.num.here h8
+    let h29 := ((h2.here h6).under h1).under Form.num
+    let h32 := ((((h16.ap ((((h3.here h5).under h2).under h1).under Form.num)).ap (h23.ap h24)).ap h29).ap h23).ap h24
+    exact (h4.abstract h4 (h3.abstract h3 (h2.abstract h2 (h1.abstract h1 (Form.num.abstract Form.num h32)))))
+  decide
+
+theorem Gate.st_peak {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires Clock Clock) (wires Clock Clock))) e (fun _ _ => @Strata.peak) 1300 := by
+  apply Gate.grow
+  · let h1 := Gate.st_ring e
+    let h2 := Gate.sp_chorus e
+    exact (((h1.ap (h1.ap h2)).ap (h2.ap (Gate.cad_sweep e))).ap (Gate.cad_flight e))
+  decide
+
+theorem Gate.st_threshold {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires (wires Clock Clock) (wires Clock Clock))) e (fun _ _ => @Strata.threshold) 1450 := by
+  apply Gate.grow
+  · let h1 := Form.num.map Form.num
+    let h2 := e.with h1
+    let h3 := h2.with Form.num
+    let h5 := (h1.here e).under Form.num
+    let h14 := Gate.nat 2 h3
+    let h15 := ((Gate.l_add h3).ap (((Gate.st_peak h3).ap ((Gate.sp_roof h3).ap h5)).ap (Form.num.here h2))).ap h14
+    exact (h1.abstract h1 (Form.num.abstract Form.num (h5.ap h15)))
+  decide
+
+theorem Gate.st_pass {I : Sorts.{u}} [Pass I] (e : Desk I) :
+    Gate (F:=(wires Clock (wires Clock Flag))) e (fun Y _ => @Strata.pass Y) 3100 := by
+  apply Gate.grow
+  · let h1 := e.with Form.num
+    let h2 := h1.with Form.num
+    let h3 := Form.num.map Form.num
+    let h4 := h2.with h3
+    let h6 := h3.here h2
+    let h20 := ((Gate.l_add h4).ap ((Form.num.here h1).under h3)).ap (Gate.nat 1 h4)
+    let h21 := ((Gate.st_threshold h4).ap h6).ap h20
+    let h22 := ((Gate.l_le h4).ap (((Form.num.here e).under Form.num).under h3)).ap h21
+    let h26 := Form.num.map Form.truth
+    exact (Form.num.abstract h26 (Form.num.abstract Form.truth (h3.some (((Gate.l_traceOf h4).ap h6).and h22))))
+  decide
+
+end
+end Harmonics
+
+/- StrataGain.lean -/
+namespace Strata
+open Classical
+noncomputable section
+
+open Chime TreeColors Spectrum
+
+theorem game : Spectrum.binary (fun i j => i ≤ limit (j+1)) :=
+  fromBox pass (Harmonics.Gate.st_pass Harmonics.desk Harmonics.Form.num) _ passes
+
+theorem countPermutations :
+    ∃ n, ninetySixthEntry ≤ n ∧ Locks.factorial (limit n + 1) ≤ ninetySeventhEntry :=
+  Locks.groupBound game
+
+structure grows (V : Update → Update) : Prop where
+  again : ∀ {U}, pushes U → pushes (V U)
+  margin : ∀ {U T p x}, pushes U → rising T → fast p → 256 ≤ x →
+    2 * U T p x < V U T p x
+
+variable {T : Map} {U : Update} {V : Update → Update} {p q : Rate} {x y n m : Nat}
+
+theorem grows.each (g : grows V) (l : pushes U) (i) : pushes (levels V U i) := by
+  induction i with
+  | zero => exact l
+  | succ _ ih => exact g.again ih
+
+theorem grows.ordered (g : grows V) (l : pushes U) (u : rising T)
+    (s : fast p) (h : 256 ≤ x) (d : n ≤ m) :
+    levels V U n T p x ≤ levels V U m T p x := by
+  induction d with
+  | refl => exact Nat.le_refl _
+  | @step j _ ih =>
+    have a := g.margin (g.each l j) u s h
+    rw [levels]
+    omega
+
+theorem grows.dominates (g : grows V) (l : pushes U) (u : rising T) (s : fast p)
+    (h : 256 ≤ x) (d : n < p x) :
+    2 * levels V U n T p x < ring V U T p x :=
+  Nat.lt_of_lt_of_le (g.margin (g.each l n) u s h) (g.ordered l u s h (n:=n+1) d)
+
+theorem grows.next (g : grows V) : grows (ring V) where
+  again l := {
+    rise := fun u p s x h => (g.each l (p x)).rise u p s x h
+    carry := fun u v p q s t a x y h b => Nat.le_trans
+      ((g.each l (p x)).carry u v p q s t a x y h b)
+      (g.ordered l u t (Nat.le_trans h b) (a _ _ h b))
+    margin := fun u s h => (g.each l _).margin u s h
+  }
+  margin l u s h := g.dominates l u s h (n:=0) (by have := s _ h; omega)
+
+theorem base : grows chorus where
+  again := fun u => u.more
+  margin := by
+    intro U T p x l u s h
+    have v := s _ h
+    exact l.gain u s h (n:=1) (by omega)
+
+theorem swift : rising peak :=
+  (base.next.next.again diagonal.more).rise Cadence.takesOff
+
+theorem liftsPeak : lifts peak :=
+  (base.next.next.again diagonal.more).carry Cadence.takesOff Cadence.carries
+
+theorem measure : Spectrum.pays (peak (ArrowRows.step (Summit.count Summit.rank96))) limit :=
+  Spectrum.measured.raise liftsPeak swift
+
+end
+end Strata
+
+/- StrataVictory.lean -/
+namespace TreeColors
+noncomputable section
+open ArrowRows
+
+theorem ninetySeventhCount : ∃ l, Locks.exactList Locks.authorizations l ∧
+    ninetySeventhEntry = l.length := Locks.enumeration _
+
+theorem ninetySeventhAll (n) :
+    (Locks.arrangements n).Nodup ∧ (Locks.arrangements n).length = Locks.factorial n ∧
+      ∀ f, f ∈ Locks.arrangements n ↔ Locks.acts n f :=
+  ⟨Locks.noRepeat n,Locks.many n,Locks.all n⟩
+
+theorem ninetySeventhExact {l n} (u : Locks.complete l n) (v : Locks.limits l n) :
+    Locks.order l = Locks.factorial n := Locks.exactOrder u v
+
+theorem ninetySeventhColumns {p} (h : p ∈ Distances.columns) :
+    Locks.legible p := Locks.allColumns h
+
+theorem ninetySeventhBudget : Locks.operations.length = 79 ∧ Locks.expense + 3 ≤ Locks.budget :=
+  ⟨Locks.budgetSize,Locks.within⟩
+
+theorem ninetySeventhAdmission : Locks.block Strata.limit ∈ Locks.authorizations :=
+  Locks.admitted Strata.game
+
+theorem ninetySeventhSize :
+    ∃ n, ninetySixthEntry ≤ n ∧ Locks.factorial (Strata.limit n + 1) ≤ ninetySeventhEntry :=
+  Strata.countPermutations
+
+theorem ninetySeventhFactor {n m} (h : n ≤ m) : Locks.factorial n ≤ Locks.factorial m := by
+  induction h with
+  | refl => exact Nat.le_refl _
+  | step _ ih => exact Nat.le_trans ih (Nat.le_mul_of_pos_left _ (Nat.zero_lt_succ _))
+
+namespace Summit
+
+def rank97 := Strata.peak (step (count rank96))
+
+theorem doubleRow97 {x} (h : 256 ≤ x) : 2*step (count rank96) x < rank97 x :=
+  Strata.swift _ (Chime.rowSpeed rank96) _ h
+
+theorem beyond97 {x} (h : 256 ≤ x) : step (count rank96) x < rank97 x := by
+  have := doubleRow97 h
+  omega
+
+theorem higher97 : Higher rank96 rank97 := by
+  intro x h
+  have := doubleRow97 h
+  have := indexUnder rank96 h
+  omega
+
+theorem extra97 {x i} (h : 256 ≤ x) (u : i < step (count rank96) x) :
+    2 * Strata.levels (Strata.ring Spectrum.chorus) (Spectrum.chorus Cadence.sweep) i
+      Cadence.flight (step (count rank96)) x < rank97 x :=
+  Strata.base.next.dominates Spectrum.diagonal.more Cadence.takesOff (Chime.rowSpeed rank96) h u
+
+theorem factorial97 {x} (w : fits x ninetySixthEntry) :
+    Locks.factorial (2^(step (count rank97) x) + 2) ≤ ninetySeventhEntry := by
+  obtain ⟨n,u,v⟩ := ninetySeventhSize
+  have t := Strata.measure ⟨w.1,Nat.le_trans w.2 u⟩
+  exact Nat.le_trans (ninetySeventhFactor (Nat.succ_le_succ t)) v
+
+theorem measured97 {x} (w : fits x ninetySixthEntry) :
+    2^(step (count rank97) x) < ninetySeventhEntry :=
+  Nat.lt_of_lt_of_le (Nat.lt_succ_of_lt (Nat.lt_succ_self _)) (Nat.le_trans
+    (Locks.enough (Nat.le_trans (by decide : 1 ≤ 2) (Nat.le_add_left _ _))) (factorial97 w))
+
+theorem transfer97 {x} (w : fits x ninetySixthEntry) :
+    fits (step (count rank97) x) ninetySeventhEntry ∧
+    step (count rank97) x < ninetySeventhEntry := by
+  have u := Nat.lt_trans Nat.lt_two_pow_self (measured97 w)
+  have z := Nat.lt_of_le_of_lt (Nat.le_trans w.1 (Nat.le_mul_of_pos_left x (by decide : 0 < 2)))
+    (rowDoubles rank97 w.1)
+  exact ⟨⟨Nat.le_of_lt z,Nat.le_of_lt u⟩,u⟩
+
+end Summit
+
+namespace PlotScale
+theorem ninetySeventhJump :
+    repeatOp unit (Summit.count Summit.rank97 ninetySixthEntry) ninetySixthEntry < ninetySeventhEntry :=
+  (Summit.transfer97 ⟨ninetySixthLarge,Nat.le_refl _⟩).2
+end PlotScale
+
+theorem ninetySeventhWins : ninetySixthEntry < ninetySeventhEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) ninetySixthLarge))
+    (Fresh.single ninetySixthLarge PlotScale.ninetySeventhJump)
+
+theorem ninetySeventhWider : Altitude.Wider ninetyFifthEntry ninetySixthEntry ninetySeventhEntry :=
+  Fresh.shift ninetyFifthLarge ninetySixthWins (Fresh.single ninetySixthLarge PlotScale.ninetySeventhJump)
+
+theorem ninetySeventhLarge : 256 ≤ ninetySeventhEntry :=
+  Nat.le_trans ninetySixthLarge (Nat.le_of_lt ninetySeventhWins)
+
+end
+end TreeColors
+
 namespace TreeColors.ArrowRows
 open PlotScale
 noncomputable section
@@ -67704,6 +69840,10 @@ def curve096 (r : Nat) := step (Summit.count Summit.rank96) (curve095 r)
 theorem bound096 {r} (h : 2^r ≤ entry) :
     fits (curve096 r) ninetySixthEntry ∧ curve096 r < ninetySixthEntry :=
   Summit.transfer96 (bound095 h).1
+def curve097 (r : Nat) := step (Summit.count Summit.rank97) (curve096 r)
+theorem bound097 {r} (h : 2^r ≤ entry) :
+    fits (curve097 r) ninetySeventhEntry ∧ curve097 r < ninetySeventhEntry :=
+  Summit.transfer97 (bound096 h).1
 end
 end TreeColors.ArrowRows
 
@@ -68297,10 +70437,22 @@ theorem more096 {x} (h : 256 ≤ x) :
 theorem leap096 {x} (h : 256 ≤ x) :
     ArrowRows.step (Summit.count Summit.rank95) x < Summit.rank96 x :=
   Summit.beyond96 h
-noncomputable def previousValue := ninetyFifthEntry
-noncomputable def latestValue := ninetySixthEntry
+theorem link097 : ninetySixthEntry < ninetySeventhEntry := ninetySeventhWins
+theorem chain097 : entry < ninetySeventhEntry := Nat.lt_trans chain096 link097
+theorem value097 : ninetySeventhEntry = Locks.total := rfl
+theorem faster097 : Altitude.Wider ninetyFifthEntry ninetySixthEntry ninetySeventhEntry := ninetySeventhWider
+theorem beyond097 : seventySixthEntry < ninetySeventhEntry := Nat.lt_trans beyond096 link097
+theorem increase097 : Summit.Higher Summit.rank96 Summit.rank97 := Summit.higher97
+theorem more097 {x} (h : 256 ≤ x) :
+    Summit.count Summit.rank96 x < Summit.count Summit.rank97 x :=
+  Summit.strictCount increase097 h
+theorem leap097 {x} (h : 256 ≤ x) :
+    ArrowRows.step (Summit.count Summit.rank96) x < Summit.rank97 x :=
+  Summit.beyond97 h
+noncomputable def previousValue := ninetySixthEntry
+noncomputable def latestValue := ninetySeventhEntry
 theorem lastPair : seventySixthEntry < previousValue ∧ previousValue < latestValue :=
-  ⟨beyond095,link096⟩
+  ⟨beyond096,link097⟩
 end TreeColors.Certificate
 
 namespace TreeColors.StrictOrder
@@ -68420,9 +70572,10 @@ noncomputable def values : List Nat :=
    ninetyThirdEntry,
    ninetyFourthEntry,
    ninetyFifthEntry,
-   ninetySixthEntry]
+   ninetySixthEntry,
+   ninetySeventhEntry]
 
-theorem count : values.length = 96 := rfl
+theorem count : values.length = 97 := rfl
 
 set_option maxRecDepth 8192 in
 theorem increasing : List.Pairwise Nat.lt values :=
@@ -68521,6 +70674,7 @@ theorem increasing : List.Pairwise Nat.lt values :=
   prepend Certificate.link094 <|
   prepend Certificate.link095 <|
   prepend Certificate.link096 <|
+  prepend Certificate.link097 <|
   List.pairwise_singleton _ _
 
 theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
@@ -68886,6 +71040,8 @@ theorem margin095 : Clears ninetyFourthEntry ninetyFifthEntry :=
   iterate margin094.base (scaleUp Summit.rank95 _ margin094.base) PlotScale.ninetyFifthJump
 theorem margin096 : Clears ninetyFifthEntry ninetySixthEntry :=
   iterate margin095.base (scaleUp Summit.rank96 _ margin095.base) PlotScale.ninetySixthJump
+theorem margin097 : Clears ninetySixthEntry ninetySeventhEntry :=
+  iterate margin096.base (scaleUp Summit.rank97 _ margin096.base) PlotScale.ninetySeventhJump
 
 open StrictOrder
 set_option maxRecDepth 8192 in
@@ -68985,6 +71141,7 @@ theorem allMargins : List.Pairwise Clears values :=
   prepend margin094 <|
   prepend margin095 <|
   prepend margin096 <|
+  prepend margin097 <|
   List.pairwise_singleton _ _
 
 theorem gapHeights : Separated (gaps values) := layered (taller allMargins).1
@@ -68999,7 +71156,7 @@ theorem allRatios : List.Pairwise (fun a b => 2^a < b) (ratios values) :=
 theorem increasingGaps : List.Pairwise Nat.lt (gaps values) := increase allGaps
 theorem increasingRatios : List.Pairwise Nat.lt (ratios values) := increase allRatios
 
-theorem gapCount : (gaps values).length = 95 := by
+theorem gapCount : (gaps values).length = 96 := by
   rw [(sizes _).1,StrictOrder.count]
 
 end TreeColors.Acceleration
@@ -69121,6 +71278,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Acceleration.margin094
 #print axioms TreeColors.Acceleration.margin095
 #print axioms TreeColors.Acceleration.margin096
+#print axioms TreeColors.Acceleration.margin097
 #print axioms TreeColors.StrictOrder.literal
 #print axioms TreeColors.StrictOrder.ordinary
 #print axioms TreeColors.StrictOrder.check
@@ -70477,6 +72635,23 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Summit.measured96
 #print axioms TreeColors.Summit.transfer96
 #print axioms TreeColors.PlotScale.ninetySixthJump
+#print axioms TreeColors.ninetySeventhEntry
+#print axioms TreeColors.ninetySeventhWins
+#print axioms TreeColors.ninetySeventhCount
+#print axioms TreeColors.ninetySeventhAll
+#print axioms TreeColors.ninetySeventhExact
+#print axioms TreeColors.ninetySeventhColumns
+#print axioms TreeColors.ninetySeventhBudget
+#print axioms TreeColors.ninetySeventhAdmission
+#print axioms TreeColors.ninetySeventhSize
+#print axioms TreeColors.ninetySeventhWider
+#print axioms TreeColors.ninetySeventhLarge
+#print axioms TreeColors.Summit.doubleRow97
+#print axioms TreeColors.Summit.extra97
+#print axioms TreeColors.Summit.factorial97
+#print axioms TreeColors.Summit.measured97
+#print axioms TreeColors.Summit.transfer97
+#print axioms TreeColors.PlotScale.ninetySeventhJump
 #print axioms TreeColors.ArrowRows.bound001
 #print axioms TreeColors.ArrowRows.bound002
 #print axioms TreeColors.ArrowRows.bound003
@@ -70573,6 +72748,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.ArrowRows.bound094
 #print axioms TreeColors.ArrowRows.bound095
 #print axioms TreeColors.ArrowRows.bound096
+#print axioms TreeColors.ArrowRows.bound097
 #print axioms TreeColors.Certificate.oracle078
 #print axioms TreeColors.Certificate.value078
 #print axioms TreeColors.Certificate.faster078
@@ -70760,6 +72936,11 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.beyond096
 #print axioms TreeColors.Certificate.increase096
 #print axioms TreeColors.Certificate.more096
+#print axioms TreeColors.Certificate.value097
+#print axioms TreeColors.Certificate.faster097
+#print axioms TreeColors.Certificate.beyond097
+#print axioms TreeColors.Certificate.increase097
+#print axioms TreeColors.Certificate.more097
 #print axioms TreeColors.Certificate.leap081
 #print axioms TreeColors.Certificate.leap082
 #print axioms TreeColors.Certificate.leap083
@@ -70776,6 +72957,7 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.leap094
 #print axioms TreeColors.Certificate.leap095
 #print axioms TreeColors.Certificate.leap096
+#print axioms TreeColors.Certificate.leap097
 #print axioms TreeColors.Certificate.method082
 #print axioms TreeColors.Certificate.common082
 #print axioms TreeColors.Certificate.equalStart082
@@ -70807,4 +72989,4 @@ end TreeColors.Acceleration
 #print axioms TreeColors.Certificate.common091
 #print axioms TreeColors.Certificate.equalStart091
 #print axioms TreeColors.Certificate.lastPair
-#print axioms TreeColors.Certificate.chain096
+#print axioms TreeColors.Certificate.chain097
