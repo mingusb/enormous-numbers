@@ -104,7 +104,15 @@ def render():
     from pymupdf import open as open_pdf
     with (OUT/'LeanLines.csv').open() as fd:
         volumes = [int(row['lean_code_lines']) for row in csv.DictReader(fd)]
+    with (HERE/'lean'/'Standalone.lean').open('rb') as source:
+        physical = sum(1 for _ in source)
     with open_pdf(pdf) as doc:
+        first = ' '.join(doc[0].get_text().split())
+        for line in (f'{physical:,} physical lines in Standalone.lean',
+                     f'{sum(volumes):,} code lines across all {n} records',
+                     f'{volumes[-1]:,} code lines for record {n} alone'):
+            if line not in first:
+                raise ValueError('Check Figure 1 total: '+line)
         marks = [l for l in doc[0].get_links() if l.get('nameddest','').startswith('section.')
                  and l['from'].width < 6.5 and l['from'].height < 9.8]
         for initial in (1,2):
@@ -169,16 +177,27 @@ def render():
         except PermissionError:
             if path.parent != globals().get('DOWNLOADS'):
                 raise
-            path = path.with_stem(path.stem+' - current')
-            if path.exists() and not any(path.read_bytes()==p.read_bytes() for p in (HERE/'history').glob('*.pdf')):
+            # Windows can keep several earlier editions locked. Leave any
+            # unrecognised PDF intact and pick a fresh name instead.
+            for suffix in ('current', str(n), f'{n} - {sha256(pdf.read_bytes()).hexdigest()[:8]}'):
+                target = path.with_stem(f'{path.stem} - {suffix}')
+                if target.exists():
+                    prior = target.read_bytes()
+                    if prior == pdf.read_bytes():
+                        tmp.unlink()
+                        path = target
+                        break
+                    if suffix != 'current' or not any(prior == p.read_bytes()
+                                                     for p in (HERE/'history').glob('*.pdf')):
+                        continue
+                try:
+                    os.replace(tmp,target)
+                except PermissionError:
+                    continue
+                path = target
+                break
+            else:
                 raise
-            try:
-                os.replace(tmp,path)
-            except PermissionError:
-                path = path.with_name(f'{Path(PDF).stem} - {n}.pdf')
-                if path.exists() and path.read_bytes()!=pdf.read_bytes():
-                    raise
-                os.replace(tmp,path)
             print(f'Open copy locked. Saved {path.name}')
         if path.read_bytes()!=pdf.read_bytes():
             raise ValueError(f'Copy mismatch for {path}')

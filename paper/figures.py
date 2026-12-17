@@ -145,7 +145,7 @@ def year_axis(refs):
     return lo, hi
 
 
-def graph(data, counts, refs):
+def graph(data, counts, refs, file_lines):
     """Use record numbers for all three scales. Record i ends gap i-1 for i >= 2."""
     import math
     if len(counts) != len(data) or len(refs) != len(data):
@@ -232,8 +232,17 @@ def graph(data, counts, refs):
             tex.append(rf'\draw[trace,line width=.55pt] ({w+2},{y:.2f})--({w+5},{y:.2f});')
             node(w+8,y,format(v,','),'west','text=sizeink',r'\sffamily\bfseries\footnotesize')
     tex.append(rf'\draw[spine,line width=1pt] ({xx(2):.2f},0) -- ({w},{h});')
-    node(9,h-15,rf'$g_{{{count}}}>T^{{[{last}]}}(g_1)$','west','text=link',r'\normalsize')
-    node(9,h-32,r'$T(4)=2^{2^{2^2}}=65{,}536$','west','text=ink',r'\small')
+    # Separately labelled totals keep a reader from treating the file
+    # length as one challenge's ordinate on the logarithmic axis.
+    tex.append(rf'\fill[white] (4,{h-44}) rectangle (214,{h-2});')
+    tex.append(rf'\draw[light,line width=.7pt] (6,{h-42})--(6,{h-4});')
+    for row,(value,label,ink) in enumerate([
+            (file_lines, 'physical lines in '+r'\texttt{Standalone.lean}', 'ink'),
+            (sum(counts), f'code lines across all {n} records', 'sizeink'),
+            (counts[-1], f'code lines for record {n} alone', 'sizeink')]):
+        y = h-10-row*13.5
+        node(51,y,f'{value:,}','east','text='+ink,r'\sffamily\bfseries\normalsize')
+        node(57,y,label,'west','text=ink',r'\sffamily\small')
     pts = [(xx(i),right(c)) for i,c in enumerate(counts,1)]
     path = ' -- '.join(f'({x:.2f},{y:.2f})' for x,y in pts)
     tex.append(rf'\draw[trace,line width=.75pt,line join=round] {path};')
@@ -283,7 +292,9 @@ def make(paper,out,here,n):
     with ZipFile(here/'TreeColors.zip') as archive:
         rows = volumes(archive, records)
         save_counts(out, rows)
-        text = ' '.join(archive.read('Standalone.lean').decode().split())
+        standalone = archive.read('Standalone.lean').decode()
+        file_lines = len(standalone.splitlines())
+        text = ' '.join(standalone.split())
         labels = ['entry','secondEntry','thirdEntry'] + [row['entry'] for row in records]
         for i,(_,bound,cols) in enumerate(data,1):
             if len(cols) != 2:
@@ -335,4 +346,4 @@ def make(paper,out,here,n):
                 if ' '.join(expected.split()) not in text:
                     raise ValueError(f'Check bound for {gap}')
             (out/f'code-{i}.tex').write_text(r'\noindent'+r'\hfill'.join(body)+'%\n')
-    (out/'growth.tex').write_text(graph(data, [r[1] for r in rows], refs))
+    (out/'growth.tex').write_text(graph(data, [r[1] for r in rows], refs, file_lines))

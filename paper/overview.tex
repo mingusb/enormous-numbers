@@ -35,14 +35,15 @@ Each step uses $t-2$ Knuth arrows~\cite{knuth}. Square brackets mark iteration c
 \noindent\makebox[\linewidth]{\input{growth}}\par\vspace{2pt}
 \noindent\textbf{Figure 1.}\enspace
 At record $j+1$, each dot marks $j-1$ guaranteed tower steps from $g_1$ to
-$g_j=A_{j+1}-A_j$, with $T(x)=2\uparrow\uparrow x$ a tower of $x$ twos.
-{\color[HTML]{A4430B}Squares} count Lean lines excluding blanks and comments.
-{\color{paperink}Diamonds} link to the cited papers. Open diamonds mark preprint dates.
+$g_j=A_{j+1}-A_j$, where $T(x)$ is a tower of $x$ twos. For example, $T(4)=65{,}536$.
+{\color[HTML]{A4430B}Squares} count each record's Lean code, excluding blanks and comments.
+{\color{paperink}Diamonds} link to papers. Open diamonds mark preprints.
 \par\smallskip
 \noindent\textbf{How far apart are the gaps?}\enspace
 With $q_i=\lfloor A_{i+1}/A_i\rfloor$, Lean proves for $1\le i<j\le\jumpcount$
 \[
-    g_j>\iter{T}{j-i}(g_i),\qquad q_j>\iter{T}{j-i}(q_i).
+    g_j>\iter{T}{j-i}(g_i),\quad q_j>\iter{T}{j-i}(q_i).
+    \qquad \text{In particular,}\quad g_{\jumpcount}>\iter{T}{\towercount}(g_1).
 \]
 \par\smallskip
 \noindent\textbf{What the colours tell us.}\enspace
