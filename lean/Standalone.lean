@@ -4872,6 +4872,599 @@ theorem fourteenthWins : thirteenthEntry < fourteenthEntry :=
 end
 end TreeColors
 
+/- ColorRadix.lean -/
+/-! Hereditary base notation. Each fork contributes a power of the
+base, plus a remainder. Equal exponents encode repeated summands. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Radix
+
+inductive Term
+  | zero
+  | node (exponent rest : Term)
+open Term
+
+def val (b : Nat) : Term → Nat
+  | zero => 0
+  | node e t => b ^ val b e + val b t
+
+def Normal (b : Nat) : Term → Prop
+  | zero => True
+  | node e t => Normal b e ∧ Normal b t ∧ val b (node e t) < b ^ (val b e + 1)
+
+def notationAt (b x : Nat) : Term :=
+  if a : ∃ t, Normal b t ∧ val b t = x then choose a else zero
+
+def change (b c x : Nat) := val c (notationAt b x)
+
+variable {b c : Nat}
+
+theorem above (h : 2 ≤ b) (x : Nat) : x < b ^ x :=
+  Nat.lt_of_lt_of_le Nat.lt_two_pow_self (Nat.pow_le_pow_left h x)
+
+theorem power (h : 2 ≤ b) (x : Nat) (p : 0 < x) :
+    ∃ e, b^e ≤ x ∧ x < b^(e+1) := by
+  have m : ∀ i : Nat, b^i ≤ x → i ≤ x := fun i z =>
+    Nat.le_trans (Nat.le_of_lt (above h i)) z
+  obtain ⟨l,u⟩ := hasPeak (P:=fun i : Nat => b^i ≤ x) m ⟨0,p⟩
+  exact ⟨_,l,Nat.lt_of_not_ge (fun v => Nat.not_succ_le_self _ (u _ v))⟩
+
+theorem represent (h : 2 ≤ b) (x : Nat) : ∃ t, Normal b t ∧ val b t = x := by
+  induction x using Nat.strongRecOn with
+  | ind x ih =>
+    by_cases p : x = 0
+    · exact ⟨zero,trivial,p.symm⟩
+    obtain ⟨k,l,w⟩ := power h x (by omega)
+    have t := above h k
+    obtain ⟨e,a,s⟩ := ih k (by omega)
+    obtain ⟨r,u,v⟩ := ih (x-b^k) (by omega)
+    have f : val b (node e r) = x := by rw [val,s,v,Nat.add_sub_of_le l]
+    exact ⟨node e r,⟨a,u,by rw [f,s]; exact w⟩,f⟩
+
+theorem note (h : 2 ≤ b) (x) : Normal b (notationAt b x) ∧ val b (notationAt b x) = x := by
+  unfold notationAt
+  rw [dite_eq_left (represent h x)]
+  exact choose_spec (represent h x)
+
+theorem headLE (h : 2 ≤ b) {e f r s : Term} (y : Normal b (node f s))
+    (v : val b (node e r) ≤ val b (node f s)) : val b e ≤ val b f := by
+  have k := Nat.lt_of_le_of_lt (Nat.le_trans (Nat.le_add_right _ _) v) y.2.2
+  exact Nat.le_of_lt_succ ((Nat.pow_lt_pow_iff_right h).mp k)
+
+theorem unique (h : 2 ≤ b) {t u} (x : Normal b t) (y : Normal b u)
+    (e : val b t = val b u) : t = u := by
+  induction t generalizing u with
+  | zero =>
+    cases u with
+    | zero => rfl
+    | node f s => have := above h (val b f); rw [val,val] at e; omega
+  | node p r ip ir =>
+    cases u with
+    | zero => have := above h (val b p); rw [val,val] at e; omega
+    | node f s =>
+      have g := Nat.le_antisymm (headLE h y (Nat.le_of_eq e)) (headLE h x (Nat.le_of_eq e.symm))
+      obtain rfl := ip x.1 y.1 g
+      rw [val,val] at e
+      exact congrArg (node p) (ir x.2.1 y.2.1 (Nat.add_left_cancel e))
+
+structure Transfer (b c : Nat) (t : Term) : Prop where
+  norm : Normal c t
+  strict : ∀ u, Normal b u → val b t < val b u → val c t < val c u
+  band : ∀ u, Normal b u → ∀ m, m ≤ b → val b t < m*b^(val b u) → val c t < m*c^(val c u)
+
+theorem mulPos {a d : Nat} (h : 0 < a)  : d ≤ a*d := by
+  have w := Nat.mul_le_mul_right d (show 1 ≤ a from h)
+  rwa [Nat.one_mul] at w
+
+theorem raise (h : 2 ≤ b) (l : b ≤ c) (t : Term) (a : Normal b t) :
+    Transfer b c t := by
+  have pos : 0 < c := by omega
+  induction t with
+  | zero =>
+    refine ⟨trivial,?_,?_⟩
+    · rintro (_|⟨p,r⟩) _ t
+      · exact False.elim (Nat.lt_irrefl _ t)
+      rw [val,val]
+      exact Nat.lt_of_lt_of_le (Nat.pow_pos pos) (Nat.le_add_right _ _)
+    intro u _ m _ x
+    have g : 0 < m := Nat.pos_of_ne_zero (fun z => by rw [z,Nat.zero_mul] at x; omega)
+    exact Nat.mul_pos g (Nat.pow_pos pos)
+  | node p r ip ir =>
+    have xp := ip a.1
+    have xr := ir a.2.1
+    have low : val b r < (b-1)*b^(val b p) := by
+      have s := a.2.2
+      rw [val,Nat.pow_succ,Nat.mul_comm (b^val b p)] at s
+      have w : (b-1+1)*b^(val b p) = b*b^(val b p) := by
+        rw [Nat.sub_add_cancel (by omega : 1 ≤ b)]
+      rw [Nat.succ_mul] at w
+      omega
+    have bound := xr.band p a.1 _ (Nat.sub_le b 1) low
+    have fine : val c (node p r) < b*c^val c p := by
+      have w : (b-1+1)*c^val c p = b*c^val c p := by
+        rw [Nat.sub_add_cancel (by omega : 1 ≤ b)]
+      rw [Nat.succ_mul] at w
+      rw [val]
+      omega
+    have top : val c (node p r) < c^(val c p + 1) := by
+      rw [Nat.pow_succ,Nat.mul_comm]
+      exact Nat.lt_of_lt_of_le fine (Nat.mul_le_mul_right _ l)
+    refine ⟨⟨xp.norm,xr.norm,top⟩,?_,?_⟩
+    · intro u y v
+      cases u with
+      | zero => rw [val] at v; omega
+      | node e s =>
+        rcases Nat.eq_or_lt_of_le (headLE h y (Nat.le_of_lt v)) with eq|g
+        · obtain rfl := unique h a.1 y.1 eq
+          rw [val,val] at v ⊢
+          exact Nat.add_lt_add_left (xr.strict s y.2.1 (Nat.lt_of_add_lt_add_left v)) _
+        exact Nat.lt_of_lt_of_le top (Nat.le_trans
+          (Nat.pow_le_pow_right pos (xp.strict e y.1 g)) (Nat.le_add_right _ _))
+    intro u y m mh t
+    have mm : 0 < m := Nat.pos_of_ne_zero (fun z => by rw [z,Nat.zero_mul] at t; omega)
+    have e : val b p ≤ val b u := by
+      have z := Nat.lt_of_le_of_lt (Nat.le_add_right _ _) t
+      have j := Nat.lt_of_lt_of_le z (Nat.mul_le_mul_right _ mh)
+      rw [Nat.mul_comm b,← Nat.pow_succ] at j
+      exact Nat.le_of_lt_succ ((Nat.pow_lt_pow_iff_right h).mp j)
+    rcases Nat.eq_or_lt_of_le e with eq|g
+    · obtain rfl := unique h a.1 y eq
+      obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt mm)
+      rw [val,Nat.succ_mul] at t ⊢
+      have := xr.band p a.1 k (by omega) (by omega)
+      omega
+    exact Nat.lt_of_lt_of_le top (Nat.le_trans
+      (Nat.pow_le_pow_right pos (xp.strict u y g)) (mulPos mm))
+
+theorem canonical (h : 2 ≤ b) {x t} (a : Normal b t) (e : val b t = x) : notationAt b x = t :=
+  unique h (note h x).1 a ((note h x).2.trans e.symm)
+
+theorem normalOut (h : 2 ≤ b) (l : b ≤ c) (x : Nat) :
+    notationAt c (change b c x) = notationAt b x :=
+  canonical (Nat.le_trans h l) (raise h l _ (note h x).1).norm rfl
+
+theorem mono (h : 2 ≤ b) (l : b ≤ c) : Increases (change b c) := by
+  intro x y v
+  exact (raise h l _ (note h x).1).strict _ (note h y).1 (by rw [(note h x).2,(note h y).2]; exact v)
+
+theorem expand (h : 2 ≤ b) (l : b ≤ c) (x : Nat) : x ≤ change b c x := by
+  induction x with
+  | zero => exact Nat.zero_le _
+  | succ x ih => exact Nat.lt_of_le_of_lt ih (mono h l (Nat.lt_succ_self x))
+
+theorem changeZero (h : 2 ≤ b) (c : Nat) : change b c 0 = 0 := by
+  unfold change
+  rw [canonical h (t:=zero) (x:=0) trivial rfl]
+  rfl
+
+theorem evaluate (h : 2 ≤ b) (c e r : Nat) (l : b^e + r < b^(e+1)) :
+    change b c (b^e+r) = c^(change b c e) + change b c r := by
+  let p := notationAt b e
+  let s := notationAt b r
+  have v : val b (node p s) = b^e+r := by rw [val,(note h e).2,(note h r).2]
+  have a : Normal b (node p s) :=
+    ⟨(note h e).1,(note h r).1,by rw [v,(note h e).2]; exact l⟩
+  unfold change
+  rw [canonical h a v]
+  rfl
+
+end Radix
+
+end
+end TreeColors
+
+/- ColorGoodstein.lean -/
+/-! A growing-base countdown. The contradiction proving termination uses
+embeddability of ordered binary trees, with no ordinal axioms. -/
+namespace TreeColors
+noncomputable section
+namespace Radix
+
+def seq (b x : Nat) : Nat → Nat
+  | 0 => x
+  | i+1 => change (b+i) (b+i+1) (seq b x i) - 1
+
+def duration (b x : Nat) := minimum (fun i => seq b x i = 0)
+def run (n : Nat) := duration n (n^(n^n))
+
+end Radix
+
+def fifteenthEntry := Radix.run fourteenthEntry
+
+namespace Radix
+open Term Garden
+
+def tree : Term → Plant
+  | zero => .root 0 []
+  | node p q => .root 1 [tree p,tree q]
+
+theorem respect {b : Nat} (h : 2 ≤ b) {x y} (e : Fits (tree x) (tree y)) :
+    val b x ≤ val b y := by
+  induction y generalizing x with
+  | zero =>
+    cases x with
+    | zero => exact Nat.le_refl _
+    | node p q =>
+      cases e with
+      | dive a => cases a
+      | meet a => omega
+  | node p q ip iq =>
+    rw [val]
+    cases x with
+    | zero => exact Nat.zero_le _
+    | node f g =>
+      cases e with
+      | dive a m =>
+        simp only [List.mem_cons,List.not_mem_nil,or_false] at a
+        rcases a with rfl|rfl
+        · exact Nat.le_trans (ip m)
+            (Nat.le_trans (Nat.le_of_lt (above h _)) (Nat.le_add_right _ _))
+        exact Nat.le_trans (iq m) (Nat.le_add_left _ _)
+      | meet _ a =>
+        cases a with
+        | drop r => have z := r.short; simp at z
+        | keep e t =>
+          cases t with
+          | drop r => cases r
+          | keep m _ =>
+            exact Nat.add_le_add (Nat.pow_le_pow_right (by omega : 0 < b) (ip e)) (iq m)
+
+theorem stops {b} (h : 2 ≤ b) (x) : ∃ i, seq b x i = 0 := by
+  apply Classical.byContradiction
+  intro d
+  let z := fun i => notationAt (b+i) (seq b x i)
+  have normal (i) : Normal (b+i) (z i) := (note (by omega) _).1
+  have read (i) : val (b+i) (z i) = seq b x i := (note (by omega) _).2
+  have fall (i) : val (b+i+1) (z (i+1)) < val (b+i+1) (z i) := by
+    have r := read (i+1)
+    rw [seq] at r
+    have a := expand (b:=b+i) (c:=b+i+1) (by omega) (by omega) (seq b x i)
+    have w : 0 < seq b x i := Nat.pos_of_ne_zero (fun v => d ⟨i,v⟩)
+    change val (b+(i+1)) (z (i+1)) < change (b+i) (b+i+1) (seq b x i)
+    rw [r]
+    omega
+  obtain ⟨i,j,t,u⟩ := kruskal (fun k => tree (z k))
+  have lower (k) (l : i < k) : val (b+k) (z k) < val (b+k) (z i) := by
+    induction l with
+    | refl => exact fall i
+    | @step k r ih =>
+      have bound : i < k := r
+      have v := (raise (b:=b+k) (c:=b+k+1) (by omega) (by omega) _ (normal k)).strict
+        _ (raise (b:=b+i) (c:=b+k) (by omega) (by omega) _ (normal i)).norm ih
+      exact Nat.lt_trans (fall k) v
+  exact Nat.not_lt_of_le (respect (by omega : 2 ≤ b+j) u) (lower j t)
+
+theorem ended {b} (h : 2 ≤ b) (x) : seq b x (duration b x) = 0 :=
+  (minimumSpec (stops h x)).1
+
+end Radix
+
+end
+end TreeColors
+
+/- ColorCarries.lean -/
+/-! Carrying cannot decrease the value after a strict base increase.
+In particular, different summands can pay for different parts of the descent. -/
+namespace TreeColors
+noncomputable section
+namespace Radix
+
+variable {b c : Nat}
+
+theorem onPower (h : 2 ≤ b) (c e : Nat) :
+    change b c (b^e) = c^(change b c e) := by
+  have u := evaluate h c e 0 (by
+    rw [Nat.add_zero]; exact Nat.pow_lt_pow_right h (Nat.lt_succ_self _))
+  rw [Nat.add_zero,changeZero h,Nat.add_zero] at u
+  exact u
+
+theorem below (h : 2 ≤ b) (l : b ≤ c) {n k} (s : n < b^(k+1)) :
+    change b c n < b*c^(change b c k) := by
+  apply (raise h l _ (note h n).1).band _ (note h k).1 _ (Nat.le_refl _)
+  rw [(note h n).2,(note h k).2,Nat.mul_comm,← Nat.pow_succ]
+  exact s
+
+theorem insertPower (h : 2 ≤ b) (l : b < c) (x e : Nat) :
+    change b c x + c^(change b c e) ≤ change b c (x + b^e) := by
+  have o := Nat.le_of_lt l
+  have m := mono h o
+  have pos : 0 < c := by omega
+  induction x using Nat.strongRecOn with
+  | ind x ih =>
+    by_cases t : x < b^e
+    · have u : b^e + x < b^(e+1) := by
+        have a := Nat.mul_le_mul_left (b^e) h
+        rw [Nat.pow_succ]
+        omega
+      rw [Nat.add_comm x,evaluate h _ _ _ u,Nat.add_comm]
+      exact Nat.le_refl _
+    obtain ⟨k,p,w⟩ := power h x (Nat.lt_of_lt_of_le (Nat.pow_pos (by omega : 0 < b))
+      (Nat.le_of_not_lt t))
+    have le : e ≤ k :=
+      Nat.le_of_lt_succ ((Nat.pow_lt_pow_iff_right h).mp
+        (Nat.lt_of_le_of_lt (Nat.le_of_not_lt t) w))
+    by_cases v : x + b^e < b^(k+1)
+    · have y := above h k
+      let r := x-b^k
+      have a : b^k + r = x := Nat.add_sub_of_le p
+      have d := ih r (by unfold r; omega)
+      have z := evaluate h c k (r+b^e) (by rw [← Nat.add_assoc,a]; exact v)
+      rw [← Nat.add_assoc,a] at z
+      have q := evaluate h c k r (by rw [a]; exact w)
+      rw [a] at q
+      rw [q,z,Nat.add_assoc]
+      exact Nat.add_le_add_left d _
+    have a := below h o w
+    have d : c^(change b c e) ≤ c^(change b c k) :=
+      Nat.pow_le_pow_right pos (Ramsey.weak m le)
+    have j : (b+1)*c^(change b c k) ≤ c^(change b c (k+1)) := by
+      have f := Nat.mul_le_mul_right (c^(change b c k)) l
+      apply Nat.le_trans f
+      rw [Nat.mul_comm,← Nat.pow_succ]
+      exact Nat.pow_le_pow_right pos (m (Nat.lt_succ_self _))
+    rw [Nat.succ_mul] at j
+    have g := Ramsey.weak m (Nat.le_of_not_lt v)
+    rw [onPower h] at g
+    omega
+
+theorem superadd (h : 2 ≤ b) (l : b < c) (x y : Nat) :
+    change b c x + change b c y ≤ change b c (x+y) := by
+  induction y using Nat.strongRecOn with
+  | ind y ih =>
+    by_cases a : y = 0
+    · rw [a,changeZero h,Nat.add_zero,Nat.add_zero]; exact Nat.le_refl _
+    obtain ⟨k,p,w⟩ := power h y (by omega)
+    have t := above h k
+    let r := y - b^k
+    have g : b^k + r = y := Nat.add_sub_of_le p
+    have o := evaluate h c k r (by rw [g]; exact w)
+    rw [g] at o
+    have d := insertPower h l (x+r) k
+    rw [Nat.add_assoc,Nat.add_comm r,g] at d
+    have s := ih r (by unfold r; omega)
+    omega
+
+theorem many (h : 2 ≤ b) (l : b < c) (m y : Nat) :
+    m * change b c y ≤ change b c (m*y) := by
+  induction m with
+  | zero => rw [Nat.zero_mul]; exact Nat.zero_le _
+  | succ m ih =>
+    rw [Nat.succ_mul,Nat.succ_mul]
+    exact Nat.le_trans (Nat.add_le_add_right ih _) (superadd h l _ _)
+
+theorem onBase (h : 2 ≤ b) (c) : change b c b = c := by
+  have z : change b c 1 = 1 := by
+    have := onPower h c 0
+    rwa [Nat.pow_zero,changeZero h,Nat.pow_zero] at this
+  have a := onPower h c 1
+  rwa [Nat.pow_one,z,Nat.pow_one] at a
+
+end Radix
+
+end
+end TreeColors
+
+/- ColorReserve.lean -/
+/-! Lower bounds on the base reached before a prescribed reserve is
+exhausted. A reserve is a function of the current base. -/
+namespace TreeColors
+noncomputable section
+namespace Radix
+open Vectors PlotScale
+
+def Track (n : Nat) (V : Rate) :=
+  ∀ b, n ≤ b → V (b+1) = change b (b+1) (V b) - 1
+def Save (P : Rate) := ∀ b, 2 ≤ b → P (b+1) ≤ change b (b+1) (P b)
+
+def Buys (n low shift : Nat) (V R g : Rate) :=
+  ∀ P, Save P → ∀ b, n ≤ b → ∀ x, low ≤ x → x+shift ≤ b →
+    P b + R b ≤ V b → ∃ c ≥ b, g x + shift ≤ c ∧ P c ≤ V c
+
+variable {n : Nat} {V P Q : Rate}
+
+theorem add (p : Save P) (q : Save Q) : Save (fun b => P b + Q b) := by
+  intro b h
+  exact Nat.le_trans (Nat.add_le_add (p b h) (q b h)) (superadd h (Nat.lt_succ_self b) _ _)
+
+theorem copies (p : Save P) (i) : Save (fun b => i*P b) := by
+  intro b h
+  exact Nat.le_trans (Nat.mul_le_mul_left _ (p b h)) (many h (Nat.lt_succ_self b) _ _)
+
+theorem const (i) : Save (fun _ => i) :=
+  fun b h => expand h (Nat.le_succ b) _
+
+theorem pow (p : Save P) : Save (fun b => b^(P b)) := by
+  intro b h
+  rw [onPower h]
+  exact Nat.pow_le_pow_right (Nat.succ_pos _) (p b h)
+
+theorem several {g R : Rate} {a s : Nat}
+    (u : Buys n a s V R g) (z : Save R) (up : ∀ x, a ≤ x → x ≤ g x)
+    (p : Save P) (i b : Nat) (h : n ≤ b) (x : Nat) (v : a ≤ x) (w : x+s ≤ b)
+    (r : P b + i * R b ≤ V b) :
+    ∃ c ≥ b, repeatOp g i x + s ≤ c ∧ P c ≤ V c := by
+  induction i generalizing b x with
+  | zero =>
+    rw [Nat.zero_mul,Nat.add_zero] at r
+    exact ⟨b,Nat.le_refl _,w,r⟩
+  | succ i ih =>
+    rw [Nat.succ_mul,← Nat.add_assoc] at r
+    obtain ⟨t,j,l,m⟩ := u _ (add p (copies z i)) _ h x v w r
+    obtain ⟨c,d,e,f⟩ := ih t (Nat.le_trans h j) (g x) (Nat.le_trans v (up _ v)) l m
+    rw [turn]
+    exact ⟨c,Nat.le_trans j d,e,f⟩
+
+theorem tick (w : Track n V) (p : Save P) {b x}
+    (h : n ≤ b) (a : 2 ≤ b) (pos : 0 < x) (r : P b + x ≤ V b) :
+    P (b+1) + (change b (b+1) x - 1) ≤ V (b+1) := by
+  have u : change b (b+1) (P b) + change b (b+1) x ≤ change b (b+1) (V b) :=
+    Nat.le_trans (superadd a (Nat.lt_succ_self b) _ _)
+      (Ramsey.weak (mono a (Nat.le_succ _)) r)
+  have z := p _ a
+  have t : x ≤ change b (b+1) x := expand a (Nat.le_succ b) x
+  rw [w b h]
+  omega
+
+theorem buysPow (h : 2 ≤ n) (w : Track n V) (k : Nat) :
+    Buys n 0 1 V (fun b => b^k) (finish k) := by
+  induction k with
+  | zero =>
+    intro P p b a x _ r m
+    obtain t := tick w p a (Nat.le_trans h a) (Nat.pow_pos (by omega : 0 < b)) m
+    exact ⟨b+1,by omega,by change x+1+1 ≤ b+1; omega,Nat.le_trans (Nat.le_add_right ..) t⟩
+  | succ k ih =>
+    intro P p b a x u r m
+    have g : 2 ≤ b := by omega
+    have t := tick w p a g (Nat.pow_pos (by omega : 0 < b)) m
+    rw [onPower g] at t
+    have q : k+1 ≤ change b (b+1) (k+1) := expand g (Nat.le_succ b) _
+    have d : (b+1)^(k+1) ≤ (b+1)^change b (b+1) (k+1) := Nat.pow_le_pow_right (Nat.succ_pos b) q
+    rw [Nat.pow_succ,Nat.mul_comm,Nat.succ_mul] at d
+    have y := Nat.mul_le_mul_right ((b+1)^k) r
+    have z : 0 < (b+1)^k := Nat.pow_pos (Nat.succ_pos b)
+    obtain ⟨c,l,e,f⟩ := several ih (pow (const k)) (fun i _ => Nat.le_of_lt (further k i))
+      p (x+1) (b+1) (by omega) x u (by omega)
+      (by change P (b+1)+(x+1)*(b+1)^k ≤ _; omega)
+    exact ⟨c,by omega,e,f⟩
+
+theorem oneBig (w : Track n V) (p : Save P) {b : Nat} (l : 4 ≤ n) (a : n ≤ b)
+    (m : P b + b^b ≤ V b) :
+    ∃ c ≥ b, unit b + b < c ∧ P c ≤ V c := by
+  have g : 2 ≤ b := by omega
+  have t := tick w p a g (Nat.pow_pos (by omega : 0 < b)) m
+  rw [onPower g,onBase g] at t
+  have f : (b+1)^b < (b+1)^(b+1) := Nat.pow_lt_pow_right (by omega : 1 < b+1) (Nat.lt_succ_self b)
+  obtain ⟨c,e,u,v⟩ := buysPow (by omega) w b P p (b+1) (by omega)
+    b (Nat.zero_le _) (Nat.le_refl _) (by change P (b+1)+(b+1)^b ≤ _; omega)
+  let r := b-3
+  let j := repeatOp (finish (0+r+2)) b b
+  have i : arrows b (r+1) b ≤ j :=
+    compareRepeats (grows (0+r)) (scale (by omega : 4 ≤ b) r 0)
+      (by omega : 1 ≤ b) (Nat.le_refl b) b
+  have base : b ≤ j := longer (grows (0+r)) b (Nat.zero_le b)
+  have d : j+j+1 ≤ finish (0+r+3) b := by
+    rw [finish]
+    exact double (0+r+1) j
+  rw [show 0+r+3=b by unfold r; omega] at d
+  rw [show r+1=b-2 by unfold r; omega] at i
+  exact ⟨c,by omega,by unfold unit; omega,v⟩
+
+def towerStep (t : Nat) := repeatOp unit t t
+def window (n : Nat) := repeatOp towerStep n n
+
+theorem baseSave : Save id := fun b h => Nat.le_of_eq (onBase h (b+1)).symm
+
+theorem bigSave : Save (fun b => b*b^b) := by
+  intro b h
+  have a := pow (add baseSave (const 1)) b h
+  change (b+1)^(b+1+1) ≤ change b (b+1) (b^(b+1)) at a
+  rw [Nat.pow_succ,Nat.pow_succ b b, Nat.mul_comm ((b+1)^(b+1)),Nat.mul_comm (b^b)] at a
+  exact a
+
+theorem paysUnit (w : Track n V) (h : 4 ≤ n) : Buys n 4 0 V (fun b => b^b) unit := by
+  intro P p b a x z s r
+  obtain ⟨c,m,v,l⟩ := oneBig w p h a r
+  have t := monotone z (show x ≤ b by omega)
+  exact ⟨c,m,by omega,l⟩
+
+theorem paysGroup (w : Track n V) (h : 4 ≤ n) :
+    Buys n 4 0 V (fun b => b*b^b) towerStep := by
+  intro P p b a x z s r
+  have d := Nat.mul_le_mul_right (b^b) (show x ≤ b by omega)
+  exact several (paysUnit w h) (pow baseSave) (fun i g => Nat.le_of_lt (rise g)) p x b a x z s
+    (Nat.le_trans (Nat.add_le_add_left d _) r)
+
+theorem enough {n} (h : 4 ≤ n) :
+    1 + n^n + (n+1)*(n*n^n) ≤ n^(n^n) := by
+  have g := Nat.pow_le_pow_right (show 0 < n by omega) (show 2 ≤ n by omega)
+  rw [Nat.pow_two] at g
+  have d := Nat.mul_le_mul_right n h
+  have m : (n+1)+2 ≤ n^n := by omega
+  have e := Nat.pow_le_pow_right (show 0 < n by omega) m
+  rw [Nat.pow_add,Nat.pow_two,Nat.pow_succ,Nat.mul_comm (n^n),Nat.mul_comm (n*n^n)] at e
+  have u : n+1+1 ≤ n*n := by omega
+  have v := Nat.mul_le_mul_right (n*n^n) u
+  have c := Nat.mul_le_mul_right (n^n) h
+  have a : 0 < n^n := Nat.pow_pos (by omega)
+  rw [Nat.succ_mul] at v
+  omega
+
+end Radix
+
+end
+end TreeColors
+
+/- ColorRadixScale.lean -/
+namespace TreeColors
+noncomputable section
+namespace Radix
+open PlotScale
+
+theorem before {n x k : Nat} (h : 2 ≤ n) (a : 0 < seq n x k) :
+    k < duration n x := by
+  apply Nat.lt_of_not_ge
+  intro t
+  have z : seq n x k = 0 := by
+    clear a
+    induction t with
+    | refl => exact ended h _
+    | @step k _ ih =>
+      rw [seq,ih,changeZero (by omega : 2 ≤ n+k)]
+  omega
+
+theorem whole {n} (h : 4 ≤ n) : n ≤ window n := by
+  have g (i) : n ≤ repeatOp towerStep i n := by
+    induction i with
+    | zero => exact Nat.le_refl _
+    | succ i ih =>
+      rw [repeatOp]
+      exact Nat.le_trans ih (Nat.le_of_lt (steps (by omega) (by omega : 0 < repeatOp towerStep i n)))
+  exact g n
+
+theorem lower {n} (h : 4 ≤ n) : repeatOp unit (window n) n < run n := by
+  let x := n^(n^n)
+  let V := fun b => seq n x (b-n)
+  have w : Track n V := by
+    intro b r
+    unfold V
+    rw [show b+1-n=b-n+1 by omega,seq,Nat.add_sub_of_le r]
+  have a : 1 + n^n + (n+1)*(n*n^n) ≤ V n := by
+    unfold V
+    rw [Nat.sub_self]
+    exact enough h
+  obtain ⟨t,u,g,m⟩ := several (paysGroup w h) bigSave
+    (fun i z => Nat.le_of_lt (steps z (by omega : 0 < i)))
+    (add (const 1) (pow baseSave)) (n+1) n (Nat.le_refl n) n h (Nat.le_refl _) a
+  change 1+t^t ≤ V t at m
+  change repeatOp unit (window n) (window n) ≤ t at g
+  have r := Nat.le_trans (iterMono h (whole h) (window n)) g
+  obtain ⟨c,_,s,v⟩ := oneBig w (const 1) h u m
+  have y : t < unit t := rise (by omega)
+  have a := before (by omega : 2 ≤ n) (show 0 < seq n x (c-n) from v)
+  change _ < duration n x
+  omega
+
+end Radix
+
+theorem fourteenthLarge : 64 ≤ fourteenthEntry :=
+  Nat.le_trans thirteenthLarge (Nat.le_of_lt fourteenthWins)
+
+namespace PlotScale
+
+theorem fifteenthJump : repeatOp unit (Radix.window fourteenthEntry) fourteenthEntry < fifteenthEntry :=
+  Radix.lower (Nat.le_trans (by decide : 4 ≤ 64) fourteenthLarge)
+
+end PlotScale
+
+theorem fifteenthWins : fourteenthEntry < fifteenthEntry := by
+  have h : 4 ≤ fourteenthEntry := Nat.le_trans (by decide : 4 ≤ 64) fourteenthLarge
+  exact Nat.lt_trans (PlotScale.steps h (Nat.lt_of_lt_of_le
+    (Nat.lt_of_lt_of_le (by decide : 0 < 4) h) (Radix.whole h))) PlotScale.fifteenthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -4899,6 +5492,8 @@ theorem link013 : twelfthEntry < thirteenthEntry := thirteenthWins
 theorem chain013 : entry < thirteenthEntry := Nat.lt_trans chain012 link013
 theorem link014 : thirteenthEntry < fourteenthEntry := fourteenthWins
 theorem chain014 : entry < fourteenthEntry := Nat.lt_trans chain013 link014
+theorem link015 : fourteenthEntry < fifteenthEntry := fifteenthWins
+theorem chain015 : entry < fifteenthEntry := Nat.lt_trans chain014 link015
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -5010,4 +5605,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Duet.Engine.dominates
 #print axioms TreeColors.Duet.Engine.lower
 #print axioms TreeColors.PlotScale.fourteenthJump
-#print axioms TreeColors.Certificate.chain014
+#print axioms TreeColors.fifteenthEntry
+#print axioms TreeColors.fifteenthWins
+#print axioms TreeColors.Radix.represent
+#print axioms TreeColors.Radix.unique
+#print axioms TreeColors.Radix.raise
+#print axioms TreeColors.Radix.respect
+#print axioms TreeColors.Radix.stops
+#print axioms TreeColors.Radix.ended
+#print axioms TreeColors.Radix.superadd
+#print axioms TreeColors.Radix.buysPow
+#print axioms TreeColors.Radix.oneBig
+#print axioms TreeColors.Radix.paysGroup
+#print axioms TreeColors.Radix.lower
+#print axioms TreeColors.PlotScale.fifteenthJump
+#print axioms TreeColors.Certificate.chain015

@@ -228,5 +228,33 @@
       "Duet.Engine.lower",
       "PlotScale.fourteenthJump"
     ]
+  },
+  {
+    "title": "A countdown that raises the base",
+    "entry": "fifteenthEntry",
+    "win": "fifteenthWins",
+    "modules": [
+      "ColorRadix",
+      "ColorGoodstein",
+      "ColorCarries",
+      "ColorReserve",
+      "ColorRadixScale"
+    ],
+    "idea": "Start in base n at n raised to the power n^n, with n the fourteenth entry. Write the number in hereditary base notation, replace the base by its successor everywhere, then subtract one. The record is the first time the counter reaches zero.",
+    "proof": "A repeated embedding of the expression trees would contradict strict descent after both terms are read in the later base. The ordered tree theorem therefore guarantees termination. Raising the base is superadditive, so summands can cover successive intervals of the countdown. If J is the scale function and F(t) iterates J exactly t times starting at t, the duration exceeds J iterated F^[n](n) times from n.",
+    "audit": [
+      "Radix.represent",
+      "Radix.unique",
+      "Radix.raise",
+      "Radix.respect",
+      "Radix.stops",
+      "Radix.ended",
+      "Radix.superadd",
+      "Radix.buysPow",
+      "Radix.oneBig",
+      "Radix.paysGroup",
+      "Radix.lower",
+      "PlotScale.fifteenthJump"
+    ]
   }
 ]

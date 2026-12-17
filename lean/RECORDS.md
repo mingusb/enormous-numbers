@@ -1,4 +1,4 @@
-# 14 finite records
+# 15 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -18,6 +18,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 12 | The smallest finite tables satisfying equations | `twelfthEntry` | `twelfthWins` |
 | 13 | Coloring all sums of separated blocks | `thirteenthEntry` | `thirteenthWins` |
 | 14 | Balancing two rows of brackets | `fourteenthEntry` | `fourteenthWins` |
+| 15 | A countdown that raises the base | `fifteenthEntry` | `fifteenthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -108,3 +109,11 @@ Set n to the thirteenth entry. A tile closes some brackets and opens others in e
 One palette has a forced move whenever it can progress. The top bracket of row one dictates how many times to repeat a lower-level operation. The other row keeps a unary counter. The level-zero operation adds n, and at the end every remaining counter mark requires a separate tile. The shortest solution is therefore longer than the n−2 arrow scale at n.
 
 Lean verifies `thirteenthEntry < fourteenthEntry` by `fourteenthWins`. The proof bundle includes `ColorDuet.lean`, `ColorBracket.lean`.
+
+## 15. A countdown that raises the base
+
+Start in base n at n raised to the power n^n, with n the fourteenth entry. Write the number in hereditary base notation, replace the base by its successor everywhere, then subtract one. The record is the first time the counter reaches zero.
+
+A repeated embedding of the expression trees would contradict strict descent after both terms are read in the later base. The ordered tree theorem therefore guarantees termination. Raising the base is superadditive, so summands can cover successive intervals of the countdown. If J is the scale function and F(t) iterates J exactly t times starting at t, the duration exceeds J iterated F^[n](n) times from n.
+
+Lean verifies `fourteenthEntry < fifteenthEntry` by `fifteenthWins`. The proof bundle includes `ColorRadix.lean`, `ColorGoodstein.lean`, `ColorCarries.lean`, `ColorReserve.lean`, `ColorRadixScale.lean`.

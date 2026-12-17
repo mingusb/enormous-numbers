@@ -28,6 +28,11 @@ import ColorSums
 import ColorPackets
 import ColorDuet
 import ColorBracket
+import ColorRadix
+import ColorGoodstein
+import ColorCarries
+import ColorReserve
+import ColorRadixScale
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -68,6 +73,8 @@ theorem link013 : twelfthEntry < thirteenthEntry := thirteenthWins
 theorem chain013 : entry < thirteenthEntry := Nat.lt_trans chain012 link013
 theorem link014 : thirteenthEntry < fourteenthEntry := fourteenthWins
 theorem chain014 : entry < fourteenthEntry := Nat.lt_trans chain013 link014
+theorem link015 : fourteenthEntry < fifteenthEntry := fifteenthWins
+theorem chain015 : entry < fifteenthEntry := Nat.lt_trans chain014 link015
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -179,4 +186,18 @@ end TreeColors.Certificate
 #print axioms TreeColors.Duet.Engine.dominates
 #print axioms TreeColors.Duet.Engine.lower
 #print axioms TreeColors.PlotScale.fourteenthJump
-#print axioms TreeColors.Certificate.chain014
+#print axioms TreeColors.fifteenthEntry
+#print axioms TreeColors.fifteenthWins
+#print axioms TreeColors.Radix.represent
+#print axioms TreeColors.Radix.unique
+#print axioms TreeColors.Radix.raise
+#print axioms TreeColors.Radix.respect
+#print axioms TreeColors.Radix.stops
+#print axioms TreeColors.Radix.ended
+#print axioms TreeColors.Radix.superadd
+#print axioms TreeColors.Radix.buysPow
+#print axioms TreeColors.Radix.oneBig
+#print axioms TreeColors.Radix.paysGroup
+#print axioms TreeColors.Radix.lower
+#print axioms TreeColors.PlotScale.fifteenthJump
+#print axioms TreeColors.Certificate.chain015

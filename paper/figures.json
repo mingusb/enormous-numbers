@@ -110,5 +110,13 @@
       "ColorDuet:Fits Move Clears",
       "ColorDuet:First longest fourteenthEntry"
     ]
+  ],
+  [
+    "Bases",
+    "G(n)",
+    [
+      "ColorRadix:Term val change",
+      "ColorGoodstein:seq duration run fifteenthEntry"
+    ]
   ]
 ]

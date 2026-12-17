@@ -1,14 +1,14 @@
 {
-  "record": 14,
-  "entry": "fourteenthEntry",
-  "checked_utc": "2026-12-17T08:47:11+00:00",
+  "record": 15,
+  "entry": "fifteenthEntry",
+  "checked_utc": "2026-12-17T08:56:03+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "1c5f2975fd43dd0537ceb493d5ca11161e76901a587ac49276618158511bf8c6",
-  "standalone_sha256": "83080b67a1b61f6c47647c288a7a9f3827e651109d0cec82a2011c3e8a0c5c09",
+  "bundle_sha256": "f64099479d682542208fbc1ac8aab7eccda53d3d187fc6d330412b85f4dfa409",
+  "standalone_sha256": "2cd592ec15f0a88c903210bf703900d866e52af19f71bb0f98fc001c25ac40cc",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 111,
+  "standalone_reports": 125,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -529,7 +529,76 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain014": [
+    "TreeColors.fifteenthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fifteenthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Radix.represent": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Radix.unique": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Radix.raise": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Radix.respect": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Radix.stops": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Radix.ended": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Radix.superadd": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Radix.buysPow": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Radix.oneBig": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Radix.paysGroup": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Radix.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.fifteenthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain015": [
       "Classical.choice",
       "Quot.sound",
       "propext"
