@@ -1,14 +1,14 @@
 {
-  "record": 49,
-  "entry": "fortyNinthEntry",
-  "checked_utc": "2026-12-17T12:19:12+00:00",
+  "record": 50,
+  "entry": "fiftiethEntry",
+  "checked_utc": "2026-12-17T12:28:50+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "75207188e8f32cc617818374fe0ba4b147926a8906cfe6696d9ab18c8a4683fa",
-  "standalone_sha256": "097220d2d2d49a944f16207678959b821dda4fcc6c0ef997e571394efc7645c7",
+  "bundle_sha256": "44af8cbcc757c880ccc8676199ce89717048f8f19dc32ff7fba295a202fdbe63",
+  "standalone_sha256": "7edeb3ae291382bf0aa13c4f53329291161dff4c140e6fed64ee5ccef03df364",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 570,
+  "standalone_reports": 590,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -2710,7 +2710,105 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain049": [
+    "TreeColors.fiftiethEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fiftiethWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PET.origin": [
+      "propext"
+    ],
+    "TreeColors.PET.higher": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PET.monomial": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PET.retain": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PET.strip": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PET.principle": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PET.table": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PET.focus": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PET.key": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PET.powers": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Powers.recurrence": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Powers.rich": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Powers.infinite": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Powers.uniform": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Powers.least": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Powers.obstruction": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Powers.lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.fiftiethJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain050": [
       "Classical.choice",
       "Quot.sound",
       "propext"

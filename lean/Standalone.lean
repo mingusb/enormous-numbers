@@ -20153,6 +20153,637 @@ theorem fortyNinthWins : fortyEighthEntry < fortyNinthEntry :=
 end
 end TreeColors
 
+/- ColorPolynomial.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Powers
+
+abbrev Pair := Nat × Nat
+abbrev Dye := Nat → Nat → Nat
+def points (r : Nat) (p : Pair) :=
+  p.1 :: (List.range r).map (fun i => p.1 + p.2^(i+1))
+
+def present (n N : Nat) (C : Dye) :=
+  ∃ (s : Nat → Pair) (c : Nat),
+    let l := n+(s 0).1+2
+    (∀ i, i < l → 2 ≤ (s i).2 ∧ ∀ x ∈ points (n+i) (s i), x < N) ∧
+    ∀ i j, i < j → j < l → ∀ x ∈ points (n+i) (s i), ∀ y ∈ points (n+j) (s j),
+      x < y ∧ C x y = c
+
+def all (n N : Nat) := ∀ C : Dye, (∀ x y, C x y < n) → present n N C
+def size (n : Nat) := minimum (all n)
+
+end Powers
+
+def fiftiethEntry := Powers.size fortyNinthEntry
+
+namespace PET
+
+abbrev Poly := Nat → Int
+abbrev Family := List Poly
+def nilp : Poly := fun _ => 0
+def sub (p q : Poly) : Poly := fun t => p t - q t
+def shift (p : Poly) (h : Nat) : Poly := fun t => p (t+h) - p h
+def diff (p : Poly) (h : Nat) := sub (shift p h) p
+def deg : Nat → Poly → Prop
+  | 0,p => p = nilp
+  | d+1,p => ∀ h, deg d (diff p h)
+
+variable {d : Nat} {p q : Poly}
+
+theorem origin (e : deg d p) : p 0 = 0 := by
+  induction d generalizing p with
+  | zero => rw [deg] at e;rw [e];rfl
+  | succ d ih =>
+    rw [deg] at e
+    have t := ih (e 0)
+    simp [diff,shift,sub] at t
+    exact t
+
+theorem zero (d) : deg d nilp := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+    rw [deg]
+    intro h
+    rw [show diff nilp h = nilp by funext;simp [diff,shift,sub,nilp]]
+    exact ih
+
+theorem next (e : deg d p) : deg (d+1) p := by
+  induction d generalizing p with
+  | zero =>
+    rw [deg] at e
+    rw [e]
+    exact zero _
+  | succ d ih =>
+    rw [deg] at e ⊢
+    exact fun h => ih (e h)
+
+theorem minus (e : deg d p) (f : deg d q) : deg d (sub p q) := by
+  induction d generalizing p q with
+  | zero =>
+    rw [deg] at e f ⊢
+    rw [e,f]
+    funext; simp [sub,nilp]
+  | succ d ih =>
+    rw [deg] at e f ⊢
+    intro h
+    rw [show diff (sub p q) h = sub (diff p h) (diff q h) by
+      funext; simp only [diff,sub,shift];omega]
+    exact ih (e h) (f h)
+
+theorem add (e : deg d p) (f : deg d q) : deg d (fun x => p x + q x) := by
+  rw [show (fun x => p x + q x) = sub p (sub nilp q) by
+    funext;simp [sub,nilp]]
+  exact minus e (minus (zero _) f)
+
+theorem shifted (e : deg (d+1) p) (h) : deg (d+1) (shift p h) := by
+  have s : deg d (diff p h) := e h
+  have r := add (next s) e
+  simpa [diff,sub] using r
+
+theorem constant (c : Int) (e : deg d p) : deg d (fun x => c*p x) := by
+  induction d generalizing p with
+  | zero => rw [deg] at e ⊢;rw [e]; funext; simp [nilp]
+  | succ d ih =>
+    rw [deg] at e ⊢
+    intro h
+    rw [show diff (fun x => c*p x) h = fun x => c*diff p h x by
+      funext; simp [diff,shift,sub,Int.mul_sub]]
+    exact ih (e h)
+
+theorem line : deg 1 (fun t => (t : Int)) := by
+  intro h
+  change diff _ _ = nilp
+  funext
+  simp [diff,shift,sub,nilp]
+
+theorem widen {r s} (e : deg r p) (h : r ≤ s) : deg s p := by
+  induction h with
+  | refl => exact e
+  | step _ ih => exact next ih
+
+theorem higher (e : deg d p) : deg (d+1) (fun x => (x : Int)*p x) := by
+  induction d generalizing p with
+  | zero =>
+    rw [deg] at e
+    rw [e, show (fun x : Nat => (x : Int)*nilp x) = nilp by funext; simp [nilp]]
+    exact zero _
+  | succ d ih =>
+    intro h
+    have a := ih (e h)
+    have v := add (constant (p h) (widen line (by omega : 1 ≤ d+1))) (constant h (shifted e h))
+    have q := add a v
+    have t : diff (fun x => (x : Int)*p x) h =
+        fun x : Nat => (x : Int)*diff p h x + (p h*x + h*shift p h x) := by
+      funext; simp only [diff,shift,sub,Int.natCast_add];grind
+    rw [t]
+    exact q
+
+def power (i t : Nat) : Int := (t : Int)^(i+1)
+
+theorem monomial (i) : deg (i+1) (power i) := by
+  induction i with
+  | zero =>
+    rw [show power 0 = (fun x : Nat => (x : Int)) by funext; simp [power,Int.pow_succ]]
+    exact line
+  | succ i ih =>
+    rw [show power (i+1) = (fun x : Nat => (x : Int)*power i x) by
+      funext; simp only [power,Int.pow_succ,Int.mul_comm]]
+    exact higher ih
+
+def small (d) (F : Family) := ∀ p ∈ F, deg d p
+def crop (F : Family) (p : Poly) (n : Nat) : Family :=
+  (F.filter (fun q => decide (q ≠ nilp))).flatMap fun q =>
+    (List.range (n+1)).map (fun h => sub (shift q h) p)
+
+theorem member {F n f} :
+    f ∈ crop F p n ↔ ∃ q ∈ F, q ≠ nilp ∧ ∃ h ≤ n, sub (shift q h) p = f := by
+  simp [crop,Nat.lt_succ_iff]
+  grind
+
+theorem closed {F} (e : small (d+1) F) (b : deg (d+1) p) (n) :
+    small (d+1) (crop F p n) := by
+  intro z u
+  obtain ⟨q,v,_,h,_,rfl⟩ := member.mp u
+  exact minus (shifted (e _ v) h) b
+
+end PET
+
+end
+end TreeColors
+
+/- ColorDescent.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace PET
+
+structure Rule (d : Nat) (P : Family → Prop) : Prop where
+  base : ∀ F, small 0 F → P F
+  raise : ∀ F, small d F → ∀ p, deg d p → (∀ n, P (crop F p n)) → P F
+
+def inside (d : Nat) (T B F : Family) :=
+  ∀ q ∈ F, q ∈ B ∨ ∃ r ∈ T, deg d (sub q r)
+def aux (d : Nat) (P : Family → Prop) (T B : Family) :=
+  ∀ F, small (d+1) F → inside d T B F → P F
+
+def covered (d : Nat) (T F : Family) :=
+  ∀ q ∈ F, deg d q ∨ ∃ r ∈ T, deg d (sub q r)
+
+variable {d : Nat} {P : Family → Prop} {B T F : Family} {p : Poly}
+
+theorem residue {q r} (b : deg (d+1) q) (s : deg d (sub q r)) (h) :
+    deg d (sub (shift q h) r) := by
+  have u := add (b h) s
+  rw [show sub (shift q h) r = (fun x => diff q h x + sub q r x) by
+    funext;simp only [diff,sub];omega]
+  exact u
+
+theorem retain (e : deg d p) (a : small (d+1) F)
+    (b : inside d T B F) (n) :
+    inside d T (crop B p n) (crop F p n) := by
+  intro f g
+  obtain ⟨q,w,z,h,l,rfl⟩ := member.mp g
+  rcases b _ w with s|⟨r,m,u⟩
+  · exact .inl (member.mpr ⟨q,s,z,h,l,rfl⟩)
+  refine .inr ⟨r,m,?_⟩
+  rw [show sub (sub (shift q h) p) r = sub (sub (shift q h) r) p by
+    funext;simp only [sub];omega]
+  exact minus (residue (a q w) u h) e
+
+theorem strip (a : small (d+1) F) (e : small 0 B)
+    (b : inside d (p::T) B F) (n) :
+    covered d (T.map (fun r => sub r p)) (crop F p n) := by
+  intro f g
+  obtain ⟨q,w,z,h,_,rfl⟩ := member.mp g
+  obtain ⟨r,m,u⟩ := (b _ w).resolve_left (fun s => z (e q s))
+  have v := residue (a q w) u h
+  rcases List.mem_cons.mp m with rfl|l
+  · exact .inl v
+  refine .inr ⟨_,List.mem_map.mpr ⟨r,l,rfl⟩,?_⟩
+  rw [show sub (sub (shift q h) p) (sub r p) = sub (shift q h) r by
+    funext;simp only [sub];omega]
+  exact v
+
+theorem principle (d) (P) (u : Rule d P) (F) (a : small d F) : P F := by
+  induction d generalizing F P with
+  | zero => exact u.base F a
+  | succ d ih =>
+    have cls (k) (T : Family) (len : T.length = k) (e : small (d+1) T) :
+        ∀ A, small (d+1) A → covered d T A → P A := by
+      induction k using Nat.strongRecOn generalizing T with
+      | ind k fold =>
+        have base (B : Family) (l : small 0 B) : aux d P T B := by
+          intro A high r
+          cases T with
+          | nil =>
+            exact u.base A (fun q m => l q ((r q m).resolve_right (by simp)))
+          | cons p T =>
+            simp only [List.length_cons] at len
+            obtain ⟨v,w⟩ := List.forall_mem_cons.mp e
+            apply u.raise A high p v
+            intro n
+            exact fold T.length (by omega) (T.map (fun r => sub r p)) (by simp) (fun q h => by
+              obtain ⟨s,t,rfl⟩ := List.mem_map.mp h
+              exact minus (w s t) v) _ (closed high v n) (strip high l r n)
+        have recu : Rule d (aux d P T) := by
+          refine ⟨base,?_⟩
+          intro B b p z g A high r
+          exact u.raise A high p (next z) (fun n =>
+            g n _ (closed high (next z) n) (retain z high r n))
+        intro A high s
+        let V := A.filter (fun q => decide (deg d q))
+        have v : small d V := fun _ t => of_decide_eq_true (List.mem_filter.mp t).2
+        apply ih _ recu V v A high
+        intro q t
+        exact (s q t).imp_left (fun l => List.mem_filter.mpr ⟨t,decide_eq_true l⟩)
+    apply cls F.length F rfl a F a
+    intro q h
+    exact .inr ⟨q,h,by rw [show sub q q = nilp by funext; simp [sub,nilp]]; exact zero d⟩
+
+end PET
+
+end
+end TreeColors
+
+/- ColorFocus.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace PET
+
+variable {X : Type} {F : Family} {p : Poly}
+
+def Fan (F : Family) (C : Int → X) (x : Int) (t : Nat) (c : X) :=
+  ∀ q ∈ F, q ≠ nilp → C (x+q t) = c
+
+def Win (F : Family) (C : Int → X) (W : List Int) (k : Nat) :=
+  ∃ x ∈ W, ∃ t, 2 ≤ t ∧ t ≤ k ∧ Fan F C x t (C x)
+
+def Finds (F : Family) := ∀ (X : Type) (L : List X),
+  ∃ (W : List Int) (k : Nat), ∀ C : Int → X, (∀ z, C z ∈ L) → Win F C W k
+
+def Many (F : Family) (r : Nat) (C : Int → X) (W : List Int) (k : Nat) :=
+  ∃ x ∈ W, ∃ l : List X, l.Nodup ∧ l.length = r ∧
+    ∀ c ∈ l, ∃ t, 2 ≤ t ∧ t ≤ k ∧ Fan F C x t c
+
+def offsets (F : Family) (W : List Int) (k : Nat) :=
+  W.flatMap fun x => F.flatMap fun q => (List.range (k+1)).map (fun h => x + q h)
+
+def expand (U W : List Int) (p : Poly) (m : Nat) :=
+  U.flatMap fun y => W.flatMap fun x => (List.range (m+1)).map (fun r => y+x-p r)
+
+theorem joins {U W m y x t} (a : y ∈ U) (b : x ∈ W) (e : t ≤ m) :
+    y+x-p t ∈ expand U W p m :=
+  List.mem_flatMap.mpr ⟨y,a,List.mem_flatMap.mpr
+    ⟨x,b,List.mem_map.mpr ⟨t,List.mem_range.mpr (by omega),rfl⟩⟩⟩
+
+theorem table {W k y s} {C : Int → X}
+    (g : Fan (crop F p k) (fun u => (offsets F W k).map (fun w => C (u+w)))
+      y s ((offsets F W k).map (fun w => C (y+w))))
+    {x : Int} (a : x ∈ W) {q} (b : q ∈ F) (v : q ≠ nilp) {h} (e : h ≤ k) :
+    C (y+x-p s + q (s+h)) = C (y+(x+q h)) := by
+  let u := sub (shift q h) p
+  have t : y+x-p s+q (s+h) = y+u s+(x+q h) := by
+    unfold u sub shift
+    omega
+  rw [t]
+  by_cases z : u = nilp
+  · rw [z];simp [nilp]
+  have l := g u (member.mpr ⟨q,b,v,h,e,rfl⟩) z
+  exact List.map_inj_left.mp l _ (List.mem_flatMap.mpr ⟨x,a,List.mem_flatMap.mpr
+    ⟨q,b,List.mem_map.mpr ⟨h,List.mem_range.mpr (by omega),rfl⟩⟩⟩)
+
+theorem focus (originF : ∀ q ∈ F, q 0 = 0) (v : p 0 = 0)
+    (step : ∀ k, Finds (crop F p k)) (L : List X) (r : Nat) :
+    ∃ W k, ∀ C : Int → X, (∀ z, C z ∈ L) → Win F C W k ∨ Many F r C W k := by
+  induction r with
+  | zero =>
+    exact ⟨[0],0,fun C _ => .inr ⟨0,by simp,[],by simp,rfl,by simp⟩⟩
+  | succ r ih =>
+    obtain ⟨W,k,b⟩ := ih
+    let A := offsets F W k
+    obtain ⟨U,m,a⟩ := step k (List X) (words L A.length)
+    refine ⟨expand U W p m,m+k,?_⟩
+    intro C col
+    let D := fun y => A.map (fun w => C (y+w))
+    have h (y) : D y ∈ words L A.length := by
+      apply wordsMem (by simp [D])
+      intro c j
+      obtain ⟨x,_,rfl⟩ := List.mem_map.mp j
+      exact col _
+    obtain ⟨y,e,s,t,l,g⟩ := a D h
+    have keep (x) (u : x ∈ W) : y+x ∈ expand U W p m := by
+      simpa only [v,Int.sub_zero] using joins (p:=p) e u (Nat.zero_le m)
+    rcases b (fun x => C (y+x)) (fun _ => col _) with
+      ⟨x,u,z,j,d,w⟩ | ⟨x,u,cs,f,len,o⟩
+    · refine .inl ⟨_,keep x u,z,j,by omega,?_⟩
+      intro q b p
+      rw [Int.add_assoc]
+      exact w q b p
+    by_cases z : C (y+x) ∈ cs
+    · obtain ⟨t,j,d,w⟩ := o _ z
+      refine .inl ⟨_,keep x u,t,j,by omega,?_⟩
+      intro q b p
+      rw [Int.add_assoc]
+      exact w q b p
+    refine .inr ⟨_,joins e u l,C (y+x)::cs,List.nodup_cons.mpr ⟨z,f⟩,
+      by rw [List.length_cons,len],?_⟩
+    intro c b
+    rcases List.mem_cons.mp b with rfl|j
+    · refine ⟨s,t,by omega,?_⟩
+      intro q h v
+      simpa only [Nat.add_zero,originF q h,Int.add_zero] using
+        table (C:=C) (F:=F) (p:=p) g u h v (Nat.zero_le k)
+    obtain ⟨i,w,d,a⟩ := o _ j
+    refine ⟨s+i,by omega,by omega,?_⟩
+    intro q h v
+    exact (table (C:=C) (F:=F) (p:=p) g u h v d).trans (a _ h v)
+
+theorem trivial (e : ∀ q ∈ F, q = nilp) : Finds F := by
+  intro X L
+  exact ⟨[0],2,fun C _ => ⟨0,by simp,2,by decide,by decide,
+    fun q b t => False.elim (t (e _ b))⟩⟩
+
+theorem key {d} (e : small d F) : Finds F := by
+  apply principle d _ _ F e
+  constructor
+  · exact fun _ t => trivial t
+  intro A h p v step
+  by_cases z : ∃ q ∈ A, q ≠ nilp
+  · obtain ⟨q,u,t⟩ := z
+    intro X L
+    obtain ⟨W,k,b⟩ := focus (fun r l => origin (h _ l)) (origin v) step L (L.length+1)
+    refine ⟨W,k,fun C f => ?_⟩
+    rcases b C f with w|⟨x,_,l,n,r,g⟩
+    · exact w
+    have s : l.length ≤ L.length := by
+      apply n.length_le_of_subset
+      intro c a
+      obtain ⟨i,_,_,d⟩ := g c a
+      rw [← d _ u t]
+      exact f _
+    omega
+  exact trivial (fun q l => Classical.byContradiction (fun w => z ⟨q,l,w⟩))
+
+theorem powers (r : Nat) : Finds ((List.range r).map power) := by
+  apply key (d:=r)
+  intro p h
+  obtain ⟨i,u,rfl⟩ := List.mem_map.mp h
+  exact widen (monomial _) (List.mem_range.mp u)
+
+end PET
+
+end
+end TreeColors
+
+/- ColorReserves.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Powers
+open Blocks Maximal
+
+theorem stretch {j k} (h : j ≤ k) (p : Pair) : points j p ⊆ points k p := by
+  intro x e
+  rcases List.mem_cons.mp e with rfl|l
+  · exact List.mem_cons_self
+  obtain ⟨i,b,rfl⟩ := List.mem_map.mp l
+  exact List.mem_cons_of_mem _ (List.mem_map.mpr
+    ⟨i,List.mem_range.mpr (Nat.lt_of_lt_of_le (List.mem_range.mp b) h),rfl⟩)
+
+theorem recurrence {X : Type} (C : Nat → X) (L : List X) (h : ∀ j, C j ∈ L)
+    (r k : Nat) : ∃ p : Pair, k ≤ p.1 ∧ 2 ≤ p.2 ∧ ∀ y ∈ points r p, C y = C p.1 := by
+  obtain ⟨W,b,g⟩ := PET.powers r X L
+  obtain ⟨m,u⟩ := Machine.boundOn W (fun x t => x.natAbs=t)
+    (fun _ _ _ a b => a.symm.trans b)
+  let off : Int := (m : Int) + (k : Int)
+  obtain ⟨x,e,t,q,_,z⟩ := g (fun y => C (off+y).toNat) (fun _ => h _)
+  have l := u x e _ rfl
+  have pos : (k : Int) ≤ off + x := by unfold off;omega
+  refine ⟨((off+x).toNat,t),by dsimp;omega,q,?_⟩
+  intro y v
+  rcases List.mem_cons.mp v with rfl|a
+  · rfl
+  obtain ⟨i,w,rfl⟩ := List.mem_map.mp a
+  by_cases j : PET.power i = PET.nilp
+  · have s := congrFun j t
+    simp [PET.power,PET.nilp,← Int.natCast_pow] at s
+    simp [s]
+  have f := z _ (List.mem_map.mpr ⟨_,w,rfl⟩) j
+  have a : off+(x+PET.power i t) = off+x+((t^(i+1) : Nat) : Int) := by
+    rw [PET.power,Int.natCast_pow];omega
+  dsimp only at f
+  rw [a] at f
+  dsimp
+  rwa [show (off+x+((t^(i+1) : Nat) : Int)).toNat=(off+x).toNat+t^(i+1) by omega] at f
+
+def Thick (p : SetN) := ∀ r, ∃ z : Pair, r ≤ z.1 ∧ 2 ≤ z.2 ∧ ∀ y ∈ points r z, p y
+def needs : Collection := fun p => ¬Thick (opp p)
+
+theorem avoid {l : List SetN} (e : From needs l) :
+    ∃ k, ∀ i ≥ k, ∀ z : Pair, i ≤ z.1 → 2 ≤ z.2 →
+      ∀ p ∈ l, ¬ (∀ x ∈ points i z, ¬p x) := by
+  induction l with
+  | nil => exact ⟨0,by simp⟩
+  | cons p l ih =>
+    obtain ⟨j,v⟩ := ih (fun _ h => e _ (List.mem_cons_of_mem _ h))
+    obtain ⟨k,h⟩ := Classical.not_forall.mp (show ¬Thick (opp p) from e _ List.mem_cons_self)
+    refine ⟨j+k,?_⟩
+    intro i a z t s q b w
+    rcases List.mem_cons.mp b with rfl|m
+    · exact h ⟨z,by omega,s,fun x u => w _ (stretch (by omega : k ≤ i) z u)⟩
+    exact v i (by omega) z t s q m w
+
+theorem rich : ∃ U, Ultra U ∧ ∀ p, U p → Thick p := by
+  have j : Joint needs := by
+    intro l e n
+    obtain ⟨k,v⟩ := avoid e
+    let C := fun x => l.map (fun p => decide (p x))
+    have f (x) : C x ∈ words [true,false] l.length :=
+      wordsMem (by simp [C]) (fun i _ => by cases i <;> simp)
+    obtain ⟨z,a,b,w⟩ := recurrence C _ f (n+k) (n+k)
+    refine ⟨z.1,by omega,?_⟩
+    intro p t
+    apply Classical.byContradiction
+    intro u
+    apply v _ (by omega : k ≤ n+k) z a b p t
+    intro x d g
+    have q := List.map_inj_left.mp (w _ d) _ t
+    rw [decide_eq_true g,decide_eq_false u] at q
+    contradiction
+  obtain ⟨U,u,g⟩ := extend j
+  refine ⟨U,u,fun p v => ?_⟩
+  apply Classical.byContradiction
+  intro q
+  apply u.clean v (g (a:=opp p) ?_)
+  intro h
+  apply q
+  intro k
+  obtain ⟨z,a,b,w⟩ := h k
+  exact ⟨z,a,b,fun _ e => Classical.byContradiction (w _ e)⟩
+
+end Powers
+
+end
+end TreeColors
+
+/- ColorConstellation.lean -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Powers
+open Blocks
+
+abbrev Zone (U : Collection) := {p : SetN // U p}
+
+def remain (R : Nat → Nat → Prop) (p : SetN) (l : List Nat) : SetN :=
+  fun y => p y ∧ ∀ x ∈ l, R x y
+
+theorem infinite {n} {C : Dye} (b : ∀ x y, C x y < n) :
+    ∃ s : Nat → Pair, ∃ c, (∀ i, 2 ≤ (s i).2) ∧
+      ∀ i j, i < j → ∀ x ∈ points (n+i) (s i), ∀ y ∈ points (n+j) (s j), x < y ∧ C x y = c := by
+  obtain ⟨U,u,r⟩ := rich
+  have f (x) := fiber u (C x) (b x)
+  obtain ⟨c,_,a⟩ := fiber u (fun x => choose (f x)) (fun x => (choose_spec (f x)).1)
+  let R := fun x y => x < y ∧ C x y = c
+  have g : U (fun x => U (R x)) := by
+    apply u.up a
+    intro x e
+    have y := (choose_spec (f x)).2
+    rw [e] at y
+    exact u.meet (u.tail (x+1)) y
+  have step (i : Nat) (p : Zone U) : ∃ q : Pair, 2 ≤ q.2 ∧
+      (∀ x ∈ points (n+i) q, p.val x) ∧ U (remain R p.val (points (n+i) q)) := by
+    obtain ⟨q,_,e,t⟩ := r _ (u.meet p.property g) (n+i)
+    refine ⟨q,e,fun x h => (t x h).1,?_⟩
+    have d : From U ((points (n+i) q).map R) := by
+      intro v h
+      obtain ⟨x,l,rfl⟩ := List.mem_map.mp h
+      exact (t x l).2
+    exact u.up (u.meet p.property (u.hit d))
+      (fun y h => ⟨h.1,fun x v => h.2 _ (List.mem_map.mpr ⟨x,v,rfl⟩)⟩)
+  let A : Nat → Zone U := Nat.rec ⟨fun _ => True,u.all (fun _ => trivial)⟩
+    (fun i p => ⟨_,(choose_spec (step i p)).2.2⟩)
+  let s := fun i => choose (step i (A i))
+  have ok (i) : 2 ≤ (s i).2 ∧ ∀ x ∈ points (n+i) (s i), (A i).val x :=
+    ⟨(choose_spec (step i _)).1,(choose_spec (step i _)).2.1⟩
+  have down (i y) : (A (i+1)).val y →
+      (A i).val y ∧ ∀ x ∈ points (n+i) (s i), R x y := fun h => h
+  refine ⟨s,c,fun i => (ok i).1,?_⟩
+  intro i j w x h y t
+  have keep (v : i+1 ≤ j) : (A j).val y → (A (i+1)).val y := by
+    clear w t
+    induction v with
+    | refl => exact id
+    | step k ih => exact fun a => ih (down _ _ a).1
+  exact (down i _ (keep w ((ok j).2 _ t))).2 _ h
+
+def has (n N : Nat) (C : Ramsey.Paint) := present n N (fun x y => C [x,y])
+
+theorem uniform {n} (p : 0 < n) : ∃ N, all n N := by
+  have e : FiniteDye.Bad n (has n) 0 := by
+    refine ⟨fun _ => 0,fun _ => p,?_⟩
+    rintro ⟨s,c,h,_⟩
+    exact Nat.not_lt_zero _ ((h 0 (by omega)).2 _ List.mem_cons_self)
+  have lim (C : Ramsey.Paint) (h : ∀ w, C w < n) :
+      ∃ b, ∃ W : List Alphabet.Word, ∀ M ≥ b, ∀ D : Ramsey.Paint,
+        (∀ w ∈ W, C w = D w) → has n M D := by
+    obtain ⟨s,c,a,o⟩ := infinite (C:=fun x y => C [x,y]) (fun _ _ => h _)
+    let r := n+(s 0).1+2
+    let L := (List.range r).flatMap (fun i => points (n+i) (s i))
+    obtain ⟨b,u⟩ := Machine.boundOn L (fun x t => x = t) (fun _ _ _ a b => a.symm.trans b)
+    have le (i) (w : i < r) (x) (m : x ∈ points (n+i) (s i)) : x ≤ b :=
+      u _ (List.mem_flatMap.mpr ⟨_,List.mem_range.mpr w,m⟩) _ rfl
+    refine ⟨b+1,words (List.range (b+1)) 2,?_⟩
+    intro M k D g
+    refine ⟨s,c,fun i w => ⟨a i,fun x m => Nat.lt_of_lt_of_le
+      (Nat.lt_succ_of_le (le i w x m)) k⟩,?_⟩
+    intro i j t w x l y m
+    have v := o i j t x l y m
+    have z : [x,y] ∈ words (List.range (b+1)) 2 := by
+      have vx := le i (Nat.lt_trans t w) x l
+      have vy := le j w y m
+      exact wordsMem (Nat.le_refl _) (by simp;omega)
+    exact ⟨v.1,(g _ z).symm.trans v.2⟩
+  have v := FiniteDye.eventual p (has n) lim e
+  refine ⟨peak (FiniteDye.Bad n (has n))+1,?_⟩
+  intro D h
+  apply Classical.byContradiction
+  intro q
+  let C := fun l : List Nat => D (l.getD 0 0) (l.getD 1 0)
+  exact Nat.not_succ_le_self _ (v.2 _ ⟨C,fun _ => h _ _,q⟩)
+
+theorem least {n} (p : 0 < n) : all n (size n) ∧ ∀ k, all n k → size n ≤ k :=
+  minimumSpec (uniform p)
+
+theorem obstruction {n} (p : 0 < n) : Ramsey.run n 2 n + 2^n < size n := by
+  obtain ⟨C,b,o⟩ := (Ramsey.exactRun (n:=n) (by decide : 0 < 2) p).1
+  obtain ⟨s,c,z,h⟩ := (least p).1 (fun x y => C [x,y]) (fun _ _ => b _)
+  let k := n+(s 0).1+2
+  have large (i) (w : i<k) : (s i).1 + 2^n < size n := by
+    obtain ⟨a,g⟩ := z i w
+    have d : (s i).1 + (s i).2^n ∈ points (n+i) (s i) := by
+      exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨n-1,List.mem_range.mpr (by omega),
+        by rw [show n-1+1=n by omega]⟩)
+    exact Nat.lt_of_le_of_lt (Nat.add_le_add_left (Nat.pow_le_pow_left a n) _) (g _ d)
+  have sm (i) (w : i<k) : (s i).1 < size n := Nat.lt_of_le_of_lt
+    (Nat.le_add_right ..) (large i w)
+  let f := fun i => if i < k then (s i).1 else size n+i
+  have ft (i) (a : i<k) : f i = (s i).1 := ite_eq_left a
+  have m : Increases f := by
+    intro i j t
+    by_cases e : j < k
+    · rw [ft _ (by omega),ft _ e]
+      exact (h i j t e _ List.mem_cons_self _ List.mem_cons_self).1
+    have w : f j = size n+j := ite_eq_right e
+    rw [w]
+    unfold f
+    split
+    next a => have l := sm i a;omega
+    omega
+  have l : Ramsey.demand n 2 f = k := by
+    rw [Ramsey.demand,ft _ (by unfold k;omega)]
+  apply Nat.lt_of_not_ge
+  intro u
+  apply o
+  refine ⟨f,m,?_,c,?_⟩
+  · rw [l,ft _ (by unfold k;omega)]
+    have := large (k-1) (by unfold k;omega)
+    omega
+  intro g inc e
+  rw [l] at e
+  change g 1 < k at e
+  have v := inc (by decide : 0 < 1)
+  change C [f (g 0),f (g 1)] = c
+  rw [ft _ (by omega),ft _ e]
+  exact (h _ _ v e _ List.mem_cons_self _ List.mem_cons_self).2
+
+theorem lower {n} (h : 4 ≤ n) : PlotScale.unit n < size n := by
+  have r := Reactor.payoff h
+  have w := Vectors.lower n n
+  have d := Ramsey.fromVector (n:=n) (by omega : 0 < n) (by decide : 2 ≤ 2)
+  have f := Nat.lt_of_le_of_lt (Nat.le_add_right ..) (obstruction (by omega : 0 < n))
+  omega
+
+end Powers
+
+theorem fortyNinthLarge : 256 ≤ fortyNinthEntry :=
+  Nat.le_trans fortyEighthLarge (Nat.le_of_lt fortyNinthWins)
+
+namespace PlotScale
+theorem fiftiethJump : unit fortyNinthEntry < fiftiethEntry :=
+  Powers.lower (Nat.le_trans (by decide) fortyNinthLarge)
+end PlotScale
+
+theorem fiftiethWins : fortyNinthEntry < fiftiethEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) fortyNinthLarge)) PlotScale.fiftiethJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -20250,6 +20881,8 @@ theorem link048 : fortySeventhEntry < fortyEighthEntry := fortyEighthWins
 theorem chain048 : entry < fortyEighthEntry := Nat.lt_trans chain047 link048
 theorem link049 : fortyEighthEntry < fortyNinthEntry := fortyNinthWins
 theorem chain049 : entry < fortyNinthEntry := Nat.lt_trans chain048 link049
+theorem link050 : fortyNinthEntry < fiftiethEntry := fiftiethWins
+theorem chain050 : entry < fiftiethEntry := Nat.lt_trans chain049 link050
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -20820,4 +21453,24 @@ end TreeColors.Certificate
 #print axioms TreeColors.Capital.bracket
 #print axioms TreeColors.Capital.forced
 #print axioms TreeColors.PlotScale.fortyNinthJump
-#print axioms TreeColors.Certificate.chain049
+#print axioms TreeColors.fiftiethEntry
+#print axioms TreeColors.fiftiethWins
+#print axioms TreeColors.PET.origin
+#print axioms TreeColors.PET.higher
+#print axioms TreeColors.PET.monomial
+#print axioms TreeColors.PET.retain
+#print axioms TreeColors.PET.strip
+#print axioms TreeColors.PET.principle
+#print axioms TreeColors.PET.table
+#print axioms TreeColors.PET.focus
+#print axioms TreeColors.PET.key
+#print axioms TreeColors.PET.powers
+#print axioms TreeColors.Powers.recurrence
+#print axioms TreeColors.Powers.rich
+#print axioms TreeColors.Powers.infinite
+#print axioms TreeColors.Powers.uniform
+#print axioms TreeColors.Powers.least
+#print axioms TreeColors.Powers.obstruction
+#print axioms TreeColors.Powers.lower
+#print axioms TreeColors.PlotScale.fiftiethJump
+#print axioms TreeColors.Certificate.chain050

@@ -1138,5 +1138,39 @@
       "Capital.forced",
       "PlotScale.fortyNinthJump"
     ]
+  },
+  {
+    "title": "One colour between groups of powers",
+    "entry": "fiftiethEntry",
+    "win": "fiftiethWins",
+    "modules": [
+      "ColorPolynomial",
+      "ColorDescent",
+      "ColorFocus",
+      "ColorReserves",
+      "ColorConstellation"
+    ],
+    "idea": "Colour every pair of positions. Select separated groups, the first containing a base and its translates by the first n powers of a common step of at least two. Each successive group adds one more power with a fresh base and step. Demand one common colour between all groups. The first base determines how many groups are required.",
+    "proof": "A finite-difference induction proves polynomial recurrence for finite families of integer-valued functions of bounded difference degree. Translated colour tables extend a collection of distinct colours until one repeats. An ultrafilter supporting arbitrarily long power configurations then gives infinitely many mutually compatible groups. Compactness gives a finite interval. The bases force the pair-colouring bound and the final group needs room for at least two to the nth power.",
+    "audit": [
+      "PET.origin",
+      "PET.higher",
+      "PET.monomial",
+      "PET.retain",
+      "PET.strip",
+      "PET.principle",
+      "PET.table",
+      "PET.focus",
+      "PET.key",
+      "PET.powers",
+      "Powers.recurrence",
+      "Powers.rich",
+      "Powers.infinite",
+      "Powers.uniform",
+      "Powers.least",
+      "Powers.obstruction",
+      "Powers.lower",
+      "PlotScale.fiftiethJump"
+    ]
   }
 ]

@@ -164,6 +164,11 @@ import ColorCrossing
 import ColorCapital
 import ColorGambler
 import ColorBrackets
+import ColorPolynomial
+import ColorDescent
+import ColorFocus
+import ColorReserves
+import ColorConstellation
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -274,6 +279,8 @@ theorem link048 : fortySeventhEntry < fortyEighthEntry := fortyEighthWins
 theorem chain048 : entry < fortyEighthEntry := Nat.lt_trans chain047 link048
 theorem link049 : fortyEighthEntry < fortyNinthEntry := fortyNinthWins
 theorem chain049 : entry < fortyNinthEntry := Nat.lt_trans chain048 link049
+theorem link050 : fortyNinthEntry < fiftiethEntry := fiftiethWins
+theorem chain050 : entry < fiftiethEntry := Nat.lt_trans chain049 link050
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -844,4 +851,24 @@ end TreeColors.Certificate
 #print axioms TreeColors.Capital.bracket
 #print axioms TreeColors.Capital.forced
 #print axioms TreeColors.PlotScale.fortyNinthJump
-#print axioms TreeColors.Certificate.chain049
+#print axioms TreeColors.fiftiethEntry
+#print axioms TreeColors.fiftiethWins
+#print axioms TreeColors.PET.origin
+#print axioms TreeColors.PET.higher
+#print axioms TreeColors.PET.monomial
+#print axioms TreeColors.PET.retain
+#print axioms TreeColors.PET.strip
+#print axioms TreeColors.PET.principle
+#print axioms TreeColors.PET.table
+#print axioms TreeColors.PET.focus
+#print axioms TreeColors.PET.key
+#print axioms TreeColors.PET.powers
+#print axioms TreeColors.Powers.recurrence
+#print axioms TreeColors.Powers.rich
+#print axioms TreeColors.Powers.infinite
+#print axioms TreeColors.Powers.uniform
+#print axioms TreeColors.Powers.least
+#print axioms TreeColors.Powers.obstruction
+#print axioms TreeColors.Powers.lower
+#print axioms TreeColors.PlotScale.fiftiethJump
+#print axioms TreeColors.Certificate.chain050

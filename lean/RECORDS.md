@@ -1,4 +1,4 @@
-# 49 finite records
+# 50 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -53,6 +53,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 47 | When do the Fibonacci dials appear to reset? | `fortySeventhEntry` | `fortySeventhWins` |
 | 48 | One colour for every graph | `fortyEighthEntry` | `fortyEighthWins` |
 | 49 | How long until most gamblers see no change? | `fortyNinthEntry` | `fortyNinthWins` |
+| 50 | One colour between groups of powers | `fiftiethEntry` | `fiftiethWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -423,3 +424,11 @@ A gambler has integer capital between zero and twice the initial stake. Every fa
 At any unsuccessful interval the expected square of the balance rises by at least a half. The constant mean and the credit limit bound the number of such intervals. For a lower bound, schedule unit bets at successive deadlines and freeze the balance at a barrier. Before half the square of the initial stake has been spent in scheduled bets, at least half the histories remain active. This brackets the deadline between two iteration counts for the same preceding rule.
 
 Lean verifies `fortyEighthEntry < fortyNinthEntry` by `fortyNinthWins`. The proof bundle includes `ColorCapital.lean`, `ColorGambler.lean`, `ColorBrackets.lean`.
+
+## 50. One colour between groups of powers
+
+Colour every pair of positions. Select separated groups, the first containing a base and its translates by the first n powers of a common step of at least two. Each successive group adds one more power with a fresh base and step. Demand one common colour between all groups. The first base determines how many groups are required.
+
+A finite-difference induction proves polynomial recurrence for finite families of integer-valued functions of bounded difference degree. Translated colour tables extend a collection of distinct colours until one repeats. An ultrafilter supporting arbitrarily long power configurations then gives infinitely many mutually compatible groups. Compactness gives a finite interval. The bases force the pair-colouring bound and the final group needs room for at least two to the nth power.
+
+Lean verifies `fortyNinthEntry < fiftiethEntry` by `fiftiethWins`. The proof bundle includes `ColorPolynomial.lean`, `ColorDescent.lean`, `ColorFocus.lean`, `ColorReserves.lean`, `ColorConstellation.lean`.
