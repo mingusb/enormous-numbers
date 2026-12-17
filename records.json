@@ -330,5 +330,30 @@
       "Alphabet.fromRamsey",
       "PlotScale.eighteenthJump"
     ]
+  },
+  {
+    "title": "Random tests that distinguish every controller",
+    "entry": "nineteenthEntry",
+    "win": "nineteenthWins",
+    "modules": [
+      "ColorLot",
+      "ColorMass",
+      "ColorSuite",
+      "ColorRare"
+    ],
+    "idea": "At budget n equal to the eighteenth entry, test every total Boolean controller of Section 9 on the same random inputs. Each test is an independent fair draw. The number is the least test count for which the entire suite separates every pair of distinct functions with probability at least one half.",
+    "proof": "A finite common prefix length exists. The proof counts ordered suites exactly and bounds the risk that any prefix is missing. Conversely, an OR over the very long window of Section 9 disagrees with the constant true controller only when all bits in the window are zero. Lean proves that a window of w bits forces at least 2^(w−1) tests, even to reach one-half success.",
+    "audit": [
+      "Lot.product",
+      "Lot.missed",
+      "Lot.half",
+      "Lot.required",
+      "Suite.universal",
+      "Suite.success",
+      "Suite.rare",
+      "Suite.need",
+      "Suite.lower",
+      "PlotScale.nineteenthJump"
+    ]
   }
 ]

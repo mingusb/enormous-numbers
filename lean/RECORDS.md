@@ -1,4 +1,4 @@
-# 18 finite records
+# 19 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -22,6 +22,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 16 | The longest reduction of a typed program | `sixteenthEntry` | `sixteenthWins` |
 | 17 | Counting reachable reaction states | `seventeenthEntry` | `seventeenthWins` |
 | 18 | Coloring words with independent blanks | `eighteenthEntry` | `eighteenthWins` |
+| 19 | Random tests that distinguish every controller | `nineteenthEntry` | `nineteenthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -144,3 +145,11 @@ Let n be the seventeenth entry. Color ordered n-tuples of words on n letters wit
 Establish Hales–Jewett and its multidimensional form with finite color tables. Build a free ultrafilter whose members contain frames of arbitrarily high dimension. Successive choices give an infinite tower with simultaneous monochromatic fillings. Finite compactness gives an attained width threshold. Colorings depending only on word lengths recover the lower bound from Section 7.
 
 Lean verifies `seventeenthEntry < eighteenthEntry` by `eighteenthWins`. The proof bundle includes `ColorLine.lean`, `ColorAlphabet.lean`, `ColorRich.lean`, `ColorFrame.lean`, `ColorWordSpace.lean`.
+
+## 19. Random tests that distinguish every controller
+
+At budget n equal to the eighteenth entry, test every total Boolean controller of Section 9 on the same random inputs. Each test is an independent fair draw. The number is the least test count for which the entire suite separates every pair of distinct functions with probability at least one half.
+
+A finite common prefix length exists. The proof counts ordered suites exactly and bounds the risk that any prefix is missing. Conversely, an OR over the very long window of Section 9 disagrees with the constant true controller only when all bits in the window are zero. Lean proves that a window of w bits forces at least 2^(w−1) tests, even to reach one-half success.
+
+Lean verifies `eighteenthEntry < nineteenthEntry` by `nineteenthWins`. The proof bundle includes `ColorLot.lean`, `ColorMass.lean`, `ColorSuite.lean`, `ColorRare.lean`.

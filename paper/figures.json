@@ -142,5 +142,13 @@
       "ColorLine:fill width spread;ColorFrame:Tower",
       "ColorWordSpace:Large run eighteenthEntry"
     ]
+  ],
+  [
+    "Tests",
+    "M(n)",
+    [
+      "ColorSuite:Bad Enough",
+      "ColorLot:mass;ColorSuite:needed nineteenthEntry"
+    ]
   ]
 ]

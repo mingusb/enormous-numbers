@@ -45,6 +45,10 @@ import ColorAlphabet
 import ColorRich
 import ColorFrame
 import ColorWordSpace
+import ColorLot
+import ColorMass
+import ColorSuite
+import ColorRare
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -93,6 +97,8 @@ theorem link017 : sixteenthEntry < seventeenthEntry := seventeenthWins
 theorem chain017 : entry < seventeenthEntry := Nat.lt_trans chain016 link017
 theorem link018 : seventeenthEntry < eighteenthEntry := eighteenthWins
 theorem chain018 : entry < eighteenthEntry := Nat.lt_trans chain017 link018
+theorem link019 : eighteenthEntry < nineteenthEntry := nineteenthWins
+theorem chain019 : entry < nineteenthEntry := Nat.lt_trans chain018 link019
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -253,4 +259,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Alphabet.extend
 #print axioms TreeColors.Alphabet.fromRamsey
 #print axioms TreeColors.PlotScale.eighteenthJump
-#print axioms TreeColors.Certificate.chain018
+#print axioms TreeColors.nineteenthEntry
+#print axioms TreeColors.nineteenthWins
+#print axioms TreeColors.Lot.product
+#print axioms TreeColors.Lot.missed
+#print axioms TreeColors.Lot.half
+#print axioms TreeColors.Lot.required
+#print axioms TreeColors.Suite.universal
+#print axioms TreeColors.Suite.success
+#print axioms TreeColors.Suite.rare
+#print axioms TreeColors.Suite.need
+#print axioms TreeColors.Suite.lower
+#print axioms TreeColors.PlotScale.nineteenthJump
+#print axioms TreeColors.Certificate.chain019

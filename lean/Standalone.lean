@@ -7055,6 +7055,440 @@ theorem eighteenthWins : seventeenthEntry < eighteenthEntry :=
 end
 end TreeColors
 
+/- ColorLot.lean -/
+/-! Exact counts of ordered independent samples, with replacement. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Lot
+
+variable {A : Type}
+
+def sum (s : List A) (f : A → Nat) := (s.map f).sum
+def tally (D : List A) (p : A → Prop) := sum D (fun x => if p x then 1 else 0)
+def mass (D : List A) : Nat → (List A → Prop) → Nat
+  | 0,P => if P [] then 1 else 0
+  | n+1,P => sum D (fun x => mass D n (fun l => P (x::l)))
+
+theorem sumStep (x : A) (l) (f : A → Nat) : sum (x::l) f = f x + sum l f :=
+  List.sum_cons
+
+theorem sumMono {f g : A → Nat} (h : ∀ x, f x ≤ g x) (l) : sum l f ≤ sum l g := by
+  induction l with
+  | nil => exact Nat.le_refl _
+  | cons x l ih => rw [sumStep,sumStep]; exact Nat.add_le_add (h x) ih
+
+theorem sumAdd (f g : A → Nat) (l) :
+    sum l (fun x => f x + g x) = sum l f + sum l g := by
+  induction l with
+  | nil => rfl
+  | cons x l ih => rw [sumStep,sumStep,sumStep,ih]; omega
+
+theorem sumMul (f : A → Nat) (l) (k : Nat) :
+    sum l (fun x => f x * k) = sum l f * k := by
+  induction l with
+  | nil => change 0 = 0*k; rw [Nat.zero_mul]
+  | cons x l ih => rw [sumStep,sumStep,ih,Nat.add_mul]
+
+variable {D : List A} {P Q : List A → Prop}
+
+theorem mono (u : ∀ l, P l → Q l) (n) : mass D n P ≤ mass D n Q := by
+  induction n generalizing P Q with
+  | zero => simp only [mass]; split <;> split <;> first | omega | contradiction | grind
+  | succ n ih => rw [mass,mass]; exact sumMono (fun _ => ih (fun _ => u _)) _
+
+theorem unionBound (D : List A) (n) (P Q : List A → Prop) :
+    mass D n (fun s => P s ∨ Q s) ≤ mass D n P + mass D n Q := by
+  induction n generalizing P Q with
+  | zero => simp only [mass]; split <;> split <;> split <;> grind
+  | succ n ih =>
+    rw [mass,mass,mass,← sumAdd]
+    exact sumMono (fun _ => ih _ _) _
+
+theorem never (D : List A) (k) : mass D k (fun _ => False) = 0 := by
+  induction k with
+  | zero => simp [mass]
+  | succ k ih =>
+    rw [mass]
+    simp only [ih]
+    clear ih
+    induction D with
+    | nil => rfl
+    | cons x l t => rw [sumStep,t]
+
+theorem product (D : List A) (p : A → Prop) (k : Nat) :
+    mass D k (fun l => ∀ x ∈ l, p x) = (tally D p)^k := by
+  induction k with
+  | zero => simp [mass]
+  | succ k ih =>
+    rw [mass,Nat.pow_succ,Nat.mul_comm,tally,← sumMul]
+    apply congrArg (sum D)
+    funext x
+    by_cases h : p x
+    · rw [show (fun l => ∀ y ∈ x::l, p y) = (fun l => ∀ y ∈ l, p y) by
+        funext; simp [h], ih,ite_eq_left h,Nat.one_mul]; rfl
+    rw [show (fun l => ∀ y ∈ x::l, p y) = (fun _ : List A => False) by
+      funext; simp [h],never,ite_eq_right h,Nat.zero_mul]
+
+theorem total (D : List A) : tally D (fun _ => True) = D.length := by
+  unfold tally
+  induction D with
+  | nil => rfl
+  | cons x l ih => rw [sumStep,ih]; simp [Nat.add_comm]
+
+theorem miss {x : A} (h : x ∈ D) : tally D (fun y => y ≠ x) < D.length := by
+  induction D with
+  | nil => cases h
+  | cons y l ih =>
+    unfold tally
+    rw [sumStep,List.length_cons]
+    by_cases p : y = x
+    · rw [ite_eq_right (fun e => e p),Nat.zero_add]
+      apply Nat.lt_succ_of_le
+      rw [← total l]
+      exact sumMono (fun _ => by simp; split <;> omega) _
+    have v := ih ((List.mem_cons.mp h).resolve_left (Ne.symm p))
+    unfold tally at v
+    rw [ite_eq_left p,Nat.add_comm]
+    exact Nat.succ_lt_succ v
+
+def Incomplete (l s : List A) := ∃ x ∈ l, x ∉ s
+
+theorem missed (D : List A) (k) :
+    mass D k (Incomplete D) ≤ D.length*(D.length-1)^k := by
+  suffices ∀ l : List A, l ⊆ D → mass D k (Incomplete l) ≤ l.length*(D.length-1)^k
+    from this D (fun _ => id)
+  intro l
+  induction l with
+  | nil =>
+    intro _
+    rw [show Incomplete ([] : List A) = (fun _ => False) by funext; simp [Incomplete],
+      never,List.length_nil,Nat.zero_mul]; exact Nat.le_refl _
+  | cons x l ih =>
+    intro h
+    have a := ih (fun _ e => h (List.mem_cons_of_mem _ e))
+    let P := fun s : List A => ∀ y ∈ s, y ≠ x
+    have b : mass D k P ≤ (D.length-1)^k := by
+      unfold P
+      rw [product]
+      exact Nat.pow_le_pow_left (by have := miss (h List.mem_cons_self); omega) _
+    have c : ∀ s, Incomplete (x::l) s → Incomplete l s ∨ P s := by
+      rintro s ⟨y,o,no⟩
+      rcases List.mem_cons.mp o with rfl|e
+      · exact .inr (fun _ t r => no (r ▸ t))
+      exact .inl ⟨y,e,no⟩
+    rw [List.length_cons,Nat.succ_mul]
+    exact Nat.le_trans (mono c k) (Nat.le_trans (unionBound D k _ _) (Nat.add_le_add a b))
+
+theorem decay (N k : Nat) : (N+1+k)*N^k ≤ (N+1)*(N+1)^k := by
+  induction k with
+  | zero => exact Nat.le_refl _
+  | succ k ih =>
+    have u : (N+1+(k+1))*N ≤ (N+1+k)*(N+1) := by
+      rw [← Nat.add_assoc,Nat.succ_mul,Nat.mul_succ]; omega
+    have q := Nat.mul_le_mul_right (N^k) u
+    have v := Nat.mul_le_mul_right (N+1) ih
+    rw [Nat.mul_assoc,Nat.mul_comm N (N^k),Nat.mul_assoc,Nat.mul_comm (N+1) (N^k)] at q
+    rw [Nat.mul_assoc,Nat.mul_assoc (N+1) _ (N+1)] at v
+    rw [Nat.pow_succ,Nat.pow_succ]
+    exact Nat.le_trans q v
+
+end Lot
+
+end
+end TreeColors
+
+/- ColorMass.lean -/
+/-! The upper estimate uses complete coverage. The lower estimate
+uses a single rare distinguishing event. No floating point arithmetic. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Lot
+
+
+theorem half {A : Type} (D : List A) (p : 0 < D.length) {P}
+    (e : ∀ l, P l → Incomplete D l) :
+    let t := 2*D.length*D.length
+    2*mass D t P ≤ D.length^t := by
+  let N := D.length
+  let t := 2*N*N
+  have w := Nat.le_trans (mono e t) (missed D t)
+  have g : (N+t)*(N-1)^t ≤ N*N^t := by
+    have a := decay (N-1) t
+    rwa [Nat.sub_add_cancel (show 1 ≤ N from p)] at a
+  have r : t*(N-1)^t ≤ N*N^t :=
+    Nat.le_trans (Nat.mul_le_mul_right _ (Nat.le_add_left ..)) g
+  have v : N*(2*(N*(N-1)^t)) = t*(N-1)^t := by
+    rw [← Nat.mul_assoc,← Nat.mul_assoc,Nat.mul_comm N 2]
+  apply Nat.le_trans (Nat.mul_le_mul_left 2 w)
+  apply Nat.le_of_mul_le_mul_left _ p
+  exact Nat.le_trans (Nat.le_of_eq v) r
+
+theorem hits {y z N : Nat} (h : y+z = N) (t : Nat) :
+    N*N^t ≤ N*y^t + t*z*N^t := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    have a := Nat.mul_le_mul_right N ih
+    rw [Nat.add_mul,Nat.mul_assoc,Nat.mul_assoc N (y^t),Nat.mul_assoc (t*z)] at a
+    have d := Nat.mul_le_mul_left N
+      (Nat.mul_le_mul_right z (Nat.pow_le_pow_left (by omega : y ≤ N) t))
+    have m : N*(N^t*z) = z*(N^t*N) := by
+      rw [Nat.mul_comm _ z,Nat.mul_left_comm,Nat.mul_comm N (N^t)]
+    rw [m] at d
+    have b : N*(y^t*N) = N*(y^t*y)+N*(y^t*z) := by
+      rw [← h,Nat.mul_add,Nat.mul_add]
+    rw [Nat.pow_succ,Nat.pow_succ,Nat.succ_mul,Nat.add_mul]
+    omega
+
+theorem required {a z N t : Nat} (p : 0 < N) (e : a+z = N) (u : 2*a^t ≤ N^t) :
+    N ≤ 2*t*z := by
+  have w := hits e t
+  have v := Nat.mul_le_mul_left N u
+  rw [← Nat.mul_assoc,Nat.mul_comm N 2,Nat.mul_assoc] at v
+  apply Nat.le_of_mul_le_mul_right _ (Nat.pow_pos p (n:=t))
+  rw [Nat.mul_assoc 2 t,Nat.mul_assoc 2]
+  omega
+
+end Lot
+
+end
+end TreeColors
+
+/- ColorSuite.lean -/
+/-! A single test suite must separate every pair of different functions
+computed by total controllers within the given description budget. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Suite
+open Query Scan Machine Lot
+
+def Allowed (n : Nat) (f : Tape → Bool) := ∃ b, Size n b ∧ Computes n b f
+def EnoughBits (n k : Nat) := ∀ f, Allowed n f → Uniform f k
+def horizon (n : Nat) := minimum (EnoughBits n)
+
+def front (b : Bool) (x : Tape) : Tape
+  | 0 => b
+  | i+1 => x i
+
+def inputs : Nat → List Tape
+  | 0 => [Blank]
+  | k+1 => (inputs k).map (front false) ++ (inputs k).map (front true)
+
+def Bad (n : Nat) (l : List Tape) :=
+  ∃ f g, Allowed n f ∧ Allowed n g ∧ f ≠ g ∧ ∀ x ∈ l, f x = g x
+
+def Enough (n t : Nat) :=
+  let D := inputs (horizon n)
+  2 * mass D t (Bad n) ≤ D.length ^ t
+
+def needed (n : Nat) := minimum (Enough n)
+
+end Suite
+
+def nineteenthEntry := Suite.needed eighteenthEntry
+
+namespace Suite
+open Query Scan Machine Lot
+
+theorem uniformBox {n b f} (t : Computes n b f) : ∃ k, Uniform f k := by
+  apply uniform
+  obtain ⟨s,_,w⟩ := t
+  intro x
+  obtain ⟨k,e⟩ := pointwise (w x)
+  exact ⟨k,fun y h => uniqueWalk (e y h) (w y)⟩
+
+theorem computesUnique {n b f g} (a : Computes n b f) (z : Computes n b g) :
+    f = g := by
+  obtain ⟨s,p,e⟩ := a
+  obtain ⟨t,q,d⟩ := z
+  obtain rfl := Machine.unique p q
+  exact funext (fun x => uniqueWalk (e x) (d x))
+
+theorem universal (n) : EnoughBits n (horizon n) := by
+  let L := Machine.pool n
+  let B := L.flatMap (fun p => L.flatMap (fun e =>
+    L.flatMap (fun q => L.map (Box.mk p e q))))
+  let P := fun b k => ∃ f, Computes n b f ∧ k = minimum (Uniform f)
+  have single (b i j) : P b i → P b j → i = j := by
+    rintro ⟨f,p,rfl⟩ ⟨g,q,rfl⟩
+    rw [computesUnique p q]
+  obtain ⟨m,u⟩ := boundOn B P single
+  suffices EnoughBits n m from (minimumSpec (P:=EnoughBits n) ⟨m,this⟩).1
+  rintro f ⟨b,⟨a,c⟩,v⟩
+  have t : b ∈ B :=
+    List.mem_flatMap.mpr ⟨b.p,cover n _ (by omega),List.mem_flatMap.mpr
+    ⟨b.e,cover n _ (by omega),List.mem_flatMap.mpr
+    ⟨b.q,cover n _ (by omega),List.mem_map.mpr ⟨b.d,cover n _ (by omega),rfl⟩⟩⟩⟩
+  have r := u b t _ ⟨f,v,rfl⟩
+  exact fun x y e => (minimumSpec (uniformBox v)).1 x y (fun i g => e i (Nat.lt_of_lt_of_le g r))
+
+theorem length (k) : (inputs k).length = 2^k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [inputs,List.length_append,List.length_map,List.length_map,ih,
+      Nat.pow_succ,Nat.mul_two]
+
+theorem sampleOf (k) (x : Tape) : ∃ y ∈ inputs k, Agree k x y := by
+  induction k generalizing x with
+  | zero => exact ⟨_,List.mem_cons_self,fun _ p => False.elim (Nat.not_lt_zero _ p)⟩
+  | succ k ih =>
+    obtain ⟨y,h,e⟩ := ih (fun i => x (i+1))
+    refine ⟨front (x 0) y,?_,?_⟩
+    · rw [inputs]
+      cases x 0
+      · exact List.mem_append_left _ (List.mem_map.mpr ⟨y,h,rfl⟩)
+      exact List.mem_append_right _ (List.mem_map.mpr ⟨y,h,rfl⟩)
+    rintro (_|i) p
+    · rfl
+    exact e _ (Nat.lt_of_succ_lt_succ p)
+
+theorem success (n) : Enough n (needed n) ∧ ∀ t, Enough n t → needed n ≤ t := by
+  apply minimumSpec
+  let D := inputs (horizon n)
+  have p : 0 < D.length := by unfold D; rw [length]; exact Nat.pow_pos (by decide)
+  refine ⟨_,half D p ?_⟩
+  rintro l ⟨f,g,a,b,h,t⟩
+  apply Classical.byContradiction
+  intro q
+  apply h
+  funext x
+  obtain ⟨y,d,z⟩ := sampleOf (horizon n) x
+  have m : y ∈ l := Classical.byContradiction (fun e => q ⟨y,d,e⟩)
+  exact (universal n _ a _ _ z).trans ((t y m).trans (universal n _ b _ _ z).symm)
+
+end Suite
+
+end
+end TreeColors
+
+/- ColorRare.lean -/
+/-! One rare prefix imposes a lower bound on all simultaneous tests. -/
+namespace TreeColors
+open Classical
+noncomputable section
+namespace Suite
+open Query Scan Machine Lot
+
+theorem splitCount (D : List Tape) (f : Tape → Bool) :
+    tally D (fun x => f x = true) + tally D (fun x => f x = false) = D.length := by
+  induction D with
+  | nil => rfl
+  | cons x l ih =>
+    unfold tally at *
+    rw [sumStep,sumStep,List.length_cons]
+    cases h : f x <;> simp [h] at ih ⊢ <;> omega
+
+theorem advance (k i : Nat) (x : Tape) (b) :
+    seen (front b x) (i+1) k = seen x i k := by
+  induction k generalizing i with
+  | zero => rfl
+  | succ k ih => rw [seen,seen,ih]; rfl
+
+theorem tallyDouble {A : Type} (l r : List A) (p : A → Prop) :
+    tally (l++r) p = tally l p + tally r p := by
+  simp [tally,sum]
+
+theorem tallyMap {A B : Type} (l : List A) (f : A → B) (p : B → Prop) :
+    tally (l.map f) p = tally l (fun i => p (f i)) := by
+  simp [tally,sum,Function.comp_def]
+
+theorem impossible {A : Type} (l : List A) : tally l (fun _ => False) = 0 := by
+  unfold tally
+  induction l with
+  | nil => rfl
+  | cons x l ih => rw [sumStep,ih]; simp
+
+theorem rare {k m : Nat} (h : m ≤ k) :
+    tally (inputs k) (fun x => seen x 0 m = false) = 2^(k-m) := by
+  induction m generalizing k with
+  | zero =>
+    simpa only [seen,Nat.sub_zero] using (total (inputs k)).trans (length k)
+  | succ m ih =>
+    cases k with
+    | zero => omega
+    | succ k =>
+      rw [inputs,tallyDouble,tallyMap,tallyMap]
+      have left : (fun x => seen (front false x) 0 (m+1) = false) =
+          (fun x => seen x 0 m = false) := by
+        funext x
+        rw [seen,advance m 0]
+        rfl
+      have right : (fun x => seen (front true x) 0 (m+1) = false) =
+          (fun _ : Tape => False) := by
+        funext x
+        simp [seen,front]
+      rw [left,right,impossible,ih (by omega),Nat.add_zero,Nat.succ_sub_succ]
+
+theorem yes {n} (h : 3 ≤ n) : Allowed n (fun _ => true) := by
+  let b : Box := ⟨.zero,.zero,.zero,.inc .zero⟩
+  exact ⟨b,⟨Nat.le_trans (by decide : 2 ≤ 3) h,h⟩,0,.lit,fun _ => .on (.up .lit)⟩
+
+theorem need {n w} (h : 3 ≤ n) (f : Allowed n (fun x => seen x 0 w)) :
+    2^w ≤ 2*needed n := by
+  let D := inputs (horizon n)
+  let P := fun x => seen x 0 w = true
+  have le : w ≤ horizon n :=
+    (optimalOR w).2 _ ⟨_,tableOK (universal n _ f),tableHeight _ _⟩
+  have hit : mass D (needed n) (fun l => ∀ x ∈ l, P x) ≤ mass D (needed n) (Bad n) := by
+    apply Lot.mono
+    intro l e
+    exact ⟨_,_,f,yes h,fun r => by have := congrFun r Blank; simp [onBlank] at this,e⟩
+  rw [product] at hit
+  let z := 2^(horizon n - w)
+  have q : tally D P + z = D.length := by
+    unfold z D P
+    rw [← rare le]
+    exact splitCount _ _
+  have p : D.length = 2^w * z := by
+    unfold D z
+    rw [length,← Nat.pow_add,Nat.add_sub_of_le le]
+  have t : 0 < D.length := by unfold D; rw [length]; exact Nat.pow_pos (by decide)
+  have j := required t q (Nat.le_trans (Nat.mul_le_mul_left 2 hit) (success n).1)
+  rw [p] at j
+  exact Nat.le_of_mul_le_mul_right j (Nat.pow_pos (by decide))
+
+theorem lower {n} (h : 64 ≤ n) :
+    let s := Machine.best n
+    2^(repeatOp PlotScale.unit s s + 1) ≤ needed n := by
+  have p : 2 ≤ n := by omega
+  obtain ⟨a,b,x,e⟩ := (bestSpec p).1
+  have t : n < Machine.best n :=
+    exceed (p:=.zero) (e:=.x) (show 1+1 < n by omega) .vx
+  have y := need (by omega : 3 ≤ n)
+    ⟨device a b,⟨x,Nat.le_trans overhead h⟩,window (by omega) e⟩
+  rw [Nat.pow_succ,Nat.mul_comm 2 (needed n)] at y
+  exact Nat.le_of_mul_le_mul_right y (by decide : 0 < 2)
+
+end Suite
+
+theorem eighteenthLarge : 256 ≤ eighteenthEntry :=
+  Nat.le_trans seventeenthLarge (Nat.le_of_lt eighteenthWins)
+
+namespace PlotScale
+
+theorem nineteenthJump : repeatOp unit (Machine.best eighteenthEntry) eighteenthEntry < nineteenthEntry := by
+  have h := eighteenthLarge
+  have t : eighteenthEntry < Machine.best eighteenthEntry :=
+    Machine.exceed (p:=.zero) (e:=.x) (show 1+1 < eighteenthEntry by omega) .vx
+  have r := iterMono (by omega : 4 ≤ eighteenthEntry) (Nat.le_of_lt t) (Machine.best eighteenthEntry)
+  exact Nat.lt_of_lt_of_le (Nat.lt_of_le_of_lt (Nat.le_trans r (Nat.le_succ _)) Nat.lt_two_pow_self)
+    (Suite.lower (by omega : 64 ≤ eighteenthEntry))
+
+end PlotScale
+
+theorem nineteenthWins : eighteenthEntry < nineteenthEntry := by
+  have h := eighteenthLarge
+  have t : eighteenthEntry < Machine.best eighteenthEntry :=
+    Machine.exceed (p:=.zero) (e:=.x) (show 1+1 < eighteenthEntry by omega) .vx
+  exact Nat.lt_trans (PlotScale.steps (by omega : 4 ≤ eighteenthEntry)
+    (by omega : 0 < Machine.best eighteenthEntry)) PlotScale.nineteenthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -7090,6 +7524,8 @@ theorem link017 : sixteenthEntry < seventeenthEntry := seventeenthWins
 theorem chain017 : entry < seventeenthEntry := Nat.lt_trans chain016 link017
 theorem link018 : seventeenthEntry < eighteenthEntry := eighteenthWins
 theorem chain018 : entry < eighteenthEntry := Nat.lt_trans chain017 link018
+theorem link019 : eighteenthEntry < nineteenthEntry := nineteenthWins
+theorem chain019 : entry < nineteenthEntry := Nat.lt_trans chain018 link019
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -7250,4 +7686,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Alphabet.extend
 #print axioms TreeColors.Alphabet.fromRamsey
 #print axioms TreeColors.PlotScale.eighteenthJump
-#print axioms TreeColors.Certificate.chain018
+#print axioms TreeColors.nineteenthEntry
+#print axioms TreeColors.nineteenthWins
+#print axioms TreeColors.Lot.product
+#print axioms TreeColors.Lot.missed
+#print axioms TreeColors.Lot.half
+#print axioms TreeColors.Lot.required
+#print axioms TreeColors.Suite.universal
+#print axioms TreeColors.Suite.success
+#print axioms TreeColors.Suite.rare
+#print axioms TreeColors.Suite.need
+#print axioms TreeColors.Suite.lower
+#print axioms TreeColors.PlotScale.nineteenthJump
+#print axioms TreeColors.Certificate.chain019
