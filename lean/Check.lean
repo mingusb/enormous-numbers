@@ -65,6 +65,10 @@ import ColorMortality
 import ColorDigits
 import ColorMatrix
 import ColorProduct
+import ColorMix
+import ColorEstimate
+import ColorBalance
+import ColorSchedule
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -125,6 +129,8 @@ theorem link023 : twentySecondEntry < twentyThirdEntry := twentyThirdWins
 theorem chain023 : entry < twentyThirdEntry := Nat.lt_trans chain022 link023
 theorem link024 : twentyThirdEntry < twentyFourthEntry := twentyFourthWins
 theorem chain024 : entry < twentyFourthEntry := Nat.lt_trans chain023 link024
+theorem link025 : twentyFourthEntry < twentyFifthEntry := twentyFifthWins
+theorem chain025 : entry < twentyFifthEntry := Nat.lt_trans chain024 link025
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -349,4 +355,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Vanish.exactCost
 #print axioms TreeColors.Vanish.reduction
 #print axioms TreeColors.PlotScale.twentyFourthJump
-#print axioms TreeColors.Certificate.chain024
+#print axioms TreeColors.twentyFifthEntry
+#print axioms TreeColors.twentyFifthWins
+#print axioms TreeColors.Mix.finite
+#print axioms TreeColors.Mix.positive
+#print axioms TreeColors.Mix.contract
+#print axioms TreeColors.Mix.fair
+#print axioms TreeColors.Mix.conjugate
+#print axioms TreeColors.Mix.exactMix
+#print axioms TreeColors.Mix.schedule
+#print axioms TreeColors.Mix.attained
+#print axioms TreeColors.Mix.lower
+#print axioms TreeColors.PlotScale.twentyFifthJump
+#print axioms TreeColors.Certificate.chain025

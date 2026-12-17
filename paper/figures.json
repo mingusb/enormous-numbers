@@ -190,5 +190,13 @@
       "ColorMortality:dot act applyAll",
       "ColorMortality:Mortal size twentyFourthEntry"
     ]
+  ],
+  [
+    "Mixing",
+    "1",
+    [
+      "ColorMix:flat evolve near Fair",
+      "ColorMix:Mixed size twentyFifthEntry"
+    ]
   ]
 ]

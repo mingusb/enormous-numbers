@@ -9445,6 +9445,355 @@ theorem twentyFourthWins : twentyThirdEntry < twentyFourthEntry :=
 end
 end TreeColors
 
+/- ColorMix.lean -/
+/-! Exact mixing in a four-state system. All probability matrices are
+strictly positive and doubly stochastic. Their common denominator is
+16 r. Products act on integer weights before division. -/
+namespace TreeColors
+noncomputable section
+namespace Mix
+open Vanish
+
+abbrev Four (A : Type) := A × A × A × A
+abbrev Mass := Four Int
+abbrev Kernel := Four Mass
+
+def Each {A} (P : A → Prop) (v : Four A) :=
+  P v.1 ∧ P v.2.1 ∧ P v.2.2.1 ∧ P v.2.2.2
+def total (v : Mass) := v.1 + v.2.1 + v.2.2.1 + v.2.2.2
+def flat (v : Mass) := v.2.1 = v.1 ∧ v.2.2.1 = v.1 ∧ v.2.2.2 = v.1
+def step (K : Kernel) (v : Mass) : Mass :=
+  let row := fun a : Mass => a.1*v.1 + dot a.2 v.2
+  (row K.1,row K.2.1,row K.2.2.1,row K.2.2.2)
+def evolve (ks : List Kernel) (v : Mass) := ks.foldr step v
+
+def radius (n : Nat) := 21 * cap n
+def near (r : Nat) (x : Int) := (x-4*(r : Int)).natAbs ≤ r
+
+def Fair (r : Nat) (K : Kernel) :=
+  Each (Each (near r)) K ∧
+  Each (fun row => total row = 16*(r : Int)) K ∧
+  ∀ v, total (step K v) = 16*(r : Int)*total v
+
+def Budget (n : Nat) (S : List Kernel) :=
+  S.length ≤ 2*(n+6)^2 ∧ ∀ K ∈ S, Fair (radius n) K
+def Mixed (S : List Kernel) (k : Nat) :=
+  ∃ ks : List Kernel, ks.length = k ∧ (∀ K ∈ ks, K ∈ S) ∧ ∀ v, flat (evolve ks v)
+def First (n : Nat) (S : List Kernel) (k : Nat) :=
+  Budget n S ∧ Mixed S k ∧ ∀ m, Mixed S m → k ≤ m
+def size (n : Nat) := peak (fun k => ∃ S, First n S k)
+
+end Mix
+
+def twentyFifthEntry := Mix.size twentyFourthEntry
+
+namespace Mix
+open Vanish
+
+def four {A : Type} (l : List A) :=
+  l.flatMap (fun a => (triples l).map (Prod.mk a))
+
+theorem fourMem {A : Type} {P : A → Prop} {l : List A}
+    (e : ∀ a, P a → a ∈ l) (v : Four A) (p : Each P v) : v ∈ four l :=
+  List.mem_flatMap.mpr ⟨_,e _ p.1,List.mem_map.mpr ⟨_,
+    triple (e _ p.2.1) (e _ p.2.2.1) (e _ p.2.2.2),rfl⟩⟩
+
+theorem interval (r : Nat) (a : Int) (e : near r a) :
+    a ∈ (List.range (5*r+1)).map Int.ofNat := by
+  unfold near at e
+  exact List.mem_map.mpr ⟨a.toNat,List.mem_range.mpr (by omega),by change (a.toNat : Int) = a;omega⟩
+
+theorem finite (n : Nat) :
+    ∃ b, ∀ S k, First n S k → k ≤ b := by
+  let l := four (four ((List.range (5*radius n+1)).map Int.ofNat))
+  let w := words l (2*(n+6)^2)
+  obtain ⟨v,e⟩ := Machine.boundOn w (First n)
+    (fun _ _ _ a h => Nat.le_antisymm (a.2.2 _ h.2.1) (h.2.2 _ a.2.1))
+  refine ⟨v,fun S k p => e _ (wordsMem p.1.1 ?_) k p⟩
+  exact fun K t => fourMem (fourMem (interval _)) K (p.1.2 _ t).1
+
+theorem positive (n) : 0 < radius n :=
+  Nat.mul_pos (by decide) (Nat.pow_pos (by omega : 0 < n+7))
+
+theorem uniform {S k} (p : Mixed S k) : 0 < k := by
+  obtain ⟨ks,rfl,_,z⟩ := p
+  cases ks with
+  | nil =>
+    have h : (0 : Int) = 1 := (z (1,0,0,0)).1
+    omega
+  | cons => exact Nat.succ_pos _
+
+end Mix
+
+end
+end TreeColors
+
+/- ColorEstimate.lean -/
+namespace TreeColors
+noncomputable section
+namespace Mix
+open Vanish
+
+def Within (b : Nat) (v : Mass) := Each (fun a : Int => a.natAbs ≤ b) v
+def sub (v w : Mass) : Mass :=
+  (v.1-w.1,v.2.1-w.2.1,v.2.2.1-w.2.2.1,v.2.2.2-w.2.2.2)
+
+theorem diff (K : Kernel) (v w : Mass) : step K (sub v w) = sub (step K v) (step K w) := by
+  simp only [sub,step,dot,Prod.mk.injEq]
+  grind
+
+theorem closeRow {a v r b} (u : Each (near r) a) (h : total v = 0) (s : Within b v) :
+    (a.1*v.1 + dot a.2 v.2).natAbs ≤ 4*r*b := by
+  let f := fun x y : Int => (x-4*(r : Int))*y
+  have p {x y} (l : near r x) (m : Int.natAbs y ≤ b) : (f x y).natAbs ≤ r*b := by
+    unfold f;rw [Int.natAbs_mul]
+    exact Nat.mul_le_mul l m
+  have e : a.1*v.1 + dot a.2 v.2 =
+      f a.1 v.1 + f a.2.1 v.2.1 + f a.2.2.1 v.2.2.1 + f a.2.2.2 v.2.2.2 := by
+    unfold total at h
+    unfold f dot
+    grind
+  rw [e]
+  have t := p u.1 s.1
+  have q := p u.2.1 s.2.1
+  have m := p u.2.2.1 s.2.2.1
+  have d := p u.2.2.2 s.2.2.2
+  have z := Int.natAbs_add_le (f a.1 v.1) (f a.2.1 v.2.1)
+  have w := Int.natAbs_add_le (f a.1 v.1 + f a.2.1 v.2.1) (f a.2.2.1 v.2.2.1)
+  have j := Int.natAbs_add_le (f a.1 v.1 + f a.2.1 v.2.1 + f a.2.2.1 v.2.2.1)
+    (f a.2.2.2 v.2.2.2)
+  rw [Nat.mul_assoc]
+  omega
+
+theorem closeStep {r K b v} (a : Fair r K) (h : total v = 0) (s : Within b v) :
+    total (step K v) = 0 ∧ Within (4*r*b) (step K v) := by
+  refine ⟨by rw [a.2.2,h,Int.mul_zero],?_⟩
+  exact ⟨closeRow a.1.1 h s,closeRow a.1.2.1 h s,closeRow a.1.2.2.1 h s,
+    closeRow a.1.2.2.2 h s⟩
+
+/-- Divide by (16r)^k to get a factor 1/4^k, for every schedule. -/
+theorem contract {r : Nat} {ks : List Kernel} {v w b}
+    (a : ∀ K ∈ ks, Fair r K) (h : total v = total w) (s : Within b (sub v w)) :
+    Within ((4*r)^ks.length*b) (sub (evolve ks v) (evolve ks w)) := by
+  have t : total (sub v w) = 0 := by unfold total at h ⊢;simp only [sub]; omega
+  suffices total (sub (evolve ks v) (evolve ks w)) = 0 ∧
+      Within ((4*r)^ks.length*b) (sub (evolve ks v) (evolve ks w)) from this.2
+  induction ks with
+  | nil => rw [List.length_nil,Nat.pow_zero,Nat.one_mul];exact ⟨t,s⟩
+  | cons K ks ih =>
+    obtain ⟨q,m⟩ := List.forall_mem_cons.mp a
+    obtain ⟨c,d⟩ := ih m
+    rw [List.length_cons,Nat.pow_succ',Nat.mul_assoc]
+    have e := closeStep q c d
+    rw [diff] at e
+    exact e
+
+end Mix
+
+end
+end TreeColors
+
+/- ColorBalance.lean -/
+namespace TreeColors
+noncomputable section
+namespace Mix
+open Vanish
+
+def delta (w : Mass) : Column := (w.2.1-w.1,w.2.2.1-w.1,w.2.2.2-w.1)
+def scale (a : Int) (v : Column) : Column := (a*v.1,a*v.2.1,a*v.2.2)
+
+def bias (r : Nat) (x : Column) : Mass :=
+  let a := 4*(r : Int)
+  (a-x.1-x.2.1-x.2.2,a+x.1,a+x.2.1,a+x.2.2)
+def offset (A : Matrix) (x : Column) : Column :=
+  (4*x.1-A.1.1-A.2.1.1-A.2.2.1,
+   4*x.2.1-A.1.2.1-A.2.1.2.1-A.2.2.2.1,
+   4*x.2.2-A.1.2.2-A.2.1.2.2-A.2.2.2.2)
+def encode (r : Nat) (A : Matrix) : Kernel :=
+  let u := fun x => bias r (offset A x)
+  (u (0,0,0),u A.1,u A.2.1,u A.2.2)
+
+theorem flatIff (w : Mass) : flat w ↔ delta w = (0,0,0) := by
+  simp only [flat,delta,Prod.mk.injEq]
+  omega
+
+theorem rowTotal (r x) : total (bias r x) = 16*(r : Int) := by
+  simp only [total,bias]
+  omega
+
+theorem action (r x v) : (bias r x).1*v.1 + dot (bias r x).2 v.2 =
+    4*(r : Int)*total v + dot x (delta v) := by
+  simp only [dot,bias,total,delta]
+  grind
+
+theorem offs (A x w) : dot (offset A x) w =
+    4 * dot x w - dot A.1 w - dot A.2.1 w - dot A.2.2 w := by
+  simp only [dot,offset]
+  grind
+
+theorem zeroDot (w) : dot (0,0,0) w = 0 := by simp [dot]
+
+theorem conserve (r A w) : total (step (encode r A) w) = 16*(r : Int)*total w := by
+  simp only [total,step,encode,action,offs,zeroDot]
+  grind
+
+theorem conjugate (r A w) :
+    delta (step (encode r A) w) = scale 4 (act A (delta w)) := by
+  simp only [delta,step,encode,action,offs,zeroDot,scale,act,Prod.mk.injEq]
+  omega
+
+def bounded (b : Nat) (u : Column) :=
+  u.1.natAbs ≤ b ∧ u.2.1.natAbs ≤ b ∧ u.2.2.natAbs ≤ b
+
+theorem rowBound {b u} (p : u ∈ triples (integers b)) : bounded b u := by
+  have m {x} (t : x ∈ integers b) : x.natAbs ≤ b := by
+    obtain ⟨i,e,h⟩ := List.mem_flatMap.mp t
+    have l := List.mem_range.mp e
+    simp at h
+    rcases h with rfl|rfl <;> omega
+  obtain ⟨x,h,i⟩ := List.mem_flatMap.mp p
+  obtain ⟨z,g,rfl⟩ := List.mem_map.mp i
+  obtain ⟨y,t,q⟩ := List.mem_flatMap.mp g
+  obtain ⟨w,f,rfl⟩ := List.mem_map.mp q
+  exact ⟨m h,m t,m f⟩
+theorem offsetOne {b : Nat} {a c d x : Int} (p : a.natAbs ≤ b) (q : c.natAbs ≤ b)
+    (s : d.natAbs ≤ b) (t : x.natAbs ≤ b) : (4*x-a-c-d).natAbs ≤ 7*b := by omega
+
+theorem biasFair {b u} (h : bounded (7*b) u) :
+    Each (near (21*b)) (bias (21*b) u) := by
+  unfold bounded at h
+  simp only [Each,near,bias]
+  omega
+
+
+theorem rowFair {b} {A : Matrix} {x} (p : bounded b A.1) (q : bounded b A.2.1)
+    (s : bounded b A.2.2) (t : bounded b x) :
+    Each (near (21*b)) (bias (21*b) (offset A x)) := by
+  apply biasFair
+  exact ⟨offsetOne p.1 q.1 s.1 t.1,offsetOne p.2.1 q.2.1 s.2.1 t.2.1,
+    offsetOne p.2.2 q.2.2 s.2.2 t.2.2⟩
+
+theorem assemble {b x y w} (u : bounded b x) (v : bounded b y) (z : bounded b w) :
+    Fair (21*b) (encode (21*b) (x,y,w)) := by
+  have t : bounded b (0,0,0) := by simp [bounded]
+  exact ⟨⟨rowFair (A:=(x,y,w)) u v z t,rowFair (A:=(x,y,w)) u v z u,
+    rowFair (A:=(x,y,w)) u v z v,rowFair (A:=(x,y,w)) u v z z⟩,
+    ⟨rowTotal _ _,rowTotal _ _,rowTotal _ _,rowTotal _ _⟩,conserve _ _⟩
+
+theorem fairAt {b A} (h : A ∈ triples (triples (integers b))) :
+    Fair (21*b) (encode (21*b) A) := by
+  obtain ⟨x,hx,i⟩ := List.mem_flatMap.mp h
+  obtain ⟨z,g,rfl⟩ := List.mem_map.mp i
+  obtain ⟨y,t,q⟩ := List.mem_flatMap.mp g
+  obtain ⟨w,f,rfl⟩ := List.mem_map.mp q
+  have u := rowBound hx
+  have v := rowBound t
+  have z := rowBound f
+  exact assemble u v z
+
+theorem fair {n A} (h : A ∈ menu n) : Fair (radius n) (encode (radius n) A) :=
+  fairAt (b:=cap n) h
+
+theorem product (r : Nat) (ms : List Matrix) (v : Mass) :
+    delta (evolve (ms.map (encode r)) v) =
+      scale (4^ms.length) (applyAll ms (delta v)) := by
+  induction ms with
+  | nil => simp [evolve,applyAll,scale]
+  | cons m ms ih =>
+    change delta (step (encode r m) (evolve (ms.map (encode r)) v)) =
+      scale _ (act m (applyAll ms (delta v)))
+    rw [conjugate,ih,List.length_cons,Int.pow_succ]
+    generalize applyAll ms (delta v) = t
+    generalize (4 : Int)^ms.length = f
+    simp only [scale,act,dot,Prod.mk.injEq]
+    grind
+
+theorem exactMix (r : Nat) (ms : List Matrix) :
+    (∀ v, flat (evolve (ms.map (encode r)) v)) ↔
+    (∀ w, applyAll ms w = (0,0,0)) := by
+  simp only [flatIff,product]
+  constructor
+  · intro h w
+    have q := h (0,w)
+    rw [show delta (0,w) = w by simp [delta]] at q
+    have t : (4 : Int)^ms.length ≠ 0 := Int.pow_ne_zero (by decide : (4 : Int) ≠ 0)
+    simpa [scale,Int.mul_eq_zero,t,Prod.ext_iff] using q
+  intro h v
+  rw [h]
+  simp [scale]
+
+end Mix
+
+end
+end TreeColors
+
+/- ColorSchedule.lean -/
+namespace TreeColors
+noncomputable section
+namespace Mix
+open Vanish
+
+def fleet (n : Nat) (S : List Matrix) := S.map (encode (radius n))
+
+theorem mapBudget {n S} (b : Vanish.Budget n S) : Budget n (fleet n S) := by
+  refine ⟨by simpa [fleet] using b.1,?_⟩
+  intro K m
+  obtain ⟨A,t,rfl⟩ := List.mem_map.mp m
+  exact fair (b.2 _ t)
+
+theorem unmap {A B : Type} (f : A → B) {l : List A} {x : List B}
+    (h : ∀ y ∈ x, y ∈ l.map f) :
+    ∃ u : List A, (∀ a ∈ u, a ∈ l) ∧ x = u.map f := by
+  induction x with
+  | nil => exact ⟨[],fun _ m => (by cases m),rfl⟩
+  | cons a x ih =>
+    obtain ⟨m,t⟩ := List.forall_mem_cons.mp h
+    obtain ⟨b,p,rfl⟩ := List.mem_map.mp m
+    obtain ⟨u,e,rfl⟩ := ih t
+    exact ⟨b::u,List.forall_mem_cons.mpr ⟨p,e⟩,rfl⟩
+
+theorem schedule {n S k} : Mixed (fleet n S) k ↔ Mortal S k := by
+  constructor
+  · rintro ⟨ks,d,b,h⟩
+    obtain ⟨ms,m,rfl⟩ := unmap _ b
+    exact ⟨ms,by simpa using d,m,(exactMix _ _).mp h⟩
+  rintro ⟨ms,d,b,h⟩
+  refine ⟨ms.map (encode (radius n)),by simpa using d,?_,(exactMix _ _).mpr h⟩
+  intro K p
+  obtain ⟨A,t,rfl⟩ := List.mem_map.mp p
+  exact List.mem_map.mpr ⟨_,b A t,rfl⟩
+
+theorem transport {n S k} (h : Vanish.First n S k) : First n (fleet n S) k :=
+  ⟨mapBudget h.1,schedule.mpr h.2.1,fun _ t => h.2.2 _ (schedule.mp t)⟩
+
+theorem attained (n : Nat) : Peak (fun k => ∃ S, First n S k) (size n) := by
+  obtain ⟨b,h⟩ := finite n
+  obtain ⟨S,t⟩ := (Vanish.attained n).1
+  exact hasPeak (b:=b) (fun _ ⟨_,e⟩ => h _ _ e) ⟨_,_,transport t⟩
+
+theorem lower (n) : Vanish.size n ≤ size n := by
+  obtain ⟨S,t⟩ := (Vanish.attained n).1
+  exact (attained n).2 _ ⟨_,transport t⟩
+
+end Mix
+
+theorem twentyFourthLarge : 256 ≤ twentyFourthEntry :=
+  Nat.le_trans twentyThirdLarge (Nat.le_of_lt twentyFourthWins)
+
+namespace PlotScale
+theorem twentyFifthJump : unit twentyFourthEntry < twentyFifthEntry :=
+  Nat.lt_of_lt_of_le (Nat.lt_trans (Duet.Engine.lower
+    (Nat.le_trans (by decide : 4 ≤ 256) twentyFourthLarge))
+    (Nat.lt_trans MatchBox.reduction Vanish.reduction)) (Mix.lower _)
+end PlotScale
+
+theorem twentyFifthWins : twentyFourthEntry < twentyFifthEntry :=
+  Nat.lt_trans (PlotScale.rise (Nat.le_trans (by decide) twentyFourthLarge)) PlotScale.twentyFifthJump
+
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -9492,6 +9841,8 @@ theorem link023 : twentySecondEntry < twentyThirdEntry := twentyThirdWins
 theorem chain023 : entry < twentyThirdEntry := Nat.lt_trans chain022 link023
 theorem link024 : twentyThirdEntry < twentyFourthEntry := twentyFourthWins
 theorem chain024 : entry < twentyFourthEntry := Nat.lt_trans chain023 link024
+theorem link025 : twentyFourthEntry < twentyFifthEntry := twentyFifthWins
+theorem chain025 : entry < twentyFifthEntry := Nat.lt_trans chain024 link025
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -9716,4 +10067,16 @@ end TreeColors.Certificate
 #print axioms TreeColors.Vanish.exactCost
 #print axioms TreeColors.Vanish.reduction
 #print axioms TreeColors.PlotScale.twentyFourthJump
-#print axioms TreeColors.Certificate.chain024
+#print axioms TreeColors.twentyFifthEntry
+#print axioms TreeColors.twentyFifthWins
+#print axioms TreeColors.Mix.finite
+#print axioms TreeColors.Mix.positive
+#print axioms TreeColors.Mix.contract
+#print axioms TreeColors.Mix.fair
+#print axioms TreeColors.Mix.conjugate
+#print axioms TreeColors.Mix.exactMix
+#print axioms TreeColors.Mix.schedule
+#print axioms TreeColors.Mix.attained
+#print axioms TreeColors.Mix.lower
+#print axioms TreeColors.PlotScale.twentyFifthJump
+#print axioms TreeColors.Certificate.chain025

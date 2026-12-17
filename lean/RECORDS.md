@@ -1,4 +1,4 @@
-# 24 finite records
+# 25 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -28,6 +28,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 22 | Incomparable and growing monomial ideals | `twentySecondEntry` | `twentySecondWins` |
 | 23 | The shortest word match | `twentyThirdEntry` | `twentyThirdWins` |
 | 24 | When a matrix product vanishes | `twentyFourthEntry` | `twentyFourthWins` |
+| 25 | Four states and exact mixing | `twentyFifthEntry` | `twentyFifthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -198,3 +199,11 @@ Put q equal to the previous entry plus six. For lists of at most 2q squared inte
 Each domino supplies one matrix for prepending its two words and one for comparing the two numbers before starting again. Coding the words in base q+1 gives an exact length theorem. A shortest match of length k translates to a shortest zero product of length k+1. The lower bound tracks a single column through arbitrary products.
 
 Lean verifies `twentyThirdEntry < twentyFourthEntry` by `twentyFourthWins`. The proof bundle includes `ColorMortality.lean`, `ColorDigits.lean`, `ColorMatrix.lean`, `ColorProduct.lean`.
+
+## 25. Four states and exact mixing
+
+Choose a schedule of positive doubly stochastic matrices on four states that sends every distribution to the uniform distribution exactly. Among solvable lists of bounded size and denominator, maximize the length of a shortest schedule. Every probability lies between 3/16 and 5/16.
+
+Any schedule contracts the largest absolute difference between distributions by at least a factor of four at each step. An encoding in three differences of coordinates nevertheless realizes each integer matrix of Section 24 up to a nonzero scalar. The encoded schedules mix exactly at precisely the lengths for which a zero product exists, giving the bound.
+
+Lean verifies `twentyFourthEntry < twentyFifthEntry` by `twentyFifthWins`. The proof bundle includes `ColorMix.lean`, `ColorEstimate.lean`, `ColorBalance.lean`, `ColorSchedule.lean`.

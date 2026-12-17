@@ -468,5 +468,30 @@
       "Vanish.reduction",
       "PlotScale.twentyFourthJump"
     ]
+  },
+  {
+    "title": "Four states and exact mixing",
+    "entry": "twentyFifthEntry",
+    "win": "twentyFifthWins",
+    "modules": [
+      "ColorMix",
+      "ColorEstimate",
+      "ColorBalance",
+      "ColorSchedule"
+    ],
+    "idea": "Choose a schedule of positive doubly stochastic matrices on four states that sends every distribution to the uniform distribution exactly. Among solvable lists of bounded size and denominator, maximize the length of a shortest schedule. Every probability lies between 3/16 and 5/16.",
+    "proof": "Any schedule contracts the largest absolute difference between distributions by at least a factor of four at each step. An encoding in three differences of coordinates nevertheless realizes each integer matrix of Section 24 up to a nonzero scalar. The encoded schedules mix exactly at precisely the lengths for which a zero product exists, giving the bound.",
+    "audit": [
+      "Mix.finite",
+      "Mix.positive",
+      "Mix.contract",
+      "Mix.fair",
+      "Mix.conjugate",
+      "Mix.exactMix",
+      "Mix.schedule",
+      "Mix.attained",
+      "Mix.lower",
+      "PlotScale.twentyFifthJump"
+    ]
   }
 ]
