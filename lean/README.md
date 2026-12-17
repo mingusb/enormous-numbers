@@ -10,6 +10,12 @@ The entries are natural numbers defined in Lean 4.36.0. All number definitions a
 
 Here $a\uparrow^k b$ means $k$ Knuth arrows. One arrow gives exponentiation, two give a power tower, and each new arrow repeats the preceding operation. These arrows measure the growth of the entries. See [RECORDS.md](RECORDS.md) for the full sequence of records, their constructions and the names of the checked theorems.
 
+## Growing gaps
+
+For every earlier value $a$ and later value $b$, Lean checks $b-a>2^a$ and $\lfloor b/a\rfloor>2^a$. If $g$ and $h$ are any two consecutive-record gaps with $g$ occurring earlier, then $h>2^g>g$. The same statement holds for the integer ratios. These are exact comparisons of natural numbers.
+
+In the `TreeColors.Acceleration` namespace, `allMargins` checks the entries, `allGaps` checks all pairs of gaps, and `allRatios` checks all pairs of ratios. The statements `increasingGaps` and `increasingRatios` give ordinary strict growth directly.
+
 ## First appearances
 
 Mark a tuple of trees with a color recording which trees match and which appear directly under others. Ignore the order and multiplicity of branches. A move adds any tree to the tuple. At each round the new color records the original comparisons and the set of colors reachable in one move. Every fixed depth has a finite palette.

@@ -8,9 +8,9 @@ Enormous finite numbers in Lean\par}
 \par\vspace{12pt}
 \noindent\begin{minipage}{\linewidth}
 \small\noindent\textbf{Abstract.}
-We construct \totalrecords\ increasing natural numbers in Lean. From record 78 on, each
-rule beats even repeated use of its predecessor on the same input. Section~1 specifies
-our model of Rayo's number $R$.
+We construct \totalrecords\ finite natural numbers in Lean. Each gap exceeds two raised to
+the previous gap. We prove this without expanding either number into digits.
+Section~1 specifies the model of Rayo's number $R$ used below.
 \end{minipage}
 \par\medskip
 \subsection*{How much larger than Rayo's number?}
@@ -55,8 +55,12 @@ The green row starts at $d=1,2,x+2$ for records 78 through 80.
 From 81 on, at the same input, the new \emph{level index} exceeds the
 preceding \emph{numerical lower bound}. See pages~\pageref{acceleration}--\pageref{strength}.
 \par\smallskip
-\noindent\textbf{The size of the latest jump.}\enspace
-Even the number of times $A_{\prevnum}$ fits into $A_{\totalrecords}$
-exceeds $2^{A_{\prevnum}}$. More generally, $A_j/A_{j-1}>2^{A_{j-1}}$ for every $j\ge78$.
+\noindent\textbf{Every gap grows.}\enspace
+Write $g_i=A_{i+1}-A_i$ and $q_i=\lfloor A_{i+1}/A_i\rfloor$.
+For every $1\le i<j\le\jumpcount$, Lean proves
+\[
+    g_j>2^{A_j}\ge 2^{g_i}>g_i,\qquad
+    q_j>2^{A_j}\ge 2^{q_i}>q_i .
+\]
 \cert{In \lean{TreeColors.ArrowRows}, \lean{measured001} proves $L_1\le A_1$ and
 \lean{measured\recordid} proves $L_{\totalrecords}<A_{\totalrecords}$. The definitions are independent of $R$.}

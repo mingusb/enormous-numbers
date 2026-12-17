@@ -131,6 +131,13 @@ Section & What becomes available to the competitor\\\midrule
 \hyperref[entry:91]{91} & Transformations of transformations at all finite type levels.\\
 \bottomrule
 \end{tabular*}}
+\subsection*{Why every gap grows, starting with the first two}
+Take two successive values $a,b$. The weakest arrow bound already gives
+$b>J(a)\ge a^a\ge 4^a$. Since $2^a>a$, we have
+$4^a\ge (2^a+1)a$ and $4^a\ge 2^a+a$.
+Both $b-a$ and $\lfloor b/a\rfloor$ therefore exceed $2^a$.
+Every earlier gap and integer ratio is at most $a$.
+The proofs are \lean{Acceleration.allMargins}, \lean{allGaps} and \lean{allRatios}.
 \cert{In \lean{TreeColors.Certificate}, check \lean{huge\recordid} for the numerical jump and
 \lean{equalStart\recordid} for the comparison on identical data. See also
 \lean{Relative.simulated} and \lean{Relative.eventuallyExceeds}.}

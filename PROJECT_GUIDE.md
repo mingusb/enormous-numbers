@@ -9,8 +9,9 @@ This project defines 91 finite natural numbers and proves that each exceeds its 
 ## What Lean checks
 
 - The theorem `TreeColors.StrictOrder.allPairs` covers all 4,095 pairs of earlier and later entries. The later value is greater, equality is impossible, and the reversed comparison is false.
-- Starting at record 78, both the difference and the integer ratio exceed two raised to the preceding value. The theorem `TreeColors.Certificate.huge091` gives a stronger lower bound on the latest jump.
-- Starting at record 82, the previous and current methods are also compared on identical data. See `TreeColors.Certificate.equalStart091` and the guide on page 94 of the paper.
+- Every later gap exceeds two raised to any earlier gap. For instance, if one gap were 10, the next would have to exceed 1,024. The same holds for the integer ratios. See `TreeColors.Acceleration.allGaps` and `TreeColors.Acceleration.allRatios`. Each covers all 4,005 pairs of the 90 jumps.
+- For entries $a$ and $b$ in that order, `TreeColors.Acceleration.allMargins` proves $b-a>2^a$ and $\lfloor b/a\rfloor>2^a$. Every new entry must satisfy the same inequalities.
+- Records 82 through 91 also compare their methods on identical data. See `TreeColors.Certificate.equalStart091` and the guide on page 94 of the paper.
 
 The current entry is `TreeColors.ninetyFirstEntry`. The [standalone proof](lean/Standalone.lean) imports only Lean's built-in library. For a machine check with the pinned Lean toolchain, run
 

@@ -50,8 +50,10 @@ def folded(data):
         tex.append(rf'\node[anchor=east,text=lev{i},inner sep=0,font=\small] at (-7,{y})' +
                    r'{\(\boldsymbol{'+lab+r'}\)};')
     labels_at = {1:'Trees', 15:'Base changes', 28:'Block colours', 41:'Stacks',
-                 55:'Learning', 65:'Signals'}
+                 55:'Learning', 70:'Calls'}
+    labels_at = {j:t for j,t in labels_at.items() if j==1 or (n-j)*step >= 82}
     labels_at[n] = data[-1][0]
+    top_radius, low_radius = min(2.32,.465*step), min(2.45,.47*step)
     for j,(_,b,_) in enumerate(data,1):
         x = (j-1)*step
         y = 118+71*(j-1)/(n-1)
@@ -62,7 +64,7 @@ def folded(data):
                        '{'+link(j,str(j))+'};')
         if j>1:
             tex.append(rf'\draw[spine,line width=1.15pt] ({x-step:.2f},{y-71/(n-1):.2f})--({x:.2f},{y:.2f});')
-            tex.append(rf'\filldraw[fill=lev{c},draw=white,line width=.48pt] ({x:.2f},{12*c}) circle (2.53pt);')
+            tex.append(rf'\filldraw[fill=lev{c},draw=white,line width=.48pt] ({x:.2f},{12*c}) circle ({low_radius:.2f}pt);')
         if j in labels_at:
             anchor = 'west' if j==1 else 'east' if j==n else 'center'
             tex.append(rf'\draw[spine] ({x:.2f},{y+2:.2f})--({x:.2f},{y+11:.2f});')
@@ -71,7 +73,7 @@ def folded(data):
     for j,(_,b,_) in enumerate(data,1):
         x = (j-1)*step
         y = 118+71*(j-1)/(n-1)
-        tex.append(rf'\filldraw[fill=spine,draw=white,line width=.5pt] ({x:.2f},{y:.2f}) circle (2.34pt);')
+        tex.append(rf'\filldraw[fill=spine,draw=white,line width=.5pt] ({x:.2f},{y:.2f}) circle ({top_radius:.2f}pt);')
         # The clickable square is invisible and independent of the ink.
         for h in [y]+([12*levels[b]] if b else []):
             tex.append(rf'\node[inner sep=0pt] at ({x:.2f},{h:.2f})'+'{'+

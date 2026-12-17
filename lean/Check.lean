@@ -1411,6 +1411,421 @@ theorem allPairs {i j : Nat} (a : i < values.length) (b : j < values.length)
 
 end TreeColors.StrictOrder
 
+namespace TreeColors.Acceleration
+open PlotScale ArrowRows
+
+/-- The two numerical margins used to admit a new record. -/
+def Clears (x y : Nat) := 256 ≤ x ∧ 2^x < y-x ∧ 2^x < y/x
+
+set_option exponentiation.threshold 600 in
+theorem initial : 256 ≤ entry :=
+  huge (d:=2^512) (Nat.le_trans (by decide : 256 ≤ 512) (Nat.le_of_lt Nat.lt_two_pow_self))
+
+theorem single (a n : Nat) : arrows a 1 n = a^n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change a * arrows a 1 n = _
+    rw [ih,Nat.pow_succ,Nat.mul_comm]
+
+theorem ofUnit {x y} (h : 256 ≤ x) (a : unit x < y) : Clears x y := by
+  have e : (2*2)^x ≤ x^x := Nat.pow_le_pow_left (by omega) _
+  have v : x^x ≤ unit x := by
+    rw [← single]
+    exact levels (by omega) (by omega) _
+  rw [Nat.mul_pow] at e
+  have b : x < 2^x := Nat.lt_two_pow_self
+  have r := Nat.mul_le_mul (Nat.le_refl (2^x)) (show x+1 ≤ 2^x from b)
+  have s := Nat.lt_of_le_of_lt (Nat.le_trans r (Nat.le_trans e v)) a
+  have d : 2*2^x ≤ 2^x*x := by rw [Nat.mul_comm 2];exact Nat.mul_le_mul_left _ (by omega)
+  rw [Nat.mul_succ] at s
+  refine ⟨h,by omega,(Nat.le_div_iff_mul_le (by omega : 0 < x)).mpr ?_⟩
+  rw [Nat.succ_mul]
+  omega
+
+theorem Clears.more {x y} (a : Clears x y) : x < y := by
+  have b := Nat.zero_lt_of_lt a.2.1
+  omega
+
+theorem Clears.base {x y} (a : Clears x y) : 256 ≤ y :=
+  Nat.le_trans a.1 (Nat.le_of_lt a.more)
+
+theorem Clears.extend {x y z} (a : Clears x y) (q : y ≤ z) : Clears x z :=
+  ⟨a.1,Nat.lt_of_lt_of_le a.2.1 (Nat.sub_le_sub_right q _),
+   Nat.lt_of_lt_of_le a.2.2 (Nat.div_le_div_right q)⟩
+
+theorem iterate {x y k} (h : 256 ≤ x) (p : 1 ≤ k)
+    (a : repeatOp unit k x < y) : Clears x y :=
+  ofUnit h (Nat.lt_of_le_of_lt (reps ⟨h,Nat.le_refl x⟩ p) a)
+
+def Substantial (k : Rate) := ∀ x, 256 ≤ x → 1 ≤ k x
+theorem one : Substantial (fun _ => 1) := fun _ _ => Nat.le_refl 1
+theorem direct : Substantial id := fun _ h => Nat.le_trans (by decide) h
+theorem byArrow : Substantial unit :=
+  fun _ h => Nat.le_trans (direct _ h) (Nat.le_of_lt (rise (Nat.le_trans (by decide) h)))
+theorem byQ : Substantial Q :=
+  fun _ h => Nat.le_trans (direct _ h) (towards _ h)
+theorem byV : Substantial V := by
+  intro x h
+  have a := towards x h
+  exact Nat.le_trans (by omega : 1 ≤ Q x+(x-1)) (Stair.iterUp (Stair.grows 1) (by omega) _)
+theorem byZ : Substantial Z := by
+  intro x h
+  have p : Altitude.Fast Q := by
+    intro n w
+    exact steps w (Nat.lt_trans (by omega : 0 < n) (rise w))
+  exact Nat.le_trans (by omega : 1 ≤ x+(x+1)) (Stair.iterUp p (by omega) _)
+theorem byY : Substantial Y :=
+  fun x h => Nat.le_trans (direct _ h) (Nat.le_of_lt (Altitude.base.1 x (by omega)))
+theorem scaleUp (r : Rate) : Substantial (Summit.count r) :=
+  fun x h => Nat.le_trans (direct _ h) (Nat.le_of_lt ((Altitude.regular (r x)).1 x (by omega)))
+
+theorem shadow {k a : Rate} {x y} (h : 256 ≤ x) (p : Substantial k) (w : shadows k a)
+    (b : repeatOp unit (a x) x < y) : Clears x y :=
+  iterate h (Nat.le_trans (p x h) (w ⟨h,Nat.le_refl x⟩)) b
+
+theorem prepend {x y : Nat} {l : List Nat} (h : Clears x y)
+    (u : List.Pairwise Clears (y::l)) : List.Pairwise Clears (x::y::l) := by
+  refine List.pairwise_cons.mpr ⟨?_,u⟩
+  intro z m
+  rcases List.mem_cons.mp m with rfl|w
+  · exact h
+  exact h.extend (Nat.le_of_lt ((List.pairwise_cons.mp u).1 _ w).more)
+
+/-- Consecutive distances, including the first jump. -/
+def gaps (l : List Nat) := l.zipWith (fun a b => b-a) l.tail
+def ratios (l : List Nat) := l.zipWith (fun a b => b/a) l.tail
+
+theorem sizes (l : List Nat) : (gaps l).length = l.length-1 ∧
+    (ratios l).length = l.length-1 := by
+  simp [gaps,ratios,List.length_zipWith,List.length_tail]
+
+theorem stride {l : List Nat} (h : List.Pairwise Clears l) {i j : Nat}
+    (w : i < j) (p : j+1 < l.length) :
+    2^(l[i+1]'(by omega)-l[i]'(by omega)) < l[j+1] - l[j]'(by omega) ∧
+    2^(l[i+1]'(by omega)/l[i]'(by omega)) < l[j+1]/l[j]'(by omega) := by
+  have y := List.pairwise_iff_getElem.mp h
+  have a := y j (j+1) (by omega) p (Nat.lt_succ_self _)
+  have b : l[i+1]'(by omega) ≤ l[j]'(by omega) := by
+    rcases Nat.eq_or_lt_of_le w with s|s
+    · subst j;exact Nat.le_refl _
+    exact Nat.le_of_lt (y _ _ (by omega) (by omega) s).more
+  constructor
+  · exact Nat.lt_of_le_of_lt (Nat.pow_le_pow_right (by decide)
+      (Nat.le_trans (Nat.sub_le _ _) b)) a.2.1
+  exact Nat.lt_of_le_of_lt (Nat.pow_le_pow_right (by decide)
+    (Nat.le_trans (Nat.div_le_self _ _) b)) a.2.2
+
+theorem faster {l : List Nat} (h : List.Pairwise Clears l) :
+    List.Pairwise (fun a b => 2^a < b) (gaps l) ∧
+    List.Pairwise (fun a b => 2^a < b) (ratios l) := by
+  constructor
+  · apply List.pairwise_iff_getElem.mpr
+    intro i j _ q w
+    have p : j+1 < l.length := by rw [(sizes l).1] at q;omega
+    simp only [gaps,List.getElem_zipWith,List.getElem_tail]
+    exact (stride h w p).1
+  apply List.pairwise_iff_getElem.mpr
+  intro i j _ q w
+  have p : j+1 < l.length := by rw [(sizes l).2] at q;omega
+  simp only [ratios,List.getElem_zipWith,List.getElem_tail]
+  exact (stride h w p).2
+
+theorem increase {l : List Nat} (a : List.Pairwise (fun x y => 2^x < y) l) :
+    List.Pairwise Nat.lt l :=
+  List.Pairwise.imp (fun h => Nat.lt_trans Nat.lt_two_pow_self h) a
+
+
+theorem margin002 : Clears entry secondEntry :=
+  shadow initial direct count PlotScale.secondJump
+theorem margin003 : Clears secondEntry thirdEntry :=
+  shadow margin002.base direct ArrowRows.tower PlotScale.thirdJump
+theorem margin004 : Clears thirdEntry fourthEntry :=
+  ofUnit margin003.base PlotScale.fourthJump
+theorem margin005 : Clears fourthEntry fifthEntry :=
+  ofUnit margin004.base PlotScale.fifthJump
+theorem margin006 : Clears fifthEntry sixthEntry :=
+  shadow margin005.base direct count PlotScale.sixthJump
+theorem margin007 : Clears sixthEntry seventhEntry :=
+  ofUnit margin006.base PlotScale.seventhJump
+theorem margin008 : Clears seventhEntry eighthEntry :=
+  shadow margin007.base byArrow arrow PlotScale.eighthJump
+theorem margin009 : Clears eighthEntry ninthEntry :=
+  shadow margin008.base byQ program PlotScale.ninthJump
+theorem margin010 : Clears ninthEntry tenthEntry :=
+  shadow margin009.base direct count PlotScale.tenthJump
+theorem margin011 : Clears tenthEntry eleventhEntry :=
+  shadow margin010.base direct count PlotScale.eleventhJump
+theorem margin012 : Clears eleventhEntry twelfthEntry :=
+  shadow margin011.base byArrow arrow PlotScale.twelfthJump
+theorem margin013 : Clears twelfthEntry thirteenthEntry :=
+  ofUnit margin012.base PlotScale.thirteenthJump
+theorem margin014 : Clears thirteenthEntry fourteenthEntry :=
+  ofUnit margin013.base PlotScale.fourteenthJump
+theorem margin015 : Clears fourteenthEntry fifteenthEntry :=
+  shadow margin014.base byArrow window PlotScale.fifteenthJump
+theorem margin016 : Clears fifteenthEntry sixteenthEntry :=
+  shadow margin015.base byArrow window PlotScale.sixteenthJump
+theorem margin017 : Clears sixteenthEntry seventeenthEntry :=
+  ofUnit margin016.base PlotScale.seventeenthJump
+theorem margin018 : Clears seventeenthEntry eighteenthEntry :=
+  ofUnit margin017.base PlotScale.eighteenthJump
+theorem margin019 : Clears eighteenthEntry nineteenthEntry :=
+  shadow margin018.base byQ program PlotScale.nineteenthJump
+theorem margin020 : Clears nineteenthEntry twentiethEntry :=
+  ofUnit margin019.base PlotScale.twentiethJump
+theorem margin021 : Clears twentiethEntry twentyFirstEntry :=
+  shadow margin020.base byQ program PlotScale.twentyFirstJump
+theorem margin022 : Clears twentyFirstEntry twentySecondEntry :=
+  shadow margin021.base byArrow layers PlotScale.twentySecondJump
+theorem margin023 : Clears twentySecondEntry twentyThirdEntry :=
+  ofUnit margin022.base PlotScale.twentyThirdJump
+theorem margin024 : Clears twentyThirdEntry twentyFourthEntry :=
+  ofUnit margin023.base PlotScale.twentyFourthJump
+theorem margin025 : Clears twentyFourthEntry twentyFifthEntry :=
+  ofUnit margin024.base PlotScale.twentyFifthJump
+theorem margin026 : Clears twentyFifthEntry twentySixthEntry :=
+  shadow margin025.base direct count PlotScale.twentySixthJump
+theorem margin027 : Clears twentySixthEntry twentySeventhEntry :=
+  ofUnit margin026.base PlotScale.twentySeventhJump
+theorem margin028 : Clears twentySeventhEntry twentyEighthEntry :=
+  shadow margin027.base byArrow block PlotScale.twentyEighthJump
+theorem margin029 : Clears twentyEighthEntry twentyNinthEntry :=
+  ofUnit margin028.base PlotScale.twentyNinthJump
+theorem margin030 : Clears twentyNinthEntry thirtiethEntry :=
+  ofUnit margin029.base PlotScale.thirtiethJump
+theorem margin031 : Clears thirtiethEntry thirtyFirstEntry :=
+  ofUnit margin030.base PlotScale.thirtyFirstJump
+theorem margin032 : Clears thirtyFirstEntry thirtySecondEntry :=
+  shadow margin031.base byArrow block PlotScale.thirtySecondJump
+theorem margin033 : Clears thirtySecondEntry thirtyThirdEntry :=
+  ofUnit margin032.base PlotScale.thirtyThirdJump
+theorem margin034 : Clears thirtyThirdEntry thirtyFourthEntry :=
+  ofUnit margin033.base PlotScale.thirtyFourthJump
+theorem margin035 : Clears thirtyFourthEntry thirtyFifthEntry :=
+  shadow margin034.base byQ program PlotScale.thirtyFifthJump
+theorem margin036 : Clears thirtyFifthEntry thirtySixthEntry :=
+  shadow margin035.base byQ program PlotScale.thirtySixthJump
+theorem margin037 : Clears thirtySixthEntry thirtySeventhEntry :=
+  ofUnit margin036.base PlotScale.thirtySeventhJump
+theorem margin038 : Clears thirtySeventhEntry thirtyEighthEntry :=
+  ofUnit margin037.base PlotScale.thirtyEighthJump
+theorem margin039 : Clears thirtyEighthEntry thirtyNinthEntry :=
+  ofUnit margin038.base PlotScale.thirtyNinthJump
+theorem margin040 : Clears thirtyNinthEntry fortiethEntry :=
+  shadow margin039.base byQ program PlotScale.fortiethJump
+theorem margin041 : Clears fortiethEntry fortyFirstEntry :=
+  shadow margin040.base byArrow stackBound PlotScale.fortyFirstJump
+theorem margin042 : Clears fortyFirstEntry fortySecondEntry :=
+  ofUnit margin041.base PlotScale.fortySecondJump
+theorem margin043 : Clears fortySecondEntry fortyThirdEntry :=
+  ofUnit margin042.base PlotScale.fortyThirdJump
+theorem margin044 : Clears fortyThirdEntry fortyFourthEntry :=
+  shadow margin043.base byQ program PlotScale.fortyFourthJump
+theorem margin045 : Clears fortyFourthEntry fortyFifthEntry :=
+  ofUnit margin044.base PlotScale.fortyFifthJump
+theorem margin046 : Clears fortyFifthEntry fortySixthEntry :=
+  ofUnit margin045.base PlotScale.fortySixthJump
+theorem margin047 : Clears fortySixthEntry fortySeventhEntry :=
+  shadow margin046.base byQ program PlotScale.fortySeventhJump
+theorem margin048 : Clears fortySeventhEntry fortyEighthEntry :=
+  ofUnit margin047.base PlotScale.fortyEighthJump
+theorem margin049 : Clears fortyEighthEntry fortyNinthEntry :=
+  ofUnit margin048.base PlotScale.fortyNinthJump
+theorem margin050 : Clears fortyNinthEntry fiftiethEntry :=
+  ofUnit margin049.base PlotScale.fiftiethJump
+theorem margin051 : Clears fiftiethEntry fiftyFirstEntry :=
+  shadow margin050.base byQ program PlotScale.fiftyFirstJump
+theorem margin052 : Clears fiftyFirstEntry fiftySecondEntry :=
+  shadow margin051.base byArrow branching PlotScale.fiftySecondJump
+theorem margin053 : Clears fiftySecondEntry fiftyThirdEntry :=
+  ofUnit margin052.base PlotScale.fiftyThirdJump
+theorem margin054 : Clears fiftyThirdEntry fiftyFourthEntry :=
+  shadow margin053.base byArrow arrow PlotScale.fiftyFourthJump
+theorem margin055 : Clears fiftyFourthEntry fiftyFifthEntry :=
+  shadow margin054.base byQ program PlotScale.fiftyFifthJump
+theorem margin056 : Clears fiftyFifthEntry fiftySixthEntry :=
+  ofUnit margin055.base PlotScale.fiftySixthJump
+theorem margin057 : Clears fiftySixthEntry fiftySeventhEntry :=
+  shadow margin056.base byQ program PlotScale.fiftySeventhJump
+theorem margin058 : Clears fiftySeventhEntry fiftyEighthEntry :=
+  shadow margin057.base byQ program PlotScale.fiftyEighthJump
+theorem margin059 : Clears fiftyEighthEntry fiftyNinthEntry :=
+  ofUnit margin058.base PlotScale.fiftyNinthJump
+theorem margin060 : Clears fiftyNinthEntry sixtiethEntry :=
+  shadow margin059.base byV long PlotScale.sixtiethJump
+theorem margin061 : Clears sixtiethEntry sixtyFirstEntry :=
+  shadow margin060.base byQ program PlotScale.sixtyFirstJump
+theorem margin062 : Clears sixtyFirstEntry sixtySecondEntry :=
+  ofUnit margin061.base PlotScale.sixtySecondJump
+theorem margin063 : Clears sixtySecondEntry sixtyThirdEntry :=
+  shadow margin062.base byQ program PlotScale.sixtyThirdJump
+theorem margin064 : Clears sixtyThirdEntry sixtyFourthEntry :=
+  shadow margin063.base byV long PlotScale.sixtyFourthJump
+theorem margin065 : Clears sixtyFourthEntry sixtyFifthEntry :=
+  shadow margin064.base byZ programs PlotScale.sixtyFifthJump
+theorem margin066 : Clears sixtyFifthEntry sixtySixthEntry :=
+  shadow margin065.base byZ programs PlotScale.sixtySixthJump
+theorem margin067 : Clears sixtySixthEntry sixtySeventhEntry :=
+  ofUnit margin066.base PlotScale.sixtySeventhJump
+theorem margin068 : Clears sixtySeventhEntry sixtyEighthEntry :=
+  shadow margin067.base byZ programs PlotScale.sixtyEighthJump
+theorem margin069 : Clears sixtyEighthEntry sixtyNinthEntry :=
+  shadow margin068.base byZ programs PlotScale.sixtyNinthJump
+theorem margin070 : Clears sixtyNinthEntry seventiethEntry :=
+  shadow margin069.base byArrow branching PlotScale.seventiethJump
+theorem margin071 : Clears seventiethEntry seventyFirstEntry :=
+  shadow margin070.base byArrow branching PlotScale.seventyFirstJump
+theorem margin072 : Clears seventyFirstEntry seventySecondEntry :=
+  shadow margin071.base byZ programs PlotScale.seventySecondJump
+theorem margin073 : Clears seventySecondEntry seventyThirdEntry :=
+  shadow margin072.base byZ programs PlotScale.seventyThirdJump
+theorem margin074 : Clears seventyThirdEntry seventyFourthEntry :=
+  shadow margin073.base byZ programs PlotScale.seventyFourthJump
+theorem margin075 : Clears seventyFourthEntry seventyFifthEntry :=
+  shadow margin074.base byY deep PlotScale.seventyFifthJump
+theorem margin076 : Clears seventyFifthEntry seventySixthEntry :=
+  shadow margin075.base byY deep PlotScale.seventySixthJump
+theorem margin077 : Clears seventySixthEntry seventySeventhEntry :=
+  shadow margin076.base byY deep PlotScale.seventySeventhJump
+theorem margin078 : Clears seventySeventhEntry seventyEighthEntry :=
+  iterate margin077.base (scaleUp (fun _ => 1) _ margin077.base) PlotScale.seventyEighthJump
+theorem margin079 : Clears seventyEighthEntry seventyNinthEntry :=
+  iterate margin078.base (scaleUp (fun _ => 2) _ margin078.base) PlotScale.seventyNinthJump
+theorem margin080 : Clears seventyNinthEntry eightiethEntry :=
+  iterate margin079.base (scaleUp Summit.rank80 _ margin079.base) PlotScale.eightiethJump
+theorem margin081 : Clears eightiethEntry eightyFirstEntry :=
+  iterate margin080.base (scaleUp Summit.rank81 _ margin080.base) PlotScale.eightyFirstJump
+theorem margin082 : Clears eightyFirstEntry eightySecondEntry :=
+  iterate margin081.base (scaleUp Summit.rank82 _ margin081.base) PlotScale.eightySecondJump
+theorem margin083 : Clears eightySecondEntry eightyThirdEntry :=
+  iterate margin082.base (scaleUp Summit.rank83 _ margin082.base) PlotScale.eightyThirdJump
+theorem margin084 : Clears eightyThirdEntry eightyFourthEntry :=
+  iterate margin083.base (scaleUp Summit.rank84 _ margin083.base) PlotScale.eightyFourthJump
+theorem margin085 : Clears eightyFourthEntry eightyFifthEntry :=
+  iterate margin084.base (scaleUp Summit.rank85 _ margin084.base) PlotScale.eightyFifthJump
+theorem margin086 : Clears eightyFifthEntry eightySixthEntry :=
+  iterate margin085.base (scaleUp Summit.rank86 _ margin085.base) PlotScale.eightySixthJump
+theorem margin087 : Clears eightySixthEntry eightySeventhEntry :=
+  iterate margin086.base (scaleUp Summit.rank87 _ margin086.base) PlotScale.eightySeventhJump
+theorem margin088 : Clears eightySeventhEntry eightyEighthEntry :=
+  iterate margin087.base (scaleUp Summit.rank88 _ margin087.base) PlotScale.eightyEighthJump
+theorem margin089 : Clears eightyEighthEntry eightyNinthEntry :=
+  iterate margin088.base (scaleUp Summit.rank89 _ margin088.base) PlotScale.eightyNinthJump
+theorem margin090 : Clears eightyNinthEntry ninetiethEntry :=
+  iterate margin089.base (scaleUp Summit.rank90 _ margin089.base) PlotScale.ninetiethJump
+theorem margin091 : Clears ninetiethEntry ninetyFirstEntry :=
+  iterate margin090.base (scaleUp Summit.rank91 _ margin090.base) PlotScale.ninetyFirstJump
+
+open StrictOrder
+set_option maxRecDepth 8192 in
+theorem allMargins : List.Pairwise Clears values :=
+  prepend margin002 <|
+  prepend margin003 <|
+  prepend margin004 <|
+  prepend margin005 <|
+  prepend margin006 <|
+  prepend margin007 <|
+  prepend margin008 <|
+  prepend margin009 <|
+  prepend margin010 <|
+  prepend margin011 <|
+  prepend margin012 <|
+  prepend margin013 <|
+  prepend margin014 <|
+  prepend margin015 <|
+  prepend margin016 <|
+  prepend margin017 <|
+  prepend margin018 <|
+  prepend margin019 <|
+  prepend margin020 <|
+  prepend margin021 <|
+  prepend margin022 <|
+  prepend margin023 <|
+  prepend margin024 <|
+  prepend margin025 <|
+  prepend margin026 <|
+  prepend margin027 <|
+  prepend margin028 <|
+  prepend margin029 <|
+  prepend margin030 <|
+  prepend margin031 <|
+  prepend margin032 <|
+  prepend margin033 <|
+  prepend margin034 <|
+  prepend margin035 <|
+  prepend margin036 <|
+  prepend margin037 <|
+  prepend margin038 <|
+  prepend margin039 <|
+  prepend margin040 <|
+  prepend margin041 <|
+  prepend margin042 <|
+  prepend margin043 <|
+  prepend margin044 <|
+  prepend margin045 <|
+  prepend margin046 <|
+  prepend margin047 <|
+  prepend margin048 <|
+  prepend margin049 <|
+  prepend margin050 <|
+  prepend margin051 <|
+  prepend margin052 <|
+  prepend margin053 <|
+  prepend margin054 <|
+  prepend margin055 <|
+  prepend margin056 <|
+  prepend margin057 <|
+  prepend margin058 <|
+  prepend margin059 <|
+  prepend margin060 <|
+  prepend margin061 <|
+  prepend margin062 <|
+  prepend margin063 <|
+  prepend margin064 <|
+  prepend margin065 <|
+  prepend margin066 <|
+  prepend margin067 <|
+  prepend margin068 <|
+  prepend margin069 <|
+  prepend margin070 <|
+  prepend margin071 <|
+  prepend margin072 <|
+  prepend margin073 <|
+  prepend margin074 <|
+  prepend margin075 <|
+  prepend margin076 <|
+  prepend margin077 <|
+  prepend margin078 <|
+  prepend margin079 <|
+  prepend margin080 <|
+  prepend margin081 <|
+  prepend margin082 <|
+  prepend margin083 <|
+  prepend margin084 <|
+  prepend margin085 <|
+  prepend margin086 <|
+  prepend margin087 <|
+  prepend margin088 <|
+  prepend margin089 <|
+  prepend margin090 <|
+  prepend margin091 <|
+  List.pairwise_singleton _ _
+
+theorem allGaps : List.Pairwise (fun a b => 2^a < b) (gaps values) :=
+  (faster allMargins).1
+
+theorem allRatios : List.Pairwise (fun a b => 2^a < b) (ratios values) :=
+  (faster allMargins).2
+
+theorem increasingGaps : List.Pairwise Nat.lt (gaps values) := increase allGaps
+theorem increasingRatios : List.Pairwise Nat.lt (ratios values) := increase allRatios
+
+theorem gapCount : (gaps values).length = 90 := by
+  rw [(sizes _).1,StrictOrder.count]
+
+end TreeColors.Acceleration
+
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
 #print axioms TreeColors.arrowComparison
@@ -1418,6 +1833,105 @@ end TreeColors.StrictOrder
 #print axioms TreeColors.thirdCount
 #print axioms TreeColors.thirdScale
 #print axioms TreeColors.towerComparison
+#print axioms TreeColors.Acceleration.ofUnit
+#print axioms TreeColors.Acceleration.stride
+#print axioms TreeColors.Acceleration.faster
+#print axioms TreeColors.Acceleration.allMargins
+#print axioms TreeColors.Acceleration.allGaps
+#print axioms TreeColors.Acceleration.allRatios
+#print axioms TreeColors.Acceleration.increasingGaps
+#print axioms TreeColors.Acceleration.increasingRatios
+#print axioms TreeColors.Acceleration.gapCount
+#print axioms TreeColors.Acceleration.margin002
+#print axioms TreeColors.Acceleration.margin003
+#print axioms TreeColors.Acceleration.margin004
+#print axioms TreeColors.Acceleration.margin005
+#print axioms TreeColors.Acceleration.margin006
+#print axioms TreeColors.Acceleration.margin007
+#print axioms TreeColors.Acceleration.margin008
+#print axioms TreeColors.Acceleration.margin009
+#print axioms TreeColors.Acceleration.margin010
+#print axioms TreeColors.Acceleration.margin011
+#print axioms TreeColors.Acceleration.margin012
+#print axioms TreeColors.Acceleration.margin013
+#print axioms TreeColors.Acceleration.margin014
+#print axioms TreeColors.Acceleration.margin015
+#print axioms TreeColors.Acceleration.margin016
+#print axioms TreeColors.Acceleration.margin017
+#print axioms TreeColors.Acceleration.margin018
+#print axioms TreeColors.Acceleration.margin019
+#print axioms TreeColors.Acceleration.margin020
+#print axioms TreeColors.Acceleration.margin021
+#print axioms TreeColors.Acceleration.margin022
+#print axioms TreeColors.Acceleration.margin023
+#print axioms TreeColors.Acceleration.margin024
+#print axioms TreeColors.Acceleration.margin025
+#print axioms TreeColors.Acceleration.margin026
+#print axioms TreeColors.Acceleration.margin027
+#print axioms TreeColors.Acceleration.margin028
+#print axioms TreeColors.Acceleration.margin029
+#print axioms TreeColors.Acceleration.margin030
+#print axioms TreeColors.Acceleration.margin031
+#print axioms TreeColors.Acceleration.margin032
+#print axioms TreeColors.Acceleration.margin033
+#print axioms TreeColors.Acceleration.margin034
+#print axioms TreeColors.Acceleration.margin035
+#print axioms TreeColors.Acceleration.margin036
+#print axioms TreeColors.Acceleration.margin037
+#print axioms TreeColors.Acceleration.margin038
+#print axioms TreeColors.Acceleration.margin039
+#print axioms TreeColors.Acceleration.margin040
+#print axioms TreeColors.Acceleration.margin041
+#print axioms TreeColors.Acceleration.margin042
+#print axioms TreeColors.Acceleration.margin043
+#print axioms TreeColors.Acceleration.margin044
+#print axioms TreeColors.Acceleration.margin045
+#print axioms TreeColors.Acceleration.margin046
+#print axioms TreeColors.Acceleration.margin047
+#print axioms TreeColors.Acceleration.margin048
+#print axioms TreeColors.Acceleration.margin049
+#print axioms TreeColors.Acceleration.margin050
+#print axioms TreeColors.Acceleration.margin051
+#print axioms TreeColors.Acceleration.margin052
+#print axioms TreeColors.Acceleration.margin053
+#print axioms TreeColors.Acceleration.margin054
+#print axioms TreeColors.Acceleration.margin055
+#print axioms TreeColors.Acceleration.margin056
+#print axioms TreeColors.Acceleration.margin057
+#print axioms TreeColors.Acceleration.margin058
+#print axioms TreeColors.Acceleration.margin059
+#print axioms TreeColors.Acceleration.margin060
+#print axioms TreeColors.Acceleration.margin061
+#print axioms TreeColors.Acceleration.margin062
+#print axioms TreeColors.Acceleration.margin063
+#print axioms TreeColors.Acceleration.margin064
+#print axioms TreeColors.Acceleration.margin065
+#print axioms TreeColors.Acceleration.margin066
+#print axioms TreeColors.Acceleration.margin067
+#print axioms TreeColors.Acceleration.margin068
+#print axioms TreeColors.Acceleration.margin069
+#print axioms TreeColors.Acceleration.margin070
+#print axioms TreeColors.Acceleration.margin071
+#print axioms TreeColors.Acceleration.margin072
+#print axioms TreeColors.Acceleration.margin073
+#print axioms TreeColors.Acceleration.margin074
+#print axioms TreeColors.Acceleration.margin075
+#print axioms TreeColors.Acceleration.margin076
+#print axioms TreeColors.Acceleration.margin077
+#print axioms TreeColors.Acceleration.margin078
+#print axioms TreeColors.Acceleration.margin079
+#print axioms TreeColors.Acceleration.margin080
+#print axioms TreeColors.Acceleration.margin081
+#print axioms TreeColors.Acceleration.margin082
+#print axioms TreeColors.Acceleration.margin083
+#print axioms TreeColors.Acceleration.margin084
+#print axioms TreeColors.Acceleration.margin085
+#print axioms TreeColors.Acceleration.margin086
+#print axioms TreeColors.Acceleration.margin087
+#print axioms TreeColors.Acceleration.margin088
+#print axioms TreeColors.Acceleration.margin089
+#print axioms TreeColors.Acceleration.margin090
+#print axioms TreeColors.Acceleration.margin091
 #print axioms TreeColors.StrictOrder.literal
 #print axioms TreeColors.StrictOrder.ordinary
 #print axioms TreeColors.StrictOrder.check

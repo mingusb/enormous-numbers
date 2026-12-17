@@ -34,6 +34,9 @@ def prepare():
         proof = archive.read('Standalone.lean')
         if sha256(proof).hexdigest() != info['standalone_sha256'] or proof != (HERE/'lean'/'Standalone.lean').read_bytes():
             raise ValueError('Standalone mismatch')
+    for theorem in ('allMargins','allGaps','allRatios','increasingGaps','increasingRatios','gapCount'):
+        if 'TreeColors.Acceleration.' + theorem not in info['module_axioms']:
+            raise ValueError('Missing growth theorem ' + theorem)
     dt = datetime.fromisoformat(info['checked_utc']).astimezone(ZoneInfo('America/Denver'))
     variables = {'editiondate':dt.strftime('%d %B %Y'), 'totalrecords':n, 'recordid':f'{n:03}', 'prevnum':n-1,'jumpdepth':n-77,
                  'leanversion':info['lean'], 'digestfirst':digest[:32], 'digestlast':digest[32:]}
@@ -111,6 +114,9 @@ def render():
             raise ValueError('Missing verification or bibliography page')
         if '?'*2 in ''.join(p.get_text() for p in doc):
             raise ValueError('Unresolved cross-reference')
+    key = json.loads((HERE/'verification.json').read_text()).get('edition_key',f'{n:03}')
+    if not re.fullmatch(f'{n:03}'+r'(?:-[a-f0-9]{12})?',key):
+        raise ValueError('Invalid archive key')
     for path in [HERE/'FiniteRecords.pdf']:
         if not path.parent.is_dir():
             continue
