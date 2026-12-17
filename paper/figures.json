@@ -398,5 +398,13 @@
       "ColorPolynomial:Pair Dye points all size fiftiethEntry",
       "ColorPolynomial:present"
     ]
+  ],
+  [
+    "Sensors",
+    "M(n)",
+    [
+      "ColorSensors:Test Panel distance same reliable",
+      "ColorSensors:size fiftyFirstEntry simplex"
+    ]
   ]
 ]

@@ -169,6 +169,9 @@ import ColorDescent
 import ColorFocus
 import ColorReserves
 import ColorConstellation
+import ColorSensors
+import ColorPlotkin
+import ColorRigidity
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -281,6 +284,8 @@ theorem link049 : fortyEighthEntry < fortyNinthEntry := fortyNinthWins
 theorem chain049 : entry < fortyNinthEntry := Nat.lt_trans chain048 link049
 theorem link050 : fortyNinthEntry < fiftiethEntry := fiftiethWins
 theorem chain050 : entry < fiftiethEntry := Nat.lt_trans chain049 link050
+theorem link051 : fiftiethEntry < fiftyFirstEntry := fiftyFirstWins
+theorem chain051 : entry < fiftyFirstEntry := Nat.lt_trans chain050 link051
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -871,4 +876,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Powers.obstruction
 #print axioms TreeColors.Powers.lower
 #print axioms TreeColors.PlotScale.fiftiethJump
-#print axioms TreeColors.Certificate.chain050
+#print axioms TreeColors.fiftyFirstEntry
+#print axioms TreeColors.fiftyFirstWins
+#print axioms TreeColors.Sensors.visible
+#print axioms TreeColors.Sensors.residue
+#print axioms TreeColors.Sensors.apart
+#print axioms TreeColors.Sensors.begins
+#print axioms TreeColors.Sensors.dist
+#print axioms TreeColors.Sensors.enough
+#print axioms TreeColors.Sensors.line
+#print axioms TreeColors.Sensors.budget
+#print axioms TreeColors.Sensors.diagonal
+#print axioms TreeColors.Sensors.necessary
+#print axioms TreeColors.Sensors.sharp
+#print axioms TreeColors.Sensors.rigid
+#print axioms TreeColors.Sensors.huge
+#print axioms TreeColors.PlotScale.fiftyFirstJump
+#print axioms TreeColors.Certificate.chain051

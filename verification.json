@@ -1,14 +1,14 @@
 {
-  "record": 50,
-  "entry": "fiftiethEntry",
-  "checked_utc": "2026-12-17T12:28:50+00:00",
+  "record": 51,
+  "entry": "fiftyFirstEntry",
+  "checked_utc": "2026-12-17T12:34:59+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "44af8cbcc757c880ccc8676199ce89717048f8f19dc32ff7fba295a202fdbe63",
-  "standalone_sha256": "7edeb3ae291382bf0aa13c4f53329291161dff4c140e6fed64ee5ccef03df364",
+  "bundle_sha256": "9450c7655b3bec4f60c172c13ac1a494cfc596a67ea06570b5c50c9c4e9a68d3",
+  "standalone_sha256": "169e913c8d1ee0b1e1de75bc74629ed7b5c101aeb2a430d61594f41f00b84d00",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 590,
+  "standalone_reports": 606,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -2808,7 +2808,85 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain050": [
+    "TreeColors.fiftyFirstEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.fiftyFirstWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sensors.visible": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sensors.residue": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sensors.apart": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sensors.begins": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sensors.dist": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sensors.enough": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sensors.line": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sensors.budget": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sensors.diagonal": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sensors.necessary": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sensors.sharp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sensors.rigid": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Sensors.huge": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.fiftyFirstJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain051": [
       "Classical.choice",
       "Quot.sound",
       "propext"

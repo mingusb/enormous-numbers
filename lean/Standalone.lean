@@ -20784,6 +20784,383 @@ theorem fiftiethWins : fortyNinthEntry < fiftiethEntry :=
 end
 end TreeColors
 
+/- ColorSensors.lean -/
+namespace TreeColors
+noncomputable section
+namespace Sensors
+open Suite Query Lot
+
+abbrev Test := Nat → Bool
+abbrev Panel := List Test
+def distance (L : Panel) (x y : Nat) := tally L (fun f => f x ≠ f y)
+def same (n x y : Nat) :=
+  ∀ f, Allowed n f → ∀ z : Nat, f (z+x).testBit = f (z+y).testBit
+def reliable (n : Nat) (L : Panel) :=
+  ∀ x y, 2*distance L x y ≤ L.length → same n x y
+
+def size (n) := minimum (fun k => ∃ L, reliable n L ∧ L.length = k)
+
+end Sensors
+
+def fiftyFirstEntry := Sensors.size fiftiethEntry
+
+namespace Sensors
+open Suite Lot
+
+theorem visible {n x y} (s : x ≤ y) (h : same n x y) : 2^horizon n ∣ y-x := by
+  apply (Dial.silence n (y-x)).mp
+  intro f e z
+  have v := Dial.times (Dial.quiet (Nat.dvd_refl (2^horizon n))) x f e
+  have t := Nat.le_mul_of_pos_left x (Nat.pow_pos (by decide : 0 < 2) (n:=horizon n))
+  have o := h _ e (z+2^horizon n*x-x)
+  rw [show z+2^horizon n*x-x+x=z+2^horizon n*x by omega,
+    show z+2^horizon n*x-x+y=(z+(y-x))+2^horizon n*x by omega,v,v] at o
+  exact o.symm
+
+theorem residue {n x y} (v : x%2^horizon n = y%2^horizon n) : same n x y := by
+  intro f e z
+  apply universal n _ e
+  apply Dial.equalMod.mpr
+  rw [Nat.add_mod,Nat.add_mod z y,v]
+
+theorem apart {n x y} (a : x < 2^horizon n) (b : y < 2^horizon n)
+    (g : same n x y) : x = y := by
+  rcases Nat.lt_trichotomy x y with u|u|u
+  · have w := Nat.le_of_dvd (by omega : 0 < y-x) (visible (Nat.le_of_lt u) g)
+    omega
+  · exact u
+  have v : same n y x := fun f e z => (g f e z).symm
+  have w := Nat.le_of_dvd (by omega : 0 < x-y) (visible (Nat.le_of_lt u) v)
+  omega
+
+def simplex : Nat → Panel
+  | 0 => [fun _ => false]
+  | k+1 =>
+    (simplex k).map (fun f x => f (x/2)) ++
+    (simplex k).map (fun f x => (x.testBit 0) ^^ f (x/2))
+
+theorem begins (k) : ∃ L : Panel, simplex k = (fun _ => false)::L ∧ L.length+1 = 2^k := by
+  induction k with
+  | zero => exact ⟨[],rfl,rfl⟩
+  | succ k ih =>
+    obtain ⟨L,t,e⟩ := ih
+    rw [simplex,t,List.map_cons,List.cons_append]
+    refine ⟨_,rfl,?_⟩
+    simp only [List.length_append,List.length_map,List.length_cons,Nat.pow_succ]
+    omega
+
+theorem dist (k x y) (h : x%2^k ≠ y%2^k) : 2*distance (simplex k) x y = 2^k := by
+  induction k generalizing x y with
+  | zero => rw [Nat.pow_zero] at h;omega
+  | succ k ih =>
+    unfold distance
+    rw [simplex,tallyDouble,tallyMap,tallyMap]
+    by_cases s : x.testBit 0 = y.testBit 0
+    · have t : x/2%2^k ≠ y/2%2^k := by
+        intro g
+        apply h
+        apply Dial.equalMod.mp
+        rintro (_|i) b
+        · exact s
+        rw [Nat.testBit_succ,Nat.testBit_succ]
+        exact Dial.equalMod.mpr g _ (by omega)
+      have u := ih _ _ t
+      unfold distance at u
+      have m (a b c : Bool) : ((a ^^ b) ≠ (a ^^ c)) = (b ≠ c) := by
+        cases a <;> cases b <;> cases c <;> simp
+      simp only [s,m,Nat.pow_succ]
+      omega
+    rw [tally,tally,← sumAdd]
+    apply Eq.trans (b := 2 * sum (simplex k) (fun _ => 1))
+    · apply congrArg (fun f => 2 * sum (simplex k) f)
+      funext f
+      dsimp only
+      have z (a b c d : Bool) (v : a ≠ b) :
+          (a ^^ c) ≠ (b ^^ d) ↔ c = d := by
+        cases a <;> cases b <;> cases c <;> cases d <;> simp_all
+      simp only [z _ _ _ _ s]
+      split <;> grind
+    rw [Wire.const]
+    obtain ⟨L,v,e⟩ := begins k
+    rw [v,List.length_cons,Nat.mul_one,e,Nat.pow_succ,Nat.mul_comm]
+
+theorem enough (n) : ∃ L, reliable n L ∧ L.length+1 = 2^horizon n := by
+  obtain ⟨L,v,e⟩ := begins (horizon n)
+  refine ⟨L,?_,e⟩
+  intro x y h
+  apply residue
+  apply Classical.byContradiction
+  intro q
+  have u := dist _ _ _ q
+  rw [v] at u
+  simp only [distance,tally,sumStep,ne_eq,not_true_eq_false,ite_false,Nat.zero_add] at u h
+  omega
+
+end Sensors
+
+end
+end TreeColors
+
+/- ColorPlotkin.lean -/
+namespace TreeColors
+noncomputable section
+namespace Sensors
+open Lot Suite
+
+def pairs (m : Nat) (f : Nat → Nat → Nat) :=
+  sum (List.range m) (fun i => sum (List.range m) (f i))
+
+def weight (f : Test) (b : Bool) (m : Nat) :=
+  sum (List.range m) (fun i => if f i = b then 1 else 0)
+
+def scores (L : Panel) := fun x y => 2*distance L x y
+
+theorem binary (m) (f : Test) : weight f true m + weight f false m = m := by
+  rw [weight,weight,← sumAdd]
+  have v : (fun i => (if f i = true then 1 else 0) + (if f i = false then 1 else 0)) =
+      fun _ => (1:Nat) := by
+    funext i;cases f i <;> rfl
+  simp only [v,Wire.const,List.length_range,Nat.mul_one]
+
+theorem products (m) (f : Test) :
+    pairs m (scores [f]) = 4*(weight f true m)*(weight f false m) := by
+  let r := List.range m
+  have u (i) :
+      sum r (scores [f] i) =
+      (if f i = true then 1 else 0) * (weight f false m * 2) +
+      (if f i = false then 1 else 0) * (weight f true m * 2) := by
+    cases e : f i with
+    | true =>
+      simp only [ite_true,Bool.true_eq_false,ite_false,Nat.one_mul,Nat.zero_mul,Nat.add_zero]
+      rw [weight,← sumMul]
+      apply congrArg (sum r)
+      funext j
+      simp [scores,distance,tally,Lot.sum,e]
+      cases f j <;> simp
+    | false =>
+      simp only [ite_true,Bool.false_eq_true,ite_false,Nat.one_mul,Nat.zero_mul,Nat.zero_add]
+      rw [weight,← sumMul]
+      apply congrArg (sum r)
+      funext j
+      simp [scores,distance,tally,Lot.sum,e]
+      cases f j <;> simp
+  change sum r (fun i => sum r (scores [f] i)) = _
+  rw [show (fun i => sum r (scores [f] i)) =
+    (fun i => (if f i = true then 1 else 0) * (weight f false m * 2) +
+    (if f i = false then 1 else 0) * (weight f true m * 2)) by funext;apply u]
+  rw [sumAdd,sumMul,sumMul]
+  change weight f true m * (weight f false m * 2) +
+    weight f false m * (weight f true m * 2) = _
+  grind
+
+theorem pairSum (m) (f g : Nat → Nat → Nat) :
+    pairs m (fun x y => f x y + g x y) = pairs m f + pairs m g := by
+  simp only [pairs,sumAdd]
+
+theorem line (m) (f : Test) :
+    pairs m (scores [f]) ≤ m*m ∧
+      (pairs m (scores [f]) = m*m → weight f true m = weight f false m) := by
+  rw [products]
+  have g := binary m f
+  generalize weight f true m = x at g ⊢
+  generalize weight f false m = y at g ⊢
+  rcases Nat.le_total x y with h|h
+  · obtain ⟨r,rfl⟩ := Nat.exists_eq_add_of_le h
+    subst m
+    have s : r=0 ∨ 0 < r*r := by
+      by_cases v : r=0
+      · exact .inl v
+      exact .inr (Nat.mul_pos (by omega) (by omega))
+    grind
+  obtain ⟨r,rfl⟩ := Nat.exists_eq_add_of_le h
+  subst m
+  have s : r=0 ∨ 0 < r*r := by
+    by_cases v : r=0
+    · exact .inl v
+    exact .inr (Nat.mul_pos (by omega) (by omega))
+  grind
+
+theorem budget (m) (L : Panel) :
+    pairs m (scores L) ≤ L.length*(m*m) ∧ (pairs m (scores L) = L.length*(m*m) →
+      ∀ f ∈ L, weight f true m = weight f false m) := by
+  induction L with
+  | nil =>
+    have t (i) : scores [] i = fun _ => 0 := by
+      funext; simp [scores,distance,tally,sum]
+    simp [pairs,t,Wire.const]
+  | cons f L ih =>
+    have e : scores (f::L) = fun x y => scores [f] x y + scores L x y := by
+      funext x y
+      simp [scores,distance,tally,sum,Nat.mul_add]
+    rw [e,pairSum,List.length_cons,Nat.succ_mul]
+    have t := line m f
+    refine ⟨by omega,?_⟩
+    intro z r h
+    rcases List.mem_cons.mp h with rfl|h
+    · exact t.2 (by omega)
+    exact ih.2 (by omega) _ h
+
+def diag (k x y : Nat) := if x = y then k else 0
+
+theorem face {x m} (e : x < m) (k) : sum (List.range m) (diag k x) = k := by
+  induction m with
+  | zero => omega
+  | succ m ih =>
+    rw [List.range_succ,Wire.join,sumStep]
+    by_cases t : x < m
+    · rw [ih t,diag,ite_eq_right (Nat.ne_of_lt t)]
+      simp [sum]
+    have z : sum (List.range m) (diag k x) = 0 := by
+      have v : (List.range m).map (diag k x) = (List.range m).map (fun _ => 0) := by
+        apply List.map_inj_left.mpr
+        intro i h
+        rw [diag,ite_eq_right (by have := List.mem_range.mp h;omega)]
+      change ((List.range m).map (diag k x)).sum = _
+      rw [v]
+      exact (Wire.const _ 0).trans (Nat.mul_zero _)
+    rw [z,diag,ite_eq_left (by omega)]
+    simp [sum]
+
+theorem diagonal (m k) : pairs m (diag k) = m*k := by
+  have v : (List.range m).map (fun x => sum (List.range m) (diag k x)) =
+      (List.range m).map (fun _ => k) :=
+    List.map_inj_left.mpr (fun _ e => face (List.mem_range.mp e) _)
+  unfold pairs
+  exact (congrArg List.sum v).trans ((Wire.const _ _).trans (by simp))
+
+end Sensors
+
+end
+end TreeColors
+
+/- ColorRigidity.lean -/
+namespace TreeColors
+noncomputable section
+namespace Sensors
+open Lot Suite PlotScale
+
+theorem equality {f g : Nat → Nat} (m) (h : ∀ i, i < m → f i ≤ g i) :
+    sum (List.range m) f ≤ sum (List.range m) g ∧
+    (sum (List.range m) f = sum (List.range m) g → ∀ i, i < m → f i = g i) := by
+  induction m with
+  | zero => simp [sum]
+  | succ m ih =>
+    have e := ih (fun i p => h i (by omega))
+    have t := h m (Nat.lt_succ_self m)
+    rw [List.range_succ,Wire.join,Wire.join,sumStep,sumStep,
+      show sum [] f = 0 by rfl,show sum [] g = 0 by rfl]
+    refine ⟨by omega,?_⟩
+    intro b i l
+    by_cases s : i=m
+    · subst i;omega
+    exact e.2 (by omega) i (by omega)
+
+theorem bound {m k} (G : Nat → Nat → Nat) (e : ∀ x, x < m → ∀ y, y < m → k ≤ G x y) :
+    m*(m*k) ≤ pairs m G ∧
+      (m*(m*k) = pairs m G → ∀ x, x < m → ∀ y, y < m → k = G x y) := by
+  have u (x) (h : x < m) := equality (f:=fun _ => k) (g:=G x) m (e x h)
+  have z := equality (f:=fun _ => sum (List.range m) (fun _ => k))
+    (g:=fun x => sum (List.range m) (G x)) m (fun i v => (u _ v).1)
+  rw [Wire.const,List.length_range,Wire.const,List.length_range] at z
+  refine ⟨z.1,fun h x r => (u x r).2 ?_⟩
+  rw [Wire.const,List.length_range]
+  exact z.2 h x r
+
+variable {n m : Nat} {L : Panel}
+
+def bill (L : Panel) (x y : Nat) := scores L x y + diag (L.length+1) x y
+
+theorem account (m : Nat) (L) :
+    pairs m (bill L) = pairs m (scores L) + m*(L.length+1) := by
+  unfold bill
+  rw [pairSum,diagonal]
+
+theorem owes (h : reliable n L) :
+    ∀ x, x < 2^horizon n → ∀ y, y < 2^horizon n → L.length+1 ≤ bill L x y := by
+  intro x a y b
+  rw [bill,diag]
+  split
+  · exact Nat.le_add_left ..
+  next u =>
+    rw [Nat.add_zero]
+    exact Nat.lt_of_not_ge (fun v => u (apart a b (h x y v)))
+
+theorem necessary (h : reliable n L) : 2^horizon n ≤ L.length+1 := by
+  let m := 2^horizon n
+  have l := (bound _ (owes h)).1
+  rw [account] at l
+  have u := (budget m L).1
+  change m*(m*(L.length+1)) ≤ pairs m (scores L)+m*(L.length+1) at l
+  have v : m*m ≤ m*(L.length+1) := by grind
+  exact Nat.le_of_mul_le_mul_left v (Nat.pow_pos (by decide))
+
+theorem sharp (n) :
+    (∃ L, reliable n L ∧ L.length = size n) ∧ size n+1 = 2^horizon n := by
+  obtain ⟨L,h,e⟩ := enough n
+  obtain ⟨⟨T,a,t⟩,b⟩ := minimumSpec (P:=fun k => ∃ S, reliable n S ∧ S.length=k)
+    ⟨_,_,h,rfl⟩
+  have u : size n ≤ L.length := b _ ⟨_,h,rfl⟩
+  change T.length = size n at t
+  have v := necessary a
+  exact ⟨⟨T,a,t⟩,by omega⟩
+
+theorem rigid (h : reliable n L) (e : L.length = size n) :
+    let m := 2^horizon n
+    (∀ f ∈ L, weight f true m = weight f false m) ∧
+      ∀ x, x < m → ∀ y, y < m → x ≠ y → scores L x y = m := by
+  let t := 2^horizon n
+  have b : L.length+1 = t := by rw [e];exact (sharp _).2
+  obtain ⟨l,z⟩ := bound _ (owes h)
+  have u := budget t L
+  have q : t*(t*(L.length+1)) = pairs t (scores L)+t*(L.length+1) ∧
+      pairs t (scores L) = L.length*(t*t) := by
+    rw [account] at l
+    change t*(t*(L.length+1)) ≤ pairs t (scores L)+t*(L.length+1) at l
+    have g := u.1
+    have v : t*(t*(L.length+1)) = L.length*(t*t)+t*(L.length+1) := by
+      rw [← b];grind
+    omega
+  refine ⟨u.2 q.2,?_⟩
+  intro x a y r ne
+  have v := z (q.1.trans (account t L).symm) x a y r
+  rw [bill,diag,ite_eq_right ne,Nat.add_zero] at v
+  exact v.symm.trans b
+
+theorem huge {n} (h : 64 ≤ n) : 2^(2^repeatOp unit (Machine.best n) n) < size n := by
+  have g : n < Machine.best n := Machine.exceed (p:=.zero) (e:=.x)
+    (show 1+1 < n by omega) .vx
+  have q := Dial.span h
+  have v := Intervals.exponential (by omega : 4 ≤ n) g (Machine.best n-1)
+  rw [show Machine.best n-1+1 = Machine.best n by omega] at v
+  have u := Nat.pow_le_pow_right (by decide : 0 < 2)
+    (show 2^repeatOp unit (Machine.best n) n + 2 ≤ horizon n by omega)
+  rw [← (sharp n).2,Nat.pow_add] at u
+  have d : 0 < 2^(2^repeatOp unit (Machine.best n) n) := Nat.pow_pos (by decide)
+  omega
+
+theorem lower {n} (h : 64 ≤ n) : repeatOp unit (Machine.best n) n < size n :=
+  Nat.lt_trans Nat.lt_two_pow_self (Nat.lt_trans Nat.lt_two_pow_self (huge h))
+
+end Sensors
+
+theorem fiftiethLarge : 256 ≤ fiftiethEntry :=
+  Nat.le_trans fortyNinthLarge (Nat.le_of_lt fiftiethWins)
+
+namespace PlotScale
+theorem fiftyFirstJump : repeatOp unit (Machine.best fiftiethEntry) fiftiethEntry < fiftyFirstEntry :=
+  Sensors.lower (Nat.le_trans (by decide) fiftiethLarge)
+end PlotScale
+
+theorem fiftyFirstWins : fiftiethEntry < fiftyFirstEntry := by
+  have h := fiftiethLarge
+  have b : fiftiethEntry < Machine.best fiftiethEntry :=
+    Machine.exceed (p:=.zero) (e:=.x) (show 1+1 < fiftiethEntry by omega) .vx
+  exact Nat.lt_trans (PlotScale.steps (by omega) (by omega : 0 < Machine.best fiftiethEntry))
+    PlotScale.fiftyFirstJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -20883,6 +21260,8 @@ theorem link049 : fortyEighthEntry < fortyNinthEntry := fortyNinthWins
 theorem chain049 : entry < fortyNinthEntry := Nat.lt_trans chain048 link049
 theorem link050 : fortyNinthEntry < fiftiethEntry := fiftiethWins
 theorem chain050 : entry < fiftiethEntry := Nat.lt_trans chain049 link050
+theorem link051 : fiftiethEntry < fiftyFirstEntry := fiftyFirstWins
+theorem chain051 : entry < fiftyFirstEntry := Nat.lt_trans chain050 link051
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -21473,4 +21852,20 @@ end TreeColors.Certificate
 #print axioms TreeColors.Powers.obstruction
 #print axioms TreeColors.Powers.lower
 #print axioms TreeColors.PlotScale.fiftiethJump
-#print axioms TreeColors.Certificate.chain050
+#print axioms TreeColors.fiftyFirstEntry
+#print axioms TreeColors.fiftyFirstWins
+#print axioms TreeColors.Sensors.visible
+#print axioms TreeColors.Sensors.residue
+#print axioms TreeColors.Sensors.apart
+#print axioms TreeColors.Sensors.begins
+#print axioms TreeColors.Sensors.dist
+#print axioms TreeColors.Sensors.enough
+#print axioms TreeColors.Sensors.line
+#print axioms TreeColors.Sensors.budget
+#print axioms TreeColors.Sensors.diagonal
+#print axioms TreeColors.Sensors.necessary
+#print axioms TreeColors.Sensors.sharp
+#print axioms TreeColors.Sensors.rigid
+#print axioms TreeColors.Sensors.huge
+#print axioms TreeColors.PlotScale.fiftyFirstJump
+#print axioms TreeColors.Certificate.chain051

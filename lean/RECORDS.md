@@ -1,4 +1,4 @@
-# 50 finite records
+# 51 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -54,6 +54,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 48 | One colour for every graph | `fortyEighthEntry` | `fortyEighthWins` |
 | 49 | How long until most gamblers see no change? | `fortyNinthEntry` | `fortyNinthWins` |
 | 50 | One colour between groups of powers | `fiftiethEntry` | `fiftiethWins` |
+| 51 | Recovering a reading after half the sensors fail | `fiftyFirstEntry` | `fiftyFirstWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -432,3 +433,11 @@ Colour every pair of positions. Select separated groups, the first containing a 
 A finite-difference induction proves polynomial recurrence for finite families of integer-valued functions of bounded difference degree. Translated colour tables extend a collection of distinct colours until one repeats. An ultrafilter supporting arbitrarily long power configurations then gives infinitely many mutually compatible groups. Compactness gives a finite interval. The bases force the pair-colouring bound and the final group needs room for at least two to the nth power.
 
 Lean verifies `fortyNinthEntry < fiftiethEntry` by `fiftiethWins`. The proof bundle includes `ColorPolynomial.lean`, `ColorDescent.lean`, `ColorFocus.lean`, `ColorReserves.lean`, `ColorConstellation.lean`.
+
+## 51. Recovering a reading after half the sensors fail
+
+Binary sensors measure a nonnegative increment to a dial. Erase any half of the answers, rounding down. After the erasures, reveal the original dial reading and choose an observer from record 9. The surviving answers must determine what that observer reports after the increment.
+
+The observable increments have exactly two to the common horizon many classes. All nonempty binary parity checks achieve strict majority distance between distinct classes. Counting ordered pairs separated by each sensor proves exact minimality without assuming linearity. Every shortest panel splits representatives equally at each sensor, with the same distance between every two different representatives.
+
+Lean verifies `fiftiethEntry < fiftyFirstEntry` by `fiftyFirstWins`. The proof bundle includes `ColorSensors.lean`, `ColorPlotkin.lean`, `ColorRigidity.lean`.

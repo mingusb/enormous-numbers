@@ -1,0 +1,46 @@
+\recpage{Recovering a reading after half the sensors fail}
+A dial advances by an unknown nonnegative integer $x$. Each sensor
+reports a single bit about $x$. Someone erases up to half the readings,
+rounding down. We know which sensors failed. Only then do we learn
+the starting value $z$ and which observer from Section~9 must report
+on $z+x$. How many sensors suffice?
+
+\begin{method}{Smallest panel that tolerates erasures}
+\inputline{Observer budget $n$}
+\outputline{Exact minimum panel length}
+\State Find the shortest sufficient prefix length $h$ from Section~19
+\State $L\gets[\text{constant zero}]$
+\For{$i=1,\ldots,h$}
+  \State Replace each $f$ in $L$ by two tests on $x$
+  \State The first returns $f(\lfloor x/2\rfloor)$ and the second flips that bit if $x$ is odd
+\EndFor
+\State Delete the constant zero and return the remaining length
+\end{method}
+
+\subsection*{What the sensors must distinguish}
+Put $m=2^h$. Equal residues modulo $m$ give identical answers for
+every starting value. No two of $0,\ldots,m-1$ do. Otherwise the
+difference would be an invisible shift by Section~47. We can always
+raise the starting value by a multiple of $m$ to make it large enough.
+
+The construction gives the binary simplex code. At the first
+differing bit, each old test contributes one disagreement across its
+two descendants. Subsequent duplications preserve the proportion.
+Deleting the constant test leaves $m/2$ disagreements among $m-1$
+readings for any distinct residues.
+
+\subsection*{What every optimum must look like}
+Use the counting argument of Plotkin~\cite{plotkin}. On $b$ sensors
+each distinct pair must differ at more than $b/2$ positions, or erasing
+all differences would hide the distinction. One sensor splitting the
+$m$ representatives into groups of $a$ and $m-a$ separates $2a(m-a)$
+ordered pairs. Summing twice the distances gives
+\[
+  m(m-1)(b+1)\le 4\sum_{j=1}^{b}a_j(m-a_j)\le bm^2 .
+\]
+Hence $b\ge m-1$. Equality forces every split to be balanced and every
+distance between distinct representatives to be $m/2$.
+
+\bclaim{Fifty-first record.} At $n=A_{50}$, $A_{51}=2^h-1>2^{2^{\iter{J}{M(n)}(n)}}$.
+\cert{$A_{51}$ is \lean{fiftyFirstEntry}. See \lean{Sensors.sharp}, \lean{Sensors.rigid}
+and \lean{fiftyFirstWins}.}
