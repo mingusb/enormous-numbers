@@ -1,4 +1,4 @@
-# 54 finite records
+# 55 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -58,6 +58,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 52 | Alternating challenges on branching plans | `fiftySecondEntry` | `fiftySecondWins` |
 | 53 | Waiting for a simultaneous reset | `fiftyThirdEntry` | `fiftyThirdWins` |
 | 54 | When a chorus must fall silent | `fiftyFourthEntry` | `fiftyFourthWins` |
+| 55 | How often must a learner change its mind? | `fiftyFifthEntry` | `fiftyFifthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -468,3 +469,11 @@ Several finite machines must agree on one signal at each step. They cannot conti
 A repeated joint state would allow an infinite loop. A matching construction assigns a digit to each machine. The common signal names the digit to increment, and the other machines enforce all carries. With any one machine absent, the first absent digit can absorb carries forever. The threshold is exactly the number of joint states, maximized over permitted program outputs.
 
 Lean verifies `fiftyThirdEntry < fiftyFourthEntry` by `fiftyFourthWins`. The proof bundle includes `ColorChorus.lean`, `ColorBaton.lean`.
+
+## 55. How often must a learner change its mind?
+
+A controller reads an infinite stream, displaying one bit after each step. A rival sees only the prefix so far and must eventually agree forever on each stream. Of the controllers admitting a finite bound on revisions, which forces the most revisions even on the best rival?
+
+A witness decrements a counter only on seeing a one and displays its parity. A rival can follow the countdown, but an adversary can postpone each one until the rival has settled on the current all-zero continuation. Causality preserves the guesses already made. The resulting stream forces as many revisions as the starting count, even for rivals with unbounded computation.
+
+Lean verifies `fiftyFourthEntry < fiftyFifthEntry` by `fiftyFifthWins`. The proof bundle includes `ColorRevision.lean`, `ColorWaiting.lean`, `ColorRevisionsBound.lean`.

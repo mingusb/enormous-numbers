@@ -430,5 +430,13 @@
       "ColorChorus:Score fits beat infinite conflict",
       "ColorChorus:lasts limit fiftyFourthEntry;ColorBaton:baton"
     ]
+  ],
+  [
+    "Revise",
+    "M(n)",
+    [
+      "ColorRevision:Policy causal flips bit runs learns",
+      "ColorRevision:enough score worst fiftyFifthEntry;ColorRevisionsBound:rule counter"
+    ]
   ]
 ]

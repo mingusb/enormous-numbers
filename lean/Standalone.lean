@@ -22104,6 +22104,268 @@ theorem fiftyFourthWins : fiftyThirdEntry < fiftyFourthEntry := by
 end
 end TreeColors
 
+/- ColorRevision.lean -/
+namespace TreeColors
+noncomputable section
+namespace Revision
+open Query Machine Scan
+
+abbrev Policy := Tape → Nat → Bool
+def causal (p : Policy) := ∀ x y t, Agree t x y → p x t = p y t
+def flips (g : Tape) : Nat → Nat
+  | 0 => 0
+  | t+1 => flips g t + if g t = g (t+1) then 0 else 1
+def bit (s : Nat) := decide (s%2 = 1)
+
+def runs (n : Nat) (b : Box) (x : Tape) (s : Rate) :=
+  Eval b.p b.e n 0 0 (s 0) ∧ ∀ t, Scan.read b x t (s t) (s (t+1))
+def learns (n : Nat) (b : Box) (p : Policy) :=
+  causal p ∧ ∀ x, ∃ s, runs n b x s ∧ ∃ i, ∀ t, i ≤ t → p x t = bit (s t)
+def enough (n : Nat) (b : Box) (k : Nat) :=
+  ∃ p, learns n b p ∧ ∀ x t, flips (p x) t ≤ k
+def score (n : Nat) (b : Box) (k : Nat) :=
+  Size n b ∧ enough n b k ∧ ∀ j, enough n b j → k ≤ j
+def worst (n) := peak (fun k => ∃ b, score n b k)
+
+end Revision
+
+def fiftyFifthEntry := Revision.worst fiftyFourthEntry
+
+namespace Revision
+open Query Machine Scan
+
+theorem determinate {n b x s u} (a : runs n b x s) (v : runs n b x u) : s = u := by
+  funext t
+  induction t with
+  | zero => exact unique a.1 v.1
+  | succ t ih =>
+    have q := a.2 t
+    rw [ih] at q
+    exact unique q (v.2 t)
+
+theorem increasing (g : Tape) {u v} (h : u ≤ v) : flips g u ≤ flips g v := by
+  induction h with
+  | refl => exact Nat.le_refl _
+  | step _ ih => rw [flips];omega
+
+theorem charge (g : Tape) {u v} (h : u ≤ v) (r : g u ≠ g v) : flips g u < flips g v := by
+  induction h with
+  | refl => contradiction
+  | @step v l ih =>
+    rw [flips]
+    split
+    · rename_i e
+      exact ih (by rwa [e])
+    exact Nat.succ_le_succ (increasing g l)
+
+theorem settles (p : Policy) {k} (a : ∀ x t, flips (p x) t ≤ k) (x) :
+    ∃ i, ∀ t, i ≤ t → p x t = p x i := by
+  have q := hasPeak (P:=fun i => ∃ t, flips (p x) t = i)
+    (b:=k) (by rintro i ⟨t,rfl⟩;exact a x t) ⟨_,0,rfl⟩
+  obtain ⟨⟨u,e⟩,h⟩ := q
+  refine ⟨u,fun t l => ?_⟩
+  apply Classical.byContradiction
+  intro ne
+  have r := charge (p x) l (Ne.symm ne)
+  rw [e] at r
+  exact Nat.not_lt_of_ge (h _ ⟨t,rfl⟩) r
+
+theorem ceiling (n : Nat) : ∃ m, ∀ k, (∃ b, score n b k) → k ≤ m := by
+  let l := pool n
+  let boxes := l.flatMap (fun p => l.flatMap (fun e =>
+    l.flatMap (fun q => l.map (Box.mk p e q))))
+  obtain ⟨m,q⟩ := boundOn boxes (score n)
+    (fun _ _ _ p r => Nat.le_antisymm (p.2.2 _ r.2.1) (r.2.2 _ p.2.1))
+  refine ⟨m,?_⟩
+  rintro k ⟨b,p⟩
+  obtain ⟨u,v⟩ := p.1
+  apply q b _ k p
+  exact List.mem_flatMap.mpr ⟨b.p,cover n _ (by omega),List.mem_flatMap.mpr
+    ⟨b.e,cover n _ (by omega),List.mem_flatMap.mpr
+      ⟨b.q,cover n _ (by omega),List.mem_map.mpr ⟨b.d,cover n _ (by omega),rfl⟩⟩⟩⟩
+
+end Revision
+
+end
+end TreeColors
+
+/- ColorWaiting.lean -/
+namespace TreeColors
+noncomputable section
+namespace Revision
+open Query Machine Scan
+
+def left (k : Nat) (x : Tape) : Rate
+  | 0 => k
+  | t+1 => left k x t - (x (t+1)).toNat
+def track (k : Nat) (x : Tape) (t : Nat) := left k x (t-1)
+def mimic (k : Nat) : Policy := fun x t => bit (track k x t)
+
+theorem atStep (k) (x) {t} (p : 0 < t) :
+    track k x (t+1) = track k x t - (x t).toNat := by
+  cases t with
+  | zero => omega
+  | succ t => rfl
+
+theorem prefixOK (k) {x y t} (h : Agree t x y) : track k x t = track k y t := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    by_cases a : t = 0
+    · subst t;rfl
+    rw [atStep k x (by omega),atStep k y (by omega),h t (by omega),
+      ih (fun i p => h i (by omega))]
+
+theorem economical (k) (x t) : flips (mimic k x) t + track k x t ≤ k := by
+  induction t with
+  | zero => simp [flips,track,left]
+  | succ t ih =>
+    rw [flips]
+    by_cases g : 0 < t
+    · have s := atStep k x g
+      split
+      · omega
+      rename_i e
+      have v : track k x (t+1) ≠ track k x t :=
+        fun v => e (congrArg bit v.symm)
+      omega
+    rw [Nat.eq_zero_of_not_pos g]
+    simp [flips,mimic,track,left]
+
+def right (k : Nat) (p : Policy) :=
+  ∀ x, ∃ i, ∀ t, i ≤ t → p x t = bit (track k x t)
+def quiet (x : Tape) (i : Nat) := ∀ t, i ≤ t → x t = false
+
+theorem holds (k) {x i} (a : 0 < i) (z : quiet x i) {t} (h : i ≤ t) :
+    track k x t = track k x i := by
+  induction h with
+  | refl => rfl
+  | @step t u ih =>
+    rw [atStep k x (t:=t) (Nat.lt_of_lt_of_le a u),z _ u,ih]
+    rfl
+
+theorem matching {p : Policy} (c : causal p) {x y : Tape} {i} (h : Agree i x y) :
+    flips (p x) i = flips (p y) i := by
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    have l : Agree i x y := fun j e => h j (by omega)
+    rw [flips,flips,ih l,c _ _ _ l,c _ _ _ h]
+
+theorem toggle (r) : bit (r+1) ≠ bit r := by simp [bit];omega
+
+theorem force {p : Policy} {k} (c : causal p) (h : right k p) (r)
+    {x : Tape} {t} (a : 0 < t) (e : track k x t = r) (g : p x t = bit r) :
+    ∃ y v, flips (p x) t + r ≤ flips (p y) v := by
+  induction r generalizing x t with
+  | zero => exact ⟨x,t,Nat.le_refl _⟩
+  | succ r ih =>
+    let y : Tape := fun j => if j < t then x j else decide (j = t)
+    have same : Agree t x y := fun j l => (ite_eq_left l).symm
+    have z : quiet y (t+1) := by
+      intro j b
+      simp [y,show ¬j<t by omega,show j ≠ t by omega]
+    have q : track k y (t+1) = r := by
+      rw [atStep _ _ a,← prefixOK k same,e,show y t = true by simp [y]]
+      rfl
+    obtain ⟨i,u⟩ := h y
+    let s := t+1+i
+    have b : track k y s = r := (holds k (by omega) z (by unfold s;omega)).trans q
+    have j : p y s = bit r := (u s (by unfold s;omega)).trans (congrArg bit b)
+    have v : p y t ≠ p y s := by rw [← c _ _ _ same,g,j];exact toggle _
+    have m := charge (p y) (show t ≤ s by unfold s;omega) v
+    obtain ⟨w,l,f⟩ := ih (by unfold s;omega) b j
+    exact ⟨w,l,by rw [matching c same];omega⟩
+
+theorem necessary {p : Policy} {k} (c : causal p) (h : right k p) : ∃ y v, k ≤ flips (p y) v := by
+  obtain ⟨i,u⟩ := h Blank
+  have q : track k Blank (i+1) = k := holds k (i:=1) (by decide) (fun _ _ => rfl) (by omega)
+  obtain ⟨y,v,b⟩ := force c h k (by omega) q ((u _ (by omega)).trans (congrArg bit q))
+  exact ⟨y,v,by omega⟩
+
+end Revision
+
+end
+end TreeColors
+
+/- ColorRevisionsBound.lean -/
+namespace TreeColors
+noncomputable section
+namespace Revision
+open Query Machine Scan Expr PlotScale
+
+def rule := test z (call x zero x) (test y x (dec x))
+def counter (p e : Expr) : Box := ⟨p,e,routine,rule⟩
+def amount (m : Nat) := repeatOp unit m m
+def state (m : Nat) (v : Tape) : Rate
+  | 0 => m
+  | t+1 => left (amount m) v t
+
+theorem realize {p e n m} (h : 4 ≤ m) (a : Eval p e n 0 0 m) (v : Tape) :
+    runs n (counter p e) v (state m v) := by
+  refine ⟨a,?_⟩
+  rintro (_|t)
+  · exact .yes .vz (.run .vx .lit .vx (outerRun h _))
+  change Eval routine rule _ (v (t+1)).toNat _ (left (amount m) v (t+1))
+  rw [left]
+  cases v (t+1) with
+  | false => exact .no .vz (.yes .vy .vx)
+  | true => exact .no .vz (.no .vy (.down .vx))
+
+theorem optimal {p e n m} (u : Size n (counter p e)) (h : 4 ≤ m) (a : Eval p e n 0 0 m) :
+    score n (counter p e) (amount m) := by
+  refine ⟨u,⟨mimic _,⟨fun _ _ _ l => congrArg bit (prefixOK _ l),?_⟩,
+    fun v t => Nat.le_trans (Nat.le_add_right _ _) (economical _ v t)⟩,?_⟩
+  · intro v
+    refine ⟨_,realize h a v,1,?_⟩
+    rintro (_|t) l
+    · omega
+    rfl
+  rintro j ⟨f,⟨c,z⟩,b⟩
+  have v : right (amount m) f := by
+    intro w
+    obtain ⟨s,r,i,g⟩ := z w
+    obtain rfl := determinate r (realize h a w)
+    refine ⟨i+1,?_⟩
+    rintro (_|t) l
+    · omega
+    exact g _ (by omega)
+  obtain ⟨w,t,o⟩ := necessary c v
+  exact Nat.le_trans o (b w t)
+
+theorem lower {n} (h : 64 ≤ n) : repeatOp unit (Machine.best n) n < worst n := by
+  obtain ⟨p,e,l,b⟩ := (bestSpec (by omega : 2 ≤ n)).1
+  have g : n < Machine.best n := Machine.exceed (p:=.zero) (e:=.x)
+    (show 1+1 < n by omega) .vx
+  have r := optimal (p:=p) (e:=e) (n:=n)
+    ⟨l,Nat.le_trans (by decide +kernel : cost routine + cost rule ≤ 64) h⟩ (by omega) b
+  obtain ⟨m,u⟩ := ceiling n
+  have q : Peak (fun k => ∃ a, score n a k) (worst n) := hasPeak u ⟨_,_,r⟩
+  have z := Intervals.exponential (by omega : 4 ≤ n) g (Machine.best n-1)
+  rw [show Machine.best n-1+1 = Machine.best n by omega] at z
+  exact Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le Nat.lt_two_pow_self z) (q.2 _ ⟨_,r⟩)
+
+end Revision
+
+theorem fiftyFourthLarge : 256 ≤ fiftyFourthEntry :=
+  Nat.le_trans fiftyThirdLarge (Nat.le_of_lt fiftyFourthWins)
+
+namespace PlotScale
+theorem fiftyFifthJump :
+    repeatOp unit (Machine.best fiftyFourthEntry) fiftyFourthEntry < fiftyFifthEntry :=
+  Revision.lower (Nat.le_trans (by decide) fiftyFourthLarge)
+end PlotScale
+
+theorem fiftyFifthWins : fiftyFourthEntry < fiftyFifthEntry := by
+  have h := fiftyFourthLarge
+  have b : fiftyFourthEntry < Machine.best fiftyFourthEntry :=
+    Machine.exceed (p:=.zero) (e:=.x) (show 1+1 < fiftyFourthEntry by omega) .vx
+  exact Nat.lt_trans (PlotScale.steps (by omega) (by omega : 0 < Machine.best fiftyFourthEntry))
+    PlotScale.fiftyFifthJump
+
+end
+end TreeColors
+
 /- Direct checks of the named entries and the complete chain. -/
 namespace TreeColors.Certificate
 theorem link002 : entry < secondEntry := secondWins
@@ -22211,6 +22473,8 @@ theorem link053 : fiftySecondEntry < fiftyThirdEntry := fiftyThirdWins
 theorem chain053 : entry < fiftyThirdEntry := Nat.lt_trans chain052 link053
 theorem link054 : fiftyThirdEntry < fiftyFourthEntry := fiftyFourthWins
 theorem chain054 : entry < fiftyFourthEntry := Nat.lt_trans chain053 link054
+theorem link055 : fiftyFourthEntry < fiftyFifthEntry := fiftyFifthWins
+theorem chain055 : entry < fiftyFifthEntry := Nat.lt_trans chain054 link055
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -22858,4 +23122,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Chorus.sharp
 #print axioms TreeColors.Chorus.lower
 #print axioms TreeColors.PlotScale.fiftyFourthJump
-#print axioms TreeColors.Certificate.chain054
+#print axioms TreeColors.fiftyFifthEntry
+#print axioms TreeColors.fiftyFifthWins
+#print axioms TreeColors.Revision.determinate
+#print axioms TreeColors.Revision.charge
+#print axioms TreeColors.Revision.settles
+#print axioms TreeColors.Revision.ceiling
+#print axioms TreeColors.Revision.economical
+#print axioms TreeColors.Revision.force
+#print axioms TreeColors.Revision.necessary
+#print axioms TreeColors.Revision.realize
+#print axioms TreeColors.Revision.optimal
+#print axioms TreeColors.Revision.lower
+#print axioms TreeColors.PlotScale.fiftyFifthJump
+#print axioms TreeColors.Certificate.chain055

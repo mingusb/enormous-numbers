@@ -1275,5 +1275,30 @@
       "Chorus.lower",
       "PlotScale.fiftyFourthJump"
     ]
+  },
+  {
+    "title": "How often must a learner change its mind?",
+    "entry": "fiftyFifthEntry",
+    "win": "fiftyFifthWins",
+    "modules": [
+      "ColorRevision",
+      "ColorWaiting",
+      "ColorRevisionsBound"
+    ],
+    "idea": "A controller reads an infinite stream, displaying one bit after each step. A rival sees only the prefix so far and must eventually agree forever on each stream. Of the controllers admitting a finite bound on revisions, which forces the most revisions even on the best rival?",
+    "proof": "A witness decrements a counter only on seeing a one and displays its parity. A rival can follow the countdown, but an adversary can postpone each one until the rival has settled on the current all-zero continuation. Causality preserves the guesses already made. The resulting stream forces as many revisions as the starting count, even for rivals with unbounded computation.",
+    "audit": [
+      "Revision.determinate",
+      "Revision.charge",
+      "Revision.settles",
+      "Revision.ceiling",
+      "Revision.economical",
+      "Revision.force",
+      "Revision.necessary",
+      "Revision.realize",
+      "Revision.optimal",
+      "Revision.lower",
+      "PlotScale.fiftyFifthJump"
+    ]
   }
 ]
