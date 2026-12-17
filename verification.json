@@ -1,14 +1,14 @@
 {
-  "record": 67,
-  "entry": "sixtySeventhEntry",
-  "checked_utc": "2026-12-17T13:59:41+00:00",
+  "record": 68,
+  "entry": "sixtyEighthEntry",
+  "checked_utc": "2026-12-17T14:05:57+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "fdc700688c9c6c9242129f7071dff36cde766661072368b5a5632671b95016b9",
-  "standalone_sha256": "230c71c6f171195e5180f01f28c0a8a9da81b61e85288bc34e4d29b6fed85206",
+  "bundle_sha256": "df90c96b07b4d208afd08a965721f0e909ff31038b98534cbe9f238248b1a15d",
+  "standalone_sha256": "06b40ed3609fcaa6b4a19fb09a8f0a3d31bb68427db296327fa077f9a0a9851f",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 841,
+  "standalone_reports": 854,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -3966,7 +3966,69 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain067": [
+    "TreeColors.sixtyEighthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.sixtyEighthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Reciprocals.average": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Reciprocals.weighted": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Reciprocals.exchange": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Reciprocals.divides": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Reciprocals.gap": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Reciprocals.account": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Reciprocals.legal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Reciprocals.attained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Reciprocals.curtiss": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Reciprocals.sharp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.sixtyEighthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.chain068": [
       "Classical.choice",
       "Quot.sound",
       "propext"

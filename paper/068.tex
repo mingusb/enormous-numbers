@@ -1,0 +1,44 @@
+\recpage{Approaching one with unit fractions}
+Choose $k$ positive integers $x_i$ with $\sum_i 1/x_i<1$.
+Repeated denominators are allowed. How large can an integer $m$ be
+if the gap below one is at most $1/m$? For example, the terms
+$1/2,1/3,1/7$ leave a gap of $1/42$.
+
+\begin{method}{Choose the largest next unit fraction that still fits}
+\inputline{Number of terms $k$}
+\outputline{Optimal $m$ and the denominators attaining it}
+\State $D_0\gets1$
+\For{$i=0,\ldots,k-1$}
+  \State $y_i\gets D_i+1$
+  \State $D_{i+1}\gets D_i y_i$
+\EndFor
+\State \Return $D_k$ and $y_0,\ldots,y_{k-1}$
+\end{method}
+
+\subsection*{Why smaller fractions cannot improve the total}
+The gap after $i$ greedy terms is exactly $1/D_i$.
+We prove the sharp unit-fraction bound associated with
+Curtiss's work~\cite{curtiss}. Sort the competing denominators
+$x_i$ in increasing order, allowing ties. Suppose the competitor
+beats greedy after $k$ terms. By induction on $k$, every shorter
+partial sum is at most the corresponding greedy sum.
+
+Write $s_j=\sum_{i<j}(1/x_i-1/y_i)$. Thus $s_j\le0$ for $j<k$ and
+$s_k>0$. Summation by parts gives
+\[
+ k-\sum_{i<k}x_i/y_i
+ = x_{k-1}s_k+\sum_{j=1}^{k-1}(x_{j-1}-x_j)s_j\ \ge\ 0.
+\]
+The arithmetic--geometric mean inequality gives
+$\prod_i x_i\le\prod_i y_i=D_k$. Yet multiplying the competitor's
+positive gap by $\prod_i x_i$ gives a positive integer.
+So the gap is at least $1/D_k$, a contradiction.
+
+Lean clears denominators throughout. For the mean inequality,
+replace two entries $a\ge d\ge b$ by $d,a+b-d$. This preserves
+their sum and cannot decrease their product. Remove $d$ and induct.
+
+\bclaim{Sixty-eighth record.} With $n=A_{67}$ use $k=O_{n+1}(n)$
+from Section~65. Then $A_{68}=D_k>k>\iter{J}{Z(n)}(n)$.
+\cert{$A_{68}$ is \lean{sixtyEighthEntry}. See \lean{Reciprocals.average},
+\lean{Reciprocals.curtiss}, \lean{Reciprocals.sharp} and \lean{sixtyEighthWins}.}

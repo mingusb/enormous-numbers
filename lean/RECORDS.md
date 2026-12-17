@@ -1,4 +1,4 @@
-# 67 finite records
+# 68 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -71,6 +71,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 65 | The last change on a hierarchy of signals | `sixtyFifthEntry` | `sixtyFifthWins` |
 | 66 | Reversible operations that change sign | `sixtySixthEntry` | `sixtySixthWins` |
 | 67 | Which positions determine a colour match? | `sixtySeventhEntry` | `sixtySeventhWins` |
+| 68 | Approaching one with unit fractions | `sixtyEighthEntry` | `sixtyEighthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -585,3 +586,11 @@ Colour k-element subsets with an unrestricted palette. Seek a large set on which
 The inductive canonical Ramsey argument identifies rows that agree on a large set in a free ultrafilter. Stable rows can forget a new position. Other rows must remember it. A second use of the ultrafilter transfers finitely many comparisons back to a finite interval. In a vector colouring, overlapping windows rule out all nonempty selections and then force too many drops in one coordinate.
 
 Lean verifies `sixtySixthEntry < sixtySeventhEntry` by `sixtySeventhWins`. The proof bundle includes `ColorPosition.lean`, `ColorErdos.lean`, `ColorWindows.lean`.
+
+## 68. Approaching one with unit fractions
+
+Among sums of k positive unit fractions strictly below one, find the greatest integer m for which the remaining gap is at most one over m. Repetitions are allowed. The hierarchy of settling times supplies the term count.
+
+We prove the sharp Sylvester bound using integer arithmetic. Any list improving on greedy must lag on all shorter prefixes. Summing the differences with increasing weights and applying an integer arithmetic-geometric mean inequality bounds the product of the competitor's denominators. The positive gap, multiplied by that product, is at least one.
+
+Lean verifies `sixtySeventhEntry < sixtyEighthEntry` by `sixtyEighthWins`. The proof bundle includes `ColorUnitSum.lean`, `ColorSylvester.lean`.

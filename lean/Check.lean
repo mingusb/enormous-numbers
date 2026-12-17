@@ -213,6 +213,8 @@ import ColorPairSizes
 import ColorPosition
 import ColorErdos
 import ColorWindows
+import ColorUnitSum
+import ColorSylvester
 
 open Completion.Protection.Direct.Compact.Certification
 #check GameComparison.comparison
@@ -359,6 +361,8 @@ theorem link066 : sixtyFifthEntry < sixtySixthEntry := sixtySixthWins
 theorem chain066 : entry < sixtySixthEntry := Nat.lt_trans chain065 link066
 theorem link067 : sixtySixthEntry < sixtySeventhEntry := sixtySeventhWins
 theorem chain067 : entry < sixtySeventhEntry := Nat.lt_trans chain066 link067
+theorem link068 : sixtySeventhEntry < sixtyEighthEntry := sixtyEighthWins
+theorem chain068 : entry < sixtyEighthEntry := Nat.lt_trans chain067 link068
 end TreeColors.Certificate
 #print axioms TreeColors.secondWins
 #print axioms TreeColors.dominatesLevels
@@ -1200,4 +1204,17 @@ end TreeColors.Certificate
 #print axioms TreeColors.Positions.hard
 #print axioms TreeColors.Positions.lower
 #print axioms TreeColors.PlotScale.sixtySeventhJump
-#print axioms TreeColors.Certificate.chain067
+#print axioms TreeColors.sixtyEighthEntry
+#print axioms TreeColors.sixtyEighthWins
+#print axioms TreeColors.Reciprocals.average
+#print axioms TreeColors.Reciprocals.weighted
+#print axioms TreeColors.Reciprocals.exchange
+#print axioms TreeColors.Reciprocals.divides
+#print axioms TreeColors.Reciprocals.gap
+#print axioms TreeColors.Reciprocals.account
+#print axioms TreeColors.Reciprocals.legal
+#print axioms TreeColors.Reciprocals.attained
+#print axioms TreeColors.Reciprocals.curtiss
+#print axioms TreeColors.Reciprocals.sharp
+#print axioms TreeColors.PlotScale.sixtyEighthJump
+#print axioms TreeColors.Certificate.chain068

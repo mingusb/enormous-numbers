@@ -1620,5 +1620,29 @@
       "Positions.lower",
       "PlotScale.sixtySeventhJump"
     ]
+  },
+  {
+    "title": "Approaching one with unit fractions",
+    "entry": "sixtyEighthEntry",
+    "win": "sixtyEighthWins",
+    "modules": [
+      "ColorUnitSum",
+      "ColorSylvester"
+    ],
+    "idea": "Among sums of k positive unit fractions strictly below one, find the greatest integer m for which the remaining gap is at most one over m. Repetitions are allowed. The hierarchy of settling times supplies the term count.",
+    "proof": "We prove the sharp Sylvester bound using integer arithmetic. Any list improving on greedy must lag on all shorter prefixes. Summing the differences with increasing weights and applying an integer arithmetic-geometric mean inequality bounds the product of the competitor's denominators. The positive gap, multiplied by that product, is at least one.",
+    "audit": [
+      "Reciprocals.average",
+      "Reciprocals.weighted",
+      "Reciprocals.exchange",
+      "Reciprocals.divides",
+      "Reciprocals.gap",
+      "Reciprocals.account",
+      "Reciprocals.legal",
+      "Reciprocals.attained",
+      "Reciprocals.curtiss",
+      "Reciprocals.sharp",
+      "PlotScale.sixtyEighthJump"
+    ]
   }
 ]
