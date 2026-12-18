@@ -1,4 +1,4 @@
-# 103 finite records
+# 104 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -107,6 +107,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 101 | How few rectangles can draw the table? | `hundredFirstEntry` | `hundredFirstWins` |
 | 102 | How many wires can avoid a triangle? | `hundredSecondEntry` | `hundredSecondWins` |
 | 103 | How long can the scores avoid a forbidden pair? | `hundredThirdEntry` | `hundredThirdWins` |
+| 104 | A tree that rebuilds its own growth rule | `hundredFourthEntry` | `hundredFourthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -909,3 +910,11 @@ At any score in a sequence of distinct numbers, count the upward steps of an inc
 For any permitted diagram the exact optimum is its area in cells. Label every score by the two maximal step counts ending there. An earlier score is either smaller, forcing the first label to increase, or larger, forcing the second label to increase. The labels never coincide. Conversely, use a decreasing block for each row and give later blocks larger scores. This realizes one score per cell. For comparison, relational products reproduce a change of a letter or tray. A second product detects two distinct destinations. A bounded colour class containing the largest qualifying address then supplies a square with side exceeding the new comparison bound.
 
 Lean verifies `hundredSecondEntry < hundredThirdEntry` by `hundredThirdWins`. The definition uses `GalleryRuns.lean`, `GalleryAlgebra.lean`, `GallerySurface.lean`, `GalleryPigments.lean`, `GalleryMasks.lean`, `ColorGallery.lean`. The final comparison appears in `ZenithVictory.lean`.
+
+## 104. A tree that rebuilds its own growth rule
+
+At a fork with input n, ask the first child for a count c. Starting again at n, visit children 0 through c−1 in order. Each answer becomes the next input. If the last balance is v, return 2 to the power v+1. Build the branches from all accessible descents of a family of networks with ports at every finite function type. A branch can supply the guide for a new hierarchy of operations on trees. In the final traversal, each subtree supplies a new rule for paying the leaves. The first evaluation of this rule at zero supplies the input to the final construction.
+
+A first success at trial m gives a path of m failed tests. A network that checks the Knuth recurrence on every row and column supplies a concrete comparison. Write K(x) for x with x arrows followed by x. Starting at record 103, iterate K as many times as the value of that record. Even two raised to this answer falls short of the final gap and of the integer ratio. In the stronger comparison, going down a path of length k and back upgrades the rule 2k+1 times by taking a diagonal over all finite types. The proof connects the starting budget to Section 103 by interpreting messages as tiles and representing intermediate images through accessibility tests. The construction is classical. All runs have natural number values, and the proof never evaluates the full numeral.
+
+Lean verifies `hundredThirdEntry < hundredFourthEntry` by `hundredFourthWins`. The definition uses `CanopyWalk.lean`, `CanopyNetwork.lean`, `CanopyPorts.lean`, `CanopyDescent.lean`, `CanopyElevation.lean`, `CanopyReturn.lean`, `CanopySoundings.lean`, `CanopySites.lean`, `CanopySignals.lean`, `CanopyThreshold.lean`, `CanopyInvestment.lean`, `ColorCanopy.lean`. The final comparison appears in `CanopyVictory.lean`.

@@ -1,15 +1,15 @@
 {
-  "edition_key": "103",
-  "record": 103,
-  "entry": "hundredThirdEntry",
-  "checked_utc": "2026-12-17T23:57:11+00:00",
+  "edition_key": "104",
+  "record": 104,
+  "entry": "hundredFourthEntry",
+  "checked_utc": "2026-12-18T00:45:45+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "313b08b48a95afa6ab3729e282b96de4a33edbbc120c457a5ebd650db62a2010",
-  "standalone_sha256": "9226e4ad341187e457ae4fb45230cafc84e91532f7e3b685247be7acdb30d04e",
+  "bundle_sha256": "94874b48651b010c94f188da045a9c8f498b18ac96eec9a52ec51311f535325d",
+  "standalone_sha256": "6dff5039b5576400c1656e5bdf10950cfcdbe6d99115a98ad78793c41cb2b69b",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 1982,
+  "standalone_reports": 2013,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -629,6 +629,11 @@
       "propext"
     ],
     "TreeColors.Acceleration.margin103": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Acceleration.margin104": [
       "Classical.choice",
       "Quot.sound",
       "propext"
@@ -7581,6 +7586,120 @@
       "Quot.sound",
       "propext"
     ],
+    "TreeColors.hundredFourthEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthIgnition": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthScale": [
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Summit.doubleRow104": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Summit.provision104": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Summit.threshold104": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthKnuth": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthAll": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthRoom": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthBase": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthRadius": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthExtent": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthDistance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthArrows": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthArrowMargins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthEscape": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthRoute": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Summit.measured104": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Summit.transfer104": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.hundredFourthJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthWider": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredFourthLarge": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
     "TreeColors.ArrowRows.bound001": [
       "Classical.choice",
       "Quot.sound",
@@ -8092,6 +8211,11 @@
       "propext"
     ],
     "TreeColors.ArrowRows.bound103": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.ArrowRows.bound104": [
       "Classical.choice",
       "Quot.sound",
       "propext"
@@ -9204,6 +9328,31 @@
       "Quot.sound",
       "propext"
     ],
+    "TreeColors.Certificate.value104": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.faster104": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.beyond104": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.increase104": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.more104": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
     "TreeColors.Certificate.leap081": [
       "Classical.choice",
       "Quot.sound",
@@ -9315,6 +9464,11 @@
       "propext"
     ],
     "TreeColors.Certificate.leap103": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.leap104": [
       "Classical.choice",
       "Quot.sound",
       "propext"
@@ -9468,7 +9622,7 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain103": [
+    "TreeColors.Certificate.chain104": [
       "Classical.choice",
       "Quot.sound",
       "propext"
@@ -9984,6 +10138,11 @@
       "propext"
     ],
     "TreeColors.ArrowRows.measured103": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.ArrowRows.measured104": [
       "Classical.choice",
       "Quot.sound",
       "propext"

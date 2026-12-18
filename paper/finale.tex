@@ -1,0 +1,230 @@
+\clearpage
+\phantomsection\label{construction104}
+\section*{How the final tree gets its first input}
+\pdfbookmark[1]{The starting rule for 104}{canopy.start}
+A leaf needs a rule for turning one integer into a larger integer.
+The first rule, $b$, begins at $b(0)=1$. To compute $b(j+1)$ symbolically,
+use $w=b(j)$ as the width of an experiment. The answer sets the width
+of the next experiment. This lets the tree determine its own scale.
+
+\subsection*{When can a walk continue forever?}
+A site has a sequence of messages and a sequence of ports. A message can
+be read in any algebra with input symbols and a binary operation. Reading
+it commutes with every map preserving those operations. A port holds a
+message, a counter and four typed sockets. Each socket supplies a value,
+a function, a list and a spare type. Tests on the first $w$ channels
+compare messages and ports, check whether a port is at rest, or compare
+a message with a binary combination or a sensor reading.
+The precise list is in \lean{CanopySignals.lean} and \lean{CanopyThreshold.lean}.
+
+Write $c(x,y)$ for the lists of tests passed by the ordered pair of
+sites $(x,y)$ and by $(y,x)$. For each subset $S$ of the finite list
+of possible triples of readings, draw a graph on \emph{all} sites.
+For the fixed pair $(x,y)$ allow the step
+\[
+   v\longrightarrow u
+   \quad\Longleftrightarrow\quad
+   \bigl(c(x,u),\,c(u,y),\,c(u,v)\bigr)\in S .
+\]
+Add the test that every walk starting at $x$ terminates. Lean expresses
+this condition by accessibility, \lean{Acc}. Keep the old tests as well.
+Repeat for $2^{2^w}$ rounds, one per Boolean function on $w$ bits.
+There are only finitely many tests after any finite number of rounds,
+even though the graph can have infinitely many vertices.
+
+For precision, each selection of a list is a choice of positions in
+their original order. An empty list has one selection. For a nonempty
+list, first take the selections omitting the head and then those
+including it. Use this order even when two selections give the same
+test. The order matters because a fork reads its children in sequence.
+For example, give the first three children the rules $x+1$, $2x$ and
+$x+5$. With input 2 the first child sets the count to 3. The successive
+answers are 3, 6 and 11, so the fork returns $2^{12}=4{,}096$. Exchanging
+the last two children gives 3, 8 and 16, hence $2^{17}=131{,}072$.
+
+\subsection*{Turn these tests into a payment}
+Let $s_i$ send $i$ on every channel with all ports at rest. For every
+subset of the possible final readings, make a tape whose bit $i$ says
+whether $c(s_i,s_i)$ belongs to the subset. Each tape gives a walk from
+zero, advancing from $i$ to $i+1$ exactly when bit $i$ is set. Unfold
+its accessible start into a tree, using a leaf if the start is
+inaccessible. Give the advance step first place among the children.
+Join the resulting trees at one fork in the list order of \lean{tapes},
+padding with empty tapes. With $s$ tapes, run Algorithm~104 at $s+w$
+using the leaf rule $n\mapsto 2^{n+1}$. This answer is $b(j+1)$.
+
+\subsection*{Where record 103 enters the proof}
+Use the tiles of Section~103 as the receiving algebra. Every image can
+be sent and recovered. Taking $S$ independent of its third coordinate
+tests for an intermediate image. If a suitable $u$ exists, it can loop
+to itself. Otherwise no first step exists. In this way one round tests
+whether an image with two prescribed readings exists. At $w=b(2)\ge32$
+there are enough channels and rounds since
+$(2^{25})!+2\le2^{2^{32}}$.
+
+Let $a=A_{103}$. Among the $a$ distinct cells occupied by an optimal
+play, let $k$ be the largest coordinate. Then $a\le(k+1)^2$. Orient
+the diagram so that row $k$ is occupied. For each occupied row $r$
+accept all $i\le\lean{Nova.limit}((r+1)^2)$. This produces a tape with
+a finite initial run of ones longer than $2^{B_{104}(a)}$, using the
+comparison function on page~\pageref{acceleration}. Each advance adds
+at least one power of two. With $T(m)$ a tower of $m$ twos, this gives
+\[
+                   T\!\left(2^{B_{104}(a)}\right)< b(3).
+\]
+\cert{The comparison uses \lean{Canopy.Bridge.fullRow}, \lean{hundredFourthIgnition}
+and \lean{Summit.provision104}. The function $B_{104}$ occurs only in the proof.}
+
+\clearpage
+\phantomsection\label{rules104}
+\section*{How a tree changes the growth rule}
+\pdfbookmark[1]{The tree construction for 104}{canopy.rules}
+Write $r_b(t,n)$ for Algorithm~104 on tree $t$ at input $n$ with
+leaf rule $b$. Write $\langle t_0,t_1,\ldots\rangle$ for a fork and
+$\bullet$ for a leaf. The same brackets join a sequence of functions
+pointwise, down to the level of trees. A leading entry before the
+vertical bar occupies child zero.
+
+\subsection*{Attach a family of descents}
+A network has wires for numbers, maps of numbers, maps of those maps,
+and so on. It can test equality, application, arithmetic and a query to
+$u(n)=r_b(t,n)$. It can negate a conjunction, allow any value on a wire
+or test accessibility. Every finite network has its own address, using
+the injective pairing $(i,j)\mapsto(i+j)^2+i$.
+
+For network $e$ and parameter $p$, the network's answer on $(p,x,y)$
+allows or forbids a step from $x$ to $y$. At accessible $x$, unfold the
+steps recursively. Try $x+1$ first, then all natural numbers in order.
+A forbidden edge or an inaccessible start gives a leaf. The operation
+$R_b(t)$ makes child zero equal to $t$ and uses the other children for
+these trees, branching first by network address, then by $p$, then by
+starting point. Unused addresses test whether $y=x+1$.
+
+\subsection*{Build a hierarchy at every finite type}
+Let $E_0$ consist of trees and put $E_{d+1}=E_d\to E_d$. To read a
+tree $q(y)$ out of a higher object $y$, keep applying it to the identity
+at the next lower type, using $\bullet$ at type zero. For $f:E_d\to E_d$
+and $y\in E_d$, a guide $t$ prescribes the following recursion.
+\[
+ \begin{aligned}
+ P_f(y,\bullet)&=f(y),\\
+ P_f(y,\langle t_i\rangle)&=
+      f\bigl(\langle y\mid P_f(y,t_0),P_f(y,t_1),\ldots\rangle\bigr),\\
+ y_0&=f(y),\qquad y_{i+1}=P_f(y_i,q(y_i)),\qquad
+ U_d(f)(y)=\langle y_0,y_1,\ldots\rangle .
+ \end{aligned}
+\]
+For a tree operation $u$, form $C(u)(t)$ by joining the following
+sequence. Each new term adds one higher type on the left.
+\[
+        u(t),\qquad U_0(u)(t),\qquad U_1(U_0)(u)(t),\qquad
+        U_2(U_1)(U_0)(u)(t),\qquad \ldots
+\]
+
+\subsection*{Give every vertex the entire hierarchy}
+Set $L_{\bullet}(u)=C(u)$. For a fork $s=\langle s_i\rangle$, put $v=C(u)$
+and set $L_s(u)=C(\langle v\mid L_{s_0}(v),L_{s_1}(v),\ldots\rangle)$.
+Starting at a tree $t$, one excursion constructs $g=C(R_b)(t)$ and
+returns $X_b(t)=L_g(R_b)(g)$. The full construction on leaf rule $b$ is
+\[
+   S_b=\langle \bullet,X_b(\bullet),X_b(X_b(\bullet)),\ldots\rangle,\quad
+   Q_b=L_{S_b}(X_b)(S_b),\quad F_b(n)=r_b(R_b(Q_b),n).
+\]
+Finally assign a rule $I_t$ to each subtree of $Q_b$. At a leaf use $b$.
+At a fork use Algorithm~104 with child functions $F_{I_{t_i}}$.
+Building $I_t$ only recurses on proper subtrees of the original guide.
+The first input and final evaluation are now fixed.
+\[
+            r=I_{Q_b},\qquad n_0=r(0),\qquad
+            \boxed{A_{104}=F_r(n_0).}
+\]
+
+\subsection*{Why the last network layer matters}
+Allow a fixed network to query $u(n)=r_r(Q_r,n)$. A trial $i$ succeeds
+when the network answers yes on $(n,i,i+1)$. Suppose that for each
+parameter $n$ there is exactly one successful trial $f(n)$.
+Wire it to advance from trial $i$ to $i+1$ precisely when trial $i$
+fails. Once $n$ reaches the address of this new network plus one, the
+tree follows all $f(n)$ failures. Each step adds a power of two. Thus
+$F_r(n)>f(n)$ for every such $n$. In particular no fixed network with
+that query can recognize the graph of $F_r$ on all inputs. This
+comparison concerns functions, even though the record uses one input.
+
+\cert{The definitions are in \lean{CanopyElevation.lean}, \lean{CanopyReturn.lean}
+and \lean{CanopyInvestment.lean}. See \lean{Canopy.uniformly} and \lean{hundredFourthEscape}
+for the comparison.}
+
+\clearpage
+\phantomsection\label{comparison104}
+\section*{How large is the last jump?}
+\pdfbookmark[1]{The stronger comparison for 104}{canopy.bound}
+One network checks a table $f$ against the following equations for a
+base $s$ supplied by the query wire.
+\[
+ f(0,j)=sj,\qquad f(i+1,0)=1,\qquad
+ f(i+1,j+1)=f(i,f(i+1,j)).
+\]
+Knuth's operations fill the table. Induction on $i$, then $j$, forces
+every solution to agree at every cell. At trial $x$ accept exactly when
+$x=f(s,s)=K(s)$. Thus the first success gives a path of length $K(s)$.
+
+\subsection*{Can the evaluation reach this network?}
+At input $n$, if the first child returns $c$, every child $i<c$ is
+visited with at least $n$ as input. The return at the fork exceeds two
+raised to that child's return on $n$. The search network above has
+address at most $T(532)$ by the pairing estimate in \lean{CanopySize.lean}.
+The initial budget $n_0>b(3)$ covers even this address. Each excursion
+therefore beats one application of $K$. Iterating through the children
+of $S_r$ yields the bound on page~\pageref{entry:104}.
+
+In fact, assign each integer in an address its own value as its cost.
+For each pairing, take the larger cost and add five. The cost of the
+search for $K$ is 532. For \emph{any} network recognizing a function
+$f$ as on the previous page, if its advance network costs at most
+$2^{512}$, then \lean{hundredFourthAll} gives
+\[
+          A_{104}>T_{f(n_0)+3}\bigl(r(n_0)\bigr),
+          \qquad T_j(x)=\iter{(z\mapsto 2^z)}{j}(x).
+\]
+
+\subsection*{A bound using arithmetic alone}
+Replace the trees on the preceding page by integers and take function
+types above them. For a sequence $f_i$ of numbers set
+$\sigma(f)=f_{f_0}$. For functions apply this rule pointwise until the
+outputs are numbers. Replace $U_d$ by
+$V_d(f)(y)=\sigma\bigl((\iter{f}{i+1}(y))_{i\ge0}\bigr)$ at type $d$.
+Let $\mathcal D(g)(x)$ be term $g(x)$ in the following list, numbered from zero.
+\[
+      g(x),\qquad V_0(g)(x),\qquad V_1(V_0)(g)(x),\qquad
+      V_2(V_1)(V_0)(g)(x),\quad\ldots
+\]
+For example, the second term is $\iter{g}{g(x)+1}(x)$.
+At a fork, if the numerical value of term zero is below the first
+child's return, the selected term is reached. This comparison lifts to
+functions by applying them to related arguments. Hence $C$ can implement
+a full $\mathcal D$ upgrade as a strict lower bound.
+
+\subsection*{Follow a path down and back}
+A path of $k$ steps whose child indices are at most the input gives
+$k$ upgrades on the descent, one
+at the last vertex and $k$ on the return. A single excursion beats
+$H$. Iterating through the stages gives $Z$. The last guide and the
+outer network give $W$. Recall that $T(j)=T_j(1)$.
+\[
+\begin{aligned}
+ H(x)&=\iter{\mathcal D}{2K(x)+1}(K)\bigl(\mathcal D(K)(x)\bigr),
+   &Z(x)&=\iter{H}{x}(x),\\
+ W(x)&=K\bigl(\iter{\mathcal D}{2K(Z(x))+1}(H)(Z(x))\bigr),
+   &P(x)&=T_{W(x)+3}(x).
+\end{aligned}
+\]
+Put $a=A_{103}$ and $m=T(2^{B_{104}(a)})$. When evaluating $r(n_0)$,
+every child receives an input $n\ge n_0$ and returns more than $P(x)$
+for every $2\le x<n$. Since $m<n_0$ and each answer becomes the
+next input, the first $m$ passes beat $v=\iter{P}{m}(m)$. Lean checks
+\[
+     A_{104}>2^{2^v},\qquad A_{104}-a>2^v,\qquad
+     \left\lfloor A_{104}/a\right\rfloor>2^v .
+\]
+\cert{See \lean{hundredFourthRoute}, \lean{hundredFourthExtent} and
+\lean{hundredFourthDistance}. These are lower bounds on the last record in this sequence.}

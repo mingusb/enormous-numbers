@@ -52,7 +52,7 @@ def prepare():
     (OUT / 'edition.tex').write_text(''.join('\\newcommand{\\'+a+'}{'+str(b)+'}\n'
                                               for a,b in variables.items()))
     content = []
-    for guide in ('overview.tex', 'acceleration.tex', 'references.tex'):
+    for guide in ('overview.tex', 'finale.tex', 'acceleration.tex', 'references.tex'):
         check_numbered_references((PAPER/guide).read_text(), n, info['module_axioms'])
     for i,(title,entry) in enumerate(names,1):
         fn = f'{i:03}.tex'
@@ -110,7 +110,7 @@ def render():
     print(f'{pages} pages for {n} verified records')
     if '--draft' in sys.argv:
         return
-    if notes or pages < n + 4:
+    if notes or pages < n + 8:
         raise SystemExit('Check typesetting before publishing.')
     from pymupdf import open as open_pdf
     with (OUT/'LeanLines.csv').open() as fd:
@@ -157,7 +157,7 @@ def render():
             dest = 'cite.'+r['key']
             x, y = centre(l)
             predicted = tick[lo]+(int(r['year'])-lo)*(tick[end]-tick[lo])/(end-lo)
-            if (l['nameddest']!=dest or l['page'] < n+4 or abs(x-xvals[i])>.05
+            if (l['nameddest']!=dest or l['page'] < n+7 or abs(x-xvals[i])>.05
                     or abs(y-predicted)>1.2):
                 raise ValueError('Check date or bibliography link at record '+str(i))
             head = doc[i].get_text(clip=(0,0,612,62))
@@ -171,12 +171,22 @@ def render():
                 raise ValueError(f'Check line count for record {i}')
             if not re.search(rf'Algorithm\s+{i}\b',text) or 'Lean' not in text:
                 raise ValueError(f'Missing algorithm or certificate on page {i+1}')
-        if 'How to compare two growth rules' not in doc[n+1].get_text():
+        for k,title in enumerate(('How the final tree gets its first input',
+                                  'How a tree changes the growth rule',
+                                  'How large is the last jump?'),1):
+            if title not in ' '.join(doc[n+k].get_text().split()):
+                raise ValueError('Missing final construction page '+str(k))
+        if 'How to compare two growth rules' not in doc[n+4].get_text():
             raise ValueError('Missing oracle comparison')
-        if 'What the green dots mean' not in doc[n+2].get_text():
+        if 'What the green dots mean' not in doc[n+5].get_text():
             raise ValueError('Missing growth guide')
-        if 'Verification and scope' not in doc[n+3].get_text() or 'References' not in doc[n+4].get_text():
+        if 'Verification and scope' not in doc[n+6].get_text() or 'References' not in doc[n+7].get_text():
             raise ValueError('Missing verification or bibliography page')
+        # A correct printed page number can still link to the preceding algorithm.
+        for page, expected in ((0, {n+4,n+5}), (n, {n+1,n+3}), (n+1, {n+4}), (n+3, {n})):
+            reached = {link.get('page') for link in doc[page].get_links()}
+            if not expected <= reached:
+                raise ValueError(f'Wrong guide link on page {page+1}')
         if '?'*2 in ''.join(p.get_text() for p in doc):
             raise ValueError('Unresolved cross-reference')
     key = json.loads((HERE/'verification.json').read_text()).get('edition_key',f'{n:03}')

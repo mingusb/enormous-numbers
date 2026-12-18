@@ -10,6 +10,14 @@ The entries are natural numbers defined in Lean 4.36.0. All number definitions a
 
 Here $a\uparrow^k b$ means $k$ Knuth arrows. One arrow gives exponentiation, two give a power tower, and each new arrow repeats the preceding operation. These arrows measure the growth of the entries. See [RECORDS.md](RECORDS.md) for the full sequence of records, their constructions and the names of the checked theorems.
 
+## The final entry
+
+The number `TreeColors.hundredFourthEntry` is defined in [ColorCanopy.lean](ColorCanopy.lean). Its twelve defining modules import only one another and Lean's built-in library. The comparison with the other entries is separate.
+
+Let $a$ be record 103 and $K(x)=x\uparrow^{x}x$ in Knuth notation. Starting with $a$, replace the current value $x$ by $K(x)$ exactly $a$ times. Call the result $y$. Theorem `hundredFourthArrowMargins` in [CanopyMargin.lean](CanopyMargin.lean) shows that the gap from record 103 to 104 and their integer ratio each exceed $2^y$. [CanopyDistance.lean](CanopyDistance.lean) checks a stronger bound in which the rule itself changes. [CanopyVictory.lean](CanopyVictory.lean) connects the construction to the full sequence.
+
+The trees can have infinitely many branches. Each traversal visits a finite initial segment chosen by its first child and only descends to proper subtrees. The definitions use classical tests of accessibility. They specify an exact natural number without providing an executable algorithm for its decimal digits.
+
 ## Independent constructions
 
 Records 1 through 91 are the historical sequence. Some of those definitions draw directly on their predecessors. Starting with 92, each definition has its own import tree ending in Init. A separate theorem compares the resulting natural number with the archive. See the defining modules in [RECORDS.md](RECORDS.md).

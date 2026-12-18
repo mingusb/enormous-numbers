@@ -2,22 +2,39 @@
 
 How can you tell which of two numbers is larger when you cannot expand the digits of either?
 
-This project defines 103 finite natural numbers and proves that each exceeds its predecessor. The first counts new observations in a tree game by setting binary digits. Later constructions use diagonal operators, higher function types and extremal combinatorics. A record means a new high for this sequence.
+This project defines 104 finite natural numbers and proves that each exceeds its predecessor. The first counts new observations in a tree game by setting binary digits. Later constructions use diagonal operators, higher function types and extremal combinatorics. A record means a new high for this sequence.
 
 [Read the illustrated paper](FiniteRecords.pdf) · [Browse the record ledger](lean/RECORDS.md) · [Download the proof bundle](TreeColors.zip)
 
+## The last number
+
+[Number104.lean](Number104.lean) gives just the final number in one file. It imports `Init`. Its twelve sections are extracted verbatim from the defining modules. To check it independently with Lean 4.36.0, use `lean -DwarningAsError=true Number104.lean` from the repository root. The complete proof of its size is in [Standalone.lean](lean/Standalone.lean).
+
+Let $a$ be the value of record 103. Start at $a$. At each step, take the current value $x$ and put $x$ Knuth arrows between two copies of $x$. Repeat for $a$ steps, and call the result $y$. Even $2^y$ is smaller than the gap from 103 to 104 **and** their integer ratio. See [CanopyMargin.lean](lean/CanopyMargin.lean) for the precise theorem `hundredFourthArrowMargins`. The stronger comparison in [CanopyDistance.lean](lean/CanopyDistance.lean) upgrades the operation itself along a path in a well-founded tree. The paper explains both bounds starting on page 105.
+
+The construction uses classical tests of accessibility. Lean checks the value's type and the comparisons symbolically. The tests do not provide an algorithm for printing the digits. There is no greatest finite natural number.
+
+[Examples104.lean](Examples104.lean) proves the formula for the simple tree on page 105 for every input. It also checks that changing the order of two children on page 106 changes the answer from 4,096 to 131,072. Run these optional examples with Lean 4.36.0 from the repository root.
+
+```sh
+lean -DwarningAsError=true -o Number104.olean Number104.lean
+LEAN_PATH=. lean -DwarningAsError=true Examples104.lean
+```
+
+The examples are separate from the certified archive. They import the compact definition. The full comparison proof has no dependency on these examples.
+
 ## What Lean checks
 
-- The theorem `TreeColors.StrictOrder.allPairs` covers all 5,253 pairs of earlier and later entries. The later value is greater, equality is impossible, and the reversed comparison is false.
-- Let $T(x)$ be a tower of $x$ twos. If the current gap were 4, even $T(4)=65,536$ would fall short of the following gap. Move ahead $k$ gaps and the new gap exceeds $k$ successive applications of $T$ to the earlier gap. The same is true for the integer ratios. See `TreeColors.Acceleration.gapHeights` and `TreeColors.Acceleration.ratioHeights`. Each covers all 5,151 pairs of the 102 jumps.
+- The theorem `TreeColors.StrictOrder.allPairs` covers all 5,356 pairs of earlier and later entries. The later value is greater, equality is impossible, and the reversed comparison is false.
+- Let $T(x)$ be a tower of $x$ twos. If the current gap were 4, even $T(4)=65,536$ would fall short of the following gap. Move ahead $k$ gaps and the new gap exceeds $k$ successive applications of $T$ to the earlier gap. The same is true for the integer ratios. See `TreeColors.Acceleration.gapHeights` and `TreeColors.Acceleration.ratioHeights`. Each covers all 5,253 pairs of the 103 jumps.
 - For entries $a$ and $b$ in that order, `TreeColors.Acceleration.allMargins` proves $b-a>T(a)$ and $\lfloor b/a\rfloor>T(a)$. Every new entry must satisfy the same inequalities.
-- Records 82 through 91 also compare their methods on identical data. See `TreeColors.Certificate.equalStart091` and the guide on page 106 of the paper.
+- Records 82 through 91 also compare their methods on identical data. See `TreeColors.Certificate.equalStart091` and the paper's guide to the green dots.
 
 ## Independent definitions from record 92 onwards
 
 The older sequence includes constructions that start from an earlier value. For every entry from 92 onwards, the files defining the number have their own import tree ending in Init. The comparison has access to the archive. For example, [record 92](lean/ColorKinetic.lean) counts permitted lighting patterns in a line of channels. Its [comparison](lean/KineticVictory.lean) uses a separate representation of the earlier entries. The defining modules for each record are listed in the [ledger](lean/RECORDS.md).
 
-The current entry is `TreeColors.hundredThirdEntry`. The [standalone proof](lean/Standalone.lean) imports only Lean's built-in library. For a machine check with the pinned Lean toolchain, run
+The current entry is `TreeColors.hundredFourthEntry`. The [standalone proof](lean/Standalone.lean) imports only Lean's built-in library. For a machine check with the pinned Lean toolchain, run
 
 ```sh
 cd lean
