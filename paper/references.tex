@@ -7,28 +7,30 @@ $A_j>A_i$, $A_i\ne A_j$ and $\neg(A_i>A_j)$. By \lean{StrictOrder.literal},
 the first statement means $A_i+1\le A_j$ in Lean's natural number order.
 Each definition stands independently of its comparison proof.
 Some early entries take previous records as input. From Section~92 on,
-earlier numbers occur only in the comparisons. Sections~105 and~106
-share two inductive types for tagged values and labelled trees.
-They share no operations on those types.
+earlier numbers occur only in the comparisons. Sections~105--107
+share the declarations of tagged values and labelled trees. Each defines
+its own operations on those types.
 
 The definitions use classical mathematics. A nonconstructive choice can
 pick a bound even when no effective way to find the bound is supplied.
-For an extremum the proofs establish both attainment and an upper bound
-on every competitor. A finite exhaustive search given $n$ need not provide
+For a maximum, the proofs give a witness and rule out larger values.
+For the minimum in Section~107, they give a deck and rule out smaller decks. A finite exhaustive search given $n$ need not provide
 a way to compute the initial value of $n$. The paper makes no claim about
 the largest integer describable in an unrestricted language.
 
 \subsection*{Reproducing the result}
-Unpack \lean{TreeColors.zip} and check its \lean{SHA256SUMS}. The Lean
-toolchain is pinned to version \lean{\leanversion}. In this directory run
-\[
- \texttt{lean -DwarningAsError=true Standalone.lean}
-\]
-for the full chain. This file imports \lean{Init} alone. The verification
-run also checks the component modules independently of the concatenated
-file. It inspects the reported axiom dependencies and permits only
-\lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. All record names
-belong to the \lean{TreeColors} namespace.
+Unpack \lean{TreeColors.zip} and verify \lean{SHA256SUMS}. With Lean
+\lean{\leanversion}, check the chain and then the fair-coin companion.
+\begin{center}\small\ttfamily
+lean -DwarningAsError=true -o Standalone.olean Standalone.lean\\
+LEAN\_PATH=. lean -DwarningAsError=true CoinTrees107.lean
+\end{center}
+\lean{Standalone.lean} imports only \lean{Init}. We also check the component
+modules and permit only \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}
+in the axiom reports. The \href{https://github.com/mingusb/enormous-numbers/tree/record-107/checks}{replay instructions}
+cover \lean{leanchecker}, Lean4Lean and Nanoda. The
+\href{https://github.com/mingusb/enormous-numbers/blob/record-107/WalkProof107.lean}{short proof}
+checks the probability results alone.
 
 \subsection*{The optional benchmark}
 The comparison in Section~1 uses a separately pinned Mathlib model of sets
@@ -65,8 +67,7 @@ $\iter{J}{\widehat Y(2^R)}(2^R)<A_{76}$. The blue expression expands
 $\widehat Y(2^R)$. Use \lean{Certificate.lastPair} and divide by $R>0$.
 The expanded expression is checked in \lean{Opening.lean}.
 
-\subsection*{Finding an earlier edition}
-Numbered Git tags in \href{https://github.com/mingusb/enormous-numbers}{\lean{mingusb/enormous-numbers}} preserve each edition and its proof archive.
+Each \href{https://github.com/mingusb/enormous-numbers/tags}{numbered Git tag} preserves that edition and its proof archive.
 \par\vfill\noindent{\small\color{mute}Verified archive\quad\lean{SHA-256}\quad\lean{\digestfirst}\lean{\digestlast}}
 \clearpage
 \begingroup\fontsize{9.7}{11.35}\selectfont
@@ -417,5 +418,12 @@ Section~9.7, Theorem~141.
 \bibitem{dovetail} University of Toronto.
 \href{https://www.cs.toronto.edu/~sacook/csc463h/notes/comp.pdf}{Computability and noncomputability}.
 CSC 364S lecture notes, spring 2003, 4--5.
+\bibitem{kummer} E. E. Kummer.
+\href{https://doi.org/10.1515/crll.1852.44.93}{\"Uber die Erg\"anzungss\"atze zu den allgemeinen Reciprocit\"atsgesetzen}.
+\emph{J. Reine Angew. Math.} \textbf{44} (1852), 93--146.
+\bibitem{knuthyao} D. E. Knuth and A. C. Yao.
+\href{https://prismmodelchecker.org/bibitem/KY76/}{The complexity of nonuniform random number generation}.
+In \emph{Algorithms and Complexity: New Directions and Recent Results}.
+Academic Press (1976), 357--428.
 \end{thebibliography}
 \endgroup

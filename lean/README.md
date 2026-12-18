@@ -10,6 +10,30 @@ The entries are natural numbers defined in Lean 4.36.0. All number definitions a
 
 Here $a\uparrow^k b$ means $k$ Knuth arrows. One arrow gives exponentiation, two give a power tower, and each new arrow repeats the preceding operation. These arrows measure the growth of the entries. See [RECORDS.md](RECORDS.md) for the full sequence of records, their constructions and the names of the checked theorems.
 
+## Record 107
+
+[The price of remembering every return](ColorReturnLaw.lean) is an exact sampling problem. Flip a fair coin for each step of a walk on the integers. Move left on tails and right on heads. A ticket records whether each walker is back at zero after each pair of steps. No walker can get home at an odd time. Different walks use independent coins.
+
+How few equally likely tickets reproduce the probability of every possible event in these histories? [ReturnMinimum.lean](ReturnMinimum.lean) proves that matching just the chance that every walk ends at zero requires exactly the same minimum. For walks of lengths $2n_i$ the number is
+
+$2^{\sum_i(2n_i-s_2(n_i))},$
+
+where $s_2(n)$ counts the ones in the binary expansion of $n$. For walks of six and four steps there are 1,024 toss sequences. The event that both end at zero occurs 120 times. Its probability reduces to $15/128$. A [constructive sampler](ReturnCompress.lean) packs every return history into [exactly 128 tickets](ReturnExample.lean), counting duplicates.
+
+Four-input gates generate the walk lengths. At each layer keep the earlier wires and add every ordered wiring of four earlier wires into a gate. Each occurrence of a wire gives a walk of twice its natural output. Other outputs give zero steps. Start at depth $2^{64}$ and use the minimum ticket count as the depth for a second experiment. The second minimum is $A_{107}$. The network uses classical choice. The definition depends on no earlier record.
+
+For comparison let $a=A_{106}$. Rerun 106 at **every** setting $b$ from zero through $2^a$, replacing 32 in both the type depth and the exponent of the program length. Write $S$ for the sum of those outputs and $T$ for the sum of the first 106 entries. The complete proof gives
+
+$2^{(T+S)10^{2^S}}\le A_{107}.$
+
+The first $2^S$ digits after the decimal point in $(T+S)/A_{107}$ are zero. Even a [single walk](ClockRare.lean) from the second network needs more than $(T+S)10^{2^S}$ equally likely tickets to match its final return probability. See the checks named **StrictOrder.total107** and **StrictOrder.rare107** in [Standalone.lean](Standalone.lean).
+
+The [fair-coin companion](CoinTrees107.lean) imports the standalone proof. A binary decision tree can stop as soon as it knows its answer. In the worst case, reproducing all histories and matching just the chance of finishing at home each need exactly $\sum_i(2n_i-s_2(n_i))$ fair tosses. Even for the final yes/no question about a particular single walk, every admissible deck size is divisible by $2^{(T+S)10^{2^S}}$. See `ReturnLaw.Fair.bitPrice` and `ReturnLaw.Fair.oneWalker`.
+
+The companion also determines the least average cost of answering just that question. With $M$ tickets it is $2-2/M$ fair tosses. A tree with a single continuing branch at each level attains it. Any tree with extra depth has a strictly larger average. For the experiment defining record 107 the optimum is $2-2/A_{107}$. See `ReturnLaw.Fair.meanMinimum`, `identifies107` and `bestDepth`.
+
+To check the companion, run `lean -DwarningAsError=true -o Standalone.olean Standalone.lean` and then `LEAN_PATH=. lean -DwarningAsError=true CoinTrees107.lean` in the unpacked archive.
+
 ## Record 106
 
 [ColorDovetail.lean](ColorDovetail.lean) defines `TreeColors.hundredSixthEntry` as the binary history of a finite universal dovetailer. Pair every deterministic binary tape machine with every finite binary input. A pair of cost $c$ has $c$ states and input bits in total. At round $c+1$ the pair takes its first step. Every later round gives the pair one more step. A halted slot stays halted. Distinct pairs get distinct slots, even when they compute the same function.

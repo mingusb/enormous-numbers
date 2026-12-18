@@ -1,0 +1,53 @@
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+Number107 verified axiom reports: 1
+Examples107 verified axiom reports: 3
+Standalone verified axiom reports: 2147
+TreeColors.hundredSeventhEntry: 52 record declarations, 12 raw type declarations, 116 library references
+Negative control detected the change to ReturnLaw.first
+Negative control detected the change to ReturnLaw.home
+leanchecker Number107
+leanchecker Examples107
+leanchecker Standalone
+lean4lean Number107
+checked 149 declarations
+lean4lean Examples107
+checked 11 declarations
+lean4lean Standalone
+Standalone:thmDecl Kinetic.Live.sim_Table_Holds: lean4lean took 1563
+Standalone:thmDecl Kinetic.Live.sim_Bracket_presents: lean4lean took 2317
+Standalone:thmDecl Bindery.depth.eq_1: lean4lean took 3467
+Standalone:thmDecl Bindery.seedSize: lean4lean took 5083
+Standalone:thmDecl Tickets.work.eq_1: lean4lean took 3504
+Standalone:thmDecl Caucus.matching: lean4lean took 3391
+Standalone:thmDecl Tickets.window: lean4lean took 3401
+checked 22324 declarations
+Examples107: 4 roots, export SHA-256 7fe7def635895ba023cbd6a3aa63e4ca19e580d1c2eeb2c6acc427bb61bfe2c6
+axiom Classical.choice.{u} {α : Sort u} : Nonempty α → α
+
+axiom Quot.sound.{u} {α : Sort u} {r : α → α → Prop} {a b : α} : r a b → Eq (Quot.mk r a) (Quot.mk r b)
+
+axiom propext {a b : Prop} : Iff a b → Eq a b
+
+Checked 890 declarations with no errors
+Negative control rejected Classical.choice as expected.
+Standalone: 2147 roots, export SHA-256 3d8c6b371f44ab9ae7eafad82c298837b62b8363f55cf27e58be6d4ca8fea6fc
+axiom Classical.choice.{u} {α : Sort u} : Nonempty α → α
+
+axiom Quot.sound.{u} {α : Sort u} {r : α → α → Prop} {a b : α} : r a b → Eq (Quot.mk r a) (Quot.mk r b)
+
+axiom propext {a b : Prop} : Iff a b → Eq a b
+
+Checked 25276 declarations with no errors
+CoinTrees107 verified axiom reports: 21
+leanchecker CoinTrees107
+lean4lean CoinTrees107
+checked 114 declarations
+CoinTrees107: 21 roots, export SHA-256 e444e9542ff1a64472d9b02d81fb4f3840434686fbc435365b4479aab7d97a13
+axiom Classical.choice.{u} {α : Sort u} : Nonempty α → α
+
+axiom Quot.sound.{u} {α : Sort u} {r : α → α → Prop} {a b : α} : r a b → Eq (Quot.mk r a) (Quot.mk r b)
+
+axiom propext {a b : Prop} : Iff a b → Eq a b
+
+Checked 23195 declarations with no errors
+All supplementary checks passed.

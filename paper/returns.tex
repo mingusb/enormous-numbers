@@ -1,0 +1,390 @@
+\clearpage
+\phantomsection\label{walk107}
+\section*{Sixteen walks on eight tickets}
+\pdfbookmark[1]{A deck you can draw by hand}{returns.deck}
+Toss a coin four times. Move right on heads and left on tails. At steps
+two and four write 1 for a return to the starting point and 0 for an
+absence. The drawings show one walk for each of the four possible histories.
+The blue dots mark returns. A walker is always an odd distance from home
+after an odd number of steps.
+
+\begin{center}
+\begin{tikzpicture}[x=15.8pt,y=12.3pt,inner sep=0pt]
+\foreach \i/\word/\pathpoints/\nh/\endh in {
+0/00/{(0,0)--(1,1)--(2,2)--(3,1)--(4,2)}/2/2,
+1/01/{(0,0)--(1,1)--(2,2)--(3,1)--(4,0)}/2/0,
+2/10/{(0,0)--(1,1)--(2,0)--(3,1)--(4,2)}/0/2,
+3/11/{(0,0)--(1,1)--(2,0)--(3,1)--(4,0)}/0/0}{
+ \begin{scope}[xshift=\i*107pt]
+ \node[font=\ttfamily\bfseries\large,text=ink] at (2,3.5) {\word};
+ \draw[draw=mute!60] (-.45,0)--(4.45,0);
+ \foreach \k in {2,4}{\draw[draw=mute!36,densely dashed] (\k,-.22)--(\k,2.6);}
+ \draw[draw=ink,line width=1.35pt,line join=round] \pathpoints;
+ \foreach \x/\y in {0/0,1/1,2/\nh,3/1,4/\endh}{
+  \fill[ink] (\x,\y) circle (1.55pt);
+ }
+ \ifnum\nh=0\fill[blue!68!green] (2,0) circle(3.1pt);\fi
+ \ifnum\endh=0\fill[blue!68!green] (4,0) circle(3.1pt);\fi
+ \foreach \x in {0,2,4}{\node[font=\sffamily\footnotesize,text=mute] at (\x,-.85) {\x};}
+ \end{scope}
+}
+\end{tikzpicture}
+\end{center}
+\noindent\textbf{Figure 4.}\enspace The horizontal scale counts steps. Each drawing
+shows a possible route for the history printed above it. Other routes,
+including the reflections of these four, can have exactly the same history.
+
+\subsection*{Build a deck}
+There are sixteen equally likely sequences of tosses. Six finish at home.
+Four of those six also visit home at step two, since either pair can be
+heads then tails or tails then heads. This leaves two sequences of type
+\texttt{01}. Of the eight sequences back at step two, four end away.
+The remaining six miss home twice.
+\[
+\begin{array}{lrrrrr}
+\toprule
+\text{History} & \mathtt{00} & \mathtt{01} & \mathtt{10} & \mathtt{11} & \text{Total}\\
+\midrule
+\text{Sequences} &6&2&4&4&16\\
+\text{Tickets}   &3&1&2&2&8\\
+\bottomrule
+\end{array}
+\]
+\begin{center}
+\begin{tikzpicture}[x=1pt,y=1pt,inner sep=0pt,font=\sffamily\footnotesize]
+\definecolor{athome}{HTML}{0068A4}
+\definecolor{away}{HTML}{5C707B}
+\foreach \i/\word/\tone/\status in {
+0/00/away/away,1/00/away/away,2/00/away/away,3/01/athome/home,
+4/10/away/away,5/10/away/away,6/11/athome/home,7/11/athome/home}{
+ \begin{scope}[xshift=\i*51pt]
+  \filldraw[rounded corners=3pt,draw=\tone,line width=.7pt,fill=\tone!5] (0,0) rectangle (43,44);
+  \fill[\tone,rounded corners=3pt] (0,0) rectangle (43,13);
+  \fill[\tone] (0,9) rectangle (43,14);
+  \node[text=ink,font=\ttfamily\bfseries\large] at (21.5,29) {\word};
+  \node[text=white,font=\sffamily\bfseries\scriptsize] at (21.5,7.2) {\status};
+ \end{scope}
+}
+\end{tikzpicture}
+\end{center}
+\noindent Shuffle these eight tickets and draw one. The chance of every event is
+unchanged, because we halved all four counts. Three tickets say home and five say away.
+Every exact deck must put the word home on $3/8$ of its tickets. The deck
+size must therefore be a multiple of eight.
+
+\subsection*{No history goes missing}
+We can realize any string of zeros and ones. Start at home. To write a 1,
+take two steps that finish at zero. To write a 0, take two steps that finish
+at position two. Both destinations are reachable from zero and two.
+Consequently every exact deck must contain every history of the right length.
+
+\subsection*{Two independent walkers}
+For six steps the ending probability is $20/64=5/16$. For four steps it
+is $6/16=3/8$. The chance that both finish at home is
+\[
+ \frac{20\cdot6}{64\cdot16}=\frac{120}{1{,}024}=\frac{15}{128}.
+\]
+So we need at least 128 tickets. The proof on page~\pageref{price107}
+shows that 128 suffice for all five recorded bits together. A deck that
+assigned one copy to each of the $2^5=32$ histories would give the wrong
+probabilities. It takes the right number of copies of each history.
+
+\cert{See \lean{ReturnLaw.replay} for the two-step construction,
+\lean{exactSupport} for the possible tickets and \lean{examplePair} for
+the 128-ticket deck. \lean{Examples107.lean} enumerates both examples.}
+
+\clearpage
+\phantomsection\label{price107}
+\section*{One probability fixes the price of every history}
+\pdfbookmark[1]{Why one probability suffices}{returns.price}
+A uniform deck is a list of tickets. Each position is equally likely, so the
+same ticket can occur many times. Two decks agree on all events if and only
+if each ticket occupies the same fraction of positions in each deck. For
+example, asking whether the third walk returned exactly twice collects a
+set of tickets. The probability of that event is the sum of their fractions.
+
+\subsection*{The exact minimum}
+Give walker $i$ exactly $2n_i$ independent fair tosses. Let $s_2(n)$ be the
+number of ones in the binary expansion of $n$, including $s_2(0)=0$. Set
+\[
+    B=\sum_i 2n_i,\qquad E=\sum_i s_2(n_i),\qquad M=2^{B-E}.
+\]
+For every finite list of lengths, the following conditions on $m$ are equivalent.
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}l@{}}
+\toprule
+\textbf{What the deck must do} & \textbf{Exact condition}\\\midrule
+Reproduce every event about the histories & $m$ is a positive multiple of $M$.\\
+Match only the chance that all walks end at zero & $m$ is a positive multiple of $M$.\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\noindent The second condition concerns only the number of tickets marked yes.
+The yes fraction alone cannot fix how often a walker visits zero on the
+way. The theorem says that a correct deck of the same \emph{size} can always be built.
+
+\subsection*{Why fewer tickets cannot suffice}
+There are $\binom{2n}{n}$ ways to end at zero. Write $v_2(c)$ for the
+number of factors of two in a positive integer $c$. Kummer's carry
+theorem~\cite{kummer} gives
+\[
+ v_2\binom{2n}{n}=s_2(n).
+\]
+Indeed, adding $n$ to itself in binary gives a carry exactly at each 1.
+Lean proves this case directly. The identity
+$(n+1)\binom{2n+2}{n+1}=2(2n+1)\binom{2n}{n}$ changes the valuation by
+$1-v_2(n+1)$, the same change as in the number of binary ones.
+Independence now gives
+\[
+  \Pr(\text{all finish at zero})
+  =\frac{\prod_i\binom{2n_i}{n_i}}{2^B}
+  =\frac{\text{odd integer}}{M}.
+\]
+The fraction is reduced. A deck of size $m$ gives a probability $j/m$,
+so $M$ divides $m$.
+
+\subsection*{Why exactly that many suffice}
+First require returns at specified times on one walk, permitting extra returns.
+Split at the required times. If the segments have lengths $2a_1,\ldots,2a_k$
+and a free tail has length $2r$, the number of suitable paths is
+\[
+       2^{2r}\prod_{j=1}^{k}\binom{2a_j}{a_j}.
+\]
+This count is divisible by $2^{s_2(n)}$ because $n=r+\sum_j a_j$ and
+$s_2(n)\le s_2(r)+\sum_j s_2(a_j)\le 2r+\sum_j s_2(a_j)$. A binary carry merges
+two ones into a single one in the next column. Forbidding an
+extra return subtracts two counts with the same divisibility. Repeat for every
+forbidden time. Multiply across walks. Every exact ticket count is therefore
+divisible by $2^E$. Divide each count by $2^E$ to get $M$ tickets. Repeating
+that deck gives every positive multiple.
+
+\cert{The proofs in \lean{ReturnLaw} are \lean{exactCenter}, \lean{multiplicity},
+\lean{finalSharp}, \lean{represents}, \lean{oneQuestion} and \lean{complete}.
+\lean{optimum} identifies the first feasible size in \hyperref[entry:107]{Algorithm~107}.}
+
+\clearpage
+\phantomsection\label{coins107}
+\section*{Can we stop tossing the coin early?}
+\pdfbookmark[1]{Fair coins and early stopping}{returns.coins}
+A machine simulates a yes or no answer to \emph{Did all walks finish at home?}
+It need only match the chance of yes. It can skip the walks and toss its own
+fair coin, stopping after any toss. We use finite decision trees for a special
+case of the sampling problem of Knuth and Yao~\cite{knuthyao}. The four-step
+walk on page~\pageref{walk107} gives a target of $3/8$.
+
+\begin{center}
+\begin{tikzpicture}[x=1pt,y=1pt,font=\sffamily\footnotesize,
+   toss/.style={draw=link,line width=.7pt,rounded corners=3pt,fill=link!4,
+      minimum width=50pt,minimum height=20pt,text=ink,font=\sffamily\bfseries\small},
+   leaf/.style={rounded corners=3pt,minimum width=50pt,minimum height=20pt,
+      text=white,font=\sffamily\bfseries\small},
+   branch/.style={->,>=stealth,draw=mute,line width=.8pt}]
+\definecolor{homeleaf}{HTML}{0068A4}
+\definecolor{awayleaf}{HTML}{5C707B}
+\foreach \i/\labeltext in {0/1,1/2,2/3}
+  \node[toss] (c\i) at (116*\i,0) {Toss \labeltext};
+\node[leaf,fill=awayleaf] (a) at (0,48) {away};
+\node[leaf,fill=homeleaf] (b) at (116,48) {home};
+\node[leaf,fill=homeleaf] (c) at (232,48) {home};
+\node[leaf,fill=awayleaf] (d) at (348,0) {away};
+\draw[branch] (c0)--node[right]{heads}(a);
+\draw[branch] (c1)--node[right]{tails}(b);
+\draw[branch] (c2)--node[right]{tails}(c);
+\draw[branch] (c0)--node[above]{tails}(c1);
+\draw[branch] (c1)--node[above]{heads}(c2);
+\draw[branch] (c2)--node[above]{heads}(d);
+\foreach \leaf/\num in {a/2,b/4,c/8,d/8}
+   \node[above=2.5pt,text=mute] at (\leaf.north) {$1/\num$};
+\end{tikzpicture}
+\end{center}
+\noindent\textbf{Figure 5.}\enspace The two blue answers have probability
+$1/4+1/8=3/8$. The mean is $1+1/2+1/4=7/4$ tosses. No rule using at most
+two tosses can work, because $3/8$ is not a multiple of $1/4$.
+
+\subsection*{The worst case is the same for one question and all histories}
+Let $M$ be the minimum deck size on page~\pageref{price107}. The smallest
+worst-case number of tosses for either task is
+\[
+ \boxed{\quad b_{\rm histories}=b_{\rm final}
+     =\sum_{i=1}^k\bigl(2n_i-s_2(n_i)\bigr)=\log_2 M.\quad}
+\]
+Supply $b$ tosses in advance. A machine that uses at most $b$ reads a
+prefix and ignores the rest. Its answers on all $2^b$ strings form a uniform
+deck, so $M$ divides $2^b$. Conversely, split a deck of $M$ tickets in half.
+Use a toss to choose a pile and repeat until one ticket remains.
+
+\subsection*{One bit costs fewer than two tosses on average}
+For the yes/no question alone, the \emph{least} mean number of tosses is
+\[
+ \boxed{\quad E_{\min}=2-\frac{2}{M}.\qquad
+   \text{For record 107,}\quad A_{107}=\frac{2}{2-E_{\min}}.\quad}
+\]
+Take a deepest path of length $h$. At least a fraction $2^{-i}$ of all
+tapes follow its first $i$ steps. For $i<h$ each needs another toss.
+The mean is at least $\sum_{i=0}^{h-1} 2^{-i}=2-2/2^h$ for $h>0$,
+and zero for $h=0$. We already know $2^h\ge M$.
+
+To attain the bound, put all yes tickets before all no tickets. Each split
+leaves at most one mixed pile. Stop as soon as the pile has a single answer.
+Then at most one sequence of $i$ tosses needs a further toss, giving equality.
+Using a deeper tree would strictly increase the mean.
+
+\subsection*{Seven tosses in the worst case, fewer than two on average}
+Walks of six and four steps give $M=128$. Some answers require seven tosses,
+yet the best mean is $127/64=1.984375$. For the much larger experiment on
+page~\pageref{sum107}, just one walk forces at least $X$ tosses in the worst
+case. Even for the entire group, the final question costs less than two
+tosses on average with an optimal rule.
+
+Recovering $A_{107}$ requires the \emph{exact} mean. Rounding the mean to two
+loses the very difference that determines the number.
+
+\cert{In \href{https://github.com/mingusb/enormous-numbers/blob/record-107/lean/CoinTrees107.lean}{\lean{CoinTrees107.lean}},
+see \lean{early}, \lean{bitPrice}, \lean{oneWalker}, \lean{meanMinimum},
+\lean{identifies107} and \lean{bestDepth} in \lean{ReturnLaw.Fair}.}
+
+\clearpage
+\phantomsection\label{network107}
+\section*{Where the walk lengths come from}
+\pdfbookmark[1]{Wires and walks}{returns.network}
+The formula on page~\pageref{price107} applies to any list of walk lengths.
+To specify one such list without using an earlier number, we build a finite
+network. Every wire contributes a walk. If two wires both give the number
+three, the experiment includes two independent six-step walks.
+
+\subsection*{What a wire carries}
+A wire reads a list of local inputs. It gives a value together with the
+value's type, or gives no signal. This permits a wire to carry a function,
+a proof or even a type. Read a wire with no local inputs to get a walk.
+A natural number $n$ gives $2n$ tosses. Any other signal, including no
+signal, gives a zero-step walk. That walk ends at home with certainty.
+
+\subsection*{What goes in the first layer?}
+Layer zero contains the wire that reads the newest local input and a fixed
+table of constants. The table spans arithmetic, logic, lists, functions and
+tagged data. Counting a constant at two different type levels gives two
+positions. The full table occurs in \lean{Number107.lean}.
+
+\begin{center}
+{\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{.96\linewidth}{@{}l@{\extracolsep{\fill}}rr@{}}
+\toprule
+\textbf{Initial wires} & \textbf{Source} & \textbf{Count}\\\midrule
+Newest local input & \lean{tip} & 1\\
+Fixed types and operations & \lean{basics} & 59\\
+Logic and operations at one type level & \lean{singles} & $13+14\cdot34=489$\\
+Operations at two type levels & \lean{doubles} & $14^2\cdot17=3{,}332$\\
+\midrule
+Total & & $3{,}881$\\
+\bottomrule
+\end{tabular*}}
+\end{center}
+
+\subsection*{How to grow a layer}
+Keep all the old wires. For each ordered quadruple of old wires, with
+repetitions allowed, add a new output wire for every gate. One gate
+reads its first input after removing the newest local value. The other
+gates use a choice of two type levels, each from 0 to 15. For each pair
+there are three operations.
+\begin{center}
+{\renewcommand{\arraystretch}{1.13}
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}l@{}}
+\toprule
+\textbf{Gate} & \textbf{What it builds from the input wires}\\\midrule
+Function type & An input type $X$ and a type $Y(x)$ for each $x$ give $\prod_{x:X}Y(x)$.\\
+Function & A body that produces a value of type $Y(x)$ for each $x$ gives a function.\\
+Application & A function and a suitable argument give the function's value there.\\
+\bottomrule
+\end{tabular*}}
+\end{center}
+\noindent Each gate checks the required types. A failed check gives no signal.
+Ignored inputs still count as distinct wiring choices. Thus the number $w_h$
+of wires at depth $h$ obeys
+\[
+ w_0=3{,}881,\qquad w_{h+1}=w_h+(1+3\cdot16^2)w_h^4,\qquad
+ w_1=174{,}462{,}025{,}678{,}253{,}130.
+\]
+\subsection*{Where the two passes meet}
+Let $P(h)$ be the minimum deck size for the list at depth $h$.
+The first pass supplies one level for every unsigned 64-bit word.
+The second supplies one level for each ticket of the first minimum deck.
+Thus $A_{107}=P(P(2^{64}))$. Both networks are finite. The gates use
+classical choice, so these instructions specify a number without requiring
+an effective procedure for every type check.
+
+\cert{\lean{ReturnLaw.Clock.numberOfWalks} proves the recurrence and
+\lean{oneLayer} checks the first step. \lean{ReturnLaw.Transfer.exactSize}
+gives the exact price of the second pass in \hyperref[entry:107]{Section~107}.}
+
+\clearpage
+\phantomsection\label{sum107}
+\section*{A single walker dwarfs the preceding records}
+\pdfbookmark[1]{How 107 exceeds 106}{returns.sum}
+Let $a=A_{106}$ and $T=A_1+\cdots+A_{106}$. To see the size of the jump,
+repeat the construction of Section~106 with $b$ type expansions and $2^b$
+instruction slots on page~\pageref{width106}. Keep the tape machines, the
+stopping rule and the bit order fixed. Call that integer $U_b$, so $U_{32}=a$.
+Add one result for every $b$ from $0$ through $2^a$, inclusive.
+\[
+ S=\sum_{b=0}^{2^a} U_b,\qquad X=(T+S)\,10^{2^S}.
+\]
+\noindent We prove the following comparison. The sum $S$ already includes another
+copy of $A_{106}$.
+\[
+ \boxed{\qquad A_{107}\ge 2^X,\qquad 2^X\mid A_{107},\qquad
+      0<\frac{T+S}{A_{107}}<10^{-2^S}.\qquad}
+\]
+The last inequality follows from $2^X>X$. Even with the extra $S$ in the
+numerator there are at least $2^S$ leading zeros after the decimal point.
+There is a different one of those places for every binary string of length $S$.
+
+\subsection*{How does a walk see a machine?}
+Only the comparison proof connects them. We translate each instruction
+that sets the width of a simulation into gates of the network on
+page~\pageref{network107}. The proof follows the stack instruction by
+instruction. A stack value has a corresponding wire for every assignment of
+the local inputs. A program with $d=2^b$ slots therefore places its request
+on a wire by depth $L(b)=(b+128)d$.
+
+The list of types has $q=10^d-1$ positions. There are
+$339+16q+5q^2$ instructions and at most $C=10^{4d^2}$ programs of length $d$.
+Pick a wire carrying the largest request $k$. The width is at most $1+Ck$.
+A larger width can only delay the stopping round. If $H(W)$ counts all
+bits in the history at the stopping round for width $W$, then
+\[
+                 U_b<2^{H(1+Ck)}.
+\]
+How can this bound itself appear on a wire? Its two inputs are $d$ and
+$k$. A fixed program of at most $1{,}544$ instructions forms $C$ from
+$d$, finds the stopping round for width $1+Ck$ by classical choice, counts
+the history bits and raises two to that power. The translation of that
+program fits in $128\cdot1{,}544=197{,}632$ layers. The wire for $k$ and
+the gates producing $d$ can be built in parallel with it. Allowing space for
+application, the bound occurs by depth $L(b)+200{,}000$.
+
+\subsection*{Why the second pass is deep enough}
+For one output $n$, page~\pageref{price107} gives a minimum of
+$2^{2n-s_2(n)}\ge2^n$ tickets. At $b=32$, the inequality
+$L(32)+200{,}006\le2^{64}$ leaves six layers to apply $x\mapsto 2^x$
+twice to a value larger than $a$. The deck supplies a third exponential.
+\[
+ P(2^{64})\ \ge\ 2^{2^{2^a}}\ \ge\ L(2^a)+200{,}030.
+\]
+At the second depth, take the largest of the wire bounds on the $U_b$ and
+multiply it by $2^a+1$ to obtain a wire value $u\ge S$. Since $T\le106a$,
+a wire carrying $(106a+u)10^{2^u}$ supplies a single walk of at least $2X$
+steps. Matching its final return probability alone requires at least $2^X$
+tickets. Its minimum divides the full deck size.
+
+Dropping $S$ from the numerator and using $S\ge A_{106}$ gives
+\[
+          0<\frac{A_1+\cdots+A_{106}}{A_{107}}<10^{-2^{A_{106}}}.
+\]
+Allow one decimal place for every subset of a set of size $A_{106}$. All those
+places are still zero. The first nonzero digit comes later.
+
+\cert{See \lean{ReturnLaw.Transfer.translateAt}, \lean{Dovetail.Code.hasCeilingN}, \lean{dominates},
+\lean{firstBound}, \lean{oneWalk} and \lean{rare}. In \lean{TreeColors.StrictOrder},
+\lean{total107} uses the actual record list. \lean{word107} and \lean{labels107}
+identify the zero digits and their binary labels.}

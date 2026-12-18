@@ -846,5 +846,13 @@
       "DovetailRounds:fresh tick round flags trace",
       "DovetailRounds:pack output;DovetailClose:finish record;ColorDovetail:hundredSixthEntry"
     ]
+  ],
+  [
+    "Returns",
+    "R107(n)",
+    [
+      "ReturnBase:Tape Ticket words heads home report pool",
+      "ReturnBase:hits Exact Feasible price;ColorReturnLaw:survey first hundredSeventhEntry"
+    ]
   ]
 ]

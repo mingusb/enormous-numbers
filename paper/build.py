@@ -43,6 +43,20 @@ def prepare():
         proof = archive.read('Standalone.lean')
         if sha256(proof).hexdigest() != info['standalone_sha256'] or proof != (HERE/'lean'/'Standalone.lean').read_bytes():
             raise ValueError('Standalone mismatch')
+        if n >= 107:
+            coins = archive.read('CoinTrees107.lean')
+            if coins != (HERE/'lean'/'CoinTrees107.lean').read_bytes():
+                raise ValueError('The fair-coin proof has changed since verification')
+            roots = re.findall(r'^#print axioms (\S+)$', coins.decode(), re.M)
+            if len(roots) != 21 or set(roots) != set(info.get('companion_axioms', {})):
+                raise ValueError('Incomplete fair-coin certificate')
+            for k in ('bitPrice','seven','early','openingBound','oneWalker','fullExperiment',
+                      'meanMinimum','mean107','identifies107','bestDepth'):
+                if 'ReturnLaw.Fair.'+k not in roots:
+                    raise ValueError('Missing decision-tree theorem '+k)
+            for k in ('total107','word107','labels107','rare107'):
+                if 'TreeColors.StrictOrder.'+k not in info['module_axioms']:
+                    raise ValueError('Missing comparison theorem '+k)
     for theorem in ('allMargins','allGaps','allRatios','increasingGaps','increasingRatios','gapCount','gapHeights','ratioHeights'):
         if 'TreeColors.Acceleration.' + theorem not in info['module_axioms']:
             raise ValueError('Missing growth theorem ' + theorem)
@@ -52,12 +66,13 @@ def prepare():
     (OUT / 'edition.tex').write_text(''.join('\\newcommand{\\'+a+'}{'+str(b)+'}\n'
                                               for a,b in variables.items()))
     content = []
-    for guide in ('overview.tex', 'finale.tex', 'coagulation.tex', 'universal.tex', 'acceleration.tex', 'references.tex'):
-        check_numbered_references((PAPER/guide).read_text(), n, info['module_axioms'])
+    reports = info['module_axioms'] | info.get('companion_axioms', {})
+    for guide in ('overview.tex', 'finale.tex', 'coagulation.tex', 'universal.tex', 'returns.tex', 'acceleration.tex', 'references.tex'):
+        check_numbered_references((PAPER/guide).read_text(), n, reports)
     for i,(title,entry) in enumerate(names,1):
         fn = f'{i:03}.tex'
         page = (PAPER/fn).read_text()
-        check_numbered_references(page, n, info['module_axioms'])
+        check_numbered_references(page, n, reports)
         if page.count('\\recpage{')!=1 or page.count('\\begin{method}')!=1 or ('\\lean{'+entry+'}') not in page:
             raise ValueError(f'{fn} must have one entry, an algorithm, and its Lean name')
         if entry.encode() not in proof:
@@ -110,7 +125,7 @@ def render():
     print(f'{pages} pages for {n} verified records')
     if '--draft' in sys.argv:
         return
-    if notes or pages < n + 15:
+    if notes or pages < n + 20:
         raise SystemExit('Check typesetting before publishing.')
     from pymupdf import open as open_pdf
     with (OUT/'LeanLines.csv').open() as fd:
@@ -157,7 +172,7 @@ def render():
             dest = 'cite.'+r['key']
             x, y = centre(l)
             predicted = tick[lo]+(int(r['year'])-lo)*(tick[end]-tick[lo])/(end-lo)
-            if (l['nameddest']!=dest or l['page'] < n+14 or abs(x-xvals[i])>.05
+            if (l['nameddest']!=dest or l['page'] < n+19 or abs(x-xvals[i])>.05
                     or abs(y-predicted)>1.2):
                 raise ValueError('Check date or bibliography link at record '+str(i))
             head = doc[i].get_text(clip=(0,0,612,62))
@@ -171,7 +186,7 @@ def render():
                 raise ValueError(f'Check line count for record {i}')
             if not re.search(rf'Algorithm\s+{i}\b',text) or 'Lean' not in text:
                 raise ValueError(f'Missing algorithm or certificate on page {i+1}')
-        # The guides for 104, 105 and 106 follow the catalogue.
+        # The guides for 104 through 107 follow the catalogue.
         guides = (
             'How the tree in Section 104 gets its first input',
             'How a tree changes the growth rule',
@@ -183,6 +198,11 @@ def render():
             'When does a zero mean forever?',
             'How small is the sum of the first 105 records?',
             'A distinct zero for every job and word',
+            'Sixteen walks on eight tickets',
+            'One probability fixes the price of every history',
+            'Can we stop tossing the coin early?',
+            'Where the walk lengths come from',
+            'A single walker dwarfs the preceding records',
             'How to compare two growth rules',
             'What the green dots mean',
             'Verification and scope',
@@ -192,11 +212,14 @@ def render():
             if title not in ' '.join(doc[n+k].get_text().split()):
                 raise ValueError('Missing guide page '+str(k)+' for '+title)
         # A correct printed page number can still link to the preceding algorithm.
-        for page, expected in ((0, {106,n+10,n+11,n+12}), (104, {n+1,n+3}), (n+1, {n+11}),
+        for page, expected in ((0, {107,n+13,n+15,n+16,n+17}), (104, {n+1,n+3}), (n+1, {n+16}),
                                (n+3, {104}), (105, {n+4,n+5}), (n+5, {104,105}),
-                               (n+6, {n+2,n+3,n+5,n+11}),
+                               (n+6, {n+2,n+3,n+5,n+16}),
                                (106, {n+7,n+8,n+9,n+10}), (n+7, {106}),
-                               (n+8, {n+7}), (n+9, {105,n+8}), (n+10, {n+7,n+9})):
+                               (n+8, {n+7}), (n+9, {105,n+8}), (n+10, {n+7,n+9}),
+                               (107, {n+11,n+12,n+13,n+14,n+15}), (n+11, {n+12}),
+                               (n+12, {107}), (n+13, {n+11,n+12,n+15}),
+                               (n+14, {107,n+12}), (n+15, {n+8,n+14})):
             reached = {link.get('page') for link in doc[page].get_links()}
             if not expected <= reached:
                 raise ValueError(f'Wrong guide link on page {page+1} to {expected - reached}')

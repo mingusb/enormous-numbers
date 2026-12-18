@@ -1,0 +1,13 @@
+Matched 1,754 lines. SHA-256 2f4970899c5f6e8bba3245500370aab3546249866e94819d0ad525c702094e58
+WalkProof107 verified axiom reports: 35
+leanchecker WalkProof107
+lean4lean WalkProof107
+checked 467 declarations
+WalkProof107: 35 roots, export SHA-256 6842a32befda1c9c46663a83ead220868c11c4010f5a7c1e5d50771b9bf389e0
+axiom Classical.choice.{u} {α : Sort u} : Nonempty α → α
+
+axiom Quot.sound.{u} {α : Sort u} {r : α → α → Prop} {a b : α} : r a b → Eq (Quot.mk r a) (Quot.mk r b)
+
+axiom propext {a b : Prop} : Iff a b → Eq a b
+
+Checked 2728 declarations with no errors

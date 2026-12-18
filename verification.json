@@ -1,15 +1,15 @@
 {
-  "edition_key": "106-20238dd0c942",
-  "record": 106,
-  "entry": "hundredSixthEntry",
-  "checked_utc": "2026-12-18T15:20:12+00:00",
+  "edition_key": "107-9036f1e7ce65",
+  "record": 107,
+  "entry": "hundredSeventhEntry",
+  "checked_utc": "2026-12-18T17:52:01+00:00",
   "lean": "4.36.0",
-  "bundle_sha256": "20238dd0c94271e6340acc65c33e6ab88570070131ed5461d2ddff6a3dfe325d",
-  "standalone_sha256": "c177e25c5388932a3b30f660cf77d6e4638b65e130a5ae34f939d55637c6431c",
+  "bundle_sha256": "9036f1e7ce65555cebe367ab453bb7f66764f688ef5c152b538feea6d363b88b",
+  "standalone_sha256": "e82028df9126bd1234dce3acb59e65210edb659802861dfa3368a37c92256661",
   "fresh_azure_build": true,
   "warnings_as_errors": true,
   "all_hashes_verified": true,
-  "standalone_reports": 2084,
+  "standalone_reports": 2147,
   "module_axioms": {
     "Completion.Protection.Direct.Compact.Certification.GameComparison.victory": [
       "Classical.choice",
@@ -17,6 +17,194 @@
       "propext"
     ],
     "Completion.Protection.Direct.Compact.Certification.GameComparison.exponential": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.coverTape": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.uniqueTape": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.noOdd": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.recordsWalk": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.atEnd": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.routeLength": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.routeHeads": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.replay": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.allTickets": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.exactSupport": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Clock.crossLength": [
+      "propext"
+    ],
+    "ReturnLaw.Clock.paletteCounts": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Clock.numberOfWalks": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Clock.oneLayer": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.exactCenter": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.multiplicity": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.finalSharp": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.represents": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.sampleSize": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.oneQuestion": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.complete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.optimum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.leastPrice": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.examplePair": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.allSafe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.translate": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.translateAt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.represent": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.dominates": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.dominatesAt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.sameRun": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.firstBound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.exactSize": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.oneWalk": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.contains106": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.combined": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.rare": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.surveyGrows": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Transfer.increases": [
       "Classical.choice",
       "Quot.sound",
       "propext"
@@ -644,6 +832,11 @@
       "propext"
     ],
     "TreeColors.Acceleration.margin106": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Acceleration.margin107": [
       "Classical.choice",
       "Quot.sound",
       "propext"
@@ -7984,6 +8177,86 @@
       "Quot.sound",
       "propext"
     ],
+    "TreeColors.hundredSeventhEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredSeventhWins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredSeventhMinimum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredSeventhOneWalk": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredSeventhFirst": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Summit.strong107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Summit.doubleRow107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Summit.measured107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Summit.transfer107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.PlotScale.hundredSeventhJump": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredSeventhWider": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.hundredSeventhLarge": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.StrictOrder.total107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.StrictOrder.rare107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.StrictOrder.word107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.StrictOrder.labels107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
     "TreeColors.ArrowRows.bound001": [
       "Classical.choice",
       "Quot.sound",
@@ -8510,6 +8783,11 @@
       "propext"
     ],
     "TreeColors.ArrowRows.bound106": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.ArrowRows.bound107": [
       "Classical.choice",
       "Quot.sound",
       "propext"
@@ -9697,6 +9975,31 @@
       "Quot.sound",
       "propext"
     ],
+    "TreeColors.Certificate.value107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.faster107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.beyond107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.increase107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.more107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
     "TreeColors.Certificate.leap081": [
       "Classical.choice",
       "Quot.sound",
@@ -9823,6 +10126,11 @@
       "propext"
     ],
     "TreeColors.Certificate.leap106": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "TreeColors.Certificate.leap107": [
       "Classical.choice",
       "Quot.sound",
       "propext"
@@ -9976,7 +10284,7 @@
       "Quot.sound",
       "propext"
     ],
-    "TreeColors.Certificate.chain106": [
+    "TreeColors.Certificate.chain107": [
       "Classical.choice",
       "Quot.sound",
       "propext"
@@ -10511,6 +10819,11 @@
       "Quot.sound",
       "propext"
     ],
+    "TreeColors.ArrowRows.measured107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
     "TreeColors.ArrowRows.singleLineRatios": [
       "Classical.choice",
       "Quot.sound",
@@ -10527,6 +10840,107 @@
       "propext"
     ],
     "TreeColors.ArrowRows.opening": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "companion_axioms": {
+    "ReturnLaw.Fair.enoughCoins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.entries": [
+      "propext"
+    ],
+    "ReturnLaw.Fair.build": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.fullSizeIff": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.finalSizeIff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.bitPrice": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.threshold": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.oneWalker": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.fullExperiment": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.openingBound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.early": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.seven": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.splitCost": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.longest": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.branchCount": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.meanMinimum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.mean107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.smallMean": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.identifies": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.identifies107": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ReturnLaw.Fair.bestDepth": [
       "Classical.choice",
       "Quot.sound",
       "propext"

@@ -1,4 +1,4 @@
-# 106 finite records
+# 107 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -110,6 +110,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 104 | A tree that rebuilds its own growth rule | `hundredFourthEntry` | `hundredFourthWins` |
 | 105 | A population of colliding functions | `hundredFifthEntry` | `hundredFifthWins` |
 | 106 | A finite universal dovetailer | `hundredSixthEntry` | `hundredSixthWins` |
+| 107 | The price of remembering every return | `hundredSeventhEntry` | `hundredSeventhWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -936,3 +937,11 @@ Take every deterministic binary tape machine and every finite binary input. At r
 Let a be record 105. Starting at a, replace x by x with x Knuth arrows followed by x, exactly a times, and call the answer y. Let B₀(n) be the first round when all pairs of cost at most n have settled. Form Bⱼ₊₁(n) by applying Bⱼ to n, n times. Write D = Bᵧ(y) and X = 105 · a · 10^(D+1). A verified 8,298-instruction script requests X. Thus the width exceeds X, the number is at least 2^(2^X), and the decoder recovers exact halting times or nonhalting for all pairs of cost at most X. StrictOrder.total106 shows that the sum of all 105 earlier records divided by this record has at least D+1 leading zeros after the decimal point. In fact let P count all jobs of cost below the width and let F be the final round. StrictOrder.places106 proves at least P · F^F leading zeros. StrictOrder.separate106 assigns a distinct zero to each such job paired with any word of length F over F symbols.
 
 Lean verifies `hundredFifthEntry < hundredSixthEntry` by `hundredSixthWins`. The definition uses `DovetailMachine.lean`, `DovetailRounds.lean`, `DovetailClose.lean`, `DovetailDecoder.lean`, `DovetailSlots.lean`, `DovetailCards.lean`, `DovetailMessages.lean`, `DovetailConstructors.lean`, `DovetailMedia.lean`, `DovetailCapacity.lean`, `ColorDovetail.lean` and two shared inductive type declarations in `TaggedData.lean`. The final comparison appears in `DovetailIndex.lean`.
+
+## 107. The price of remembering every return
+
+A fair coin sends a walker one step left or right. A ticket records every return to the start. For several independent walks the ticket holds all their histories. Find the smallest deck whose uniformly drawn tickets reproduce every event with its exact probability. Each output of a finite network supplies a separate walk. Start at depth 2^64. Use the first minimum deck size as the depth of a second network. The second minimum is record 107. The networks use classical choice. No earlier number or algorithm enters their definition.
+
+For lengths 2n the exact price is 2 raised to the sum of 2n minus the number of ones in the binary expansion of n. Matching just the probability that every walk finishes at home forces the same minimum. For the size comparison let a be record 106. Rerun its construction with both occurrences of its parameter 32 replaced by b, once for every b from 0 through 2^a. Let S be the sum of those outputs and T the sum of records 1 through 106. StrictOrder.total107 proves that (T + S) divided by record 107 begins with at least 2^S zeros after the decimal point. StrictOrder.rare107 gives one walk for which matching only its final return probability already requires more than (T + S) × 10^(2^S) tickets.
+
+Lean verifies `hundredSixthEntry < hundredSeventhEntry` by `hundredSeventhWins`. The definition uses `ReturnBase.lean`, `ClockFields.lean`, `ClockNetwork.lean`, `ClockPalette.lean`, `ClockBasis.lean`, `ColorReturnLaw.lean` and two shared inductive type declarations in `TaggedData.lean`. The final comparison appears in `ReturnVictory.lean`.

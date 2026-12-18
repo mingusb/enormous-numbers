@@ -31,7 +31,7 @@ def extract(archive, part):
 
 
 PRIMARY = [('TreeColors',), ('ColorDiagonal','ColorScale'), ('ColorTypes','ColorThirdScale')]
-COMMON = {'Standalone.lean','Check.lean','Opening.lean','RankRayoModel.lean','TreeColorsVictory.lean'}
+COMMON = {'Standalone.lean','CoinTrees107.lean','Check.lean','Opening.lean','RankRayoModel.lean','TreeColorsVictory.lean'}
 
 
 def measure(text):
@@ -200,6 +200,12 @@ def graph(data, counts, refs, file_lines, peak_title):
         tex.append(rf'\draw[paperink!19,line width=.42pt] (-3,{y:.2f})--({w},{y:.2f});')
         node(-8,y,str(yr),'east','text=paperink',r'\sffamily\bfseries\footnotesize')
     tex.append(rf'\draw[paperink!65,line width=.55pt] (0,{base})--(0,{cap});')
+    stride = 10 if n<116 else 20
+    ticks = [v for v in range(stride,n,stride) if n-v>=.56*stride]
+    for i in [1,*ticks,n]:
+        x = xx(i)
+        tex.append(rf'\draw[light!70,line width=.38pt,densely dashed] ({x:.2f},0)--({x:.2f},{cap});')
+        node(x,-12,link(i,str(i)))
     # The PDF link box is narrower than the spacing between consecutive dates.
     hit_width = max(.05,step-2.15)  # hyperref adds a 1 pt border on both sides.
     for i,r in enumerate(refs,1):
@@ -211,6 +217,13 @@ def graph(data, counts, refs, file_lines, peak_title):
                    rf'({x-a:.2f},{y:.2f})--({x:.2f},{y+a:.2f})--'
                    rf'({x+a:.2f},{y:.2f})--({x:.2f},{y-a:.2f})--cycle;')
         node(x,y,r'\hyperlink{cite.'+r['key']+r'}{\phantom{\rule{'+f'{hit_width:.2f}pt'+r'}{7pt}}}')
+    # Label a late outlier when its year is isolated enough for a clear callout.
+    yr = int(refs[-1]['year'])
+    y = yy(yr)
+    if yr not in range(lo,hi+1,40) and all(
+            abs(yy(int(r['year']))-y)>8 for r in refs[:-1] if xx(int(r['record']))>w-34):
+        node(w-6,y,str(yr),'east','text=paperink,fill=white,inner sep=.4pt',
+             r'\sffamily\bfseries\footnotesize')
     ty = cap+12
     tex.append(rf'\fill[paperink] (-3,{ty})--(0,{ty+3})--(3,{ty})--(0,{ty-3})--cycle;')
     node(8,ty,'Year of cited paper','west','text=paperink')
@@ -218,12 +231,6 @@ def graph(data, counts, refs, file_lines, peak_title):
     node(143,ty,'Tower steps from the first gap','west','text=link')
     tex.append(rf'\fill[trace] (313,{ty-2.2}) rectangle (317.4,{ty+2.2});')
     node(322,ty,'Lean lines (log)','west','text=sizeink')
-    stride = 10 if n<116 else 20
-    ticks = [v for v in range(stride,n,stride) if n-v>=.56*stride]
-    for i in [1,*ticks,n]:
-        x = xx(i)
-        tex.append(rf'\draw[light!70,line width=.38pt,densely dashed] ({x:.2f},0)--({x:.2f},{cap});')
-        node(x,-12,link(i,str(i)))
     node(-10,-12,'Record','east',font=r'\sffamily\bfseries\footnotesize')
     for j in [0,*range(2*stride,last-7,2*stride),last]:
         y = j*h/last
@@ -355,8 +362,12 @@ def make(paper,out,here,n):
                             for k in ('oracle','comparison','growth','value','faster')):
                         raise ValueError(f'Unchecked change of rule at {i}')
                     rhs[bound] = f'repeatOp unit (Altitude.scale {rank} {x}) {x}'
-                expected = f'theorem {gap} : {rhs[bound]} < {y} :='
-                if ' '.join(expected.split()) not in text:
+                # Lean accepts a short name inside PlotScale or a qualified
+                # name from TreeColors. Both require the same checked theorem
+                # and the same exact inequality for the plotted point.
+                claim = ' '.join(f'{rhs[bound]} < {y} :='.split())
+                if not any(f'theorem {prefix}{gap} : {claim}' in text
+                           for prefix in ('', 'PlotScale.', 'TreeColors.PlotScale.')):
                     raise ValueError(f'Check bound for {gap}')
             (out/f'code-{i}.tex').write_text(r'\noindent'+r'\hfill'.join(body)+'%\n')
     (out/'growth.tex').write_text(graph(data, [r[1] for r in rows], refs, file_lines, peak_name(paper, [r[1] for r in rows])))
