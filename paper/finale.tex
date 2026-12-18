@@ -1,6 +1,6 @@
 \clearpage
 \phantomsection\label{construction104}
-\section*{How the final tree gets its first input}
+\section*{How the tree in Section 104 gets its first input}
 \pdfbookmark[1]{The starting rule for 104}{canopy.start}
 A leaf needs a rule for turning one integer into a larger integer.
 The first rule, $b$, begins at $b(0)=1$. To compute $b(j+1)$ symbolically,
@@ -156,7 +156,7 @@ for the comparison.}
 
 \clearpage
 \phantomsection\label{comparison104}
-\section*{How large is the last jump?}
+\section*{How large is the jump from 103 to 104?}
 \pdfbookmark[1]{The stronger comparison for 104}{canopy.bound}
 One network checks a table $f$ against the following equations for a
 base $s$ supplied by the query wire.
@@ -227,4 +227,4 @@ next input, the first $m$ passes beat $v=\iter{P}{m}(m)$. Lean checks
      \left\lfloor A_{104}/a\right\rfloor>2^v .
 \]
 \cert{See \lean{hundredFourthRoute}, \lean{hundredFourthExtent} and
-\lean{hundredFourthDistance}. These are lower bounds on the last record in this sequence.}
+\lean{hundredFourthDistance}. These lower bounds concern record 104.}

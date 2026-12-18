@@ -1,4 +1,4 @@
-# 104 finite records
+# 105 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -108,6 +108,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 102 | How many wires can avoid a triangle? | `hundredSecondEntry` | `hundredSecondWins` |
 | 103 | How long can the scores avoid a forbidden pair? | `hundredThirdEntry` | `hundredThirdWins` |
 | 104 | A tree that rebuilds its own growth rule | `hundredFourthEntry` | `hundredFourthWins` |
+| 105 | A population of colliding functions | `hundredFifthEntry` | `hundredFifthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -918,3 +919,11 @@ At a fork with input n, ask the first child for a count c. Starting again at n, 
 A first success at trial m gives a path of m failed tests. A network that checks the Knuth recurrence on every row and column supplies a concrete comparison. Write K(x) for x with x arrows followed by x. Starting at record 103, iterate K as many times as the value of that record. Even two raised to this answer falls short of the final gap and of the integer ratio. In the stronger comparison, going down a path of length k and back upgrades the rule 2k+1 times by taking a diagonal over all finite types. The proof connects the starting budget to Section 103 by interpreting messages as tiles and representing intermediate images through accessibility tests. The construction is classical. All runs have natural number values, and the proof never evaluates the full numeral.
 
 Lean verifies `hundredThirdEntry < hundredFourthEntry` by `hundredFourthWins`. The definition uses `CanopyWalk.lean`, `CanopyNetwork.lean`, `CanopyPorts.lean`, `CanopyDescent.lean`, `CanopyElevation.lean`, `CanopyReturn.lean`, `CanopySoundings.lean`, `CanopySites.lean`, `CanopySignals.lean`, `CanopyThreshold.lean`, `CanopyInvestment.lean`, `ColorCanopy.lean`. The final comparison appears in `CanopyVictory.lean`.
+
+## 105. A population of colliding functions
+
+Start with the curve n ↦ n + 1. Form the next population by summing over every ordered split into two smaller groups. For each split, begin with one particle for each parent curve. A pulse retains all particles and adds the products of every ordered pair in each of 262 channels. A product can itself be a function that acts on other functions. Count all numerical responses, with multiplicity, in the exponent of the yield. Give every ordered channel pair a switch. The number of switch settings determines the first experiment. Its result determines the second. The definition imports no previous record.
+
+Let a be record 104. Starting at a, replace x by x with x Knuth arrows followed by x, exactly a times. Call the result y. Theorem `hundredFifthShadow` proves that a times 10 raised to y + 1 is still strictly less than record 105. The ratio of the old value to the new one is positive, yet truncating it to y + 1 decimal places gives zero. The proof builds a witness for the old calculation inside a population, then shows how later populations dominate a sequence of adaptive growth rules. The stronger theorem `hundredFifthTruncation` covers every precision through `zeros105`. These comparisons are separate from the number's definition.
+
+Lean verifies `hundredFourthEntry < hundredFifthEntry` by `hundredFifthWins`. The definition uses `FusionAtoms.lean`, `FusionKinetics.lean`, `FusionSpaces.lean`, `FusionShapes.lean`, `FusionVessels.lean`, `FusionSamples.lean`, `FusionChemistry.lean`, `ColorCoagulation.lean`. The final comparison appears in `FusionShadow.lean`.

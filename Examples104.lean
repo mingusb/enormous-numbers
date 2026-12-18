@@ -1,6 +1,6 @@
 import Number104
 
-/-! Worked examples on pages 105 and 106. The tests use the actual
+/-! Worked examples for the tree in record 104. The tests use the actual
 definitions of run and visit from record 104. -/
 
 namespace Canopy.Examples

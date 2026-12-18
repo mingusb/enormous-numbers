@@ -52,7 +52,7 @@ def prepare():
     (OUT / 'edition.tex').write_text(''.join('\\newcommand{\\'+a+'}{'+str(b)+'}\n'
                                               for a,b in variables.items()))
     content = []
-    for guide in ('overview.tex', 'finale.tex', 'acceleration.tex', 'references.tex'):
+    for guide in ('overview.tex', 'finale.tex', 'coagulation.tex', 'acceleration.tex', 'references.tex'):
         check_numbered_references((PAPER/guide).read_text(), n, info['module_axioms'])
     for i,(title,entry) in enumerate(names,1):
         fn = f'{i:03}.tex'
@@ -157,7 +157,7 @@ def render():
             dest = 'cite.'+r['key']
             x, y = centre(l)
             predicted = tick[lo]+(int(r['year'])-lo)*(tick[end]-tick[lo])/(end-lo)
-            if (l['nameddest']!=dest or l['page'] < n+7 or abs(x-xvals[i])>.05
+            if (l['nameddest']!=dest or l['page'] < n+10 or abs(x-xvals[i])>.05
                     or abs(y-predicted)>1.2):
                 raise ValueError('Check date or bibliography link at record '+str(i))
             head = doc[i].get_text(clip=(0,0,612,62))
@@ -171,22 +171,29 @@ def render():
                 raise ValueError(f'Check line count for record {i}')
             if not re.search(rf'Algorithm\s+{i}\b',text) or 'Lean' not in text:
                 raise ValueError(f'Missing algorithm or certificate on page {i+1}')
-        for k,title in enumerate(('How the final tree gets its first input',
-                                  'How a tree changes the growth rule',
-                                  'How large is the last jump?'),1):
+        # The three guides for each of 104 and 105 follow the catalogue.
+        guides = (
+            'How the tree in Section 104 gets its first input',
+            'How a tree changes the growth rule',
+            'How large is the jump from 103 to 104?',
+            'What happens when two functions collide?',
+            'How many zeros come before the first nonzero digit?',
+            'A stronger lower bound on the number of zeros',
+            'How to compare two growth rules',
+            'What the green dots mean',
+            'Verification and scope',
+            'References',
+        )
+        for k, title in enumerate(guides, 1):
             if title not in ' '.join(doc[n+k].get_text().split()):
-                raise ValueError('Missing final construction page '+str(k))
-        if 'How to compare two growth rules' not in doc[n+4].get_text():
-            raise ValueError('Missing oracle comparison')
-        if 'What the green dots mean' not in doc[n+5].get_text():
-            raise ValueError('Missing growth guide')
-        if 'Verification and scope' not in doc[n+6].get_text() or 'References' not in doc[n+7].get_text():
-            raise ValueError('Missing verification or bibliography page')
+                raise ValueError('Missing guide page '+str(k)+' for '+title)
         # A correct printed page number can still link to the preceding algorithm.
-        for page, expected in ((0, {n+4,n+5}), (n, {n+1,n+3}), (n+1, {n+4}), (n+3, {n})):
+        for page, expected in ((0, {105,n+7,n+8}), (104, {n+1,n+3}), (n+1, {n+7}),
+                               (n+3, {104}), (105, {n+4,n+5}), (n+5, {104,105}),
+                               (n+6, {n+2,n+3,n+5,n+7})):
             reached = {link.get('page') for link in doc[page].get_links()}
             if not expected <= reached:
-                raise ValueError(f'Wrong guide link on page {page+1}')
+                raise ValueError(f'Wrong guide link on page {page+1} to {expected - reached}')
         if '?'*2 in ''.join(p.get_text() for p in doc):
             raise ValueError('Unresolved cross-reference')
     key = json.loads((HERE/'verification.json').read_text()).get('edition_key',f'{n:03}')

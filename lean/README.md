@@ -10,7 +10,19 @@ The entries are natural numbers defined in Lean 4.36.0. All number definitions a
 
 Here $a\uparrow^k b$ means $k$ Knuth arrows. One arrow gives exponentiation, two give a power tower, and each new arrow repeats the preceding operation. These arrows measure the growth of the entries. See [RECORDS.md](RECORDS.md) for the full sequence of records, their constructions and the names of the checked theorems.
 
-## The final entry
+## Record 105
+
+[ColorCoagulation.lean](ColorCoagulation.lean) defines `TreeColors.hundredFifthEntry` by two population experiments. Its eight source modules have exactly one outside import, Lean's built-in `Init`. In particular, there is no input from record 104. Each of the 262 channels acts on every ordered pair of particles, including self-pairs. [FusionCounts.lean](FusionCounts.lean) proves the counts after one and two pulses.
+
+The first reference to record 104 in the proof appears in [FusionBranch.lean](FusionBranch.lean). The comparison reconstructs its operations inside the population. [FusionSimulation.lean](FusionSimulation.lean) proves a budget of 3,200 pulses suffices to obtain the old number as a sample. [FusionTrajectory.lean](FusionTrajectory.lean) shows that successive populations dominate entire paths of adaptively chosen growth rules.
+
+Write $a=A_{104}$, $K(x)=x\uparrow^x x$ and $y=K^{[a]}(a)$, where brackets denote iteration. [FusionShadow.lean](FusionShadow.lean) proves
+
+$0<a\cdot 10^{y+1}<A_{105}.$
+
+The positive fraction $a/A_{105}$ therefore starts with at least $y+1$ zeros after the decimal point. See `hundredFifthShadow` for the natural-number statement with the truncation checked directly. [FusionDecimal.lean](FusionDecimal.lean) gives a stronger bound. [FusionVictory.lean](FusionVictory.lean) proves the growth and rank comparisons used in the complete sequence.
+
+## Record 104
 
 The number `TreeColors.hundredFourthEntry` is defined in [ColorCanopy.lean](ColorCanopy.lean). Its twelve defining modules import only one another and Lean's built-in library. The comparison with the other entries is separate.
 
