@@ -1,4 +1,4 @@
-import Init
+import TaggedData
 
 /-! The material in the interaction system. A particle responds to a
 list of samples. A sample may be a space, a point in a space, an
@@ -7,12 +7,6 @@ ordered pair of samples or a blank. No decoding of programs is used. -/
 namespace Fusion
 open Classical
 noncomputable section
-
-inductive Dot where
-  | blank
-  | space (A : Type 8)
-  | point {A : Type 8} (a : A)
-  | pair (x y : Dot)
 
 abbrev Samples := List Dot
 abbrev Particle := Samples → Dot

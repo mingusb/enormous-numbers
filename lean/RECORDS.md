@@ -1,4 +1,4 @@
-# 105 finite records
+# 106 finite records
 
 The names below belong to the `TreeColors` namespace. Every strict comparison is checked between the two specified natural numbers. All quoted arrow counts are lower bounds. No entry is claimed to be the largest possible natural number.
 
@@ -109,6 +109,7 @@ The names below belong to the `TreeColors` namespace. Every strict comparison is
 | 103 | How long can the scores avoid a forbidden pair? | `hundredThirdEntry` | `hundredThirdWins` |
 | 104 | A tree that rebuilds its own growth rule | `hundredFourthEntry` | `hundredFourthWins` |
 | 105 | A population of colliding functions | `hundredFifthEntry` | `hundredFifthWins` |
+| 106 | A finite universal dovetailer | `hundredSixthEntry` | `hundredSixthWins` |
 
 The first three constructions are described in [README.md](README.md).
 
@@ -926,4 +927,12 @@ Start with the curve n ↦ n + 1. Form the next population by summing over every
 
 Let a be record 104. Starting at a, replace x by x with x Knuth arrows followed by x, exactly a times. Call the result y. Theorem `hundredFifthShadow` proves that a times 10 raised to y + 1 is still strictly less than record 105. The ratio of the old value to the new one is positive, yet truncating it to y + 1 decimal places gives zero. The proof builds a witness for the old calculation inside a population, then shows how later populations dominate a sequence of adaptive growth rules. The stronger theorem `hundredFifthTruncation` covers every precision through `zeros105`. These comparisons are separate from the number's definition.
 
-Lean verifies `hundredFourthEntry < hundredFifthEntry` by `hundredFifthWins`. The definition uses `FusionAtoms.lean`, `FusionKinetics.lean`, `FusionSpaces.lean`, `FusionShapes.lean`, `FusionVessels.lean`, `FusionSamples.lean`, `FusionChemistry.lean`, `ColorCoagulation.lean`. The final comparison appears in `FusionShadow.lean`.
+Lean verifies `hundredFourthEntry < hundredFifthEntry` by `hundredFifthWins`. The definition uses `FusionAtoms.lean`, `FusionKinetics.lean`, `FusionSpaces.lean`, `FusionShapes.lean`, `FusionVessels.lean`, `FusionSamples.lean`, `FusionChemistry.lean`, `ColorCoagulation.lean` and two shared inductive type declarations in `TaggedData.lean`. The final comparison appears in `FusionShadow.lean`.
+
+## 106. A finite universal dovetailer
+
+Take every deterministic binary tape machine and every finite binary input. At round n+1, admit the pairs with n states and input bits in total. Advance every admitted pair one step and record which ones have halted. Keep the entire history in binary. A fixed language of allocation programs sets a finite width. Stop at the earliest round when every pair below that width has been admitted and every one of them that ever halts has halted. Each finite round is executable. The allocation and the stopping rule use classical mathematics. No previous record supplies any input.
+
+Let a be record 105. Starting at a, replace x by x with x Knuth arrows followed by x, exactly a times, and call the answer y. Let B₀(n) be the first round when all pairs of cost at most n have settled. Form Bⱼ₊₁(n) by applying Bⱼ to n, n times. Write D = Bᵧ(y) and X = 105 · a · 10^(D+1). A verified 8,298-instruction script requests X. Thus the width exceeds X, the number is at least 2^(2^X), and the decoder recovers exact halting times or nonhalting for all pairs of cost at most X. StrictOrder.total106 shows that the sum of all 105 earlier records divided by this record has at least D+1 leading zeros after the decimal point. In fact let P count all jobs of cost below the width and let F be the final round. StrictOrder.places106 proves at least P · F^F leading zeros. StrictOrder.separate106 assigns a distinct zero to each such job paired with any word of length F over F symbols.
+
+Lean verifies `hundredFifthEntry < hundredSixthEntry` by `hundredSixthWins`. The definition uses `DovetailMachine.lean`, `DovetailRounds.lean`, `DovetailClose.lean`, `DovetailDecoder.lean`, `DovetailSlots.lean`, `DovetailCards.lean`, `DovetailMessages.lean`, `DovetailConstructors.lean`, `DovetailMedia.lean`, `DovetailCapacity.lean`, `ColorDovetail.lean` and two shared inductive type declarations in `TaggedData.lean`. The final comparison appears in `DovetailIndex.lean`.

@@ -7,12 +7,6 @@ There is no numerical evaluation or traversal attached to a shape. -/
 namespace Fusion
 noncomputable section
 
-inductive Shape (A B C D : Type 8) where
-  | atom (x : A)
-  | pendant (y : B) (s : Shape A B C D)
-  | bridge (z : C) (s t : Shape A B C D)
-  | spray (w : D) (parts : Nat → Shape A B C D)
-
 def alternative : Dot → Dot → Dot
   | .space A, .space B => .space (Sum A B)
   | _, _ => .blank

@@ -1,0 +1,272 @@
+import DovetailLoop
+
+namespace Dovetail.Code
+open Classical
+noncomputable section
+universe u v w z
+
+attribute [local irreducible] alphabet pools pages width depth
+
+open Fusion.Dot
+
+theorem hasUnitM : Knows.{9} (point (ULift.up.{8} ())) 1 :=
+  castNum (List.mem_of_getElem? (i:=0) rfl)
+
+set_option maxRecDepth 8192 in
+theorem hasBasic : Knows.{9} (Fusion.basic) 508 := by
+  have u0 := hasConsG.any home
+  have u1 := hasFirstR.any home
+  have u2 := app99 u0 u1
+  have u3 := hasShiftR.any home
+  have u4 := app99 u0 u3
+  have u5 := hasCross.any home
+  have u6 := hasPair.any home
+  have u7 := app99 u5 u6
+  have u8 := app99 u0 u7
+  have u9 := hasArrowsR.any home
+  have u10 := app99 u5 u9
+  have u11 := app99 u0 u10
+  have u12 := hasEvaluateR.any home
+  have u13 := app99 u5 u12
+  have u14 := app99 u0 u13
+  have u15 := hasBindR.any home
+  have u16 := app99 u0 u15
+  have u17 := hasEmit.any home
+  have u18 := hasSpace.any home
+  have u19 := hasTNat.any home
+  have u20 := app99 u18 u19
+  have u21 := app99 u17 u20
+  have u22 := app99 u0 u21
+  have u23 := hasTProp.any home
+  have u24 := app99 u18 u23
+  have u25 := app99 u17 u24
+  have u26 := app99 u0 u25
+  have u27 := hasNumber.any home
+  have u28 := hasZero.any home
+  have u29 := app09 u27 u28
+  have u30 := app99 u17 u29
+  have u31 := app99 u0 u30
+  have u32 := hasCountFn.any home
+  have u33 := hasInc.any home
+  have u34 := app09 u32 u33
+  have u35 := app99 u17 u34
+  have u36 := app99 u0 u35
+  have u37 := hasTest.any home
+  have u38 := hasYes.any home
+  have u39 := app09 u37 u38
+  have u40 := app99 u17 u39
+  have u41 := app99 u0 u40
+  have u42 := hasTouch.any home
+  have u43 := hasInvD.any home
+  have u44 := app99 u42 u43
+  have u45 := app99 u0 u44
+  have u46 := hasSameD.any home
+  have u47 := app99 u5 u46
+  have u48 := app99 u0 u47
+  have u49 := hasDecideAtR.any home
+  have u50 := app99 u5 u49
+  have u51 := app99 u0 u50
+  have u52 := hasEveryR.any home
+  have u53 := app99 u0 u52
+  have u54 := hasSingletonR.any home
+  have u55 := app99 u0 u54
+  have u56 := hasNilG.any home
+  have u57 := app99 u55 u56
+  have u58 := app99 u53 u57
+  have u59 := app99 u51 u58
+  have u60 := app99 u48 u59
+  have u61 := app99 u45 u60
+  have u62 := app99 u41 u61
+  have u63 := app99 u36 u62
+  have u64 := app99 u31 u63
+  have u65 := app99 u26 u64
+  have u66 := app99 u22 u65
+  have u67 := app99 u16 u66
+  have u68 := app99 u14 u67
+  have u69 := app99 u11 u68
+  have u70 := app99 u8 u69
+  have u71 := app99 u4 u70
+  have u72 := app99 u2 u71
+  exact u72
+
+set_option maxRecDepth 8192 in
+theorem hasStructures : Knows.{9} (Fusion.structures) 601 := by
+  have u0 := hasConsG.any home
+  have u1 := hasCross.any home
+  have u2 := hasPairSpaceR.any home
+  have u3 := app99 u1 u2
+  have u4 := app99 u0 u3
+  have u5 := hasPairPointR.any home
+  have u6 := app99 u1 u5
+  have u7 := app99 u0 u6
+  have u8 := hasSplitfirst.any home
+  have u9 := app99 u1 u8
+  have u10 := app99 u0 u9
+  have u11 := hasSplitsecond.any home
+  have u12 := app99 u1 u11
+  have u13 := app99 u0 u12
+  have u14 := hasTouch.any home
+  have u15 := hasChainSpaceR.any home
+  have u16 := app99 u14 u15
+  have u17 := app99 u0 u16
+  have u18 := hasEmptyR.any home
+  have u19 := app99 u14 u18
+  have u20 := app99 u0 u19
+  have u21 := hasInsertR.any home
+  have u22 := app99 u1 u21
+  have u23 := app99 u0 u22
+  have u24 := hasCutR.any home
+  have u25 := app99 u1 u24
+  have u26 := app99 u0 u25
+  have u27 := hasSelectR.any home
+  have u28 := app99 u1 u27
+  have u29 := app99 u0 u28
+  have u30 := hasForgetR.any home
+  have u31 := app99 u1 u30
+  have u32 := app99 u0 u31
+  have u33 := hasSeriesR.any home
+  have u34 := app99 u0 u33
+  have u35 := hasTabulateR.any home
+  have u36 := app99 u0 u35
+  have u37 := hasInspectR.any home
+  have u38 := app99 u0 u37
+  have u39 := hasNilG.any home
+  have u40 := app99 u38 u39
+  have u41 := app99 u36 u40
+  have u42 := app99 u34 u41
+  have u43 := app99 u32 u42
+  have u44 := app99 u29 u43
+  have u45 := app99 u26 u44
+  have u46 := app99 u23 u45
+  have u47 := app99 u20 u46
+  have u48 := app99 u17 u47
+  have u49 := app99 u13 u48
+  have u50 := app99 u10 u49
+  have u51 := app99 u7 u50
+  have u52 := app99 u4 u51
+  exact u52
+
+set_option maxRecDepth 8192 in
+theorem hasShapes : Knows.{9} (Fusion.shapes) 748 := by
+  have u0 := hasConsG.any home
+  have u1 := hasEmit.any home
+  have u2 := hasSpace.any home
+  have u3 := hasTEmpty.any home
+  have u4 := app99 u2 u3
+  have u5 := app99 u1 u4
+  have u6 := app99 u0 u5
+  have u7 := hasTUnit.any home
+  have u8 := app99 u2 u7
+  have u9 := app99 u1 u8
+  have u10 := app99 u0 u9
+  have u11 := hasUnitM.any home
+  have u12 := app99 u1 u11
+  have u13 := app99 u0 u12
+  have u14 := hasCross.any home
+  have u15 := hasAltR.any home
+  have u16 := app99 u14 u15
+  have u17 := app99 u0 u16
+  have u18 := hasLeftR.any home
+  have u19 := app99 u14 u18
+  have u20 := app99 u0 u19
+  have u21 := hasRightR.any home
+  have u22 := app99 u14 u21
+  have u23 := app99 u0 u22
+  have u24 := hasTouch.any home
+  have u25 := hasFour.any home
+  let s1 := extend home Index
+  let s2 := extend s1 Index
+  let s3 := extend s2 Index
+  let s4 := extend s3 Index
+  have u26 := hasSpace.any s4
+  have u27 := hasTree.any s4
+  have u28 := variableHere home Index
+  have u29 := u28.pull Index
+  have u30 := u29.pull Index
+  have u31 := u30.pull Index
+  have u32 := app99 u27 u31
+  have u33 := variableHere s1 Index
+  have u34 := u33.pull Index
+  have u35 := u34.pull Index
+  have u36 := app99 u32 u35
+  have u37 := variableHere s2 Index
+  have u38 := u37.pull Index
+  have u39 := app99 u36 u38
+  have u40 := variableHere s3 Index
+  have u41 := app99 u39 u40
+  have u42 := app99 u26 u41
+  have u43 := lam99 u42
+  have u44 := lam99 u43
+  have u45 := lam99 u44
+  have u46 := lam99 u45
+  have u47 := app99 u25 u46
+  have u48 := app99 u24 u47
+  have u49 := app99 u0 u48
+  have u50 := hasLeaf.any home
+  have u51 := app99 u25 u50
+  have u52 := app99 u24 u51
+  have u53 := app99 u0 u52
+  have u54 := hasUnaryNode.any home
+  have u55 := app99 u25 u54
+  have u56 := app99 u24 u55
+  have u57 := app99 u0 u56
+  have u58 := hasFork.any home
+  have u59 := app99 u25 u58
+  have u60 := app99 u24 u59
+  have u61 := app99 u0 u60
+  have u62 := hasFan.any home
+  have u63 := app99 u25 u62
+  have u64 := app99 u24 u63
+  have u65 := app99 u0 u64
+  have u66 := hasNilG.any home
+  have u67 := app99 u65 u66
+  have u68 := app99 u61 u67
+  have u69 := app99 u57 u68
+  have u70 := app99 u53 u69
+  have u71 := app99 u49 u70
+  have u72 := app99 u23 u71
+  have u73 := app99 u20 u72
+  have u74 := app99 u17 u73
+  have u75 := app99 u13 u74
+  have u76 := app99 u10 u75
+  have u77 := app99 u6 u76
+  exact u77
+
+set_option maxRecDepth 8192 in
+theorem hasChainsKit : Knows.{9} (Fusion.chainsKit) 221 := by
+  have u0 := hasConsG.any home
+  have u1 := hasByType.any home
+  have u2 := hasLen.any home
+  have u3 := app99 u1 u2
+  have u4 := app99 u0 u3
+  have u5 := hasCat.any home
+  have u6 := app99 u1 u5
+  have u7 := app99 u0 u6
+  have u8 := hasMem.any home
+  have u9 := app99 u1 u8
+  have u10 := app99 u0 u9
+  have u11 := hasGet.any home
+  have u12 := app99 u1 u11
+  have u13 := app99 u0 u12
+  have u14 := hasKeep.any home
+  have u15 := app99 u1 u14
+  have u16 := app99 u0 u15
+  have u17 := hasByTwo.any home
+  have u18 := hasMap.any home
+  have u19 := app99 u17 u18
+  have u20 := app99 u0 u19
+  have u21 := hasFlat.any home
+  have u22 := app99 u17 u21
+  have u23 := app99 u0 u22
+  have u24 := hasNilG.any home
+  have u25 := app99 u23 u24
+  have u26 := app99 u20 u25
+  have u27 := app99 u16 u26
+  have u28 := app99 u13 u27
+  have u29 := app99 u10 u28
+  have u30 := app99 u7 u29
+  have u31 := app99 u4 u30
+  exact u31
+
+end
+end Dovetail.Code

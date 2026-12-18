@@ -10,9 +10,23 @@ The entries are natural numbers defined in Lean 4.36.0. All number definitions a
 
 Here $a\uparrow^k b$ means $k$ Knuth arrows. One arrow gives exponentiation, two give a power tower, and each new arrow repeats the preceding operation. These arrows measure the growth of the entries. See [RECORDS.md](RECORDS.md) for the full sequence of records, their constructions and the names of the checked theorems.
 
+## Record 106
+
+[ColorDovetail.lean](ColorDovetail.lean) defines `TreeColors.hundredSixthEntry` as the binary history of a finite universal dovetailer. Pair every deterministic binary tape machine with every finite binary input. A pair of cost $c$ has $c$ states and input bits in total. At round $c+1$ the pair takes its first step. Every later round gives the pair one more step. A halted slot stays halted. Distinct pairs get distinct slots, even when they compute the same function.
+
+[The scheduler](DovetailRounds.lean) and [the reader](DovetailDecoder.lean) are executable. At round two, 28 slots add 28 bits to the one-bit history. The resulting 29-bit integer is 268,435,711. The newest row occupies the low bits. Given the integer and the job, the reader computes the address by counting earlier groups, then searches the history for the first halt.
+
+[Allocation](DovetailCapacity.lean) sums the natural answers of all length-$2^{32}$ words over one fixed, finite instruction list and adds one. This width $W$ covers every pair of cost below $W$. [The stopping rule](DovetailClose.lean) waits for the first round when these pairs have all arrived and every halting pair among them has stopped. The two rules use classical choice. Only finite snapshots are offered as computations. [The correctness theorem](DovetailResults.lean) proves that on a covered pair the final integer gives the exact first halting step, or a correct report of nonhalting. A zero outside the protected prefix makes no such promise.
+
+For the comparison alone, put $a=A_{105}$ and apply $x\mapsto x\uparrow^x x$ to $a$ exactly $a$ times to obtain $y$. Let $B_0(n)$ be the settling round for all costs through $n$ and let $B_{j+1}(n)$ iterate $B_j$ on $n$ exactly $n$ times. Put $D=B_y(y)$ and $X=105a\cdot 10^{D+1}$. [DovetailHorizon.lean](DovetailHorizon.lean) certifies an allocation script of length 8,298 requesting $X$. Thus $X<W$ and $2^{2^X}\le A_{106}$. The theorem `TreeColors.StrictOrder.total106` in [Standalone.lean](Standalone.lean) shows that the sum of all 105 earlier numbers divided by this one has at least $D+1$ initial zero decimal places.
+
+Here is a stronger count. Let $P$ be the number of jobs of cost below $W$ and $F$ the settling round. The sum of all earlier records divided by this one has at least $P F^F$ leading zeros after the point. Pair any protected job with any word of length $F$ over the alphabet $0,\ldots,F-1$. Each such pair receives a distinct zero. The word need not describe an actual run. See [the two-state witness](DovetailTurn.lean), [the counting argument](DovetailShift.lean), [the digit bound](DovetailPlaces.lean) and [the assignment](DovetailAssign.lean). The theorems `TreeColors.StrictOrder.places106` and `TreeColors.StrictOrder.separate106` apply these results to the actual list of records.
+
+The two raw inductive types in [TaggedData.lean](TaggedData.lean) let the comparison discuss identical tagged values and labelled trees. All operations of the scheduler and its allocation language are defined independently of the earlier numbers. No earlier number or growth rule is an input.
+
 ## Record 105
 
-[ColorCoagulation.lean](ColorCoagulation.lean) defines `TreeColors.hundredFifthEntry` by two population experiments. Its eight source modules have exactly one outside import, Lean's built-in `Init`. In particular, there is no input from record 104. Each of the 262 channels acts on every ordered pair of particles, including self-pairs. [FusionCounts.lean](FusionCounts.lean) proves the counts after one and two pulses.
+[ColorCoagulation.lean](ColorCoagulation.lean) defines `TreeColors.hundredFifthEntry` by two population experiments. Its eight source modules and the two raw types in `TaggedData.lean` have exactly one outside import, Lean's built-in `Init`. In particular, there is no input from record 104. Each of the 262 channels acts on every ordered pair of particles, including self-pairs. [FusionCounts.lean](FusionCounts.lean) proves the counts after one and two pulses.
 
 The first reference to record 104 in the proof appears in [FusionBranch.lean](FusionBranch.lean). The comparison reconstructs its operations inside the population. [FusionSimulation.lean](FusionSimulation.lean) proves a budget of 3,200 pulses suffices to obtain the old number as a sample. [FusionTrajectory.lean](FusionTrajectory.lean) shows that successive populations dominate entire paths of adaptively chosen growth rules.
 

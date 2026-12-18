@@ -2,13 +2,53 @@
 
 How can you tell which of two numbers is larger when you cannot expand the digits of either?
 
-This project defines 105 finite natural numbers and proves that each exceeds its predecessor. The first counts new observations in a tree game by setting binary digits. Later constructions use diagonal operators, higher function types and extremal combinatorics. A record means a new high for this sequence.
+This project defines 106 finite natural numbers and proves that each exceeds its predecessor. The first counts new observations in a tree game by setting binary digits. Later constructions use diagonal operators, higher function types and extremal combinatorics. A record means a new high for this sequence.
 
 [Read the illustrated paper](FiniteRecords.pdf) · [Browse the record ledger](lean/RECORDS.md) · [Download the proof bundle](TreeColors.zip)
 
+## Record 106 · A finite universal dovetailer
+
+[Number106.lean](Number106.lean) is the entire definition, including an executable scheduler and a reader. It imports only `Init`. [Algorithm 106](FiniteRecords.pdf#page=107) is on page 107. The [illustrated guide](FiniteRecords.pdf#page=114) on pages 114–117 explains the bits, stopping rule and size proof.
+
+Give each binary tape machine and input a slot. Its cost is the number of states plus the number of input bits. A job with cost $c$ joins at round $c+1$. Each round gives every running job one step and stores one bit per slot. The newest row occupies the low bits. Older rows are preserved. The simulation has a mathematical stopping round at which every job below a fixed width has joined and every job among them that will ever halt has halted.
+
+**How much larger is it?** Let $P$ be the number of jobs below the protected width and $F$ the final round. Divide the sum of all earlier records by the new record. The result is strictly positive, but the first $P F^F$ decimal places are zero. That is a different zero for **every protected machine and input paired with every possible length-$F$ word over $F$ symbols**. The word does not have to describe an actual run. Page 117 illustrates the [two-state witness](lean/DovetailTurn.lean) and the [distinct positions](lean/DovetailAssign.lean). The full list is checked in `TreeColors.StrictOrder.places106` and `TreeColors.StrictOrder.separate106`.
+
+**How many jobs does that cover?** Put $a=A_{105}$ and $S=A_1+\cdots+A_{105}$. Starting at $a$, replace $x$ by $x\uparrow^x x$ exactly $a$ times. Call the result $y$. Let $B_0(n)$ be the first round that settles every job of cost at most $n$. Put $B_{j+1}(n)=B_j^{[n]}(n)$, applying $B_j$ to $n$ a total of $n$ times. With $D=B_y(y)$ and $X=105a\cdot10^{D+1}$, the [combined proof](lean/Standalone.lean) checks
+
+$0 < S\cdot10^{D+1}\le X < 2^{2^X}\le A_{106}.$
+
+The fraction $S/A_{106}$ has at least $D+1$ leading zeros after the decimal point. Even $D$ is at least the latest halting round among all jobs of cost through $a$. See `TreeColors.StrictOrder.total106` and [DovetailHorizon.lean](lean/DovetailHorizon.lean). [DovetailResults.lean](lean/DovetailResults.lean) proves the reader correct for all jobs of cost at most $X$.
+
+**What can be computed?** For a prescribed finite round, `Dovetail.output` constructs the integer. `Dovetail.decode` takes a snapshot and an admitted job, computes the job's position without simulating other jobs, then reads its first observed halting step. It returns `none` for a job still running. At the final round that answer certifies nonhalting for every protected job. Selecting the width and stopping round uses classical mathematics. The proof supplies neither a general halting algorithm nor a printout of the final integer.
+
+**Try the small version** with Lean 4.36.0 from the repository root.
+
+```sh
+lean --deps Number106.lean
+lean -DwarningAsError=true -o Number106.olean Number106.lean
+LEAN_PATH=. lean -DwarningAsError=true Examples106.lean
+```
+
+[Examples106.lean](Examples106.lean) proves that width two settles at round two, yielding 268,435,711. The job at bit 3 halts on step one. The job at bit 23 runs forever. The tests compare every address and time in each of the first three rounds with direct simulation, including 6,643 jobs in round three.
+
+**Run one slot.** [Watch106.lean](Watch106.lean) runs all jobs for the first three rounds with no arguments. Given a round, an input and a machine, it computes only the requested slot. After compiling Number106 as above, try the two-state machine in Figure 3.
+
+```sh
+LEAN_PATH=. lean --run Watch106.lean
+LEAN_PATH=. lean --run Watch106.lean 11 111 0L1 1R0 H 0R0
+LEAN_PATH=. lean --run Watch106.lean 12 111 0L1 1R0 H 0R0
+```
+
+The first argument is the round. The second is the binary input. Write `''` for a blank tape. List two actions per state in state order, the first for reading zero and the second for reading one. `H` halts. For example, `0L1` writes zero, moves left and enters state one. State numbers start at zero. The viewer rejects an out-of-range destination.
+
+On input `111` the example enters in round 6. Slot 6,990,316,408 is still zero in round 11. It becomes one in round 12 when the machine halts on step seven. The [projection proofs](checks/WatchProof.lean) show that, after admission, the computed bit and time agree with the entire snapshot for every valid job. A zero in an arbitrary snapshot only means the machine has not halted yet.
+
+**Independence.** The compiler builds a word requesting $X$ only in the comparison proof. Neither the width nor the number definition mentions any earlier record. The combined library shares two raw inductive declarations for tagged data and labelled trees in [TaggedData.lean](lean/TaggedData.lean). It shares no earlier operations or numerical inputs with the new definition. The SHA-256 of the isolated definition is `1943089c61e1b9acf2622677d817d1bf37d6ca7963d35d5de059c935b2a1bd50`. The [supplementary checks](checks/README.md) compare the compiled dependencies and replay the proofs with additional type checkers.
+
 ## Record 105 · A population of colliding functions
 
-[Number105.lean](Number105.lean) stands on its own. Its only import is `Init`. It contains eight sections taken verbatim from the verified source modules. It takes no previous number, growth rule or index as input. Two particles start each experiment. A pulse keeps the population and produces one new particle for every ordered pair in every one of 262 channels. A product can itself act on other functions.
+[Number105.lean](Number105.lean) stands on its own. Its only import is `Init`. It contains the original eight sections. In this edition the combined source places the two inductive declarations in [TaggedData.lean](lean/TaggedData.lean). The isolated file keeps their original locations and matches the hash of the previous release. It takes no previous number, growth rule or index as input. Two particles start each experiment. A pulse keeps the population and produces one new particle for every ordered pair in every one of 262 channels. A product can itself act on other functions.
 
 Only the comparison mentions record 104. The first experiment sums all numerical responses. The proof identifies a contribution equal to record 104 among those responses. Deleting the comparison leaves the same two experiments and the same result.
 
@@ -16,7 +56,7 @@ Only the comparison mentions record 104. The first experiment sums all numerical
 
 $K(x)=x\uparrow^x x,\qquad y=K^{[a]}(a),\qquad 0<a\cdot 10^{y+1}<A_{105}.$
 
-[The exact comparison](lean/FusionShadow.lean) is `TreeColors.hundredFifthShadow`. A stronger [decimal estimate](lean/FusionDecimal.lean) holds at every precision through `zeros105`. The [simulation](lean/FusionSimulation.lean) and [growth argument](lean/FusionTrajectory.lean) explain how to compare two independently specified numbers. Section 105 on page 106 gives the algorithm. The guide on pages 110–112 explains the proof.
+[The exact comparison](lean/FusionShadow.lean) is `TreeColors.hundredFifthShadow`. A stronger [decimal estimate](lean/FusionDecimal.lean) holds at every precision through `zeros105`. The [simulation](lean/FusionSimulation.lean) and [growth argument](lean/FusionTrajectory.lean) explain how to compare two independently specified numbers. Section 105 on page 106 gives the algorithm. The guide on pages 111–113 explains the proof.
 
 To check the definition and two small counts without any earlier record, run these commands in the repository root with Lean 4.36.0.
 
@@ -47,8 +87,8 @@ The examples are separate from the certified archive. They import the compact de
 
 ## What Lean checks
 
-- The theorem `TreeColors.StrictOrder.allPairs` covers all 5,460 pairs of earlier and later entries. The later value is greater, equality is impossible, and the reversed comparison is false.
-- Let $T(x)$ be a tower of $x$ twos. If the current gap were 4, even $T(4)=65,536$ would fall short of the following gap. Move ahead $k$ gaps and the new gap exceeds $k$ successive applications of $T$ to the earlier gap. The same is true for the integer ratios. See `TreeColors.Acceleration.gapHeights` and `TreeColors.Acceleration.ratioHeights`. Each covers all 5,356 pairs of the 104 jumps.
+- The theorem `TreeColors.StrictOrder.allPairs` covers all 5,565 pairs of earlier and later entries. The later value is greater, equality is impossible, and the reversed comparison is false.
+- Let $T(x)$ be a tower of $x$ twos. If the current gap were 4, even $T(4)=65,536$ would fall short of the following gap. Move ahead $k$ gaps and the new gap exceeds $k$ successive applications of $T$ to the earlier gap. The same is true for the integer ratios. See `TreeColors.Acceleration.gapHeights` and `TreeColors.Acceleration.ratioHeights`. Each covers all 5,460 pairs of the 105 jumps.
 - For entries $a$ and $b$ in that order, `TreeColors.Acceleration.allMargins` proves $b-a>T(a)$ and $\lfloor b/a\rfloor>T(a)$. Every new entry must satisfy the same inequalities.
 - Records 82 through 91 also compare their methods on identical data. See `TreeColors.Certificate.equalStart091` and the paper's guide to the green dots.
 
@@ -56,7 +96,7 @@ The examples are separate from the certified archive. They import the compact de
 
 The older sequence includes constructions that start from an earlier value. For every entry from 92 onwards, the files defining the number have their own import tree ending in Init. The comparison has access to the archive. For example, [record 92](lean/ColorKinetic.lean) counts permitted lighting patterns in a line of channels. Its [comparison](lean/KineticVictory.lean) uses a separate representation of the earlier entries. The defining modules for each record are listed in the [ledger](lean/RECORDS.md).
 
-The current entry is `TreeColors.hundredFifthEntry`. The [standalone proof](lean/Standalone.lean) imports only Lean's built-in library. For a machine check with the pinned Lean toolchain, run
+The current entry is `TreeColors.hundredSixthEntry`. The [standalone proof](lean/Standalone.lean) imports only Lean's built-in library. For a machine check with the pinned Lean toolchain, run
 
 ```sh
 cd lean
@@ -70,7 +110,7 @@ The separate [set-theoretic benchmark](lean/TreeColorsVictory.lean) uses a speci
 
 The violet diamonds share the record axis with the other points. Each links to a paper about a mathematical ingredient of that record. The page header identifies the ingredient, year and reference. [Download the citation table](PaperYears.csv) for the sources. The year follows the journal issue, proceedings or chapter cited. An open diamond marks a preprint and uses the year of the cited posting. The date describes the reference. It makes no claim about priority, the age of the problem or when a Lean proof was written.
 
-The orange squares on the logarithmic right axis show Lean source lines introduced at each record. Select a point to see its count on the corresponding page. [Download the line counts](LeanLines.csv) for the exact numbers and module assignments. They come from the verified ZIP. A line counts if it contains Lean code, including an import or a proof step. Blank and comment-only lines are excluded, and each source module counts once. The combined file, global checks and separate external benchmark are excluded. The CSV also gives physical line counts including blanks and comments. The figure identifies the largest contribution (the first in case of a tie), sums the code counts and separately reports the full length of [Standalone.lean](lean/Standalone.lean), which replaces per-file imports, adds section comments and includes the shared checks. Its physical length counts every line. Regenerating the paper writes this table in the build directory.
+The orange squares on the logarithmic right axis show Lean source lines introduced at each record. Select a point to see its count on the corresponding page. [Download the line counts](LeanLines.csv) for the exact numbers and module assignments. They come from the verified ZIP. A line counts if it contains Lean code, including an import or a proof step. Blank and comment-only lines are excluded, and each source module counts once. The combined file, global checks, external benchmark, viewer and example runs are excluded. The CSV also gives physical line counts including blanks and comments. The figure identifies the largest contribution (the first in case of a tie), sums the code counts and separately reports the full length of [Standalone.lean](lean/Standalone.lean), which replaces per-file imports, adds section comments and includes the shared checks. Its physical length counts every line. Regenerating the paper writes this table in the build directory.
 
 The [Lean proof](lean/Opening.lean) checks the two ratios in the opening display. The model names 8 with room to spare, so the starting value simplifies to $2^R$. After building the benchmark, run `lake env lean -DwarningAsError=true Opening.lean` from `lean/`. The theorem `TreeColors.ArrowRows.singleLineRatios` checks the fully expanded expression.
 

@@ -52,7 +52,7 @@ def prepare():
     (OUT / 'edition.tex').write_text(''.join('\\newcommand{\\'+a+'}{'+str(b)+'}\n'
                                               for a,b in variables.items()))
     content = []
-    for guide in ('overview.tex', 'finale.tex', 'coagulation.tex', 'acceleration.tex', 'references.tex'):
+    for guide in ('overview.tex', 'finale.tex', 'coagulation.tex', 'universal.tex', 'acceleration.tex', 'references.tex'):
         check_numbered_references((PAPER/guide).read_text(), n, info['module_axioms'])
     for i,(title,entry) in enumerate(names,1):
         fn = f'{i:03}.tex'
@@ -110,7 +110,7 @@ def render():
     print(f'{pages} pages for {n} verified records')
     if '--draft' in sys.argv:
         return
-    if notes or pages < n + 8:
+    if notes or pages < n + 15:
         raise SystemExit('Check typesetting before publishing.')
     from pymupdf import open as open_pdf
     with (OUT/'LeanLines.csv').open() as fd:
@@ -157,7 +157,7 @@ def render():
             dest = 'cite.'+r['key']
             x, y = centre(l)
             predicted = tick[lo]+(int(r['year'])-lo)*(tick[end]-tick[lo])/(end-lo)
-            if (l['nameddest']!=dest or l['page'] < n+10 or abs(x-xvals[i])>.05
+            if (l['nameddest']!=dest or l['page'] < n+14 or abs(x-xvals[i])>.05
                     or abs(y-predicted)>1.2):
                 raise ValueError('Check date or bibliography link at record '+str(i))
             head = doc[i].get_text(clip=(0,0,612,62))
@@ -171,7 +171,7 @@ def render():
                 raise ValueError(f'Check line count for record {i}')
             if not re.search(rf'Algorithm\s+{i}\b',text) or 'Lean' not in text:
                 raise ValueError(f'Missing algorithm or certificate on page {i+1}')
-        # The three guides for each of 104 and 105 follow the catalogue.
+        # The guides for 104, 105 and 106 follow the catalogue.
         guides = (
             'How the tree in Section 104 gets its first input',
             'How a tree changes the growth rule',
@@ -179,6 +179,10 @@ def render():
             'What happens when two functions collide?',
             'How many zeros come before the first nonzero digit?',
             'A stronger lower bound on the number of zeros',
+            'Reading 29 bits of history',
+            'When does a zero mean forever?',
+            'How small is the sum of the first 105 records?',
+            'A distinct zero for every job and word',
             'How to compare two growth rules',
             'What the green dots mean',
             'Verification and scope',
@@ -188,9 +192,11 @@ def render():
             if title not in ' '.join(doc[n+k].get_text().split()):
                 raise ValueError('Missing guide page '+str(k)+' for '+title)
         # A correct printed page number can still link to the preceding algorithm.
-        for page, expected in ((0, {105,n+7,n+8}), (104, {n+1,n+3}), (n+1, {n+7}),
+        for page, expected in ((0, {106,n+10,n+11,n+12}), (104, {n+1,n+3}), (n+1, {n+11}),
                                (n+3, {104}), (105, {n+4,n+5}), (n+5, {104,105}),
-                               (n+6, {n+2,n+3,n+5,n+7})):
+                               (n+6, {n+2,n+3,n+5,n+11}),
+                               (106, {n+7,n+8,n+9,n+10}), (n+7, {106}),
+                               (n+8, {n+7}), (n+9, {105,n+8}), (n+10, {n+7,n+9})):
             reached = {link.get('page') for link in doc[page].get_links()}
             if not expected <= reached:
                 raise ValueError(f'Wrong guide link on page {page+1} to {expected - reached}')

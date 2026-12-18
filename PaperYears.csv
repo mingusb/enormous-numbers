@@ -104,3 +104,4 @@ record,year,key,topic,version,url
 103,2014,tableaux,Monotone subsequences,journal,https://doi.org/10.1007/s11083-013-9308-2
 104,2009,towsner,Recursion on trees,journal,https://doi.org/10.2178/jsl/1254748682
 105,1999,aldous,Binary coagulation,journal,https://doi.org/10.2307/3318611
+106,2020,frontier,Busy Beaver running times,journal,https://doi.org/10.1145/3427361.3427369

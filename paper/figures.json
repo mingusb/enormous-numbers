@@ -838,5 +838,13 @@
       "FusionKinetics:pulse cloud amount yieldAt joint",
       "FusionKinetics:collect population patterns runAt volume;FusionChemistry:amountOfMatter;ColorCoagulation:hundredFifthEntry"
     ]
+  ],
+  [
+    "Dovetail",
+    "R106(n)",
+    [
+      "DovetailRounds:fresh tick round flags trace",
+      "DovetailRounds:pack output;DovetailClose:finish record;ColorDovetail:hundredSixthEntry"
+    ]
   ]
 ]

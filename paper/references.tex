@@ -7,8 +7,9 @@ $A_j>A_i$, $A_i\ne A_j$ and $\neg(A_i>A_j)$. By \lean{StrictOrder.literal},
 the first statement means $A_i+1\le A_j$ in Lean's natural number order.
 Each definition stands independently of its comparison proof.
 Some early entries take previous records as input. From Section~92 on,
-each definition imports only its own construction and Lean's built-in library.
-Earlier entries enter only the comparison proofs.
+earlier numbers occur only in the comparisons. Sections~105 and~106
+share two inductive types for tagged values and labelled trees.
+They share no operations on those types.
 
 The definitions use classical mathematics. A nonconstructive choice can
 pick a bound even when no effective way to find the bound is supplied.
@@ -410,5 +411,11 @@ Section~9.7, Theorem~141.
 \bibitem{aldous} D. J. Aldous.
 \href{https://doi.org/10.2307/3318611}{Deterministic and stochastic models for coalescence (aggregation and coagulation): a review of the mean-field theory for probabilists}.
 \emph{Bernoulli} \textbf{5} (1999), 3--48.
+\bibitem{frontier} S. Aaronson.
+\href{https://doi.org/10.1145/3427361.3427369}{The busy beaver frontier}.
+\emph{ACM SIGACT News} \textbf{51}(3) (2020), 32--54.
+\bibitem{dovetail} University of Toronto.
+\href{https://www.cs.toronto.edu/~sacook/csc463h/notes/comp.pdf}{Computability and noncomputability}.
+CSC 364S lecture notes, spring 2003, 4--5.
 \end{thebibliography}
 \endgroup
