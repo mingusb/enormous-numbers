@@ -1,19 +1,51 @@
-# Garden and TREE(3)
+# Comparisons for Enormous Finite Numbers in Lean
 
-These comparisons use Lean 4.36.0. The two files use separate builds because the original and condensed proofs share declaration names.
+The paper numbers the entries from 1 to 16. These are entries 92 through 107 of the original catalogue, in order. The original list is zero-based in Lean, so the value for paper index i occurs at list index 90 + i. Both builds use Lean 4.36.0.
 
-* [GardenNumber.lean](GardenNumber.lean) identifies the maximum for the original ordered Garden game and proves it lies below every entry numbered 92–107 in this repository, corresponding to 1–16 in *Enormous Finite Numbers in Lean*. The original game compares labels by inequality and matches children in order.
-* [TreeNumber.lean](TreeNumber.lean) encodes [Friedman’s TREE(3)](https://fomarchive.ugent.be/2006-March/010279.html) with three colors, unordered siblings and injective color- and infimum-preserving maps. The formula for its maximum has quantifier rank 19 and exactly one free variable. The theorem TreeNumber.allSixteen proves that any maximum satisfying this definition is smaller than every one of the sixteen entries. Existence of the maximum follows from the finite form of Kruskal’s theorem and is the external mathematical input to this comparison.
+| Result | Lean theorem | Interpretation |
+| --- | --- | --- |
+| Busy Beaver and Beeping Busy Beaver | [DirectBounds.allSixteen](DirectBounds.lean) | Every entry exceeds BB(100) and BBB(1000). A computation starts on a blank two-way binary tape. The halting step counts. A beep occurs on exit from the marked state, including an exit that halts. |
+| Iterated Busy Beaver | [BlogChecks.record092 through record107](EveryRecord.lean) | The stronger check starts at 100 and applies BB a total of BB(100) times. |
+| Garden | [GardenNumber.exactMaximum and GardenNumber.allSixteen](GardenNumber.lean) | The ordered tree game begins with the fifth entry of the original catalogue as budget. The maximum number of legal turns is the sixth entry. |
+| Rayo's number in the chosen structure | [RayoBound.compared and RayoBound.allSixteen](RayoBound.lean) | The strict symbol cutoff in the [Big Number Duel](https://web.mit.edu/arayo/www/bignums.html) is interpreted in Mathlib's ZFSet at universe level zero. The translation preserves truth and free variables, and rank is bounded by symbol count. |
+| TREE(3) | [TreeNumber.named and TreeNumber.allSixteen](TreeNumber.lean) | The rank-19 formula expresses the maximum for [Friedman’s three-color problem](https://fomarchive.ugent.be/2006-March/010279.html). The Lean statement takes the maximum property as a hypothesis. Its existence follows from the finite form of Kruskal's theorem. |
+| The final pair | [FinalPair.direct](FinalPair.lean) | The numeral wire alone proves that the sixteenth integer is larger than the fifteenth. |
 
-## Check the comparisons
+## Reproduction
 
-Run from the repository root. For Garden, first build the original combined source if it is not already compiled.
+Run the following blocks from the repository root. Use separate module paths for the original catalogue and the sixteen-entry archive because the two builds share declaration names.
+
+### Original catalogue
+
+The first group uses the original [Standalone.lean](../lean/Standalone.lean). Its SHA-256 is e82028df9126bd1234dce3acb59e65210edb659802861dfa3368a37c92256661.
 
     (cd lean && lean -o Standalone.olean Standalone.lean)
-    LEAN_PATH="$PWD/lean" lean -s 65536 comparisons/GardenNumber.lean
+    (
+      set -e
+      export LEAN_PATH="$PWD/lean:$PWD/comparisons"
+      cd comparisons
+      for mod in GardenNumber Aaronson107 BoardTransfer BinaryRules Transcript BeaverTransfer EveryRecord DirectBounds
+      do
+        lean -s 65536 -o "$mod.olean" "$mod.lean"
+        leanchecker "$mod"
+      done
+    )
 
-For TREE(3), download the [sixteen-entry proof archive](https://github.com/mingusb/enormous-numbers/releases/download/lean-sixteen-v1/Enormous-Finite-Numbers-in-Lean-Proofs.zip) and follow the full verification instructions in ESM_1/README.md, including the Mathlib step. Keep the exported MATH16 path, set ESM to the absolute path of the extracted ESM_1 directory, and run the following from the repository root.
+The [board transfer](BoardTransfer.lean) matches finite ordinals and relations. [BinaryRules](BinaryRules.lean) and [Transcript](Transcript.lean) transfer machines and complete runs. [BeaverTransfer](BeaverTransfer.lean) proves preservation of the two graphs with 27 rounds available. The supplementary direct comparison uses the same BB definition as [Aaronson107](Aaronson107.lean).
 
-    LEAN_PATH="$ESM/build:$MATH16" lean -s 65536 comparisons/TreeNumber.lean
+### Sixteen-entry archive
 
-Each file prints the axioms used by its comparison.
+Download the [paper's Lean proof archive](https://github.com/mingusb/enormous-numbers/releases/download/lean-sixteen-v1/Enormous-Finite-Numbers-in-Lean-Proofs.zip). Follow ESM_1/README.md through the full Mathlib build. Set ESM to the absolute path of the extracted ESM_1 directory and keep the exported MATH16 path.
+
+    (
+      set -e
+      export LEAN_PATH="$PWD/comparisons:$ESM/build:$MATH16"
+      cd comparisons
+      for mod in RankRayoModel RayoBound TreeNumber FinalPair
+      do
+        lean -s 65536 -o "$mod.olean" "$mod.lean"
+        leanchecker "$mod"
+      done
+    )
+
+The final declarations print their axiom dependencies. The check uses propositional extensionality, classical choice and quotient soundness.
