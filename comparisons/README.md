@@ -11,6 +11,11 @@ The paper numbers the entries from 1 to 16. These are entries 92 through 107 of 
 | TREE(3) | [TreeNumber.named and TreeNumber.allSixteen](TreeNumber.lean) | The rank-19 formula expresses the maximum for [Friedman’s three-color problem](https://fomarchive.ugent.be/2006-March/010279.html). The Lean statement takes the maximum property as a hypothesis. Its existence follows from the finite form of Kruskal's theorem. |
 | The final pair | [FinalPair.direct](FinalPair.lean) | The numeral wire alone proves that the sixteenth integer is larger than the fifteenth. |
 
+## Order among the comparison numbers
+
+* [BeaverOrder.concrete](BeaverOrder.lean) proves `BBB 1000 > BB 100`. Replace every halt by a move to a fresh marked state and halt on the next step. The padded machine has 1,000 working states.
+* [BenchmarkOrder.aboveTree](BenchmarkOrder.lean) proves `rayoBits > n` for any n with the defining maximum property of TREE(3). The translated formula checked by `BenchmarkOrder.symbolCount` has 44,406 symbols in the chosen set language.
+
 ## Large Number Garden Number
 
 The ordered tree game called `Garden.run` in the catalogue and the [Large Number Garden Number](LargeNumberGarden.lean) are different constructions. The latter comes from P進大好きbot, [高階集合論を超えた1階述語論理](https://googology.fandom.com/ja/wiki/%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E3%83%96%E3%83%AD%E3%82%B0:P%E9%80%B2%E5%A4%A7%E5%A5%BD%E3%81%8Dbot/%E9%AB%98%E9%9A%8E%E9%9B%86%E5%90%88%E8%AB%96%E3%82%92%E8%B6%85%E3%81%88%E3%81%9F1%E9%9A%8E%E8%BF%B0%E8%AA%9E%E8%AB%96%E7%90%86), Japanese Googology Wiki, 3 December 2019, revised 19 October 2023 (page 4273, revision 61601).
@@ -34,7 +39,7 @@ The first group uses the original [Standalone.lean](../lean/Standalone.lean). It
       set -e
       export LEAN_PATH="$PWD/lean:$PWD/comparisons"
       cd comparisons
-      for mod in GardenNumber Aaronson107 BoardTransfer BinaryRules Transcript BeaverTransfer EveryRecord DirectBounds
+      for mod in GardenNumber Aaronson107 BoardTransfer BinaryRules Transcript BeaverTransfer EveryRecord DirectBounds BeaverOrder
       do
         lean -s 65536 -o "$mod.olean" "$mod.lean"
         leanchecker "$mod"
@@ -51,7 +56,7 @@ Download the [paper's Lean proof archive](https://github.com/mingusb/enormous-nu
       set -e
       export LEAN_PATH="$PWD/comparisons:$ESM/build:$MATH16"
       cd comparisons
-      for mod in RankRayoModel RayoBound TreeNumber FinalPair LargeNumberGarden
+      for mod in RankRayoModel RayoBound TreeNumber FinalPair LargeNumberGarden BenchmarkOrder
       do
         lean -s 65536 -o "$mod.olean" "$mod.lean"
         leanchecker "$mod"
