@@ -1,6 +1,8 @@
 import Standalone
 
-/-! Comparison with the original Garden number. Uses the repository's
+/-! Comparison with the ordered tree game at catalogue entry 6.
+    See LargeNumberGarden.lean for the separate Large Number Garden Number.
+    This file uses the repository's
     original 107-entry numbering and exact maximum theorem. The paper's
     i-th number is the original (91 + i)-th entry. Lists start at zero. -/
 
