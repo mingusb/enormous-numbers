@@ -46,7 +46,7 @@ theorem compared : rayoBits ≤ Enormous.rankLimit := by
   exact ⟨⟨ρ,e.trans (numeral n).symm,(truth p ρ).mpr holds⟩,
     fun σ h => (uniq σ ((truth p σ).mp h)).trans (numeral n).symm⟩
 
-theorem allSixteen (i : ℕ) (lo : 1 ≤ i) (hi : i ≤ 16) : rayoBits < Sixteen.A i :=
+theorem allSixteen (i : ℕ) (lo : 1 ≤ i) (hi : i ≤ 16) : Sixteen.A i > rayoBits :=
   lt_of_le_of_lt compared (lt_trans Nat.lt_two_pow_self
     (lt_trans Nat.lt_two_pow_self (lt_trans Nat.lt_two_pow_self (Enormous.allSizes i lo hi))))
 

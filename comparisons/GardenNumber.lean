@@ -17,13 +17,13 @@ theorem exactMaximum :
 
 theorem indexSix : values[5]'(by rw [count]; decide) = number := rfl
 
-theorem belowFirst : number < Kinetic.capacitor := by
+theorem belowFirst : Kinetic.capacitor > number := by
   have h := (allPairs (i:=5) (j:=91) (by rw [count]; decide)
     (by rw [count]; decide) (by decide)).1
   exact h
 
 theorem allSixteen (i : Nat) (lo : 1 ≤ i) (hi : i ≤ 16) :
-    number < values[90+i]'(by rw [count]; omega) := by
+    values[90+i]'(by rw [count]; omega) > number := by
   have h := (allPairs (i:=5) (j:=90+i) (by rw [count]; decide)
     (by rw [count]; omega) (by omega)).1
   exact h

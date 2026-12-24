@@ -200,7 +200,7 @@ theorem named {n : ℕ} (h : IsTREE3 n) : namedAt Enormous.Dmax n := by
     exact hm.trans (congrArg _ (Nat.le_antisymm (h.2 m u.1) (u.2 n h.1)))
 
 theorem allSixteen {n : ℕ} (h : IsTREE3 n) (i : ℕ) (lo : 1 ≤ i) (hi : i ≤ 16) :
-    n < Sixteen.A i := Enormous.allNames (named h) lo hi
+    Sixteen.A i > n := Enormous.allNames (named h) lo hi
 
 #print axioms allSixteen
 end TreeNumber

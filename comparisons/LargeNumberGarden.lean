@@ -136,6 +136,60 @@ theorem obstruction {I : Interpretation} (h : A 1 ≤ LargeNumberGardenNumber I)
   intro i hi p hp m he
   exact Nat.lt_of_not_ge (fun big => missing ⟨i,hi,p,hp,m,he,big⟩)
 
+/- The source first tests uniqueness among all objects in U(CNF(i)),
+   then requires that the unique object be a natural number. The satisfaction
+   relation is indexed by i and the source's MetaCode p. It is false on
+   invalid codes. Its actual interpretation remains a parameter. -/
+namespace Source
+universe u
+structure Semantics where
+  Domain : ℕ → Type u
+  numeral : ∀ i, ℕ → Domain i
+  injective : ∀ i, Function.Injective (numeral i)
+  holds : ∀ i, ℕ → Domain i → Prop
+
+def names (S : Semantics) (i p m : ℕ) : Prop :=
+  S.holds i p (S.numeral i m) ∧ ∀ y, S.holds i p y → y = S.numeral i m
+
+theorem unique {S : Semantics} {i p m n : ℕ} (a : names S i p m)
+    (b : names S i p n) : m = n :=
+  S.injective i (b.2 _ a.1)
+
+open Classical in
+def lookup (S : Semantics) : Interpretation := fun i p =>
+  if h : ∃ m, names S i p m then some (choose h) else none
+
+theorem lookup_iff (S : Semantics) (i p m : ℕ) :
+    lookup S i p = some m ↔ names S i p m := by
+  unfold lookup
+  split
+  next h =>
+    constructor
+    · intro e
+      have u : Classical.choose h = m := Option.some.inj e
+      rw [← u]
+      exact Classical.choose_spec h
+    · intro n
+      exact congrArg some (unique (Classical.choose_spec h) n)
+  next h =>
+    exact ⟨fun e => (nomatch e), fun n => (h ⟨m,n⟩).elim⟩
+
+theorem summands (S : Semantics) (n m : ℕ) (pos : m > 0) :
+    m ∈ values (lookup S) n ↔ ∃ i < n, ∃ p < n, names S i p m := by
+  rw [summand pos]
+  simp only [lookup_iff]
+
+def G (S : Semantics) : ℕ := LargeNumberGardenNumber (lookup S)
+
+theorem direct (S : Semantics) (j : ℕ) (lo : 1 ≤ j) (hi : j ≤ 16)
+    (bound : ∀ i < lastInput (lookup S), ∀ p < lastInput (lookup S),
+      ∀ m, names S i p m → cutoff > m) : A j > G S := by
+  apply allSixteen (I:=lookup S) j lo hi
+  intro i a p b m e
+  exact bound i a p b m ((lookup_iff S i p m).mp e)
+
+end Source
+
 end
 end Garden
 #print axioms Garden.firstGreater
@@ -145,3 +199,6 @@ end Garden
 
 #print axioms Garden.allSixteen
 #print axioms Garden.obstruction
+
+#print axioms Garden.Source.summands
+#print axioms Garden.Source.direct
