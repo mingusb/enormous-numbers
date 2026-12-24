@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "MovingDepth",
+    "tool": "leanchecker",
+    "sha256": "32606dcc0082450e282d09b615e9efe68873efa6369b495601af5e52b0b5183e",
+    "olean": "b8df4950fde73d79d05056543c61138598592d75736e7baa7f8dda691eee6678"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 2.28,
+  "summary": ""
+}

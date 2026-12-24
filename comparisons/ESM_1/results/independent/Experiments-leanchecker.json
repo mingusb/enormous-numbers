@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Experiments",
+    "tool": "leanchecker",
+    "sha256": "4d72c676f2cece52a11dfc5783df7fd446d984524e42ddf4f1ed40c3090878a9",
+    "olean": "a389775da485c9e6a836cf242c3703ce31a9c984a734d3414f1652bc11de742b"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 0.99,
+  "summary": ""
+}

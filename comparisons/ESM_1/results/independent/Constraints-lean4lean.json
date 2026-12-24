@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Constraints",
+    "tool": "lean4lean",
+    "sha256": "08ce3b77985e38bb588b6e19841d59c5c8b60355a75dc1a822ff3b2e67f54d80",
+    "olean": "cac39732ca6bf79cbe31b99dc0786bfc1b458d12313dc1e3e15928687ac01a48"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 3.45,
+  "summary": "checked 733 declarations\n"
+}

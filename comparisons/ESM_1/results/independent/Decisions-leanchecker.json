@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Decisions",
+    "tool": "leanchecker",
+    "sha256": "e7b07ae60a3cf2b2d49a0cb55cbaa5ba7e9e9058427cff86cdb72908e3127295",
+    "olean": "3aeda83c17afe0a076407a36b9e09ca06c177663998248e5f8dc38530069018c"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 7.72,
+  "summary": ""
+}

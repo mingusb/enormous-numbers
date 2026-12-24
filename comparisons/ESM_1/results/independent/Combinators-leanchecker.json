@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Combinators",
+    "tool": "leanchecker",
+    "sha256": "52dc8e574699e917cc67f595244f4d3d45ec4aeec270f398de9fb9cdc7db6cd3",
+    "olean": "c0a0371e1c614080d4c3330716a41605350d80832c342ffa46c08e0e558ae5d5"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 2.49,
+  "summary": ""
+}

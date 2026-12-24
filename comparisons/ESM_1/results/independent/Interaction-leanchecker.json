@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Interaction",
+    "tool": "leanchecker",
+    "sha256": "149d19210cae90f9eb960dd23d40b6aebf095913f9bb066f6f6834a83a8620b7",
+    "olean": "303176cbe1d5dbce40da603a1831ebd275872d82c10f4c9c88759b95c09a12bf"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 2.65,
+  "summary": ""
+}

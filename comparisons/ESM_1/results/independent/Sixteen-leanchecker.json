@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Sixteen",
+    "tool": "leanchecker",
+    "sha256": "a105e413ce719693a7120206480a3aa36d09c53165812af01ed06f80cebfb0c7",
+    "olean": "efd7931dfd71c0904f55a61a594a69428945efbb0d6b44b60e088f6f9559bdd1"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 0.59,
+  "summary": ""
+}

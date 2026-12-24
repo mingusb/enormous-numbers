@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Order",
+    "tool": "lean4lean",
+    "sha256": "07e56f94c2a348ea770e5757a8d87528020e1db349748ff3f187ebeeb5eeb796",
+    "olean": "4bd0b273390a54b6c323b8b0d8e01851aa1be148393e9c63d83d3f36189abb7e"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 0.67,
+  "summary": "checked 11 declarations\n"
+}

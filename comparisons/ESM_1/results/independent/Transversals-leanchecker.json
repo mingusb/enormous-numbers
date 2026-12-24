@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Transversals",
+    "tool": "leanchecker",
+    "sha256": "9701ca799808886af66731cd2ca5b201fb9859e2e075df086e465fec179ae65f",
+    "olean": "64921fa51c90f0bbb0c6660bd3396cea5c2315ddb1a7ef271c00ba1c94812346"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 2.59,
+  "summary": ""
+}

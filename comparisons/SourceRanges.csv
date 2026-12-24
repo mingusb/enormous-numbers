@@ -1,0 +1,84 @@
+Entry,Construction,Source,First line,Last line,LoC
+TREE(3),Friedman's three-color trees,Benchmarks/TreeAccess.lean,1,139,139
+TREE(3),Friedman's three-color trees,Benchmarks/TreeAddress.lean,1,73,73
+TREE(3),Friedman's three-color trees,Benchmarks/TreeBegin.lean,1,126,126
+TREE(3),Friedman's three-color trees,Benchmarks/TreeBump.lean,1,72,72
+TREE(3),Friedman's three-color trees,Benchmarks/TreeCell.lean,1,89,89
+TREE(3),Friedman's three-color trees,Benchmarks/TreeCheck.lean,1,134,134
+TREE(3),Friedman's three-color trees,Benchmarks/TreeCompact.lean,1,79,79
+TREE(3),Friedman's three-color trees,Benchmarks/TreeControl.lean,1,1494,1494
+TREE(3),Friedman's three-color trees,Benchmarks/TreeCopy.lean,1,106,106
+TREE(3),Friedman's three-color trees,Benchmarks/TreeCount.lean,1,138,138
+TREE(3),Friedman's three-color trees,Benchmarks/TreeCursor.lean,1,106,106
+TREE(3),Friedman's three-color trees,Benchmarks/TreeDecode.lean,1,114,114
+TREE(3),Friedman's three-color trees,Benchmarks/TreeDispatch.lean,1,144,144
+TREE(3),Friedman's three-color trees,Benchmarks/TreeEmbedding.lean,1,97,97
+TREE(3),Friedman's three-color trees,Benchmarks/TreeEnumeration.lean,1,83,83
+TREE(3),Friedman's three-color trees,Benchmarks/TreeFillOps.lean,1,101,101
+TREE(3),Friedman's three-color trees,Benchmarks/TreeFlow.lean,1,130,130
+TREE(3),Friedman's three-color trees,Benchmarks/TreeGlue.lean,1,92,92
+TREE(3),Friedman's three-color trees,Benchmarks/TreeIndexed.lean,1,93,93
+TREE(3),Friedman's three-color trees,Benchmarks/TreeInitialize.lean,1,114,114
+TREE(3),Friedman's three-color trees,Benchmarks/TreeKruskal.lean,1,127,127
+TREE(3),Friedman's three-color trees,Benchmarks/TreeLanguage.lean,1,61,61
+TREE(3),Friedman's three-color trees,Benchmarks/TreeLayout.lean,1,136,136
+TREE(3),Friedman's three-color trees,Benchmarks/TreeMapInit.lean,1,112,112
+TREE(3),Friedman's three-color trees,Benchmarks/TreeMaps.lean,1,67,67
+TREE(3),Friedman's three-color trees,Benchmarks/TreeMaximum.lean,1,122,122
+TREE(3),Friedman's three-color trees,Benchmarks/TreeMeet.lean,1,129,129
+TREE(3),Friedman's three-color trees,Benchmarks/TreeNumber.lean,1,206,206
+TREE(3),Friedman's three-color trees,Benchmarks/TreeOrder.lean,1,116,116
+TREE(3),Friedman's three-color trees,Benchmarks/TreePacking.lean,1,97,97
+TREE(3),Friedman's three-color trees,Benchmarks/TreePairs.lean,1,142,142
+TREE(3),Friedman's three-color trees,Benchmarks/TreeParents.lean,1,69,69
+TREE(3),Friedman's three-color trees,Benchmarks/TreePass.lean,1,120,120
+TREE(3),Friedman's three-color trees,Benchmarks/TreeRegister.lean,1,361,361
+TREE(3),Friedman's three-color trees,Benchmarks/TreeRun.lean,1,37,37
+TREE(3),Friedman's three-color trees,Benchmarks/TreeSeek.lean,1,99,99
+TREE(3),Friedman's three-color trees,Benchmarks/TreeShift.lean,1,153,153
+TREE(3),Friedman's three-color trees,Benchmarks/TreeSplit.lean,1,134,134
+TREE(3),Friedman's three-color trees,Benchmarks/TreeState.lean,1,139,139
+TREE(3),Friedman's three-color trees,Benchmarks/TreeSweep.lean,1,53,53
+TREE(3),Friedman's three-color trees,Benchmarks/TreeTape.lean,1,1001,1001
+TREE(3),Friedman's three-color trees,Benchmarks/TreeTests.lean,1,96,96
+TREE(3),Friedman's three-color trees,Benchmarks/TreeTests2.lean,1,136,136
+TREE(3),Friedman's three-color trees,Benchmarks/TreeTransfer.lean,1,74,74
+TREE(3),Friedman's three-color trees,Benchmarks/TreeTrial.lean,1,79,79
+TREE(3),Friedman's three-color trees,Benchmarks/TreeWrite.lean,1,37,37
+TREE(3),Friedman's three-color trees,Benchmarks/Cited.lean,43,51,9
+BBB(1000),Beeping Busy Beaver,Benchmarks/CitedMachines.lean,1,271,271
+BBB(1000),Beeping Busy Beaver,Benchmarks/BeepName.lean,1,156,156
+BBB(1000),Beeping Busy Beaver,Benchmarks/SetTrace.lean,1,78,78
+BBB(1000),Beeping Busy Beaver,Benchmarks/SetTables.lean,1,130,130
+BBB(1000),Beeping Busy Beaver,Benchmarks/SetMoves.lean,1,115,115
+BBB(1000),Beeping Busy Beaver,Benchmarks/SetCoding.lean,1,95,95
+BBB(1000),Beeping Busy Beaver,Benchmarks/SourceChecks.lean,1,58,58
+BBB(1000),Beeping Busy Beaver,Benchmarks/Cited.lean,11,42,32
+BBB(1000),Beeping Busy Beaver,Benchmarks/Cited.lean,52,54,3
+R,Rayo's number,Benchmarks/RankRayoModel.lean,1,299,299
+R,Rayo's number,Benchmarks/Duel.lean,1,55,55
+R,Rayo's number,Benchmarks/DuelSource.lean,1,250,250
+R,Rayo's number,Benchmarks/RayoBound.lean,1,55,55
+R,Rayo's number,Benchmarks/BenchmarkOrder.lean,1,49,49
+R,Rayo's number,Benchmarks/Cited.lean,55,58,4
+A1,Lamps on a line,ESM_1/proof/Lamps.lean,1,2951,2951
+A1,Lamps on a line,ESM_1/proof/Emulation.lean,1,4388,4388
+A1,Lamps on a line,ESM_1/proof/LampsNaming.lean,1,686,686
+A1,Lamps on a line,ESM_1/proof/Comparisons.lean,1,61,61
+A1,Lamps on a line,ESM_1/proof/MovingDepth.lean,1,47,47
+A2,Sensitive bits,ESM_1/proof/Census.lean,1,2900,2900
+A3,Signal bank,ESM_1/proof/Signals.lean,1,4149,4149
+A4,Rooks,ESM_1/proof/Transversals.lean,1,2339,2339
+A5,Forbidden distances,ESM_1/proof/Constraints.lean,4,1261,1258
+A6,Permitted swaps,ESM_1/proof/Constraints.lean,1262,3272,2011
+A7,Binary merges,ESM_1/proof/Mergers.lean,4,1310,1307
+A8,Ticket reader,ESM_1/proof/Mergers.lean,1311,2888,1578
+A9,Committees,ESM_1/proof/Decisions.lean,4,1536,1533
+A10,Rectangle flips,ESM_1/proof/Decisions.lean,1537,3068,1532
+A11,Triangle-free graphs,ESM_1/proof/Graphs.lean,4,1350,1347
+A12,Subsequences,ESM_1/proof/Graphs.lean,1351,3068,1718
+A13,Branching recursion,ESM_1/proof/Trees.lean,1,2040,2040
+A14,Interacting functions,ESM_1/proof/Interaction.lean,1,8016,8016
+A15,Universal simulation,ESM_1/proof/Traces.lean,1,6153,6153
+A16,Random walks,ESM_1/proof/Returns.lean,1,18399,18399
+A16,Random walks,ESM_1/proof/Experiments.lean,1,356,356

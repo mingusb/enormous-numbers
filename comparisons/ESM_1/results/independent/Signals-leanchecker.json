@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Signals",
+    "tool": "leanchecker",
+    "sha256": "37ce033ff6edfd51cc4b30ae6ece5dd067dd384721c93a80b7620d0710530388",
+    "olean": "0e3485aa7602646f8da610b7c4cf6d7d5ac5befb5b833988fb3db9a1e7605253"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 2.91,
+  "summary": ""
+}

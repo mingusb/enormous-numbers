@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Emulation",
+    "tool": "lean4lean",
+    "sha256": "6701e0e82cf38fa81af2399898f5b48d8c63f4980e40024ce1ff329cba46c486",
+    "olean": "94455af9dcdfc7bbbc2bd54f55a2606f798aa1f566c3a268ea54f559d3ac6ac7"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 7.91,
+  "summary": "Emulation:thmDecl Kinetic.Live.sim_Bracket_presents: lean4lean took 5526\nchecked 341 declarations\n"
+}

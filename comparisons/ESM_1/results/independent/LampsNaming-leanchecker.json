@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "LampsNaming",
+    "tool": "leanchecker",
+    "sha256": "5f3e9feb71501f41ec16ac96c997cadd2303a906824514cc7451b2af820df9bc",
+    "olean": "b8eb6e1375f38b67399632d2873a50f1b7b5bac5f107135ead5c4639187c6f91"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 0.67,
+  "summary": ""
+}

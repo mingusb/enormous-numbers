@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Mergers",
+    "tool": "lean4lean",
+    "sha256": "47e1445313ba74e6972158d945f6f12cd93688102a288a9222a092f1325da813",
+    "olean": "5306430560ca8f2065fb79ad9c99d0cfa915dd25c92f2db163cdb88b4bd19f03"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 33.12,
+  "summary": "dSize: lean4lean took 10209\nMergers:thmDecl Tickets.window: lean4lean took 7092\nMergers:thmDecl Tickets.work.eq_1: lean4lean took 6944\nchecked 734 declarations\n"
+}

@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Language",
+    "tool": "leanchecker",
+    "sha256": "3fd65ad780047ca3ab2ef6d3dc9b58261756db756c20896e9bbbe8a6872d532d",
+    "olean": "4fa3e290567a1068ad9eefe2b41f86d25a4ee5f5217a63cb1bb3ff0b6becd04f"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 2.29,
+  "summary": ""
+}

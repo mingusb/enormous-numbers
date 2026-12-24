@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Lamps",
+    "tool": "lean4lean",
+    "sha256": "3247ff3d72c73ec004364304e1f5f0a3b80d81470c7bccceeb6fece33d727a41",
+    "olean": "9fffc70127ec037e711147396a3ce59538e47aa7bc1149dbc1d0e5ae8c53456d"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 2.43,
+  "summary": "checked 574 declarations\n"
+}

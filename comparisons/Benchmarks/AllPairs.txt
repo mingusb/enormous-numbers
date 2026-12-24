@@ -1,0 +1,344 @@
+PairwiseNumbers.bbb_tree : BBB 1000 > TREE3
+'PairwiseNumbers.bit_bbb_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.r_bbb : R > BBB 1000
+'PairwiseNumbers.bit_r_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.r_tree : R > TREE3
+'PairwiseNumbers.bit_r_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a1_bbb : A 1 > BBB 1000
+'PairwiseNumbers.bit_a1_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a1_tree : A 1 > TREE3
+'PairwiseNumbers.bit_a1_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a1_r : A 1 > R
+'PairwiseNumbers.bit_a1_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a2_bbb : A 2 > BBB 1000
+'PairwiseNumbers.bit_a2_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a2_tree : A 2 > TREE3
+'PairwiseNumbers.bit_a2_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a2_r : A 2 > R
+'PairwiseNumbers.bit_a2_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a2_a1 : A 2 > A 1
+'PairwiseNumbers.bit_a2_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a3_bbb : A 3 > BBB 1000
+'PairwiseNumbers.bit_a3_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a3_tree : A 3 > TREE3
+'PairwiseNumbers.bit_a3_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a3_r : A 3 > R
+'PairwiseNumbers.bit_a3_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a3_a1 : A 3 > A 1
+'PairwiseNumbers.bit_a3_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a3_a2 : A 3 > A 2
+'PairwiseNumbers.bit_a3_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a4_bbb : A 4 > BBB 1000
+'PairwiseNumbers.bit_a4_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a4_tree : A 4 > TREE3
+'PairwiseNumbers.bit_a4_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a4_r : A 4 > R
+'PairwiseNumbers.bit_a4_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a4_a1 : A 4 > A 1
+'PairwiseNumbers.bit_a4_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a4_a2 : A 4 > A 2
+'PairwiseNumbers.bit_a4_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a4_a3 : A 4 > A 3
+'PairwiseNumbers.bit_a4_a3' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a5_bbb : A 5 > BBB 1000
+'PairwiseNumbers.bit_a5_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a5_tree : A 5 > TREE3
+'PairwiseNumbers.bit_a5_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a5_r : A 5 > R
+'PairwiseNumbers.bit_a5_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a5_a1 : A 5 > A 1
+'PairwiseNumbers.bit_a5_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a5_a2 : A 5 > A 2
+'PairwiseNumbers.bit_a5_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a5_a3 : A 5 > A 3
+'PairwiseNumbers.bit_a5_a3' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a5_a4 : A 5 > A 4
+'PairwiseNumbers.bit_a5_a4' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a6_bbb : A 6 > BBB 1000
+'PairwiseNumbers.bit_a6_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a6_tree : A 6 > TREE3
+'PairwiseNumbers.bit_a6_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a6_r : A 6 > R
+'PairwiseNumbers.bit_a6_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a6_a1 : A 6 > A 1
+'PairwiseNumbers.bit_a6_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a6_a2 : A 6 > A 2
+'PairwiseNumbers.bit_a6_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a6_a3 : A 6 > A 3
+'PairwiseNumbers.bit_a6_a3' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a6_a4 : A 6 > A 4
+'PairwiseNumbers.bit_a6_a4' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a6_a5 : A 6 > A 5
+'PairwiseNumbers.bit_a6_a5' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a7_bbb : A 7 > BBB 1000
+'PairwiseNumbers.bit_a7_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a7_tree : A 7 > TREE3
+'PairwiseNumbers.bit_a7_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a7_r : A 7 > R
+'PairwiseNumbers.bit_a7_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a7_a1 : A 7 > A 1
+'PairwiseNumbers.bit_a7_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a7_a2 : A 7 > A 2
+'PairwiseNumbers.bit_a7_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a7_a3 : A 7 > A 3
+'PairwiseNumbers.bit_a7_a3' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a7_a4 : A 7 > A 4
+'PairwiseNumbers.bit_a7_a4' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a7_a5 : A 7 > A 5
+'PairwiseNumbers.bit_a7_a5' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a7_a6 : A 7 > A 6
+'PairwiseNumbers.bit_a7_a6' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a8_bbb : A 8 > BBB 1000
+'PairwiseNumbers.bit_a8_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a8_tree : A 8 > TREE3
+'PairwiseNumbers.bit_a8_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a8_r : A 8 > R
+'PairwiseNumbers.bit_a8_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a8_a1 : A 8 > A 1
+'PairwiseNumbers.bit_a8_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a8_a2 : A 8 > A 2
+'PairwiseNumbers.bit_a8_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a8_a3 : A 8 > A 3
+'PairwiseNumbers.bit_a8_a3' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a8_a4 : A 8 > A 4
+'PairwiseNumbers.bit_a8_a4' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a8_a5 : A 8 > A 5
+'PairwiseNumbers.bit_a8_a5' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a8_a6 : A 8 > A 6
+'PairwiseNumbers.bit_a8_a6' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a8_a7 : A 8 > A 7
+'PairwiseNumbers.bit_a8_a7' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a9_bbb : A 9 > BBB 1000
+'PairwiseNumbers.bit_a9_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a9_tree : A 9 > TREE3
+'PairwiseNumbers.bit_a9_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a9_r : A 9 > R
+'PairwiseNumbers.bit_a9_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a9_a1 : A 9 > A 1
+'PairwiseNumbers.bit_a9_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a9_a2 : A 9 > A 2
+'PairwiseNumbers.bit_a9_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a9_a3 : A 9 > A 3
+'PairwiseNumbers.bit_a9_a3' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a9_a4 : A 9 > A 4
+'PairwiseNumbers.bit_a9_a4' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a9_a5 : A 9 > A 5
+'PairwiseNumbers.bit_a9_a5' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a9_a6 : A 9 > A 6
+'PairwiseNumbers.bit_a9_a6' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a9_a7 : A 9 > A 7
+'PairwiseNumbers.bit_a9_a7' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a9_a8 : A 9 > A 8
+'PairwiseNumbers.bit_a9_a8' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a10_bbb : A 10 > BBB 1000
+'PairwiseNumbers.bit_a10_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a10_tree : A 10 > TREE3
+'PairwiseNumbers.bit_a10_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a10_r : A 10 > R
+'PairwiseNumbers.bit_a10_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a10_a1 : A 10 > A 1
+'PairwiseNumbers.bit_a10_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a10_a2 : A 10 > A 2
+'PairwiseNumbers.bit_a10_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a10_a3 : A 10 > A 3
+'PairwiseNumbers.bit_a10_a3' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a10_a4 : A 10 > A 4
+'PairwiseNumbers.bit_a10_a4' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a10_a5 : A 10 > A 5
+'PairwiseNumbers.bit_a10_a5' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a10_a6 : A 10 > A 6
+'PairwiseNumbers.bit_a10_a6' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a10_a7 : A 10 > A 7
+'PairwiseNumbers.bit_a10_a7' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a10_a8 : A 10 > A 8
+'PairwiseNumbers.bit_a10_a8' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a10_a9 : A 10 > A 9
+'PairwiseNumbers.bit_a10_a9' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a11_bbb : A 11 > BBB 1000
+'PairwiseNumbers.bit_a11_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a11_tree : A 11 > TREE3
+'PairwiseNumbers.bit_a11_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a11_r : A 11 > R
+'PairwiseNumbers.bit_a11_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a11_a1 : A 11 > A 1
+'PairwiseNumbers.bit_a11_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a11_a2 : A 11 > A 2
+'PairwiseNumbers.bit_a11_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a11_a3 : A 11 > A 3
+'PairwiseNumbers.bit_a11_a3' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a11_a4 : A 11 > A 4
+'PairwiseNumbers.bit_a11_a4' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a11_a5 : A 11 > A 5
+'PairwiseNumbers.bit_a11_a5' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a11_a6 : A 11 > A 6
+'PairwiseNumbers.bit_a11_a6' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a11_a7 : A 11 > A 7
+'PairwiseNumbers.bit_a11_a7' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a11_a8 : A 11 > A 8
+'PairwiseNumbers.bit_a11_a8' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a11_a9 : A 11 > A 9
+'PairwiseNumbers.bit_a11_a9' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a11_a10 : A 11 > A 10
+'PairwiseNumbers.bit_a11_a10' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_bbb : A 12 > BBB 1000
+'PairwiseNumbers.bit_a12_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_tree : A 12 > TREE3
+'PairwiseNumbers.bit_a12_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_r : A 12 > R
+'PairwiseNumbers.bit_a12_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_a1 : A 12 > A 1
+'PairwiseNumbers.bit_a12_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_a2 : A 12 > A 2
+'PairwiseNumbers.bit_a12_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_a3 : A 12 > A 3
+'PairwiseNumbers.bit_a12_a3' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_a4 : A 12 > A 4
+'PairwiseNumbers.bit_a12_a4' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_a5 : A 12 > A 5
+'PairwiseNumbers.bit_a12_a5' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_a6 : A 12 > A 6
+'PairwiseNumbers.bit_a12_a6' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_a7 : A 12 > A 7
+'PairwiseNumbers.bit_a12_a7' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_a8 : A 12 > A 8
+'PairwiseNumbers.bit_a12_a8' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_a9 : A 12 > A 9
+'PairwiseNumbers.bit_a12_a9' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_a10 : A 12 > A 10
+'PairwiseNumbers.bit_a12_a10' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a12_a11 : A 12 > A 11
+'PairwiseNumbers.bit_a12_a11' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_bbb : A 13 > BBB 1000
+'PairwiseNumbers.bit_a13_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_tree : A 13 > TREE3
+'PairwiseNumbers.bit_a13_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_r : A 13 > R
+'PairwiseNumbers.bit_a13_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_a1 : A 13 > A 1
+'PairwiseNumbers.bit_a13_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_a2 : A 13 > A 2
+'PairwiseNumbers.bit_a13_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_a3 : A 13 > A 3
+'PairwiseNumbers.bit_a13_a3' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_a4 : A 13 > A 4
+'PairwiseNumbers.bit_a13_a4' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_a5 : A 13 > A 5
+'PairwiseNumbers.bit_a13_a5' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_a6 : A 13 > A 6
+'PairwiseNumbers.bit_a13_a6' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_a7 : A 13 > A 7
+'PairwiseNumbers.bit_a13_a7' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_a8 : A 13 > A 8
+'PairwiseNumbers.bit_a13_a8' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_a9 : A 13 > A 9
+'PairwiseNumbers.bit_a13_a9' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_a10 : A 13 > A 10
+'PairwiseNumbers.bit_a13_a10' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_a11 : A 13 > A 11
+'PairwiseNumbers.bit_a13_a11' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a13_a12 : A 13 > A 12
+'PairwiseNumbers.bit_a13_a12' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_bbb : A 14 > BBB 1000
+'PairwiseNumbers.bit_a14_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_tree : A 14 > TREE3
+'PairwiseNumbers.bit_a14_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_r : A 14 > R
+'PairwiseNumbers.bit_a14_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_a1 : A 14 > A 1
+'PairwiseNumbers.bit_a14_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_a2 : A 14 > A 2
+'PairwiseNumbers.bit_a14_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_a3 : A 14 > A 3
+'PairwiseNumbers.bit_a14_a3' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_a4 : A 14 > A 4
+'PairwiseNumbers.bit_a14_a4' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_a5 : A 14 > A 5
+'PairwiseNumbers.bit_a14_a5' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_a6 : A 14 > A 6
+'PairwiseNumbers.bit_a14_a6' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_a7 : A 14 > A 7
+'PairwiseNumbers.bit_a14_a7' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_a8 : A 14 > A 8
+'PairwiseNumbers.bit_a14_a8' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_a9 : A 14 > A 9
+'PairwiseNumbers.bit_a14_a9' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_a10 : A 14 > A 10
+'PairwiseNumbers.bit_a14_a10' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_a11 : A 14 > A 11
+'PairwiseNumbers.bit_a14_a11' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_a12 : A 14 > A 12
+'PairwiseNumbers.bit_a14_a12' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a14_a13 : A 14 > A 13
+'PairwiseNumbers.bit_a14_a13' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_bbb : A 15 > BBB 1000
+'PairwiseNumbers.bit_a15_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_tree : A 15 > TREE3
+'PairwiseNumbers.bit_a15_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_r : A 15 > R
+'PairwiseNumbers.bit_a15_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a1 : A 15 > A 1
+'PairwiseNumbers.bit_a15_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a2 : A 15 > A 2
+'PairwiseNumbers.bit_a15_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a3 : A 15 > A 3
+'PairwiseNumbers.bit_a15_a3' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a4 : A 15 > A 4
+'PairwiseNumbers.bit_a15_a4' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a5 : A 15 > A 5
+'PairwiseNumbers.bit_a15_a5' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a6 : A 15 > A 6
+'PairwiseNumbers.bit_a15_a6' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a7 : A 15 > A 7
+'PairwiseNumbers.bit_a15_a7' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a8 : A 15 > A 8
+'PairwiseNumbers.bit_a15_a8' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a9 : A 15 > A 9
+'PairwiseNumbers.bit_a15_a9' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a10 : A 15 > A 10
+'PairwiseNumbers.bit_a15_a10' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a11 : A 15 > A 11
+'PairwiseNumbers.bit_a15_a11' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a12 : A 15 > A 12
+'PairwiseNumbers.bit_a15_a12' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a13 : A 15 > A 13
+'PairwiseNumbers.bit_a15_a13' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a15_a14 : A 15 > A 14
+'PairwiseNumbers.bit_a15_a14' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_bbb : A 16 > BBB 1000
+'PairwiseNumbers.bit_a16_bbb' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_tree : A 16 > TREE3
+'PairwiseNumbers.bit_a16_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_r : A 16 > R
+'PairwiseNumbers.bit_a16_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a1 : A 16 > A 1
+'PairwiseNumbers.bit_a16_a1' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a2 : A 16 > A 2
+'PairwiseNumbers.bit_a16_a2' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a3 : A 16 > A 3
+'PairwiseNumbers.bit_a16_a3' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a4 : A 16 > A 4
+'PairwiseNumbers.bit_a16_a4' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a5 : A 16 > A 5
+'PairwiseNumbers.bit_a16_a5' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a6 : A 16 > A 6
+'PairwiseNumbers.bit_a16_a6' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a7 : A 16 > A 7
+'PairwiseNumbers.bit_a16_a7' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a8 : A 16 > A 8
+'PairwiseNumbers.bit_a16_a8' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a9 : A 16 > A 9
+'PairwiseNumbers.bit_a16_a9' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a10 : A 16 > A 10
+'PairwiseNumbers.bit_a16_a10' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a11 : A 16 > A 11
+'PairwiseNumbers.bit_a16_a11' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a12 : A 16 > A 12
+'PairwiseNumbers.bit_a16_a12' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a13 : A 16 > A 13
+'PairwiseNumbers.bit_a16_a13' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a14 : A 16 > A 14
+'PairwiseNumbers.bit_a16_a14' depends on axioms: [propext, Classical.choice, Quot.sound]
+PairwiseNumbers.a16_a15 : A 16 > A 15
+'PairwiseNumbers.bit_a16_a15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PairwiseNumbers.pairCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PairwiseNumbers.allTrue' depends on axioms: [propext, Classical.choice, Quot.sound]

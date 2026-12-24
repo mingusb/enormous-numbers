@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Comparisons",
+    "tool": "leanchecker",
+    "sha256": "1c97f2d717a3fd33afad82fc9900fb2b2f3c93e87ae4afd01ac78380cadd14cb",
+    "olean": "c966600147335052990e4caef045569e8f3ee87a570aa1d29dcc1dbb8c022c54"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 0.65,
+  "summary": ""
+}

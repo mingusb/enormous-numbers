@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Returns",
+    "tool": "leanchecker",
+    "sha256": "05a9e1b03fa7f3be4106367b6674273bd4433b7b2e94165ca92652e9e0f7e7e0",
+    "olean": "504eef43501e05069454397d6bd4c607d73666e54f19d48780423b1b23fb6627"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 8.81,
+  "summary": ""
+}

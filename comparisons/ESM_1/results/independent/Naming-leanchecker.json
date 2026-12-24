@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Naming",
+    "tool": "leanchecker",
+    "sha256": "4b4128b975d23948da692a50dba657a8404c63a3bcc94be308ee259976d63864",
+    "olean": "44f3fc19ac65c309f5610b8e2bb21d34d0cfb2532705000f5fa66c7ecf285888"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 2.0,
+  "summary": ""
+}

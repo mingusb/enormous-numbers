@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Graphs",
+    "tool": "lean4lean",
+    "sha256": "c46a4035f7e12fe06d0f3f8ab0db9f3a2a16fcd737897fdb92084a4cf5e3f747",
+    "olean": "5820035f917c82b311b2c54b2757defb839655a3b0bcf49befbea3dd93ea15b1"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 3.43,
+  "summary": "checked 731 declarations\n"
+}

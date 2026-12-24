@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Calculus",
+    "tool": "lean4lean",
+    "sha256": "7e0befa79460759663a0c4602badbee803c93c8fb3c42f524ed949d0c2bbb9be",
+    "olean": "65f421280c026d37328a850e56d2247edf4af64a9c70324cf0064daf0ea2aadd"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 10.86,
+  "summary": "checked 1251 declarations\n"
+}

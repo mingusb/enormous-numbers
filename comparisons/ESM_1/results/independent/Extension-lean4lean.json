@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Extension",
+    "tool": "lean4lean",
+    "sha256": "38efef08f2346b7196fc36ffa81688899c713fe82897777ab907d807d5f211aa",
+    "olean": "35f532578c54623e7e1a148fbe25a52e3001e6682bea7090564a743850068f88"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 0.71,
+  "summary": "checked 42 declarations\n"
+}

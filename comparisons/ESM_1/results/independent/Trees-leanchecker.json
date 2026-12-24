@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Trees",
+    "tool": "leanchecker",
+    "sha256": "8b98f203bf60f03162267d0c3750f5cd87d82452bcd0f8eb15ebc8a0a9dbdff4",
+    "olean": "29fac7547d5520941524f5fe61e887ba9d90f5e8893268e87e7b21af31e4c86c"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 1.55,
+  "summary": ""
+}

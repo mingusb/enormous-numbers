@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Catalogue",
+    "tool": "leanchecker",
+    "sha256": "67eb5d3a9f69d4b7caaf715df6055cba21e1f24a24de1d90b24c09f226b1017e",
+    "olean": "13bda5094a0fd88011873a945435497cab57204d8bc48dd22dc15383f7f640c7"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 0.59,
+  "summary": ""
+}

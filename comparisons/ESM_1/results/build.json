@@ -1,0 +1,221 @@
+{
+  "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "modules": {
+    "Calculus": {
+      "sha256": "7e0befa79460759663a0c4602badbee803c93c8fb3c42f524ed949d0c2bbb9be",
+      "reports": [],
+      "seconds": 9.11
+    },
+    "Combinators": {
+      "sha256": "52dc8e574699e917cc67f595244f4d3d45ec4aeec270f398de9fb9cdc7db6cd3",
+      "reports": [],
+      "seconds": 3.45
+    },
+    "Lamps": {
+      "sha256": "3247ff3d72c73ec004364304e1f5f0a3b80d81470c7bccceeb6fece33d727a41",
+      "reports": [],
+      "seconds": 4.71
+    },
+    "Emulation": {
+      "sha256": "6701e0e82cf38fa81af2399898f5b48d8c63f4980e40024ce1ff329cba46c486",
+      "reports": [],
+      "seconds": 89.61
+    },
+    "Census": {
+      "sha256": "4d960f9e6eb8df1e0c70a0c5da2f0451a31954568010e8a7298962ec3d21e5e4",
+      "reports": [],
+      "seconds": 4.18
+    },
+    "Signals": {
+      "sha256": "37ce033ff6edfd51cc4b30ae6ece5dd067dd384721c93a80b7620d0710530388",
+      "reports": [],
+      "seconds": 9.37
+    },
+    "Transversals": {
+      "sha256": "9701ca799808886af66731cd2ca5b201fb9859e2e075df086e465fec179ae65f",
+      "reports": [],
+      "seconds": 5.45
+    },
+    "Constraints": {
+      "sha256": "08ce3b77985e38bb588b6e19841d59c5c8b60355a75dc1a822ff3b2e67f54d80",
+      "reports": [],
+      "seconds": 10.69
+    },
+    "Mergers": {
+      "sha256": "47e1445313ba74e6972158d945f6f12cd93688102a288a9222a092f1325da813",
+      "reports": [],
+      "seconds": 29.75
+    },
+    "Decisions": {
+      "sha256": "e7b07ae60a3cf2b2d49a0cb55cbaa5ba7e9e9058427cff86cdb72908e3127295",
+      "reports": [],
+      "seconds": 17.82
+    },
+    "Graphs": {
+      "sha256": "c46a4035f7e12fe06d0f3f8ab0db9f3a2a16fcd737897fdb92084a4cf5e3f747",
+      "reports": [],
+      "seconds": 14.17
+    },
+    "Trees": {
+      "sha256": "8b98f203bf60f03162267d0c3750f5cd87d82452bcd0f8eb15ebc8a0a9dbdff4",
+      "reports": [],
+      "seconds": 10.18
+    },
+    "Interaction": {
+      "sha256": "149d19210cae90f9eb960dd23d40b6aebf095913f9bb066f6f6834a83a8620b7",
+      "reports": [],
+      "seconds": 11.92
+    },
+    "Traces": {
+      "sha256": "41ba5b3f1ee1b8db4b48f44ff6f49a321d85d9cdce444917dbbb26bd3452d4cc",
+      "reports": [],
+      "seconds": 13.52
+    },
+    "Returns": {
+      "sha256": "05a9e1b03fa7f3be4106367b6674273bd4433b7b2e94165ca92652e9e0f7e7e0",
+      "reports": [],
+      "seconds": 30.62
+    },
+    "Experiments": {
+      "sha256": "4d72c676f2cece52a11dfc5783df7fd446d984524e42ddf4f1ed40c3090878a9",
+      "reports": [],
+      "seconds": 0.94
+    },
+    "Sixteen": {
+      "sha256": "a105e413ce719693a7120206480a3aa36d09c53165812af01ed06f80cebfb0c7",
+      "reports": [
+        [
+          "Sixteen.lamp",
+          "propext, Classical.choice, Quot.sound"
+        ],
+        [
+          "Sixteen.adjacent",
+          "propext, Classical.choice, Quot.sound"
+        ],
+        [
+          "Sixteen.strict",
+          "propext, Classical.choice, Quot.sound"
+        ],
+        [
+          "Sixteen.terminal",
+          "propext, Classical.choice, Quot.sound"
+        ]
+      ],
+      "seconds": 0.51
+    },
+    "Extension": {
+      "sha256": "38efef08f2346b7196fc36ffa81688899c713fe82897777ab907d807d5f211aa",
+      "reports": [
+        [
+          "Enormous.Challenge.first",
+          "propext, Classical.choice, Quot.sound"
+        ],
+        [
+          "Enormous.Challenge.extend",
+          "propext, Quot.sound"
+        ],
+        [
+          "Enormous.Challenge.increasing",
+          "propext, Classical.choice, Quot.sound"
+        ],
+        [
+          "Enormous.Challenge.fullHistory",
+          ""
+        ],
+        [
+          "Enormous.Challenge.characterization",
+          "propext, Classical.choice, Quot.sound"
+        ],
+        [
+          "Enormous.Challenge.noReuse",
+          ""
+        ],
+        [
+          "Enormous.Challenge.next",
+          "propext, Classical.choice, Quot.sound"
+        ]
+      ],
+      "seconds": 0.46
+    },
+    "LampsNaming": {
+      "sha256": "5f3e9feb71501f41ec16ac96c997cadd2303a906824514cc7451b2af820df9bc",
+      "reports": [],
+      "seconds": 0.86
+    },
+    "Comparisons": {
+      "sha256": "1c97f2d717a3fd33afad82fc9900fb2b2f3c93e87ae4afd01ac78380cadd14cb",
+      "reports": [
+        [
+          "Sixteen.iterBound",
+          "propext, Classical.choice, Quot.sound"
+        ],
+        [
+          "Sixteen.manyIter",
+          "propext, Classical.choice, Quot.sound"
+        ]
+      ],
+      "seconds": 0.34
+    },
+    "Order": {
+      "sha256": "07e56f94c2a348ea770e5757a8d87528020e1db349748ff3f187ebeeb5eeb796",
+      "reports": [
+        [
+          "Sixteen.comparison",
+          "propext, Classical.choice, Quot.sound"
+        ],
+        [
+          "Sixteen.populationBound",
+          "propext, Classical.choice, Quot.sound"
+        ],
+        [
+          "Sixteen.historyBound",
+          "propext, Classical.choice, Quot.sound"
+        ],
+        [
+          "Sixteen.lastComparison",
+          "propext, Classical.choice, Quot.sound"
+        ]
+      ],
+      "seconds": 0.36
+    },
+    "Catalogue": {
+      "sha256": "67eb5d3a9f69d4b7caaf715df6055cba21e1f24a24de1d90b24c09f226b1017e",
+      "reports": [],
+      "seconds": 0.26
+    },
+    "Language": {
+      "sha256": "3fd65ad780047ca3ab2ef6d3dc9b58261756db756c20896e9bbbe8a6872d532d",
+      "reports": [],
+      "seconds": 2.03
+    },
+    "ColorTypes": {
+      "sha256": "d9c7f198853596aa4ce2d15103c141a3e4e6ce8fd9eb1480df8dc4c1ff60ff03",
+      "reports": [],
+      "seconds": 1.92
+    },
+    "Naming": {
+      "sha256": "4b4128b975d23948da692a50dba657a8404c63a3bcc94be308ee259976d63864",
+      "reports": [
+        [
+          "Enormous.allSizes",
+          "propext, Classical.choice, Quot.sound"
+        ],
+        [
+          "Enormous.allNames",
+          "propext, Classical.choice, Quot.sound"
+        ]
+      ],
+      "seconds": 1.92
+    },
+    "MovingDepth": {
+      "sha256": "32606dcc0082450e282d09b615e9efe68873efa6369b495601af5e52b0b5183e",
+      "reports": [
+        [
+          "Enormous.repeated",
+          "propext, Classical.choice, Quot.sound"
+        ]
+      ],
+      "seconds": 1.42
+    }
+  }
+}

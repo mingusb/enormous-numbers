@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "ColorTypes",
+    "tool": "leanchecker",
+    "sha256": "d9c7f198853596aa4ce2d15103c141a3e4e6ce8fd9eb1480df8dc4c1ff60ff03",
+    "olean": "877153f4bbbfdec745f9a26de3dd402b01ae6865d6047888bdd4cb076745d237"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 2.25,
+  "summary": ""
+}

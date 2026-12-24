@@ -1,0 +1,20 @@
+Entry,Construction,Lean LoC
+TREE(3),Friedman's three-color trees,7436
+BBB(1000),Beeping Busy Beaver,938
+R,Rayo's number,712
+A1,Lamps on a line,8133
+A2,Sensitive bits,2900
+A3,Signal bank,4149
+A4,Rooks,2339
+A5,Forbidden distances,1258
+A6,Permitted swaps,2011
+A7,Binary merges,1307
+A8,Ticket reader,1578
+A9,Committees,1533
+A10,Rectangle flips,1532
+A11,Triangle-free graphs,1347
+A12,Subsequences,1718
+A13,Branching recursion,2040
+A14,Interacting functions,8016
+A15,Universal simulation,6153
+A16,Random walks,18755

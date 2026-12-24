@@ -1,0 +1,101 @@
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+[ 1/26] Calculus
+[ 2/26] Combinators
+[ 3/26] Lamps
+[ 4/26] Emulation
+[ 5/26] Census
+[ 6/26] Signals
+[ 7/26] Transversals
+[ 8/26] Constraints
+[ 9/26] Mergers
+[10/26] Decisions
+[11/26] Graphs
+[12/26] Trees
+[13/26] Interaction
+[14/26] Traces
+[15/26] Returns
+[16/26] Experiments
+[17/26] Sixteen
+[18/26] Extension
+[19/26] LampsNaming
+[20/26] Comparisons
+[21/26] Order
+[22/26] Catalogue
+[23/26] Language
+[24/26] ColorTypes
+[25/26] Naming
+[26/26] MovingDepth
+20 axiom reports checked.
+Recorded 12894 local declarations.
+Checked 240 directed pairs. No entry definition reaches another entry. Distinct algorithms remain a mathematical assessment.
+All 15 local inequalities contribute to Sixteen.strict.
+Kernel graph: 12894 project declarations. Strict order uses 9650 of them.
+Explicit graph nodes by kind: {'theorem': 7915, 'def': 4358, 'ctor': 345, 'rec': 139, 'inductive': 137}
+88 root declarations selected for independent export.
+ok Calculus leanchecker 6.3 
+ok Calculus lean4lean 10.9 checked 1251 declarations
+ok Lamps leanchecker 2.0 
+ok Combinators leanchecker 2.5 
+ok Combinators lean4lean 3.8 checked 540 declarations
+ok Lamps lean4lean 2.4 checked 574 declarations
+ok Census leanchecker 1.3 
+ok Emulation leanchecker 5.1 
+ok Census lean4lean 1.8 checked 671 declarations
+ok Signals leanchecker 2.9 
+ok Emulation lean4lean 7.9 lation:thmDecl Kinetic.Live.sim_Bracket_presents: lean4lean took 5526
+checked 341 declarations
+ok Signals lean4lean 4.1 checked 811 declarations
+ok Transversals leanchecker 2.6 
+ok Constraints leanchecker 2.6 
+ok Transversals lean4lean 3.7 checked 547 declarations
+ok Constraints lean4lean 3.4 checked 733 declarations
+ok Decisions leanchecker 7.7 
+ok Decisions lean4lean 9.9 Decisions:thmDecl Caucus.matching: lean4lean took 7319
+checked 755 declarations
+ok Graphs leanchecker 2.7 
+ok Graphs lean4lean 3.4 checked 731 declarations
+ok Mergers leanchecker 27.2 
+ok Trees leanchecker 1.6 
+ok Trees lean4lean 2.0 checked 671 declarations
+ok Interaction leanchecker 2.6 
+ok Traces leanchecker 2.0 
+ok Interaction lean4lean 3.5 checked 1135 declarations
+ok Mergers lean4lean 33.1 lean took 7092
+Mergers:thmDecl Tickets.work.eq_1: lean4lean took 6944
+checked 734 declarations
+ok Traces lean4lean 2.3 checked 1020 declarations
+ok Experiments leanchecker 1.0 
+ok Experiments lean4lean 1.3 checked 119 declarations
+ok Sixteen leanchecker 0.6 
+ok Sixteen lean4lean 0.7 checked 41 declarations
+ok Extension leanchecker 0.6 
+ok Extension lean4lean 0.7 checked 42 declarations
+ok LampsNaming leanchecker 0.7 
+ok LampsNaming lean4lean 0.7 checked 124 declarations
+ok Comparisons leanchecker 0.7 
+ok Returns leanchecker 8.8 
+ok Comparisons lean4lean 0.8 checked 13 declarations
+ok Order leanchecker 0.8 
+ok Catalogue leanchecker 0.6 
+ok Order lean4lean 0.7 checked 11 declarations
+ok Catalogue lean4lean 0.5 checked 0 declarations
+ok Returns lean4lean 13.5 eturns:thmDecl ReturnLaw.Clock.Chart.devices120: lean4lean took 1072
+checked 1145 declarations
+ok Language leanchecker 2.3 
+ok Language lean4lean 1.9 checked 98 declarations
+ok ColorTypes leanchecker 2.2 
+ok ColorTypes lean4lean 1.9 checked 26 declarations
+ok Naming leanchecker 2.0 
+ok Naming lean4lean 2.0 checked 51 declarations
+ok MovingDepth leanchecker 2.3 
+ok MovingDepth lean4lean 2.1 checked 7 declarations
+88 theorems plus primitives, 164369980 bytes 7a986e289be6d4ffcf300398fdae7fefa84fb440412c1ecc8c1073ddb11da36b
+axiom Classical.choice.{u} {α : Sort u} : Nonempty α → α
+
+axiom Quot.sound.{u} {α : Sort u} {r : α → α → Prop} {a b : α} : r a b → Eq (Quot.mk r a) (Quot.mk r b)
+
+axiom propext {a b : Prop} : Iff a b → Eq a b
+
+Checked 14740 declarations with no errors
+Negative control passed. The identical graph was rejected after removing Classical.choice from the permitted axioms.
+All requested checks passed.

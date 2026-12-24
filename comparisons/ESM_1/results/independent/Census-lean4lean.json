@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Census",
+    "tool": "lean4lean",
+    "sha256": "4d960f9e6eb8df1e0c70a0c5da2f0451a31954568010e8a7298962ec3d21e5e4",
+    "olean": "e77d305bd8bf8e7c03a2154eb8733ddf4bfff86ecb802dbe11513733a34299e6"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 1.81,
+  "summary": "checked 671 declarations\n"
+}

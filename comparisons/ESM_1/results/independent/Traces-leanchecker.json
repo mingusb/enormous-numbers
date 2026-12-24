@@ -1,0 +1,12 @@
+{
+  "key": {
+    "module": "Traces",
+    "tool": "leanchecker",
+    "sha256": "41ba5b3f1ee1b8db4b48f44ff6f49a321d85d9cdce444917dbbb26bd3452d4cc",
+    "olean": "6083214aa3dc518d2662770f9a7a64f24cfd83cc7435a27165d36b4084af77c2"
+  },
+  "okay": true,
+  "status": 0,
+  "seconds": 2.03,
+  "summary": ""
+}
