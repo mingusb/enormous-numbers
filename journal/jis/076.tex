@@ -1,0 +1,43 @@
+\recpage{How many signals can disagree by half?}
+Choose as many strings of $m$ signs as possible. Every string must
+start with $+1$. Every pair must disagree in at least half the
+positions. For instance, at length four we can use $++++$, $++--$,
+$+-+-$ and $+--+$. The construction below reaches the maximum
+whenever $m$ is a power of two.
+
+\begin{method}{Double a family of signals}
+\inputline{Number of doublings $d$}
+\outputline{A largest family at length $2^d$}
+\State Start with the single string $(+1)$
+\For{$i=1,\ldots,d$}
+  \State Replace each string $u$ by two strings $(u,u)$ and $(u,-u)$
+\EndFor
+\State \Return the family
+\end{method}
+
+\subsection*{The common starting sign forces the bound}
+A matching position contributes $+1$ to the dot product and
+a disagreement contributes $-1$. So the rule requires
+$\langle u_i,u_j\rangle\le0$ for $i\ne j$. Sum all $k$ strings as
+vectors. The first coordinate is $k$. Expanding the squared length
+gives the two bounds
+\[
+  k^2\ \le\ \left\|\sum_i u_i\right\|^2
+  = km+2\sum_{i<j}\langle u_i,u_j\rangle
+  \ \le\ km .
+\]
+Thus $k\le m$. Removing the common first position gives a binary code
+whose minimum distance exceeds half its length, the setting of
+Plotkin's bound~\cite{plotkin}.
+
+\subsection*{Why doubling attains equality}
+The two copies of a parent have opposite contributions in their
+second halves and their dot product vanishes. For different parents,
+the new dot product is the old one multiplied by $1+\epsilon\delta$,
+where the signs say which copy we took. It stays zero. Each doubling
+preserves the first sign and doubles both the length and the family size.
+
+\bclaim{Seventy-sixth record.} For $n=A_{75}$ take $d$ from Section~75
+at $n$. Then $A_{76}=2^d>\iter{J}{Y(n)}(n)$.
+\cert{$A_{76}$ is \lean{seventySixthEntry}. See \lean{ChorusCode.energy},
+\lean{ChorusCode.perpendicular}, \lean{ChorusCode.sharp} and \lean{seventySixthWins}.}

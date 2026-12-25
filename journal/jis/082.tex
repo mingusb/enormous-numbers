@@ -1,0 +1,43 @@
+\recpage{Paying every large bill in many ways}
+With coins worth 2 and 3, every bill of at least 8 can be paid in two
+different ways. Seven has just one payment, $2+2+3$. For coprime values
+$a,b\ge2$, how large must a bill be to guarantee $r+1$ payments, counting
+only the number of coins of each kind?
+
+\begin{method}{Construct distinct payments}
+\inputline{Coin values $a,b$, integer $r\ge0$, bill $t\ge(a-1)(b-1)+abr$}
+\outputline{$r+1$ different pairs of nonnegative coin counts}
+\State Set $s\gets t-abr$
+\State Find the unique $x$ with $0\le x<b$ and $ax\equiv s\pmod b$
+\State Set $y\gets(s-ax)/b$
+\For{$i=0,\ldots,r$}
+  \State Emit $(x+bi,\ y+a(r-i))$
+\EndFor
+\end{method}
+
+\subsection*{The last bill that can fail}
+If $ax>s$, their difference is at least $b$, forcing
+$s\le a(b-1)-b$, which contradicts $s\ge(a-1)(b-1)$. Hence $y\ge0$.
+All emitted pairs pay the bill, and the first counts differ.
+One below the threshold, a payment $(u,v)$ would satisfy
+\[
+ a(u+1)+b(v+1)=ab(r+1).
+\]
+Coprimality forces $u+1$ to be one of $b,2b,\ldots,rb$. This leaves
+at most $r$ choices. Thus the threshold is exact~\cite{frob}.
+
+\subsection*{Nesting the whole repetition rule}
+Use three programs of depth at most $2n$ to name $a,b,r$. The operator
+$U$ returns the least common threshold for all valid triples. Any program
+of depth at most $n$ returning $v$ forces a threshold of at least $2+6v$
+through the triple $(2,3,v)$.
+
+Write $C(U)(f)(n)=\iter{U}{f(n)+1}(f)(n)$ for the repetition rule
+from Section~81. This time apply $C$ itself repeatedly, starting at $U$.
+
+\bclaim{Record 82.} For $f$ from Section~81 and $n=A_{81}$,
+$A_{82}=(\iter{C}{f(n)+1}(U))(f)(n)$. With the same $U$ and $f$, this
+beats every terminating program of depth at most $n$ with oracle $C(U)(f)$.
+\cert{$A_{82}$ is \lean{eightySecondEntry}. See \lean{Coins.enough},
+\lean{Coins.short}, \lean{Coins.optimal}, \lean{Levels.faster82},
+\lean{Certificate.equalStart082} and \lean{eightySecondWins}.}

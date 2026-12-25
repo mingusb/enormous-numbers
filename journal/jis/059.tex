@@ -1,0 +1,41 @@
+\recpage{Hiding coordinates in unlabelled graphs}
+Start with $d=n+2$ vertices called ports. Each new vertex chooses any
+subset of the ports as its neighbors. There are no other edges. On
+turn $i$ at most $2d+i$ vertices may choose the same subset.
+No earlier graph may be an induced subgraph of a later graph.
+The comparison forgets which vertices are ports.
+
+\begin{method}{Longest sequence avoiding induced copies}
+\inputline{Initial parameter $n$}
+\outputline{Largest number of turns}
+\State Start with the empty sequence
+\For{$i=0,1,\ldots$}
+  \State Enumerate all $2^d$ multiplicities, each between zero and $2d+i$
+  \State Try every resulting graph as an extension of each surviving sequence
+  \State Reject if any injection of an earlier graph preserves both edges and nonedges
+  \If{no extension survives} \State \Return $i$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{Can renaming the vertices erase information?}
+Comparing multiplicities coordinate by coordinate suffices for an
+embedding. Dickson's lemma from Section~4 and finite branching thus
+give a finite maximum. The converse needs a way to recognize every port.
+
+Give port $j$, numbered from zero, exactly $d+1+j$ private neighbors.
+For each of the $2^n$ subsets containing ports zero and one, set the
+multiplicity to one coordinate of a vector from Section~4. Leave
+all other multiplicities zero.
+
+Every port has degree above $d$. Only ports can receive their images,
+so the injection permutes the ports. Private neighbors must remain
+private because the image contains every port and nonedges are
+preserved. A port can therefore only move to an equal or higher index.
+A permutation with this property is the identity. The embedding must
+respect every one of the $2^n$ coordinates.
+
+\bclaim{Fifty-ninth record.} At $n=A_{58}$ the entire vector game
+fits, with each coordinate at most $n+i$. Section~4 gives both
+$A_{59}>J(n)$ and $A_{59}>\ar{n}{2^n-2}{n}$.
+\cert{$A_{59}$ is \lean{fiftyNinthEntry}. See \lean{Incidence.packed},
+\lean{Incidence.extra} and \lean{fiftyNinthWins}.}

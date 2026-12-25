@@ -1,0 +1,40 @@
+\recpage{The least bid that forces a win}
+At state $s$ Alice bids $a\in\N$ and Bob replies $b\in\N$.
+A referee program runs on $(s,a,b)$. Output zero gives Alice an
+immediate win. Output $u+1$ starts another round at $u$. Bob wins
+if the referee fails to return or if play goes on forever.
+
+\begin{method}{Worst opening price in a reachability game}
+\inputline{Separate budgets $n$ for a starter and referee of Section~8}
+\outputline{Maximum least winning bid}
+\ForAll{starters returning $m$ on $(n,0,0)$ and referees in budget}
+  \State Start at $2m$. Seek a tree of bids with a branch for every possible reply
+  \State Require every branch to end with Alice winning after finitely many rounds
+  \If{such trees exist} \State Keep the smallest root bid among them \EndIf
+\EndFor
+\State \Return the largest retained bid \Comment{The tree test is symbolic}
+\end{method}
+
+\subsection*{One strategy for every winning state}
+The price is finite because there are finitely many program pairs.
+We also verify positional determinacy~\cite{reach}. A winning strategy
+can depend on the current state alone. To merge such strategies,
+number them by starting state. Follow the earliest strategy that wins
+at the current state. Its number can only decrease when switching.
+After finitely many switches one winning strategy governs play.
+Induction on a winning tree now gives a positional strategy by combining
+the child strategies and adding the root move if necessary.
+Outside the winning region Bob can force nontermination or a successor
+outside that region.
+
+\subsection*{A win without a deadline}
+Take $m=M(n)$ and $q=\iter{J}{2m}(2m)$. A zero reply checks whether
+$a\ge q$. If so Alice wins. Otherwise play enters a permanent loop.
+Any positive reply $b$ instead starts a countdown of $b$ further
+rounds, regardless of the bid. The referee fits in 256 nodes.
+The minimum bid is exactly $q$, yet Bob can defeat any proposed
+deadline.
+
+\bclaim{Fifty-eighth record.} At $n=A_{57}$, $A_{58}\ge q>\iter{J}{M(n)}(n)$.
+\cert{$A_{58}$ is \lean{fiftyEighthEntry}. See \lean{Bid.strategies},
+\lean{Bid.precise}, \lean{Bid.unbounded} and \lean{fiftyEighthWins}.}

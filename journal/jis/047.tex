@@ -1,0 +1,48 @@
+\recpage{When do the Fibonacci dials appear to reset?}
+Two dials show nonnegative integers. After $t$ ticks the first has
+advanced by $F_t$ and the second by $F_{t+1}-1$, where $F_0=0$ and
+$F_1=1$. Observers from Section~9 read the binary digits of one dial,
+low bit first. When will every observer give its original answer on
+each dial, whatever the initial readings?
+
+\begin{method}{First return under all observations}
+\inputline{Controller budget $n$}
+\outputline{Least positive time of an apparent reset}
+\State $(x,y)\gets(0,1)$
+\For{$t=1,2,\ldots$}
+  \State $(x,y)\gets(y,x+y)$
+  \ForAll{shifts $s\in\{x,y-1\}$}
+    \State Test whether $f(z+s)=f(z)$ for every allowed observer $f$ and every $z\ge0$
+  \EndFor
+  \If{both shifts pass} \State \Return $t$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{Discovering the modulus}
+Let $h$ be the shortest prefix sufficient for all observers
+(Section~19). Every multiple of $2^h$ is invisible.
+If an invisible shift had fewer than $h$ factors of two, repeated
+addition would produce a shift congruent to $2^{h-1}$ modulo $2^h$.
+That shift flips the last bit of the prefix while preserving the rest.
+Observers would give the same answer for either final bit, so $h-1$
+bits would suffice. This contradicts minimality.
+
+\subsection*{Proving that the first return doubles}
+For the classical modular period problem~\cite{wall}, set $p_k=3\cdot2^k$.
+At time $p_k$ the pair has the form
+\[
+  (2^{k+1}a,\;1+2^{k+1}b),\qquad b\text{ odd}.
+\]
+Check times $3$ and $6$ directly. Doubling replaces $b$ by
+$b+2^k(a^2+b^2)$, preserving oddness for $k\ge1$.
+Thus $p_k$ fails at the next precision but $2p_k$ works.
+If an earlier return existed, subtracting $p_k$ would give a positive
+return before $p_k$ at the old precision. The base period modulo two is three.
+
+\bclaim{Forty-seventh record.} At $n=A_{46}$, Section~9 gives
+$h\ge\iter{J}{M(n)}(M(n))+2$. Thus
+\[
+ A_{47}=3\cdot2^{h-1}>2^{2^{\iter{J}{M(n)}(n)}}.
+\]
+\cert{$A_{47}$ is \lean{fortySeventhEntry}. See \lean{Dial.silence}, \lean{Dial.first},
+\lean{Dial.formula}, \lean{Dial.great} and \lean{fortySeventhWins}.}

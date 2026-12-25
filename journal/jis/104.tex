@@ -1,0 +1,48 @@
+\recpage{A tree that rebuilds its own growth rule}
+Write $a=A_{103}$. Start at $a$ and apply $K(x)=\ar{x}{x}{x}$ exactly
+$a$ times. The first step puts $a$ Knuth arrows between two copies of $a$.
+The second uses the \emph{entire answer} as each operand and as the number
+of arrows. Two raised to the final answer is still smaller than both the
+difference between the records and their whole-number ratio.
+\[
+ \boxed{\quad 2^{\,\iter{K}{a}(a)}
+    < \min\!\left\{A_{104}-a,\ \left\lfloor A_{104}/a\right\rfloor\right\}.\quad}
+\]
+\begin{method}{Evaluate a tree with leaf rule $b$ and input $n$}
+\outputline{A natural number, even when every fork has countably many children}
+\If{the tree is a leaf}
+  \State \Return $b(n)$
+\EndIf
+\State Evaluate child zero at $n$ to obtain $c$. Set $v\gets n$
+\For{$i=0,\ldots,c-1$}
+  \State $v\gets$ the result of evaluating child $i$ at $v$
+\EndFor
+\State \Return $2^{v+1}$
+\end{method}
+
+\subsection*{Why a finite answer comes back}
+With $b(n)=n+1$, a fork of leaves at input 2 visits three children.
+The running value goes from 2 to 3 to 4 to 5, giving $2^6=64$.
+For any input $n$ these leaves give $2^{2n+2}$, as checked in
+\lean{Examples104.lean}. The first call sets the count. The loop starts again at child zero.
+The count is finite by induction on the tree. Every call in the loop
+descends to a proper subtree. Recursion on well-founded trees also
+underlies the finite-type constructions in Avigad and Towsner~\cite{towsner}.
+
+\subsection*{Which tree gives the record?}
+A network supplies possible steps from one integer to another.
+We include all descents from each accessible start. If a search first
+succeeds at trial $m$, its failures can supply a path of length $m$.
+On the way down this path, and again on the return, we replace the
+growth rule by a stronger one. Each subtree can then supply a new leaf
+rule. The resulting rule at zero gives the input to the final evaluation.
+Pages~\pageref{construction104}--\pageref{comparison104} give the
+construction and a stronger bound. Only the proof uses $a$.
+
+\bclaim{Can we print the digits?}
+This construction gives no procedure for printing them. It uses classical
+logic to select accessible starts. Lean proves that the result is a
+natural number without deciding all those tests.
+
+\cert{$A_{104}$ is \lean{hundredFourthEntry}. The display is
+\lean{hundredFourthArrowMargins}. See \lean{hundredFourthWins} for the strict comparison.}

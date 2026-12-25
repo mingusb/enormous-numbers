@@ -1,0 +1,464 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz,tabularx}
+\setlength{\emergencystretch}{2em}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black,unicode]{hyperref}
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+
+\definecolor{ink}{RGB}{18,34,44}
+\definecolor{mute}{RGB}{56,78,89}
+\definecolor{link}{HTML}{144761}
+\definecolor{athome}{HTML}{0068A4}
+\definecolor{away}{HTML}{5C707B}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+
+\title{The Price of Remembering Every Return:\\[0.25em]
+\large Minimum Uniform Decks, Optimal Fair-Coin Decision Trees, and a Typed Signal Network in Lean~4}
+\author{Brian Mingus\thanks{Cognatory, LLC, \href{mailto:brian@cognatory.com}{\texttt{brian@cognatory.com}}; ORCID: \href{https://orcid.org/0000-0003-3512-8605}{0000-0003-3512-8605}.
+OpenAI Codex assisted with mathematical constructions, Lean~4 formalizations, and drafting; Google DeepMind's Antigravity assistant assisted in extracting, verifying, and formatting this standalone article and the companion \texttt{formal-papers-2026} submission. Lean checks all formal claims.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $k$ independent symmetric nearest-neighbor random walkers on $\Z$ start at the origin and run for $2n_1,\dots,2n_k$ fair coin tosses, recording after every pair of steps whether each walker is at $0$. How small can a finite uniform multiset (``deck'') of joint return-history tuples be while reproducing the probability of every event on the full return histories? Using only elementary properties of $2$-adic valuations and Kummer's carry theorem, we prove a rigidity phenomenon: matching only the single Boolean probability $\Pr(\text{all walks end at } 0)$ requires the exact same minimum deck size
+\[
+  M = 2^{\,\sum_{i=1}^k (2n_i - s_2(n_i))}
+\]
+as matching the entire joint distribution of return histories, where $s_2(n)$ is the binary digit sum of $n$, and a uniform deck of size $m$ is exact if and only if $m>0$ and $M \mid m$.
+
+We then analyze Knuth--Yao fair-coin decision trees simulating the yes/no question ``Did all walks finish at home?''. While worst-case coin consumption satisfies $b_{\mathrm{histories}} = b_{\mathrm{final}} = \log_2 M$, the least expected number of fair coin tosses is $E_{\min} = 2 - 2/M < 2$, achieved by splitting a uniform $M$-ticket deck along its ``yes'' boundary and uniquely identifying $M = 2/(2 - E_{\min})$. Every definition and theorem---including concrete kernel checks ($[2]$, $[3,2]$ with $M=128$ and $E_{\min}=127/64$) and a two-pass typed signal network generating $A_{107} = P(P(2^{64}))$ from $w_0 = 3{,}881$ initial wires---is formalized from scratch in Lean~4 using only core prelude primitives (\lean{Init}), zero \texttt{Mathlib} imports, and standard Lean axioms (\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}).
+\end{abstract}
+
+\noindent\textbf{Keywords.}\enspace Simple random walk, uniform finite sampling, Kummer's carry theorem, Knuth--Yao decision trees, Lean~4, prelude formalization.\\
+\noindent\textbf{2020 MSC.}\enspace 68V15, 60G50, 11B65, 68Q87.
+
+\section{Introduction}\label{sec:intro}
+
+A walker starts at $0 \in \Z$, and at each step moves $+1$ on heads or $-1$ on tails under independent fair coin tosses. After each even step $2, 4, \dots, 2n$, we record $1$ if the walker is at $0$ and $0$ otherwise. Running $k$ independent walkers of lengths $2n_1,\dots,2n_k$ yields a uniform sample space of $2^{B}$ coin sequences, where $B = \sum_{i=1}^k 2n_i$, together with a joint history tuple $\mathrm{report}(w) \in \{0,1\}^{n_1} \times \cdots \times \{0,1\}^{n_k}$.
+
+Suppose we replace the full coin-toss sample space by a uniform finite deck $D$---an ordered list of $m > 0$ history tuples, allowing repeats, drawn uniformly at random. Two natural sampling requirements arise:
+\begin{enumerate}
+\item \textbf{Full-history exactness (\lean{Feasible}):} For every Boolean predicate $q$ on joint histories, the uniform distribution on $D$ assigns the exact same probability to $q$ as the fair-coin walk experiment.
+\item \textbf{Single-question exactness (\lean{Terminal}):} The uniform distribution on $D$ matches only the single Boolean probability that all $k$ walkers finish at $0$ after their final steps $2n_1,\dots,2n_k$.
+\end{enumerate}
+
+A priori, matching one scalar return probability might appear much weaker than preserving the joint law of all intermediate returns. Surprisingly, the two conditions coincide completely:
+\[
+  \mathrm{Terminal}(ns, m) \iff \mathrm{Feasible}(ns, m) \iff \bigl(m > 0 \;\land\; M(ns) \mid m\bigr),
+\]
+where $M(ns) = 2^{B - E}$, $B = \sum_i 2n_i$, and $E = \sum_i s_2(n_i)$. Every exact uniform deck for $k$ independent return histories must have size a positive multiple of $M(ns)$, and conversely an explicit deck of size $M(ns)$ exists.
+
+When one instead samples the final Boolean outcome ``Did all walks finish at home?'' using an adaptive fair-coin decision tree in the sense of Knuth and Yao~\cite{knuthyao}, two distinct complexity regimes emerge:
+\begin{itemize}
+\item \textbf{Worst-case coin flips:} Solving either all return histories or only the final outcome requires worst-case depth at least $\log_2 M(ns) = B - E$, and this depth is achievable.
+\item \textbf{Expected coin flips:} An optimal early-stopping decision tree uses strictly fewer than two coin tosses on average, attaining minimum mean $E_{\min} = 2 - 2/M(ns)$ while still reaching depth $\log_2 M(ns)$. Because $E_{\min} < 2$ is strictly increasing in $M(ns)$, this optimal mean uniquely determines the minimum deck size via $M(ns) = 2/(2 - E_{\min})$.
+\end{itemize}
+
+This standalone article presents the complete mathematical proofs and documents their self-contained, \texttt{Mathlib}-free Lean~4 formalization~\cite{enormous-parent,formal-papers-94}, corresponding directly to the four \lean{Record107} modules (\lean{Number107.lean}, \lean{WalkProof107.lean}, \lean{CoinTrees107.lean}, and \lean{Examples107.lean}) extracted from \emph{Enormous Finite Numbers in Lean}~\cite{enormous-parent}. Section~\ref{sec:network} describes the closed universe-polymorphic typed signal network that instantiates $ns$ across two recursive passes to produce $A_{107} = P(P(2^{64}))$ and explains how it fits inside the scale hierarchy of~\cite{enormous-parent}.
+
+\section{Random Walk Return Histories and Uniform Decks}\label{sec:walks}
+
+\subsection{Formal definitions in Lean's prelude}\label{sec:defs}
+
+Throughout the Lean development, coin sequences are represented as \lean{List Bool} (\lean{Tape}), where \lean{true} denotes heads ($+1$) and \lean{false} denotes tails ($-1$). A joint tuple of return histories is a \lean{List Tape} (\lean{Ticket}), and a finite list $ns = [n_1,\dots,n_k]$ specifies that walker $i$ takes $2n_i$ coin tosses.
+
+\begin{definition}[Walk histories and exact decks]
+For $w \in \{0,1\}^*$ (\lean{Tape}), let $\mathrm{heads}(w)$ count \lean{true} entries in $w$, and let $\mathrm{home}(w, i)$ hold iff $2\,\mathrm{heads}(w|_{[0,2(i+1))}) = 2(i+1)$, i.e.\ the walk returns to $0$ after step $2(i+1)$. Defining
+\[
+  \mathrm{report}(n, w) = \bigl[\mathrm{home}(w, 0),\, \mathrm{home}(w, 1),\, \dots,\, \mathrm{home}(w, n-1)\bigr],
+\]
+we extend $\mathrm{report}$ componentwise to tuples across \lean{words (2*n\_i)}, yielding the full coin-space ticket pool \lean{pool ns} of length $\prod_{i=1}^k 2^{2n_i} = 2^{\sum_i 2n_i}$.
+A list of tickets $ys$ satisfies $\mathrm{Exact}(xs, ys)$ if $0 < |ys|$ and for every Boolean predicate $q$,
+\[
+  \mathrm{hits}(xs, q)\, |ys| = \mathrm{hits}(ys, q)\, |xs|,
+\]
+where $\mathrm{hits}(zs, q)$ counts items satisfying $q$. A size $m$ is \emph{feasible} (\lean{Feasible ns m}) if there exists $ys$ with $\mathrm{Exact}(\mathrm{pool}(ns), ys)$ and $|ys| = m$. The \emph{price} \lean{price ns} is the smallest positive feasible size (which exists since $\mathrm{Exact}(\mathrm{pool}(ns), \mathrm{pool}(ns))$).
+\end{definition}
+
+Cross-multiplying natural-number hit counts $\mathrm{hits}(xs, q)\,|ys| = \mathrm{hits}(ys, q)\,|xs|$ avoids rational arithmetic altogether, allowing the entire mathematical development and all kernel checks to live inside Lean's core prelude (\lean{Init}).
+
+\subsection{Worked examples: \texorpdfstring{$n=2$}{n=2} (four steps) and \texorpdfstring{$ns = [3,2]$}{ns=[3,2]}}\label{sec:four-steps}
+
+Consider one walker taking $4$ coin tosses ($n=2$, $2n=4$). There are $16$ equally likely coin sequences and four possible two-bit return histories \texttt{00}, \texttt{01}, \texttt{10}, and \texttt{11}. Figure~\ref{fig:walks} depicts one realization for each history, with blue markers indicating returns to zero after even steps.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=15.4pt,y=12pt,inner sep=0pt]
+\foreach \i/\word/\pathpoints/\nh/\endh in {
+0/00/{(0,0)--(1,1)--(2,2)--(3,1)--(4,2)}/2/2,
+1/01/{(0,0)--(1,1)--(2,2)--(3,1)--(4,0)}/2/0,
+2/10/{(0,0)--(1,1)--(2,0)--(3,1)--(4,2)}/0/2,
+3/11/{(0,0)--(1,1)--(2,0)--(3,1)--(4,0)}/0/0}{
+ \begin{scope}[xshift=\i*104pt]
+  \node[font=\ttfamily\bfseries\large,text=ink] at (2,3.5) {\word};
+  \draw[draw=mute!60] (-.45,0)--(4.45,0);
+  \foreach \k in {2,4}{\draw[draw=mute!36,densely dashed] (\k,-.22)--(\k,2.6);}
+  \draw[draw=ink,line width=1.35pt,line join=round] \pathpoints;
+  \foreach \x/\y in {0/0,1/1,2/\nh,3/1,4/\endh}{
+   \fill[ink] (\x,\y) circle (1.55pt);
+  }
+  \ifnum\nh=0\fill[athome] (2,0) circle(3.1pt);\fi
+  \ifnum\endh=0\fill[athome] (4,0) circle(3.1pt);\fi
+  \foreach \x in {0,2,4}{\node[font=\sffamily\footnotesize,text=mute] at (\x,-.85) {\x};}
+ \end{scope}
+}
+\end{tikzpicture}
+\caption{Representative four-step walks for the four two-bit return histories \texttt{00}, \texttt{01}, \texttt{10}, \texttt{11}. Blue markers highlight returns to the origin at steps $2$ and $4$. (After even steps, the walk position is always even.)}\label{fig:walks}
+\end{figure}
+
+Of the $16$ sequences, $6 = \binom{4}{2}$ end at zero: $4$ return at both step $2$ and step $4$ (history \texttt{11}), leaving $2$ of history \texttt{01}. Similarly, $4$ sequences return at step $2$ and end away (history \texttt{10}), and the remaining $6$ never return (history \texttt{00}). Halving every count produces the exact $8$-ticket deck shown in Figure~\ref{fig:deck}:
+\[
+\begin{array}{lrrrrr}
+\toprule
+\text{History} & \mathtt{00} & \mathtt{01} & \mathtt{10} & \mathtt{11} & \text{Total}\\
+\midrule
+\text{Sequences} & 6 & 2 & 4 & 4 & 16\\
+\text{Tickets}   & 3 & 1 & 2 & 2 & 8\\
+\bottomrule
+\end{array}
+\]
+Because $3/8$ of the tickets finish at zero (\texttt{home}) in lowest terms, every exact deck for $n=2$ must have size divisible by $8$; hence $\mathrm{price}([2]) = 8 = 2^{4 - s_2(2)}$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1pt,y=1pt,inner sep=0pt,font=\sffamily\footnotesize]
+\foreach \i/\word/\tone/\status in {
+0/00/away/away,1/00/away/away,2/00/away/away,3/01/athome/home,
+4/10/away/away,5/10/away/away,6/11/athome/home,7/11/athome/home}{
+ \begin{scope}[xshift=\i*51pt]
+  \filldraw[rounded corners=3pt,draw=\tone,line width=.7pt,fill=\tone!5] (0,0) rectangle (43,44);
+  \fill[\tone,rounded corners=3pt] (0,0) rectangle (43,13);
+  \fill[\tone] (0,9) rectangle (43,14);
+  \node[text=ink,font=\ttfamily\bfseries\large] at (21.5,29) {\word};
+  \node[text=white,font=\sffamily\bfseries\scriptsize] at (21.5,7.2) {\status};
+ \end{scope}
+}
+\end{tikzpicture}
+\caption{The minimal $8$-ticket uniform deck reproducing all events on four-step return histories. All four histories occur, with multiplicity $(3,1,2,2)$.}\label{fig:deck}
+\end{figure}
+
+For two independent walks of six and four steps ($ns = [3,2]$), the coin-toss space has $2^{6+4} = 1{,}024$ outcomes, of which $\binom{6}{3}\binom{4}{2} = 20 \cdot 6 = 120$ end at zero on both walks. Since $120/1{,}024 = 15/128$ is reduced, at least $128$ tickets are necessary. Lean checks via \lean{examplePair} that $128$ tickets suffice for every event on all five recorded return bits, whereas assigning one copy to each of the $2^5 = 32$ histories would violate the return distribution. Small cases (\lean{empty}, \lean{twoSteps}, \lean{observations}, and \lean{compressed}) are also checked directly by kernel reduction (\lean{decide +kernel}) in \lean{Examples107.lean}.
+
+\subsection{Full support of exact decks}\label{sec:support}
+
+Even though common powers of $2$ cancel from multiplicities, every possible return history retains positive weight.
+
+\begin{proposition}[\lean{replay} and \lean{exactSupport}]\label{prop:support}
+Every bitstring $bs \in \{0,1\}^n$ is realized as the return history of an explicit $2n$-step walk \lean{route true bs}. Consequently, for every finite list $ns = [n_1,\dots,n_k]$ and every deck $ys$ satisfying $\mathrm{Exact}(\mathrm{pool}(ns), ys)$, a ticket $t$ occurs in $ys$ if and only if $t.\mathrm{map}(\mathrm{length}) = ns$.
+\end{proposition}
+\begin{proof}
+Construct \lean{route} recursively using a single state flag indicating whether the walker is at $0$ (\lean{true}) or $2$ (\lean{false}) after an even number of steps:
+\begin{itemize}
+\item From $0$, append $[+1,-1]$ to emit $1$ (staying at $0$), or $[+1,+1]$ to emit $0$ (moving to $2$).
+\item From $2$, append $[-1,-1]$ to emit $1$ (moving to $0$), or $[+1,-1]$ to emit $0$ (staying at $2$).
+\end{itemize}
+At every even step $2(i+1)$, the walk hits $0$ iff $bs_i = 1$, establishing $\mathrm{report}(|bs|, \mathrm{route}(\mathrm{true}, bs)) = bs$ (\lean{replay}). Therefore every ticket of coordinate lengths $ns$ appears in \lean{pool ns}, so $\mathrm{Exact}(\mathrm{pool}(ns), ys)$ forces its occurrence in $ys$ (\lean{exactSupport}).
+\end{proof}
+
+\section{Exact Minimality via Kummer's Carry Theorem}\label{sec:minimality}
+
+\subsection{Two-adic valuation of the central binomial coefficient}\label{sec:kummer}
+
+Let $s_2(n)$ (\lean{ones n}) denote the number of $1$-bits in the binary expansion of $n \in \N$, defined by $s_2(0)=0$, $s_2(2n)=s_2(n)$, and $s_2(2n+1)=s_2(n)+1$. Write \lean{Sharp e x} when $x = 2^e(2a+1)$ for some $a \in \N$, i.e.\ $v_2(x) = e$.
+
+\begin{lemma}[\lean{exactCenter}; Kummer~\cite{kummer}]\label{lem:kummer}
+For all $n \in \N$, $v_2\binom{2n}{n} = s_2(n)$, i.e.\ \lean{Sharp (ones n) (central n)}.
+\end{lemma}
+\begin{proof}
+Proceed by induction on $n$, using the recurrence
+\[
+  (n+1)\binom{2(n+1)}{n+1} = 2(2n+1)\binom{2n}{n}.
+\]
+Suppose $n+1 = 2^k(2a+1)$, so $v_2(n+1) = k$. In binary, subtracting $1$ replaces the $k$ trailing zeros of $n+1$ with ones and clears the bit at position $k$, yielding $s_2(n+1) + k = s_2(n) + 1$ (\lean{carry}). Combining \lean{Sharp k (n+1)}, the induction hypothesis \lean{Sharp (ones n) (central n)}, and \lean{Sharp 1 (2*(2*n+1))} via exact $2$-adic pullback (\lean{Sharp.pull}) gives \lean{Sharp (ones (n+1)) (central (n+1))}.
+\end{proof}
+
+\subsection{Why single-question matching enforces the full lower bound}\label{sec:lower}
+
+For $ns = [n_1,\dots,n_k]$, define
+\[
+  B(ns) = \sum_{i=1}^k 2n_i,\qquad E(ns) = \sum_{i=1}^k s_2(n_i),\qquad C(ns) = B(ns) - E(ns) = \sum_{i=1}^k \bigl(2n_i - s_2(n_i)\bigr).
+\]
+In Lean these are \lean{tosses ns}, \lean{savings ns}, and \lean{cost ns}, related by \lean{account}: $B = E + C$ (using $s_2(n) \le n \le 2n$, \lean{digitLimit}).
+
+Let \lean{allHome t} hold iff every non-empty history in ticket $t$ ends with \lean{true} (\lean{lastHome w}, which defaults to \lean{true} on empty $0$-step walks). A deck size $m>0$ satisfies \lean{Terminal ns m} if there exists $h \le m$ with
+\[
+  \mathrm{hits}(\mathrm{pool}(ns), \mathrm{allHome}) \cdot m = h \cdot 2^{B(ns)}.
+\]
+
+\begin{lemma}[\lean{finalSharp} and \lean{obstruct}]\label{lem:lower}
+\lean{Sharp (savings ns) (hits (pool ns) allHome)}. Consequently, every $m$ satisfying \lean{Terminal ns m} is divisible by $2^{C(ns)}$.
+\end{lemma}
+\begin{proof}
+A walk $w \in \{0,1\}^{2n}$ ends at $0$ iff $\mathrm{heads}(w) = n$ (\lean{lastReturn}), which holds for exactly $\binom{2n}{n}$ coin strings out of $2^{2n}$ (\lean{finalStep}). Across independent walkers, hit counts multiply (\lean{hitsProduct}), giving
+\[
+  \mathrm{hits}(\mathrm{pool}(ns), \mathrm{allHome}) = \prod_{i=1}^k \binom{2n_i}{n_i}.
+\]
+By Lemma~\ref{lem:kummer} and \lean{Sharp.mul}, its exact $2$-adic valuation is $\sum_{i=1}^k s_2(n_i) = E(ns)$ (\lean{finalSharp}). Writing $\mathrm{hits}(\mathrm{pool}(ns), \mathrm{allHome}) = 2^{E(ns)}(2a+1)$, the balance equation gives
+\[
+  2^{E(ns)}(2a+1)\, m = h \, 2^{E(ns) + C(ns)}.
+\]
+Cancelling $2^{E(ns)}$ and dividing out the odd factor $2a+1$ (\lean{stripOdds}) forces $2^{C(ns)} \mid m$ (\lean{obstruct}).
+\end{proof}
+
+\subsection{Why \texorpdfstring{$2^{C(ns)}$}{2\^{}C(ns)} tickets suffice for every event}\label{sec:upper}
+
+We next show that $2^{E(ns)}$ divides the multiplicity of \emph{every} single joint return history $t$ in \lean{pool ns}.
+
+\begin{theorem}[\lean{multiplicity}, \lean{divisible}, \lean{realize}]\label{thm:upper}
+For every $n \in \N$ and every $t \in \{0,1\}^n$, $2^{s_2(n)}$ divides $\lvert\{w \in \{0,1\}^{2n} : \mathrm{report}(n,w) = t\}\rvert$. Hence $2^{E(ns)}$ divides the multiplicity of every ticket in \lean{pool ns}.
+\end{theorem}
+\begin{proof}
+Fix $n$ and a subset $R \subseteq \{0,\dots,n-1\}$ of required return times (\lean{Vis n R w}: $w$ hits $0$ at $2(i+1)$ for all $i \in R$). Splitting a $2n$-step walk at the indices in $R$ yields independent zero-returning bridges of lengths $2a_1,\dots,2a_r$ followed by an unconstrained tail of length $2r_{\mathrm{tail}}$ satisfying $r_{\mathrm{tail}} + \sum_{j=1}^r a_j = n$ (\lean{segment}, \lean{reset}). The number of walks matching $R$ is therefore
+\[
+  2^{2r_{\mathrm{tail}}} \prod_{j=1}^r \binom{2a_j}{a_j},
+\]
+whose $2$-adic valuation by Lemma~\ref{lem:kummer} is $2r_{\mathrm{tail}} + \sum_{j=1}^r s_2(a_j)$. Subadditivity $s_2(u+v) \le s_2(u) + s_2(v)$ (\lean{subadd}) and $s_2(r_{\mathrm{tail}}) \le 2r_{\mathrm{tail}}$ force $2^{s_2(n)}$ to divide this count (\lean{factor}).
+
+Next, introduce a list $F$ of forbidden return indices: fixing $R$ and moving one constraint $j \notin R$ into or out of $F$ writes the forbidden count as the unrestricted count minus the count with required set $R \cup \{j\}$ (\lean{signedFactor}). Inducting on $|F|$ shows that $2^{s_2(n)}$ divides every mixed pattern, and specializing $R = \{i : t_i = 1\}$, $F = [i : t_i = 0]$ yields $2^{s_2(n)} \mid \lvert\{w : \mathrm{report}(n,w) = t\}\rvert$ (\lean{multiplicity}). Multiplying across all $k$ coordinates proves that $2^{E(ns)}$ divides every ticket multiplicity in \lean{pool ns} (\lean{divisible}).
+
+Defining \lean{shrink d 0 xs} compresses every uniform deck by factor $d = 2^{E(ns)}$ while scaling every predicate count identically (\lean{shrinkCount}, \lean{scaled}), yielding \lean{sample ns} of length $2^{B(ns)-E(ns)} = 2^{C(ns)}$ satisfying \lean{Exact (pool ns) (sample ns)} (\lean{represents}). Repeating \lean{sample ns} $r$ times gives any positive multiple of $2^{C(ns)}$ (\lean{realize}).
+\end{proof}
+
+Putting Lemma~\ref{lem:lower} and Theorem~\ref{thm:upper} together yields the complete characterization:
+
+\begin{theorem}[\lean{complete}, \lean{oneQuestion}, \lean{optimum}, \lean{leastPrice}, \lean{includes}]\label{thm:main}
+For every finite list $ns$ of half-lengths and every $m \in \N$:
+\begin{enumerate}
+\item $\mathrm{Terminal}(ns, m) \iff \mathrm{Feasible}(ns, m) \iff \bigl(0 < m \land 2^{C(ns)} \mid m\bigr)$.
+\item The smallest feasible deck size is $\mathrm{price}(ns) = 2^{C(ns)} = 2^{\sum_i (2n_i - s_2(n_i))}$, and \lean{ExactMinimum ns (price ns)} holds.
+\item For any single walk, $2^n \le \mathrm{price}([n])$, and whenever $n \in ns$, $\mathrm{price}([n]) \mid \mathrm{price}(ns)$ (hence $\mathrm{price}([n]) \le \mathrm{price}(ns)$).
+\end{enumerate}
+\end{theorem}
+
+\section{Fair-Coin Decision Trees and Mean Optimal Stopping}\label{sec:trees}
+
+Suppose next that instead of drawing once from a finite deck, an algorithm generates answers from an unlimited stream of fair coin tosses, branching adaptively and halting as soon as a leaf is reached. This specializes the finite nonuniform distribution sampling model of Knuth and Yao~\cite{knuthyao}.
+
+\subsection{Worst-case depth equals \texorpdfstring{$\log_2 M$}{log\_2 M}}\label{sec:worst-case}
+
+In \lean{CoinTrees107.lean}, a finite binary decision tree \lean{Tree $\alpha$} has constructors \lean{.stop a} (halt and output $a$) and \lean{.toss l r} (flip a coin; branch to $l$ on \lean{true} and $r$ on \lean{false}). Let \lean{height t} be maximal root-to-leaf depth, \lean{run t bits} the output on coin tape \lean{bits}, and \lean{supply t bits} the partial output \lean{Option $\alpha$} confirming termination within \lean{bits}. For $b \ge \mathrm{height}(t)$, \lean{table b t} enumerates all $2^b$ outputs on $b$-bit tapes.
+
+Call a tree $t : \mathrm{Tree}\,\mathrm{Bool}$ \emph{last-only admissible} on $b$ tosses (\lean{lastOnly ns b}) if $\mathrm{height}(t) \le b$ and \lean{table b t} reproduces $\Pr(\mathrm{allHome})$ on \lean{pool ns}; similarly \lean{full ns b} asserts full-history admissibility of some $t : \mathrm{Tree}\,\mathrm{Ticket}$ on $b$ tosses.
+
+\begin{proposition}[\lean{bitPrice}, \lean{early}, \lean{seven}]\label{prop:worst-case}
+For any list $ns$ and $b \in \N$, a fair-coin decision tree of height at most $b$ solves either all return histories or only the final outcome if and only if $C(ns) \le b$:
+\[
+  b_{\mathrm{histories}} = b_{\mathrm{final}} = C(ns) = \log_2 M(ns).
+\]
+In particular, $\mathrm{cost}([2]) = 3$ and $\mathrm{cost}([3,2]) = 7$.
+\end{proposition}
+\begin{proof}
+Because every balanced tree built over a $2^b$-element list via \lean{build} achieves height $\le b$ and every tree of height $\le b$ corresponds via \lean{table b t} to a uniform $2^b$-ticket deck (\lean{fullSizeIff}, \lean{finalSizeIff}), existence reduces by Theorem~\ref{thm:main} to $2^{C(ns)} \mid 2^b$, i.e.\ $C(ns) \le b$.
+\end{proof}
+
+Figure~\ref{fig:knuthyao} shows the optimal early-stopping tree \lean{tiny} checked by theorem \lean{early} for a four-step walk ($ns=[2]$, $M=8$, final-home probability $3/8$). It halts after one flip on heads (\texttt{away}, probability $1/2$), two flips on tails--tails (\texttt{home}, $1/4$), and three flips otherwise ($1/8$ \texttt{home}, $1/8$ \texttt{away}). No height-$2$ tree can produce $3/8$, and its expected toss count is $1 + 1/2 + 1/4 = 7/4 < 2$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1pt,y=1pt,font=\sffamily\footnotesize,
+   toss/.style={draw=link,line width=.7pt,rounded corners=3pt,fill=link!4,
+      minimum width=50pt,minimum height=20pt,text=ink,font=\sffamily\bfseries\small},
+   leaf/.style={rounded corners=3pt,minimum width=50pt,minimum height=20pt,
+      text=white,font=\sffamily\bfseries\small},
+   branch/.style={->,>=stealth,draw=mute,line width=.8pt}]
+\foreach \i/\labeltext in {0/1,1/2,2/3}
+  \node[toss] (c\i) at (116*\i,0) {Toss \labeltext};
+\node[leaf,fill=away] (a) at (0,48) {away};
+\node[leaf,fill=athome] (b) at (116,48) {home};
+\node[leaf,fill=athome] (c) at (232,48) {home};
+\node[leaf,fill=away] (d) at (348,0) {away};
+\draw[branch] (c0)--node[right]{heads}(a);
+\draw[branch] (c1)--node[right]{tails}(b);
+\draw[branch] (c2)--node[right]{tails}(c);
+\draw[branch] (c0)--node[above]{tails}(c1);
+\draw[branch] (c1)--node[above]{heads}(c2);
+\draw[branch] (c2)--node[above]{heads}(d);
+\foreach \leaf/\num in {a/2,b/4,c/8,d/8}
+   \node[above=2.5pt,text=mute] at (\leaf.north) {$1/\num$};
+\end{tikzpicture}
+\caption{Early-stopping Knuth--Yao fair-coin tree \lean{tiny} reproducing probability $3/8$ for a four-step walk ($M=8$). Expected coin tosses: $1 + \tfrac12 + \tfrac14 = \tfrac{7}{4} = 2 - \tfrac{2}{8}$.}\label{fig:knuthyao}
+\end{figure}
+
+\subsection{Least mean number of tosses and unique recovery of \texorpdfstring{$M$}{M}}\label{sec:mean-opt}
+
+Define \lean{paid t bits} as the number of coin flips executed before hitting a leaf, and \lean{volume b t} as $\sum_{|w|=b} \mathrm{paid}(t, w)$, so the expected coin consumption is $\mathrm{volume}(b, t) / 2^b$.
+
+\begin{theorem}[\lean{longest}, \lean{meanMinimum}, \lean{identifies}, \lean{bestDepth}]\label{thm:mean}
+Let $M = \mathrm{price}(ns) = 2^{C(ns)} > 0$. Call $t : \mathrm{Tree}\,\mathrm{Bool}$ admissible (\lean{agrees ns t}) if on tapes of length $h = \mathrm{height}(t)$ it matches $\Pr(\text{all walks finish at home})$. Then:
+\begin{enumerate}
+\item Every admissible tree $t$ satisfies $\mathbb{E}[\text{tosses}(t)] \ge 2 - \frac{2}{M}$, formally
+\[
+  (2M - 2)2^{\mathrm{height}(t)} \le \mathrm{volume}(\mathrm{height}(t), t)\, M.
+\]
+\item Conversely, there exists an admissible tree $t^*$ of height $C(ns)$ (so $2^{\mathrm{height}(t^*)} = M$) with exact total coin work $\mathrm{volume}(C(ns), t^*) = 2M - 2$, i.e.\ expected tosses
+\[
+  E_{\min} = 2 - \frac{2}{M} = 2 - 2^{1 - C(ns)} < 2.
+\]
+\item The optimality relation \lean{BestMean ns m} uniquely identifies $M$:
+\[
+  \mathrm{BestMean}(ns, m) \iff m = M = \frac{2}{2 - E_{\min}}.
+\]
+\item Every optimal-mean admissible tree $t$ must have worst-case depth exactly $\mathrm{height}(t) = C(ns)$ (\lean{bestDepth}). For $ns = [3,2]$ ($M = 128$), the optimal tree has height $7$ and mean $127/64 = 1.984375$ (\lean{smallMean}).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+First, structural induction on arbitrary trees $t$ proves the deterministic volume inequality (\lean{longest})
+\[
+  2 \cdot 2^{\mathrm{height}(t)} \le \mathrm{volume}(\mathrm{height}(t), t) + 2,
+\]
+since for $t = \mathrm{.toss}\,l\,r$ of height $h+1$, one coin flip is charged on all $2^{h+1}$ tapes while whichever child realizes height $h$ contributes at least $2\cdot 2^h - 2$ scaled up to full width, giving $2^{h+1} + (2\cdot 2^h - 2) = 2\cdot 2^{h+1} - 2$. By admissibility (`agrees ns t`), $M \mid 2^{\mathrm{height}(t)}$ (`threshold`), so $M \le 2^{\mathrm{height}(t)}$. Combining this with \lean{longest} via \lean{compareRates} gives $(2M-2)2^{\mathrm{height}(t)} \le \mathrm{volume}(\mathrm{height}(t), t)\, M$.
+
+For attainability, let $b = C(ns)$ so $M = 2^b$, and let $k \le 2^b$ be the number of \lean{allHome} tickets in \lean{sample ns}. Define \lean{oneBranch b k} recursively: at height $0$, stop with \lean{decide (k = 1)}; at height $b'+1$, if $k \le 2^{b'}$, stop with \lean{false} on the heads branch and recurse to \lean{oneBranch b' k} on the tails branch; otherwise stop with \lean{true} on the heads branch and recurse to \lean{oneBranch b' (k - $2^{b'}$)}. Induction on $b$ (\lean{branchCount}) proves simultaneously that for every $k \le 2^b$:
+\begin{align*}
+  \mathrm{height}(\mathrm{oneBranch}\,b\,k) &= b, &
+  \mathrm{hits}(\mathrm{table}\,b\,(\mathrm{oneBranch}\,b\,k), \mathrm{id}) &= k, \\
+  \mathrm{volume}\,b\,(\mathrm{oneBranch}\,b\,k) + 2 &= 2 \cdot 2^b,
+\end{align*}
+since at most one branch recurses past each depth $i < b$, immediately proving \lean{meanMinimum}.
+
+Uniqueness (\lean{identifies}) follows because if both $m_1$ and $m_2$ satisfy \lean{BestMean ns}, comparing their cross-products $(2m_1-2)m_2 \le (2m_2-2)m_1$ forces $m_1 \le m_2$ and symmetrically $m_2 \le m_1$ (\lean{leastParameter}). Finally, if \lean{agrees ns t} and $t$ attains mean $\le 2 - 2/M$, then \lean{longest} and \lean{compareRates} force $2^{\mathrm{height}(t)} \le M$, matching $M \le 2^{\mathrm{height}(t)}$ from admissibility and forcing $\mathrm{height}(t) = C(ns)$ (\lean{bestDepth}).
+\end{proof}
+
+Notice that rounding $E_{\min}$ to $2$ would completely erase $M$; the exact gap $2 - E_{\min} = 2/M$ uniquely preserves the minimum deck size.
+
+\section{The Typed Signal Network and Double Survey}\label{sec:network}
+
+The price operator $ns \mapsto \mathrm{price}(ns)$ transforms any list of natural numbers into a larger natural number. To fix a canonical walk list cleanly within Lean's core type theory without invoking earlier record entries, \lean{Number107.lean} builds a finite universe-polymorphic signal network operating across type levels $\mathrm{Sort}\,0, \dots, \mathrm{Sort}\,16$.
+
+\subsection{Universe-tagged signals and four-input gates}\label{sec:wires}
+
+A value of type \lean{Field.\{i\}} is either \lean{.dark} (no signal) or \lean{.lit value} carrying data of arbitrary type $A : \mathrm{Type}\,i$. A \emph{wire} (\lean{Signal.\{i\}}) is a map \lean{List Field.\{i\} → Field.\{i\}}. Evaluating a wire on the empty local environment yields a walk duration (\lean{duration}): if the returned signal decodes via \lean{readNat} to a natural number $n$ across any tagged universe slot, that wire generates a walk of length $2n$; all non-numeric or \lean{.dark} outputs produce a $0$-step walk (returning home with probability $1$ and cost $0$).
+
+Layer $0$ (\lean{palette.seeds}) contains $3{,}881$ initial wires across four blocks:
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{.96\linewidth}{@{}l@{\extracolsep{\fill}}lr@{}}
+\toprule
+\textbf{Initial wires} & \textbf{Lean source} & \textbf{Count}\\
+\midrule
+Newest local input & \lean{tip} & $1$\\
+Fixed types and primitive constants & \lean{basics} & $59$\\
+Logic and operations at one type level & \lean{singles} ($13 + 14 \cdot 34$) & $489$\\
+Operations across two type levels & \lean{doubles} ($14^2 \cdot 17$) & $3{,}332$\\
+\midrule
+Total at layer $0$ & \lean{palette.seeds} & $3{,}881$\\
+\bottomrule
+\end{tabular*}}
+\end{center}
+These seed wires include Lean's core sort and inductive types (\lean{Dot}, \lean{Shape}), natural-number arithmetic, booleans, lists, equality, quantifiers, and universe-lifted combinators.
+
+Each inductive step $k \to k+1$ retains all wires of layer $k$ and, for every ordered quadruple $(p_1, p_2, p_3, p_4)$ of layer-$k$ wires (with repetitions allowed), appends one wire per gate in \lean{palette.gates}:
+\begin{itemize}
+\item \lean{advance}: evaluates $p_1$ after popping the head of the local environment (\lean{p1 e.tail}), and
+\item \lean{grid}: for every pair $(i, j) \in \{0,\dots,15\}^2$ (\lean{row.\{i\} .unit}), provides three gates performing dependent product formation ($\prod_{x:X} Y(x)$), dependent lambda abstraction, and function application across those universe levels ($3 \cdot 16^2 = 768$ gates).
+\end{itemize}
+Together \lean{palette.gates} comprises $1 + 3 \cdot 16^2 = 769$ four-input gates. Runtime type mismatches silently yield \lean{.dark}, while unused inputs still generate distinct gate wirings.
+
+\begin{proposition}[\lean{numberOfWalks} and \lean{oneLayer}]\label{prop:wires}
+Let $w_k = \lvert\mathrm{lengths}(\mathrm{palette}, k)\rvert$ be the number of wires at layer $k$ (\lean{(lengths palette k).length}). Then $w_0 = 3{,}881$, $w_{k+1} = w_k + 769\,w_k^4$, and $w_1 = 174{,}462{,}025{,}678{,}253{,}130$.
+\end{proposition}
+
+\subsection{Two-pass instantiation and relation to the parent monograph}\label{sec:two-pass}
+
+Setting \lean{survey height := price (Clock.lengths Clock.palette height)}, two successive passes beginning at $2^{64}$ define
+\[
+  \mathrm{first} = \mathrm{survey}(2^{64}), \qquad
+  A_{107} = \mathrm{hundredSeventhEntry} = \mathrm{survey}(\mathrm{first}) = P(P(2^{64})).
+\]
+{\sloppy Applying Theorems~\ref{thm:main} and~\ref{thm:mean} to \lean{bank := lengths palette first} yields the verified theorems \lean{fullMinimum}, \lean{exactSize}, \lean{hundredSeventhMinimum}, \lean{mean107}, and \lean{identifies107}: $A_{107}$ is simultaneously the exact minimal uniform deck size for the joint return histories on \lean{bank}, the minimal size matching their joint final-home probability, and the unique parameter governing the least mean fair-coin decision-tree cost $E_{\min} = 2 - 2/A_{107}$.\par} Because \lean{palette.gates} tests dynamic runtime type tags classically, $A_{107}$ is defined as a classical natural number without requiring decidability of arbitrary dependent type equality.
+
+\begin{remark}[Scale comparison in the parent monograph]
+In \emph{Enormous Finite Numbers in Lean}~\cite{enormous-parent}, $A_{107}$ serves as the $107$th entry of a formally strictly increasing sequence $A_1 < \dots < A_{107}$. Record~$106$ ($A_{106} = U_{32}$) evaluates a finite universal dovetailer with $2^b$ instruction slots. Defining $S = \sum_{b=0}^{2^{A_{106}}} U_b$, $T = \sum_{j=1}^{106} A_j$, and $X = (T+S)\,10^{2^S}$, the full repository~\cite{enormous-parent} simulates the bounded dovetailer stack inside \lean{Clock.palette} gates by layer $L(b)+200{,}000$, proving $P(2^{64}) \ge 2^{2^{2^{A_{106}}}} \ge L(2^{A_{106}}) + 200{,}030$ and thus $A_{107} \ge 2^X$ (\lean{total107}, \lean{rare107}). That comparison couples \lean{Number107} to \lean{Number106}, whereas every return-law, decision-tree, and wire-count theorem presented in Sections~\ref{sec:walks}--\ref{sec:two-pass} depends strictly on the self-contained four-file \lean{Record107} package summarized below.
+\end{remark}
+
+\section{Formal Artifacts, AI Assistance, and Funding}\label{sec:afm}
+
+\subsection{Lean~4 artifact correspondence and axiom audit}\label{sec:correspondence}
+
+{\sloppy
+All definitions and theorems in this article are formalized in four standalone Lean~4.37.0 modules inside namespace \lean{Papers.\allowbreak enormous\_\allowbreak finite\_\allowbreak numbers\_\allowbreak lean.\allowbreak Record107}, submitted to \href{https://github.com/google-deepmind/formal-papers-2026/pull/94}{\texttt{google-deepmind/\allowbreak formal-papers-2026} (PR~\#94)} and archived upstream~\cite{enormous-code} (\url{https://github.com/mingusb/enormous-numbers}):\par}
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\linewidth}{@{}lrl>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Module} & \textbf{Lines} & \textbf{Section} & \textbf{Main verified declarations}\\
+\midrule
+\lean{Number107.lean} & 469 & \S\ref{sec:defs}, \S\ref{sec:network} & \lean{Exact}, \lean{Feasible}, \lean{price}, \lean{palette}, \lean{first}, \lean{hundredSeventhEntry}\\
+\lean{WalkProof107.lean} & 1{,}044 & \S\ref{sec:support}--\S\ref{sec:lower}, \S\ref{sec:two-pass} & \lean{replay}, \lean{exactSupport}, \lean{exactCenter}, \lean{oneQuestion}, \lean{complete}, \lean{optimum}, \lean{oneLayer}\\
+\lean{CoinTrees107.lean} & 354 & \S\ref{sec:trees} & \lean{bitPrice}, \lean{early}, \lean{seven}, \lean{longest}, \lean{meanMinimum}, \lean{smallMean}, \lean{identifies107}\\
+\lean{Examples107.lean} & 70 & \S\ref{sec:walks} & \lean{empty}, \lean{twoSteps}, \lean{observations}, \lean{compressed}, \lean{checkDeck}\\
+\bottomrule
+\end{tabularx}}
+\end{center}
+
+Notable verification properties of the formal artifact:
+\begin{itemize}
+\item \textbf{Zero \texttt{Mathlib} imports.} Every mathematical definition and proof uses exclusively Lean~4 core prelude primitives (\lean{List}, \lean{Nat}, \lean{Bool}, \lean{decide +kernel}, structural induction). \texttt{PaperLib} appears in \lean{lakefile.toml} strictly for repository axiom auditing and lint checks.
+\item \textbf{Standard axioms and zero \lean{sorry}.} \lean{lake build} and \lean{lake exe axioms --root Papers} pass with \lean{warn.sorry = true} and \lean{warningAsError = true}, depending solely on \lean{propext}, \lean{Classical.choice}, and \lean{Quot.sound}, with no custom heartbeat or recursion-depth overrides.
+\item \textbf{Universe hygiene.} Universe-polymorphic constructors (\lean{prodGate}, \lean{fnGate}, \lean{feedGate}, \lean{trio}, \lean{row}, \lean{unaryBasis}, \lean{binaryBasis}, \lean{group}) carry explicit \lean{PUnit} universe-witness arguments so \lean{linter.checkUnivs} passes cleanly while keeping \lean{palette}, \lean{first}, and \lean{hundredSeventhEntry} definitionally unchanged.
+\item \textbf{Kernel reduction.} All finite benchmarks in \lean{Examples107.lean}, the $[3,2]$ deck check \lean{examplePair}, and the one-layer wire count \lean{oneLayer} ($w_1 = 174{,}462{,}025{,}678{,}253{,}130$) are reduced inside Lean's kernel without native code execution.
+\end{itemize}
+
+\subsection{AI assistance disclosure}\label{sec:ai}
+
+In accordance with editorial policies on generative AI usage: OpenAI Codex assisted with mathematical constructions, Lean~4 formalizations, and drafting prose and diagrams in the parent repository~\cite{enormous-parent}; Google DeepMind's Antigravity assistant assisted in extracting the standalone Record~107 exposition into this article, verifying theorem correspondence against \texttt{formal-papers-2026} PR~\#94, and formatting the LaTeX manuscript. No AI system is listed as an author; all claims, formal statements, and exposition were reviewed by and remain the sole responsibility of the human author, with all mathematical assertions verified by the Lean~4 kernel.
+
+\subsection{Funding and competing interests}\label{sec:funding}
+
+This work received no external grants or institutional funding. Compute resources, formal verification infrastructure, and commercial AI coding assistant subscriptions were funded internally by Cognatory, LLC. The author declares no competing interests.
+
+\begin{thebibliography}{9}
+
+\bibitem{knuthyao}
+D.~E. Knuth and A.~C. Yao.
+\newblock The complexity of nonuniform random number generation.
+\newblock In \emph{Algorithms and Complexity: New Directions and Recent Results}, pages 357--428. Academic Press, 1976.
+\newblock \url{https://prismmodelchecker.org/bibitem/KY76/}.
+
+\bibitem{kummer}
+E.~E. Kummer.
+\newblock \"Uber die Erg\"anzungss\"atze zu den allgemeinen Reciprocit\"atsgesetzen.
+\newblock \emph{J. Reine Angew. Math.} \textbf{44} (1852), 93--146.
+\newblock \href{https://doi.org/10.1515/crll.1852.44.93}{\texttt{doi:10.1515/crll.1852.44.93}}.
+
+\bibitem{enormous-parent}
+B.~Mingus.
+\newblock \emph{Enormous Finite Numbers in Lean}.
+\newblock Technical report, Cognatory, LLC, 2026.
+\newblock \href{https://doi.org/10.83249/s0ay-7c70}{\texttt{doi:10.83249/s0ay-7c70}}.
+
+\bibitem{enormous-code}
+B.~Mingus.
+\newblock \emph{Enormous Finite Numbers in Lean}: Source code, verified tables, and Lean~4 proofs.
+\newblock Zenodo / GitHub repository \url{https://github.com/mingusb/enormous-numbers}, 2026.
+\newblock \href{https://doi.org/10.5281/zenodo.25637757}{\texttt{doi:10.5281/zenodo.25637757}}.
+
+\bibitem{formal-papers-94}
+B.~Mingus.
+\newblock \texttt{other/enormous-finite-numbers-lean}: Standalone Lean~4.37.0 formalization package submitted to \texttt{google-deepmind/formal-papers-2026} (Pull Request~\#94), 2026.
+\newblock \url{https://github.com/google-deepmind/formal-papers-2026/pull/94}.
+
+\end{thebibliography}
+
+\end{document}

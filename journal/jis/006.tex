@@ -1,0 +1,49 @@
+\recpage{Playing words inside branching trees}
+On turn $i$ draw an ordered rooted tree with at most $t=n+i$ levels.
+Each vertex has at most $t$ children and a label in $0,\dots,t$.
+Earlier trees must never fit later ones. Write $K(n)$ for the maximum length.
+
+\begin{method}{Longest play of ordered labelled trees}
+\inputline{Initial bound $n$ on levels, branching and labels}
+\outputline{The score $K(n)$}
+\Function{Fits}{$x=(a,U),y=(b,V)$}
+  \If{$\named{Fits}(x,z)$ for some child $z$ in $V$}
+    \State \Return true \Comment{Skip the root of $y$}
+  \EndIf
+  \If{$a>b$}
+    \State \Return false
+  \EndIf
+  \State \Return whether $U$ matches a subsequence of $V$ via recursive $\named{Fits}$
+\EndFunction
+\State Use $\named{Length}$ of Algorithm~4 with the allowed trees as candidates
+\State Reject $y$ if $\named{Fits}(x,y)$ for some earlier $x$
+\State \Return $\named{Length}([\,])$ under these rules
+\end{method}
+\noindent
+Bounded depth and branching give finitely many candidates. Recursion decreases depth.
+
+\subsection*{Why plays terminate}
+Choose a hypothetical infinite bad sequence of trees with minimal size at
+each step~\cite{kruskal,nash}. Their immediate children cannot form an
+infinite bad sequence. If they did, take a subsequence with nondecreasing
+parent indices and splice it into the original sequence at the first
+selected parent. Earlier trees fitting a child would fit its parent. The
+splice is bad, yet replaces the first selected parent with a smaller tree.
+
+Now select nondecreasing root labels. Higman's lemma on the child
+collection gives two ordered lists that match. Their roots match too,
+contradicting badness. Apply Section~4's finite-choice argument.
+
+\subsection*{Packing complete word games}
+Encode a word by giving child $i$ as many leaves as letter $i$ specifies.
+Give the root a positive label $j$ and other vertices zero. A match must pair
+the roots, so it implies $j\le j'$ and a match of the words. Use labels
+$n,\ldots,1$ for successive word games, carrying the budget forward.
+
+\bclaim{Sixth record.} For $n=A_5$, put $B(t)=t+W(t)$. The encoding proves
+\[
+ A_6=K(n)\ \ge\ \iter{B}{n}(n)-n\ >\ W(n)\ >\ n .
+\]
+\cert{$A_6$ is \lean{sixthEntry}. See \lean{Garden.kruskal},
+\lean{Garden.tags}, \lean{Garden.packedBound}, \lean{Garden.aboveWords}
+and \lean{sixthWins}.}

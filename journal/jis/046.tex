@@ -1,0 +1,43 @@
+\recpage{Sandpiles that trigger other sandpiles}
+Drop $2m$ grains at the origin of an infinite line. A site with at
+least two grains may send one to each neighbour, as in ordinary
+chip-firing~\cite{sand}. Here each spill also starts a new pile.
+Spills closer to the origin can trigger deeper cascades.
+How small can the final output be if we choose every spill order?
+
+\begin{method}{Cascading spills}
+\inputline{Initial depth and half the initial grain count, both $n$}
+\outputline{Smallest possible final value}
+\Function{Pile}{$d,m$}
+  \If{$d=0$} \State \Return $m+1$ \EndIf
+  \State Place $2m$ grains at site $0$ on an empty line and set $a\gets m$
+  \While{some site has at least two grains}
+    \State Choose such a site $i$ and send one grain to each neighbour
+    \State $a\gets\named{Pile}(\max(0,d-1-|i|),a)$
+  \EndWhile
+  \State \Return $a$
+\EndFunction
+\State \Return least output of $\named{Pile}(n,n)$ across all choices, including recursive ones
+\end{method}
+
+\subsection*{Counting the spills at the origin}
+Let $u_i$ count spills at $i$. Write $T(k)=k(k+1)/2$ and
+$C_i=T(\max(0,m-|i|))$. The local grain count is
+\[
+  2m\,\mathbf 1_{i=0}+u_{i-1}+u_{i+1}-2u_i .
+\]
+Substitution of $C$ gives at most one everywhere. A first spill beyond
+$C_i$ is therefore impossible. The finite sum of remaining allowances
+decreases at each spill. Recursion always decreases depth.
+
+At rest, at least one of $u_0-u_{-1}$ and $u_0-u_1$ reaches $m$.
+Follow that ray. Each successive difference drops by at most one,
+by stability at the intervening site. Summing gives $u_0\ge T(m)$,
+so exactly $T(m)$ spills trigger the full remaining depth.
+
+\bclaim{Forty-sixth record.} For $m\ge2$, $T(m)\ge m+1$.
+Every call increases its input. Induction on depth thus gives at
+least $E_d(m)$ from Section~4, even ignoring all off-centre gains.
+At $n=A_{45}$, $A_{46}\ge E_n(n)>J(n)$.
+\cert{$A_{46}$ is \lean{fortySixthEntry}. See \lean{Sand.tick}, \lean{Sand.exactCenter},
+\lean{Sand.guarantee} and \lean{fortySixthWins}.}

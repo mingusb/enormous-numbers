@@ -1,0 +1,41 @@
+\recpage{How often must a learner change its mind?}
+A controller displays the parity of its current state as it reads an
+infinite bit stream. A learner knows the controller. After seeing the
+first $t$ bits the learner makes a guess. On every stream the guesses
+must eventually agree with the display forever. How often must a
+learner revise its guess along the way?
+
+\begin{method}{Maximum of the best revision budgets}
+\inputline{Separate program budgets $n$ for starter and transition}
+\outputline{Greatest minimum worst-case number of changes}
+\ForAll{program pairs within budget}
+  \State Start as in Section~9, using each transition output directly as the next state
+  \State Require a defined state at every time on every stream
+  \State Seek a learner whose guesses depend only on the prefix read
+  \State Require eventual agreement and a finite bound $k$ on changes valid on every stream
+  \If{such a learner exists} \State Keep the smallest possible $k$ \EndIf
+\EndFor
+\State \Return the greatest retained value \Comment{The learner search is symbolic}
+\end{method}
+
+\subsection*{An adversary that waits}
+A bounded number of changes forces the guesses to settle on each
+stream. There are finitely many controllers in budget. A single example
+suffices to make the maximum nonempty.
+
+Start at $m=M(n)$. Ignore the first bit and use the first transition to
+set the state to $k=\iter{J}{m}(m)$. Thereafter each one decreases the
+state by one until zero. Zeros do nothing. Guessing the parity of $k$
+from the start and tracking the countdown costs at most $k$ revisions.
+
+Now consider \emph{any} learner, with no computational restriction.
+Feed it zeros until its guess matches the current parity. This must
+happen because the zeros could continue forever. Send a one. The
+display flips. Wait for the learner to agree again. Its earlier guesses
+are fixed by the prefixes it has seen. Repeating forces $k$ changes.
+
+\bclaim{Fifty-fifth record.} With $n=A_{54}$, $A_{55}\ge k>\iter{J}{M(n)}(n)$.
+The example has an exact revision cost even though no fixed time
+suffices to reveal its eventual answer.
+\cert{$A_{55}$ is \lean{fiftyFifthEntry}. See \lean{Revision.force},
+\lean{Revision.optimal} and \lean{fiftyFifthWins}.}

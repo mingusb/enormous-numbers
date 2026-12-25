@@ -1,0 +1,41 @@
+\recpage{When every binary stream returns}
+A program rearranges all infinite streams of bits. Two streams that
+first differ at position $i$ still first differ at $i$ after the
+rearrangement. What is the largest finite order of such a map
+described by two short programs? Its order is the smallest positive
+number of applications that restores every stream at once.
+
+\begin{method}{Search for a common return time}
+\inputline{Separate budgets $n$ for the two programs of Section~8}
+\outputline{Largest finite order}
+\ForAll{pairs $p,q$ within budget}
+  \State On input stream $x$ define $T$ by the following simultaneous flips
+  \ForAll{$i\ge0$}
+    \State $a\gets$ number of ones in $x_0,\ldots,x_{i-1}$
+    \State Flip $x_i$ exactly if $p(n,0,0)$ returns some $m$ and $q(m,i+1,a)$ returns zero
+  \EndFor
+  \State Keep the least $t>0$ with $\iter{T}{t}(x)=x$ for every $x$, if it exists
+\EndFor
+\State \Return the maximum retained order \Comment{Symbolic tests on infinitely many streams}
+\end{method}
+
+\subsection*{Only powers of two occur}
+Suppose an odd iterate restores every stream. If the map changes
+anything, choose the earliest position changed on any stream.
+All earlier bits stay fixed. With those bits fixed, the map either
+preserves the next bit or flips it each time. A flip cannot return
+after an odd number of applications. Thus the map is the identity.
+If the order is even, squaring halves it and preserves first
+differences. Repeating proves that every finite order is a power of
+two. Finitely many program pairs compete.
+
+\subsection*{A program that counts backwards}
+Set $F(u)=\iter{J}{u}(u)$ and $k=F(F(M(n)))$. Start with a maximizer
+for $M(n)$. The second program flips bit $i$ just when $i<k$ and all
+earlier bits are zero. With the low bit first this subtracts one
+modulo $2^k$. Two applications restore the first bit and subtract
+one on the remaining $k-1$ bits. Induction gives order exactly $2^k$.
+
+\bclaim{Sixty-third record.} For $n=A_{62}$, $A_{63}\ge2^k>\iter{J}{M(n)}(n)$.
+\cert{$A_{63}$ is \lean{sixtyThirdEntry}. See \lean{PrefixOrder.form},
+\lean{PrefixOrder.exactOrder} and \lean{sixtyThirdWins}.}

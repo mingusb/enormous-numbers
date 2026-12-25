@@ -1,0 +1,42 @@
+\recpage{Keeping colors while stacks fall}
+A block places stacks of heights $1$ through $n$ on distinct numbered
+sites, reaching $n$ somewhere. Lower a block by taking the same number
+of levels off every stack and discarding empty stacks. Place blocks on
+successive disjoint intervals, lower each independently and pool what
+remains. Can the tallest survivor alone determine the color of the
+result? Count the empty result as height zero.
+
+\begin{method}{A finite version of the positive block theorem of Gowers~\cite{gowers}}
+\inputline{Height and number of colors $n\ge4$}
+\outputline{Last avoidable endpoint $N$}
+\For{$N=n,n+1,\ldots$}
+  \ForAll{colorings of configurations on sites $n,\ldots,N-1$}
+    \State Seek separated blocks whose right edges supply $n+2$ readings of Section~28
+    \State Require one further block and include it among the choices
+    \State For every vector of reductions in $\{0,\ldots,n\}$ record the resulting height and color
+    \State Accept a sequence if equal heights always give equal colors
+  \EndFor
+  \If{every coloring admits a sequence} \State \Return $N-1$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{A compatible choice at every height}
+Write $T$ for lowering by one. Lean builds ultrafilters $U_j$ on blocks
+of height $j$ arbitrarily far to the right, with $U_0$ concentrated on
+the empty block. For the product in Section~32 it proves
+\[
+            T U_{j+1}=U_j,\qquad U_i U_j=U_{\max(i,j)}.
+\]
+To lift a block, raise each stack and add a new stack of height one
+on its left. Compactness gives lifts of $U_j$. Right multiply those
+lifts by $U_j$. The resulting compact semigroup contains an idempotent
+$Q$. Take $U_{j+1}=U_j Q$. Finite intersections preserve the color
+requirements for every earlier reduction and every height of a future
+block. This gives an infinite sequence, hence a finite cutoff.
+
+Color by the rightmost occupied site as in Section~32. Keeping just
+one block at a time forces its edge color to agree with every other.
+\bclaim{Forty-first record.} At $n=A_{40}$, $A_{41}\ge D(D(B(n)))>
+\iter{J}{D(B(n))}(n)$, using $D,B$ from Section~28.
+\cert{$A_{41}$ is \lean{fortyFirstEntry}. See \lean{Stacks.rule}, \lean{Stacks.infinite},
+\lean{Stacks.extent}, \lean{Stacks.lower} and \lean{fortyFirstWins}.}

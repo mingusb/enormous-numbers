@@ -1,0 +1,40 @@
+\recpage{Waiting for a simultaneous reset}
+A move advances $d$ counters by any chosen amounts. Each counter wraps
+at $2^t$, where $t$ is the time when this game starts. The player wants
+to postpone the first moment when some nonempty selection of moves,
+replayed alone from zero, would return \emph{all} counters to zero.
+
+\begin{method}{Last possible stopping time}
+\inputline{Number of counters $d$, depth $r$, start time $t$}
+\outputline{Latest return time attainable by the player}
+\If{$r=0$} \State \Return $t+1$ \EndIf
+\State $u\gets t$, \quad $L\gets [\,]$
+\Repeat
+  \State Prepend a chosen vector of advances to $L$
+  \State Spend one tick and play a fresh game of depth $r-1$ starting at $u+1$
+  \State Set $u$ to the time the child finishes
+\Until{a nonempty selection from $L$ sums to zero modulo $2^t$ in every coordinate}
+\State \Return the largest attainable $u$
+\end{method}
+
+\subsection*{Exactly how long can a player wait?}
+Write $q=2^t$. The player can make $d(q-1)$ safe moves by advancing
+each counter separately $q-1$ times. For the matching upper bound,
+a case of Olson's zero-sum theorem~\cite{olson}, let $f$ indicate zero
+modulo $q$. Form $\Delta_a f(x)=f(x+a)+f(x)$ over the field of two elements.
+
+The differences commute. Squaring doubles the direction, so
+$\Delta_{e_i}^{q} f=\Delta_{q e_i}f=0$ for every axis. More than $d(q-1)$
+differences in arbitrary directions also give zero. Indeed each difference
+is a sum of translated axis differences, and some axis must occur $q$
+times in every term. Evaluating at zero counts cancelling selections
+modulo two. The empty selection contributes one, forcing another.
+
+\bclaim{Fifty-third record.} Longer child games only delay the finish.
+With $C_0(t)=t+1$ the exact maximum is
+\[
+ C_{r+1}(t)=\iter{(x\mapsto C_r(x+1))}{d(2^t-1)+1}(t).
+\]
+At $d=n=A_{52}$ this gives $A_{53}=C_n(n)>J(n)$.
+\cert{$A_{53}$ is \lean{fiftyThirdEntry}. See \lean{Reset.lengthBound},
+\lean{Reset.sharp} and \lean{fiftyThirdWins}.}

@@ -1,0 +1,41 @@
+\recpage{Let the first answer schedule the second call}
+A request is a leaf or a node with one child for each natural
+number. At a node, ask child zero for a price $y$. Use $y$ twice.
+It selects the second child and increases the budget passed to it.
+Both calls descend to strict subtrees. Even an enormous first answer
+cannot prevent termination.
+
+\begin{method}{Evaluate a request and construct its schedule}
+\inputline{Initial budget $n$}
+\outputline{The final price}
+\Function{Price}{$S,x$}
+  \If{$S$ is a leaf} \State \Return $x+1$ \EndIf
+  \State $y\gets\named{Price}(S[0],x)$
+  \State \Return $\named{Price}(S[y],x+y)$
+\EndFunction
+\State Define $Q_0(S)$ to be a node with every child equal to $S$
+\State Define child $a$ of $Q_{j+1}(S)$ to be $\iter{Q_j}{a}(S)$
+\State Define child $a$ of $W(S)$ to be $\iter{Q_a}{a}(S)$
+\State \Return $\named{Price}(\iter{W}{n}(\text{leaf}),n)$
+\end{method}
+
+\subsection*{How an answer increases the depth}
+Write $P_S(x)$ for the price. Every request returns more than its
+starting budget. If $P_S$ dominates $E_d$ from Section~4, wrapping
+$S$ in $k$ copies of $Q_0$ supplies at least $k+1$ iterations of $E_d$.
+The first call pays for the preceding iterations and the second adds
+at least one more. Thus $Q_1$ raises $d$ by one.
+
+At $Q_2(S)$ the first call gives $y=P_S(x)$. The second now visits
+$y$ nested copies of $Q_1$, giving more than $J(y)$ for $x\ge4$.
+Induction using $L_j$ from Section~22 gives
+\[
+ P_{Q_{j+2}(S)}(x)>L_j(y),\qquad P_{W(S)}(x)>L_{y-2}(y).
+\]
+Starting from a leaf, the first $W$ clears $2^n$ and the second
+clears $U(n)=L_{2^n-4}(n)$. The third therefore supplies at least
+$U(n)$ steps of $J$. Each further application raises the price.
+
+\bclaim{Seventieth record.} At $n=A_{69}$, $A_{70}>\iter{J}{U(n)}(n)$.
+\cert{$A_{70}$ is \lean{seventiethEntry}. See \lean{Quotes.liftLevel},
+\lean{Quotes.large}, \lean{Quotes.lower} and \lean{seventiethWins}.}

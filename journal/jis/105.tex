@@ -1,0 +1,40 @@
+\recpage{A population of colliding functions}
+How small is the fraction $A_{104}/A_{105}$? Start at $a=A_{104}$.
+At each step put $x$ Knuth arrows between two copies of the current
+number $x$. Repeat for $a$ steps and call the answer $y$.
+The fraction starts with \emph{more than $y$ zeros} after the decimal point.
+\[
+ \boxed{\quad K(x)=\ar{x}{x}{x},\qquad y=\iter{K}{a}(a),\qquad
+ 0<\frac{a}{A_{105}}<10^{-(y+1)}.\quad}
+\]
+\begin{method}{Grow a population from all ordered pairs}
+\outputline{The value of record 105, with no input from any earlier record}
+\State Use the 262 channels on page~\pageref{construction105}. Write $P_i(n)=P(i,n)$
+\Function{$P$}{$k,n$}
+  \State \textbf{if} $k=0$ \textbf{then return} $n+1$
+  \State Set $s\gets 0$
+  \For{$i=0,\ldots,k-1$}
+    \State Start with two particles carrying the functions $P_i$ and $P_{k-1-i}$
+    \For{each of $n$ pulses}
+      \State Take all ordered pairs in the current population, including self-pairs
+      \State Keep the parents and add one product per pair per channel
+    \EndFor
+    \State Sum the numerical responses at $n$ to get $Y$. Set $s\gets s+2^{n+1+Y}$
+  \EndFor
+  \State \Return $s$
+\EndFunction
+\State Set $b\gets 2^{262^2}$ and $m\gets P_b(b)$
+\State \Return $P_m(m)$
+\end{method}
+
+\subsection*{Where does record 104 enter?}
+Only in the comparison. The first experiment sums every numerical response.
+The proof identifies one contribution equal to $a$ in that sum. The second
+experiment then outgrows the successive applications of $K$
+(pages~\pageref{construction105}--\pageref{comparison105}).
+The splits come from binary coagulation~\cite{aldous}. Here parents survive,
+order matters and a product can act on functions.
+
+\cert{$A_{105}$ is \lean{hundredFifthEntry}. The eight sections of
+\lean{Number105.lean} import only \lean{Init}. The comparison is in
+\lean{hundredFifthShadow}.}

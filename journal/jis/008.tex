@@ -1,0 +1,46 @@
+\recpage{The largest halting output}
+How large an integer can a short recursive program return? We use an
+output variant of Radó's busy beaver idea~\cite{rado}. A program consists
+of a procedure $p$ and a main expression $e$. Every occurrence of a
+variable, constant or operation costs one node. The budget $n$ bounds
+the sum of the two syntax tree sizes. The only literal is zero.
+
+\begin{method}{Maximum output with a syntax budget}
+\inputline{An integer $n\ge2$}
+\outputline{$M(n)$, the largest terminating output at input $(n,0,0)$}
+\State $S\gets\varnothing$
+\ForAll{pairs $(p,e)$ of combined cost at most $n$}
+  \If{there is a finite evaluation of $e$ with procedure $p$ returning $v$}
+    \State $S\gets S\cup\{v\}$
+  \EndIf
+\EndFor
+\State \Return $\max S$ \Comment{The termination test is a symbolic condition}
+\end{method}
+
+\subsection*{Semantics and finiteness}
+The variables $x,y,z$ read the three arguments. The operations increment,
+decrement with a floor of zero, multiply, test for zero and call $p$ with
+three new arguments. A test evaluates only the chosen branch. Induction
+on a finite evaluation proves its result unique. There are finitely many
+programs in budget, and the two zero expressions give a halting program.
+
+\subsection*{A witness of exactly 41 nodes}
+The 33-node procedure $p(a,b,c)$ has two modes. For $b=k+1$ it computes
+$\ar{a}{k}{c}$ by the following recursion. With $k=0$ multiply $a$ and $c$.
+Otherwise return one for $c=0$, and for $c>0$ return
+$p(a,k,p(a,b,c-1))$. Induction on $k$ and $c$ verifies this mode.
+For $a\ge4$ the call $p(a,a-1,a)$ therefore returns $J(a)$.
+
+With $b=0$ the procedure returns $a$ if $c=0$, and otherwise calls
+$p(J(a),0,c-1)$. This computes $\iter{J}{c}(a)$. The eight-node
+main expression calls $p(n,0,p(n,n-1,n))$. One additional node can increment
+the result, proving the following strict bound.
+\[
+  A_8=M(n)>\iter{J}{J(n)}(n),\qquad n=A_7.
+\]
+\bclaim{A diagonal consequence.} For any fixed program, once the budget
+exceeds its size, it cannot return $M(n)$ on input $(n,0,0)$. If it did,
+the program with that extra increment would contradict maximality.
+\cert{$A_8$ is \lean{eighthEntry}. See \lean{Machine.bestSpec},
+\lean{Machine.exactSize}, \lean{Machine.demonstration}, \lean{Machine.escapes},
+\lean{PlotScale.eighthJump} and \lean{eighthWins}.}

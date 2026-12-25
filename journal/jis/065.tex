@@ -1,0 +1,43 @@
+\recpage{The last change on a hierarchy of signals}
+At each tick two programs can ask a single numerical question of a
+table $O$. A lamp lights if the second program returns zero.
+A failure to return leaves it dark. For signals that change at least
+once and then settle, record the latest final change. This gives a
+new table, indexed by the budget for each program.
+
+\begin{method}{Build the next table}
+\inputline{Programs as in Section~8, budget $n$ and previous table $O$}
+\outputline{Last change time $L(O,n)$}
+\State $B\gets0$
+\ForAll{pairs $p,q$ within budget}
+  \ForAll{ticks $s\ge0$}
+    \State $a_s\gets$ whether $p(n,s,0)$ returns some $r$ and $q(O(r),s,n)$ returns zero
+  \EndFor
+  \State $D\gets\{s+1:a_s\ne a_{s+1}\}$
+  \If{$D$ is finite and nonempty} \State $B\gets\max(B,\max D)$ \EndIf
+\EndFor
+\State \Return $B$ \Comment{The test on $D$ is symbolic}
+\end{method}
+
+\subsection*{No fixed pair keeps the record}
+There are finitely many pairs, each with at most one last change.
+In both main expressions replace every occurrence of the time
+variable by its predecessor, floored at zero. Keep the recursive
+procedures unchanged. The new signal at tick $s+1$ equals the old
+signal at tick $s$, even if a run fails. Thus the last change comes
+one tick later. This costs at most twice the original budget, so
+every pair using at most half the budget misses the maximum whenever
+it has a last change.
+
+\subsection*{Each level buys a new query}
+Put $O_0(r)=r$, $O_{j+1}(r)=L(O_j,r)$ and $F(u)=\iter{J}{u}(u)$.
+Ask for $O_j(M(n))$ at every tick by using an optimizer for
+Section~8 with its time input replaced by zero. The second program
+returns zero precisely while $s\le F(O_j(M(n)))$.
+Consequently $O_{j+1}(n)>F(O_j(M(n)))$ for $n\ge256$.
+Induction gives $O_j(n)\ge\iter{M}{j}(n)$.
+
+\bclaim{Sixty-fifth record.} For $n=A_{64}$ put $Z(n)=\iter{M}{n+1}(n)$.
+Then $A_{65}=O_{n+1}(n)>F(Z(n))\ge\iter{J}{Z(n)}(n)$.
+\cert{$A_{65}$ is \lean{sixtyFifthEntry}. See \lean{Signals.escapes},
+\lean{Signals.jump}, \lean{Signals.lower} and \lean{sixtyFifthWins}.}

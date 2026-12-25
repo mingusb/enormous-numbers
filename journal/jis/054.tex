@@ -1,0 +1,37 @@
+\recpage{When a chorus must fall silent}
+Each of $d$ machines has $w$ states and chooses its own starting state.
+A transition table lists the allowed triples of old state, signal and
+new state. At each beat all machines must use the \emph{same} signal
+from $0$ to $d-1$. A conflict is a group that cannot continue forever,
+although every group formed by removing one member can.
+
+\begin{method}{First impossible performance length}
+\inputline{Number of machines and program budget $n$}
+\outputline{Least number of beats no conflict can sustain}
+\State For each halting program of Section~8 with budget $n$, take its output $w$
+\State Set $d=n$ and consider every group of $d$ tables on $w$ states
+\State Keep a group if its joint transition graph is acyclic
+\State Discard it if removing any one table leaves an acyclic graph
+\State \Return one plus the longest path length over the remaining groups
+\end{method}
+
+\subsection*{Every joint state can matter}
+A repeated tuple of states would let the machines repeat the intervening
+signals forever. There are $w^d$ possible tuples. Can the machines use
+all of them with only $d$ signals and no access to each other's states?
+
+Let machine $i$ store digit $i$ of a base-$w$ number, with digit zero
+least significant. On signal $s$, a lower digit must be full and reset
+to zero. Digit $s$ must increase by one without wrapping. Higher digits
+stay fixed. Every successful beat therefore increases the number by
+exactly one. Starting at zero gives $w^d-1$ beats.
+
+Remove machine $i$. Each time, signal the first digit that is missing
+or still has room. The missing digit can absorb a carry indefinitely,
+so no conflict remains.
+
+\bclaim{Fifty-fourth record.} At $n=A_{53}$ the greatest available
+state count is $M(n)$ from Section~8. Thus
+$A_{54}=M(n)^n>\iter{J}{J(n)}(n)$.
+\cert{$A_{54}$ is \lean{fiftyFourthEntry}. See \lean{Chorus.minimal},
+\lean{Chorus.sharp} and \lean{fiftyFourthWins}.}

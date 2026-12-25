@@ -1,0 +1,39 @@
+\recpage{The most land a fence can enclose}
+A farmer has $k$ unit lengths of fence on a square grid. Each exposed
+edge costs one length, including edges around holes. Several separate
+fields are allowed. With 22 lengths a $5\times6$ rectangle holds 30
+squares. Could a different layout hold 31?
+
+\begin{method}{Find the most land for a given budget}
+\inputline{An integer fence budget $k\ge0$}
+\outputline{The maximum area and a layout attaining it}
+\State $s\gets \lfloor k/2\rfloor$, \quad $w\gets \lfloor s/2\rfloor$, \quad $h\gets s-w$
+\State Place one cell at every $(i,j)$ with $0\le i<w$ and $0\le j<h$
+\State \Return $wh$ and the rectangle just built
+\end{method}
+
+\subsection*{Why the rectangle wins}
+Suppose a layout occupies $a$ columns and $b$ rows. The bottom and top
+cells of each column expose two edges. The leftmost and rightmost
+cells of each row expose two more. Thus $2(a+b)\le k$ and the area
+cannot exceed $ab$. Moving one unit from the larger dimension to the
+smaller improves their product whenever they differ by at least two.
+The algorithm attains the bound. For the related minimum perimeter
+problem on connected sets of squares, see Harary and Harborth~\cite{animals}.
+
+\subsection*{From a short fence to a large integer}
+The operator $U$ asks for the smallest fence budget that can enclose
+at least $m$ cells for each area $m$ named by a program of depth at most
+$2n$. If a program of depth $n$ or less returns $v$, a short extension
+increments it and doubles the result $v+1$ times. The named area
+$(v+1)2^{v+1}$ exceeds $v^2$, so a fence of length $v$ cannot suffice.
+
+Let $T_0$ be the method in Section~82. To make $T_{i+1}$, repeat
+$T_i$ on the operator, with the incoming answer plus one as the
+repetition count. The incoming answer also selects the depth $i$.
+
+\bclaim{Record 83.} For $f$ from Section~82 and $n=A_{82}$,
+$A_{83}=T_{f(n)+1}(U)(f)(n)$. Even a program with access to
+$T_i(U)(f)$ falls short whenever $i\le n$ and its depth is at most $n$.
+\cert{$A_{83}$ is \lean{eightyThirdEntry}. See \lean{Pasture.best},
+\lean{Desk.largeArea}, \lean{Levels.allDepths83} and \lean{eightyThirdWins}.}

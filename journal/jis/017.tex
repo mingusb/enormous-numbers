@@ -1,0 +1,47 @@
+\recpage{Counting reachable reaction states}
+Start with $n$ units in store $A$, none in store $B$, one ticket $T_n$
+and one idle token $I$. A reaction replaces the tokens on the left by
+those on the right, leaving every other token in place. $H_i$ and $C$
+denote the hot and cold phases. For $0\le i<n$ the rules are
+\[
+\begin{aligned}
+ I+T_0&\longrightarrow I+A & I+T_{i+1}&\longrightarrow H_i\\
+ H_i+A&\longrightarrow H_i+B+T_i & H_i&\longrightarrow C+T_i\\
+ C+B&\longrightarrow C+A & C&\longrightarrow I .
+\end{aligned}
+\]
+Switches can occur before a store is empty. Count a state once regardless
+of how many reaction orders lead to it.
+
+\begin{method}{Enumerate all reachable markings}
+\inputline{Highest ticket level $n$}
+\outputline{The number of distinct states $R(n)$}
+\State $V\gets\{nA+T_n+I\}$,\quad $Q\gets V$
+\While{$Q\ne\varnothing$}
+  \State Remove a marking $s$ from $Q$
+  \ForAll{enabled reactions $u\longrightarrow v$ at $s$}
+    \State $t\gets s-u+v$
+    \If{$t\notin V$} \State Insert $t$ into $V$ and $Q$ \EndIf
+  \EndFor
+\EndWhile
+\State \Return $|V|$
+\end{method}
+
+\subsection*{Why every schedule terminates}
+Between successive idle states, the highest ticket count that changes
+decreases. Thus the list of counts, highest first, decreases in lexicographic
+order. Within a hot or cold phase, each transfer consumes a unit from a
+fixed store. The system branches finitely, hence the reachable set is
+finite. Lean defines its size by the shortest list covering all its elements.
+
+\subsection*{One long path}
+Begin with $a$ units in $A$ and none in $B$. A level-zero ticket yields
+$a+1$. With a level-$(i+1)$ ticket, transfer every unit to $B$, switch
+and move them all back. This produces $a+1$ level-$i$ tickets. Spending
+these recursively realizes $E_{i+1}(a)=\iter{E_i}{a+1}(a)$ from Section~4.
+The two stores gain at most one unit per step. A state repeated along
+a path would permit a cycle, so the path visits at least $E_n(n)-n+1$ states.
+
+\bclaim{Seventeenth record.} With $n=A_{16}$, $A_{17}=R(n)>J(n)$.
+\cert{$A_{17}$ is \lean{seventeenthEntry}. See \lean{Census.more},
+\lean{Reactor.stops}, \lean{Reactor.full}, \lean{Reactor.payoff} and \lean{seventeenthWins}.}

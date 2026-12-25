@@ -1,0 +1,43 @@
+\recpage{Four states and exact mixing}
+At each step choose a transition matrix for a random walk on four states.
+Every move has probability between $3/16$ and $5/16$ of ending at any
+given state, regardless of the starting state. How long can the best
+schedule take to erase \emph{all} memory of the starting state?
+
+\begin{method}{Maximum shortest schedule for exact uniformity}
+\inputline{Integer $n$, with $q=n+6$, $r=21(q+1)^{q^2}$}
+\outputline{Worst exact mixing time $U(n)$ among solvable instances}
+\State $B\gets$ all $4\times4$ integer matrices with entries in $[3r,5r]$ and all line sums $16r$
+\State $m\gets0$
+\ForAll{lists $S$ of at most $2q^2$ matrices in $B$}
+  \State $T\gets\{k\mid \exists K_1,\ldots,K_k\in S,\ K_1\cdots K_k v
+         \text{ has equal coordinates for every }v\in\mathbb Z^4\}$
+  \If{$T\ne\varnothing$} \State $m\gets\max(m,\min T)$ \EndIf
+\EndFor
+\State \Return $m$ \Comment{An existence test on products}
+\end{method}
+
+\subsection*{Close in a few steps}
+Divide each matrix by $16r$. The row and column sums are one, so the
+uniform distribution stays fixed. For any two distributions, the
+difference $v$ of their columns sums to zero. Subtract $4r$ from each
+entry of the integer matrix without changing its action on $v$.
+Each remaining coefficient has absolute value at most $r$. After
+normalization, every schedule therefore contracts the largest coordinate
+difference by a factor of at least $4^k$ in $k$ steps.
+
+\subsection*{Exact equality can take much longer}
+Write $D(v)=(v_1-v_0,v_2-v_0,v_3-v_0)$ and take a matrix $A$ from
+Section~24. Put $z=AD(v)$ and $c=4r\sum_i v_i-\sum_j z_j$.
+The new integer matrix acts by
+\[
+ K_Av=(c,c+4z_1,c+4z_2,c+4z_3),\qquad D(K_Av)=4AD(v).
+\]
+The choice of $r$ keeps every entry within the required interval.
+Adding a uniform component to a signed action also appears in
+probabilistic automata~\cite{rote}. Here $D$ is onto. A schedule mixes
+exactly if and only if the original product vanishes, with lengths preserved.
+
+\bclaim{Twenty-fifth record.} At $n=A_{24}$, $A_{25}=U(n)\ge Z(n)>J(n)$.
+\cert{$A_{25}$ is \lean{twentyFifthEntry}. See \lean{Mix.contract},
+\lean{Mix.fair}, \lean{Mix.exactMix}, \lean{Mix.schedule} and \lean{twentyFifthWins}.}

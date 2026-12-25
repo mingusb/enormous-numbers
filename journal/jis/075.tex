@@ -1,0 +1,44 @@
+\recpage{Tests that must succeed infinitely often}
+A single hit can be witnessed in finite time. Infinitely many hits
+are another matter. Our detector nests this demand $n$ times.
+On an infinite sequence $x$, the first program runs on $(n,x_0,0)$
+to get $r$. The second uses $(O(r),x_1,t)$, where $t$ is a running sum.
+A failed run gives no hit.
+
+\begin{method}{Ask for another late choice}
+\inputline{Budget $n$ per program, table $O$}
+\outputline{Least possible second term $E(O,n)$}
+\Function{Test}{$d,t$}
+  \If{$d=0$} \State \Return whether the second program returns zero \EndIf
+  \State \Return $\forall b\ \exists j\ge b:\ \named{Test}(d-1,t+x_{j+2})$
+\EndFunction
+\State Seek a strictly increasing sequence on which each program pair gives
+\Statex \hspace{1.35em}one verdict for $\named{Test}(n,0)$ on every infinite subsequence
+\State \Return the minimum possible $x_1$ \Comment{Symbolic}
+\end{method}
+
+\subsection*{Why all these conditions can hold at once}
+The tests are Borel. At depth zero the sum depends on finitely many
+positions. Each quantifier adds a countable union or intersection.
+We prove the Borel Ramsey theorem~\cite{galvin} for finitely many
+such events at once.
+
+A strategy offers a large set of next terms in a fixed free ultrafilter.
+It forces an event when every compliant sequence belongs to the event.
+If no strategy forces a union, a large set of next terms preserves
+this failure. Otherwise we could combine the child strategies.
+At step $j$, also start a strategy against member $j$ of the union
+after the prefix seen so far. Induction supplies this strategy. Only
+finitely many offers constrain any step. Retaining each history with
+and without each term makes every subsequence comply.
+
+\subsection*{How the extra iterations arise}
+Let $O_0=\mathrm{id}$ and $O_{j+1}(n)=E(O_j,n)$. One pair ignores the
+sum and tests $x_1\le F(O_j(M(n)))$ with $F$ from Figure~1.
+Skipping beyond this value forces $O_{j+1}(n)>F(O_j(M(n)))$.
+The $F$ applications accumulate outside the $M$ applications.
+
+\bclaim{Seventy-fifth record.} For $n=A_{74}$,
+$A_{75}=O_{n+1}(n)>\iter{J}{Y(n)}(n)$ and $Y(n)>Z(n)$.
+\cert{$A_{75}$ is \lean{seventyFifthEntry}. See \lean{Borels.ramsey},
+\lean{Echo.dominating}, \lean{Echo.lower} and \lean{seventyFifthWins}.}

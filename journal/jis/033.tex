@@ -1,0 +1,45 @@
+\recpage{One color for every merger of blocks}
+Number the positions of a word from zero. Write the block name at
+each position, numbering blocks in order of first appearance. For
+example, $01021$ describes three blocks. Merging the first and last
+gives $01001$. A cut ends the word just before a new name appears.
+
+\begin{method}{Last cutoff avoiding agreement under all mergers}
+\inputline{Number of colors and target number of blocks $n\ge1$}
+\outputline{Last avoidable cutoff $U(n)$}
+\For{$N=1,2,\ldots$}
+  \ForAll{colorings of the $n$-block partitions of all initial segments of length below $N$}
+    \State Seek a partition of length below $N$ with $2n+j$ blocks, where $j$ first carries name one
+    \ForAll{cuts and the final endpoint with at least $n$ blocks before them}
+      \State Require all mergers of this prefix into $n$ blocks to have one color across all cuts
+    \EndFor
+  \EndFor
+  \If{every coloring admits such a partition} \State \Return $N-1$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{Choosing all the cuts at once}
+Write $p(i)$ for the name at position $i$ and $s_p(k)$ for the first
+position of name $k$. Merging according to a second partition $q$
+produces $q\circ p$, with $s_{q\circ p}=s_p\circ s_q$.
+
+Lean proves the infinite prefix form of the partition theorem~\cite{cs}.
+To pass from $k$ to $k+1$ blocks, fix the position where block $k$
+first appears. Apply Section~32 to the remaining word. Its color is a
+table, with one entry for every assignment to the positions already
+fixed. The tree makes each entry independent of the continuation.
+Repeat for successive positions, leaving earlier cuts fixed. The
+prefixes now fit together into a single infinite partition. Its colors
+depend only on the prefix preceding block $k$, so induction removes
+the last block. Compactness gives a finite cutoff.
+
+\subsection*{Recovering the subset problem}
+Color a merged prefix using the first positions of names $1$ through
+$n-1$ and its final endpoint. Every increasing choice of $n$ positive
+cuts occurs. Introduce a name exactly at each chosen cut and send all
+unused blocks to name zero. The resulting list of available cuts has
+length $2n+j$ and starts at $j$, as required in Section~7.
+
+\bclaim{Thirty-third record.} At $n=A_{32}$, $A_{33}=U(n)\ge\mathrm{Ramsey.run}(n,n,n)>J(n)$.
+\cert{$A_{33}$ is \lean{thirtyThirdEntry}. See \lean{Dual.smooth}, \lean{Dual.fuse},
+\lean{Dual.infinite}, \lean{Dual.fromRamsey} and \lean{thirtyThirdWins}.}

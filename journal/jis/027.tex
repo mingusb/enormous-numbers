@@ -1,0 +1,45 @@
+\recpage{Which positions determine the color?}
+Give each $r$-element subset a label. There is no limit on the number
+of labels. Can we find a large set where agreement in certain positions
+explains \emph{every} equality of labels? For instance, two triples
+might share a label exactly when they have the same middle entry.
+
+\begin{method}{Last size avoiding a canonical set}
+\inputline{Initial offset $n$ and subset size $r\ge1$}
+\outputline{Greatest avoidable size $C(n,r)$}
+\For{$N=1,2,\ldots$}
+  \State $\mathcal A\gets$ the increasing $r$-tuples from $\{0,\ldots,N-1\}$
+  \ForAll{partitions of $\mathcal A$ into label classes}
+    \State Seek $S$ of size $n+\min S+r$ and $I\subseteq\{0,\ldots,r-1\}$ such that
+    \Statex \hspace{2em}for all tuples $x,y$ from $S$, label equality holds iff $x_i=y_i$ for every $i\in I$
+  \EndFor
+  \If{every partition admits such a pair} \State \Return $N-1$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{Why one rule suffices}
+Lean proves the canonical Ramsey theorem of Erd\H{o}s and Rado~\cite{canonical}.
+Any pair of tuples uses at most $2r$ points. Apply Section~7's infinite
+theorem to each possible choice of two tuples on $2r$ points, asking
+only whether their labels agree. On the resulting infinite set every
+increasing relabelling of positions preserves the answer.
+
+A position is essential if changing that entry alone changes the label.
+Suppose two equally labelled tuples differ at an essential position,
+say $x_i<y_i$. Space the points apart and move only the value $x_i$.
+The label of $x$ changes, so the label of $y$ must change too. Thus
+$x_i=y_j$ at an essential $j<i$, where $x_j<y_j$. Repeating gives an
+impossible descent. Conversely, tuples agreeing at essential positions
+can each move left to right to their coordinatewise minimum without
+changing labels. Naming each label by its smallest word code makes
+Section~7's finite branching argument apply.
+
+\subsection*{Why the threshold is large}
+With just $n$ labels, a single essential position would distinguish the
+first $n+1$ consecutive windows of length $r$ in $S$. So $I$ must be empty
+and all tuples share a label.
+
+\bclaim{Twenty-seventh record.} At $n=A_{26}$, $A_{27}=C(n,n)\ge P(n,n,n)>J(n)$.
+\cert{$A_{27}$ is \lean{twentySeventhEntry}. See \lean{KeySet.thin},
+\lean{KeySet.forced}, \lean{KeySet.erdosRado}, \lean{KeySet.exactRun}
+and \lean{twentySeventhWins}.}

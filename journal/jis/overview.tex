@@ -1,0 +1,65 @@
+\thispagestyle{opening}
+\pdfbookmark[1]{Overview}{overview}
+{\noindent\color{ink}\fontsize{26}{30}\selectfont\bfseries
+Enormous finite numbers in Lean\par}
+\vspace{6pt}
+\noindent{\large Brian Mingus}\hspace{.8em}{\small Cognatory, LLC}\hfill
+{\small\href{mailto:brian@cognatory.com}{brian@cognatory.com}}
+\par\vspace{12pt}
+\noindent\begin{minipage}{\linewidth}
+\small\noindent\textbf{Abstract.}
+We define $A_1<\cdots<A_{\totalrecords}$ in Lean. For our family of random walks the smallest deck matching the return histories has \hyperref[entry:107]{$A_{107}$ equally likely tickets}.
+Asking only whether all walks end at home forces the same size.
+The best rule for this answer averages \hyperref[coins107]{$2-2/A_{107}$ fair tosses}.
+The ratio $(A_1+\cdots+A_{106})/A_{107}$ has at least $2^{A_{106}}$
+\hyperref[sum107]{leading zeros} after the decimal point. Section~1 defines $R$.
+\end{minipage}
+\par\vspace{4pt}\noindent\footnotesize\textbf{2020 MSC:}\enspace 03D20, 11B99, 68V15.\enspace\textbf{Keywords:}\enspace Large finite integers, fast-growing functions, Lean~4, formal verification.
+\par\medskip
+\subsection*{How much larger than Rayo's number?}
+\begingroup
+\newcommand{\jumpR}{(t\mapsto t{\uparrow^{t-2}}t)}
+\newcommand{\iterR}[2]{\jumpR^{[#1]}(#2)}
+\newcommand{\countR}{%
+  \bigl(x\mapsto\iterR{x}{x}\bigr)^{[2^R]}
+  \Bigl(\bigl(y\mapsto\iterR{y{\uparrow^{y-2}}y}{y}\bigr)^{[2^R+1]}(2^R)\Bigr)}
+\[
+ \thickmuskip=2.4mu\relax
+ \frac{A_{\totalrecords}}{R}>\frac{A_{\prevnum}}{R}>
+ \frac{1}{R}\,
+ \jumpR^{\raisebox{1.8pt}{\color{link}\fontsize{10}{12}\selectfont
+  $\thickmuskip=1.6mu\relax\Bigl[\countR\Bigr]$}}(2^R)
+\]
+\endgroup
+\noindent
+Start at $2^R$ and apply the rule $t\mapsto t{\uparrow^{t-2}}t$ as many times as the blue expression specifies.
+Each step uses $t-2$ Knuth arrows~\cite{knuth}. Square brackets mark iteration counts.
+\par\vspace{7pt}
+\noindent\makebox[\linewidth]{\input{growth}}\par\vspace{2pt}
+\noindent\textbf{Figure 1.}\enspace
+At record $j+1$, each dot marks $j-1$ guaranteed tower steps from $g_1$ to
+$g_j=A_{j+1}-A_j$, where $T(x)$ is a tower of $x$ twos. For example, $T(4)=65{,}536$.
+{\color[HTML]{A4430B}Squares} count each record's Lean code, excluding blanks and comments.
+{\color{paperink}Diamonds} link to papers. Open diamonds mark preprints.
+\par\smallskip
+\noindent\textbf{How far apart are the gaps?}\enspace
+With $q_i=\lfloor A_{i+1}/A_i\rfloor$, Lean proves for $1\le i<j\le\jumpcount$
+\[
+    g_j>\iter{T}{j-i}(g_i),\quad q_j>\iter{T}{j-i}(q_i).
+    \qquad \text{In particular,}\quad g_{\jumpcount}>\iter{T}{\towercount}(g_1).
+\]
+\par\smallskip
+\noindent\textbf{What the colours tell us.}\enspace
+Start at $L_1=2^R$. At record $j+1$, set $x=L_j$ and read $k$ by dot colour.
+With $J(x)=\ar{x}{x-2}{x}$, Lean proves $L_{j+1}=\iter{J}{k}(x)<A_{j+1}$.
+\[
+ F(x)=\iter{J}{x}(x),\qquad Q(x)=\iter{J}{J(x)}(x),\qquad
+ \widehat V(x)=\iter{F}{x-1}(Q(x)),
+\]
+\[
+ \widehat Z(x)=\iter{Q}{x+1}(x),\qquad \widehat Y(x)=\iter{F}{x}(\widehat Z(x)).
+\]
+The dark green dots use $d=1,2,x+2$ at records 78--80. See pages~\pageref{acceleration}--\pageref{strength} for $D_d$.
+\cert{See \lean{TreeColors.Acceleration.gapHeights} and \lean{ratioHeights} for the tower bounds.
+In \lean{TreeColors.ArrowRows}, \lean{measured001} proves $L_1\le A_1$ and
+\lean{measured\recordid} proves $L_{\totalrecords}<A_{\totalrecords}$.}

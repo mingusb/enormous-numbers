@@ -1,0 +1,43 @@
+\recpage{When does the last diagonal bit settle?}
+Give each program $p$ its own numerical code as input. Mark its box
+when it returns the single value zero. A program that never returns zero
+has a permanently empty box. How long before every box that will ever
+change has changed? Count time by the nodes of the execution proof,
+including a node for each primitive instruction and each loop step.
+
+\begin{method}{Last change in a finite list of self-tests}
+\inputline{Oracle $f$ and size parameter $n$}
+\outputline{The first time at which the entire list has settled}
+\State Consider every program of syntax depth at most $2n$
+\State For each program returning zero on its own code, take its earliest return time
+\State \Return the maximum of those times and zero
+\end{method}
+
+\subsection*{A last change exists even when we cannot detect it}
+The program list is finite. Each box changes at most once, so the
+maximum exists. The second line is a mathematical selection.
+If a program of depth at most $n$ returns $v$ on $n$, build another
+that discards its input, writes $n$, runs that program, then counts
+down from $v$ to zero. At $n\ge256$ it fits within depth $2n$.
+Its box must change after time $v$.
+
+\subsection*{No fixed number of diagonal steps suffices}
+The final bit at index $i$ is 1 when program $i$ returns zero on $i$
+and 0 otherwise. Every program fails to compute this bit on its own
+code. This is a form of diagonalization relative to an oracle~\cite{jump}.
+
+Start with the source from Section~87. Retain it at even addresses
+and place its diagonal bits at odd addresses. Repeat this operation.
+Pack every finite level into one function using disjoint slots
+$s_0(x)=2x$ and $s_{k+1}(x)=2s_k(x)+1$. If a program at level $k$
+computed the packed function, reading $s_{k+1}(2x+1)$ would give
+the diagonal bit for level $k$. Substituting the reader's own code for
+$x$ supplies a specific failure.
+
+\bclaim{Record 88.} At $n=A_{87}$, the settling time with the packed
+source sets the number of successive applications of Section~87's
+upgrade, counted from zero. The result beats every single-number
+output at depth at most $n$ with the packed source.
+\cert{$A_{88}$ is \lean{eightyEighthEntry}. See \lean{OwnCode.diagonal},
+\lean{OwnCode.minimumTime}, \lean{OwnCode.explicitFailure},
+\lean{OwnCode.resists} and \lean{eightyEighthWins}.}

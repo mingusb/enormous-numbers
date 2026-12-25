@@ -1,0 +1,50 @@
+\recpage{How large a grid does a drawing require?}
+Choose noncollinear points $O,U,V$ on the integer grid, with $O$
+at the origin. Put $X_i$ on the line $OU$ and $Y_i$ on $OV$.
+How small can the largest absolute coordinate be if we impose just
+one midpoint and the parallelisms below? The axes may be skew.
+
+\begin{method}{Mark two rulers using parallels}
+\inputline{Number of stages $k$}
+\outputline{An optimal drawing and its radius}
+\State Take $U=(1,0)$ and $V=(0,1)$
+\State Place $X_0$ so that $U$ is the midpoint of $OX_0$
+\For{$i=0,\ldots,k$}
+  \State Draw $X_iY_i$ parallel to $UV$
+  \If{$i<k$} \State Draw $Y_iX_{i+1}$ parallel to $VX_i$ \EndIf
+\EndFor
+\State \Return the drawing and the first coordinate of $X_k$
+\end{method}
+
+\subsection*{Why changing the axes cannot help}
+\noindent\begin{minipage}[c]{.63\linewidth}
+Use $U,V$ as a basis. Suppose $X_i=rU$.
+The parallel to $UV$ through $X_i$ meets the other
+axis at $Y_i=rV$. Now write $X_{i+1}=sU$.
+The second parallelism gives
+\[
+ 0=\det(sU-rV,rU-V)=(r^2-s)\det(U,V).
+\]
+Thus $s=r^2$. The midpoint starts the sequence at
+two. In the picture, the dashed lines copy a mark
+and the solid blue lines take two to four.
+\end{minipage}\hfill
+\begin{minipage}[c]{.34\linewidth}\centering
+\begin{tikzpicture}[x=23pt,y=23pt,font=\small]
+\draw[mute] (0,4.2)--(0,0)--(4.2,0);
+\foreach \a in {1,2,4}{\draw[dashed,mute] (0,\a)--(\a,0);}
+\draw[link,line width=1.1pt] (0,1)--(2,0) (0,2)--(4,0);
+\foreach \a/\b in {1/U,2/X_0,4/X_1}{\fill (\a,0) circle (1.7pt) node[below=2pt] {$\b$};}
+\foreach \a/\b in {1/V,2/Y_0,4/Y_1}{\fill (0,\a) circle (1.7pt) node[left=2pt] {$\b$};}
+\fill (0,0) circle (1.7pt) node[below left] {$O$};
+\end{tikzpicture}
+\end{minipage}
+
+At least one coordinate of $U$ has magnitude at least one.
+Therefore $X_k=2^{2^k}U$ forces radius at least $2^{2^k}$.
+The drawing above attains equality.
+
+\bclaim{Seventy-fourth record.} For $n=A_{73}$, take $k$ from
+Section~73 at $n$. Then $A_{74}=2^{2^k}>\iter{J}{Z(n)}(n)$.
+\cert{$A_{74}$ is \lean{seventyFourthEntry}. See \lean{Lattice.forced},
+\lean{Lattice.required}, \lean{Lattice.sharp} and \lean{seventyFourthWins}.}

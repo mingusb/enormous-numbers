@@ -1,0 +1,45 @@
+\recpage{Random tests that distinguish every controller}
+Give every total controller of Section~9 the same list of independent
+fair bit streams. Two controllers may implement the same function.
+We care about distinguishing every pair of \emph{different} functions
+with one list. How many streams give at least an even chance of success?
+
+\begin{method}{First test count with success probability at least one half}
+\inputline{Controller budget $n$}
+\outputline{Minimum number $Q(n)$ of independent tests}
+\State $\mathcal F\gets$ the distinct functions of total controllers in budget \Comment{Symbolic selection}
+\State $k\gets$ least prefix length sufficient for every function in $\mathcal F$
+\State $D\gets\{0,1\}^k$ \Comment{Continue each prefix with zeros}
+\For{$t=0,1,\ldots$}
+  \State $m\gets0$
+  \ForAll{$s\in D^t$}
+    \If{two functions in $\mathcal F$ agree on all $t$ tests in $s$}
+      \State $m\gets m+1$
+    \EndIf
+  \EndFor
+  \If{$2m\le |D|^t$} \State \Return $t$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{A finite upper bound}
+Each total controller needs only a finite prefix by compactness. There
+are finitely many controllers in budget, giving a common $k$.
+Every ordered test list is equally likely. Set $N=2^k$. A list containing
+all prefixes succeeds. At most $N(N-1)^t$ lists miss one or more
+prefixes. Lean proves $2N(N-1)^t\le N^t$ at $t=2N^2$, so a first
+successful test count exists.
+
+\subsection*{One pair that is hard to tell apart}
+Compare the constant true function with the OR of the first $w$ bits.
+Only an all-zero prefix separates them. A list of $t$ tests has probability
+at most $t/2^w$ of containing such a prefix. Thus even a 50\% chance
+requires $t\ge2^{w-1}$. For $w=20$ that is at least 524,288 tests.
+
+The controller in Section~9 realizes $w=\iter{J}{s}(s)+2$ for
+$s=M(n)$, the largest halting output of Section~8. The proof counts
+the exceptional prefixes explicitly and uses integer arithmetic throughout.
+
+\bclaim{Nineteenth record.} At $n=A_{18}$,
+$A_{19}=Q(n)\ge2^{\iter{J}{s}(s)+1}>\iter{J}{s}(n)$.
+\cert{$A_{19}$ is \lean{nineteenthEntry}. See \lean{Suite.universal},
+\lean{Suite.success}, \lean{Suite.rare}, \lean{Suite.need} and \lean{nineteenthWins}.}

@@ -1,0 +1,50 @@
+\recpage{First appearances in a game on trees}
+Let $S_0$ be a tree with no children. Give $S_n$ one child $S_i$ for every $i<n$.
+Imagine examining these staircases in order through a device that reports only
+a color. Whenever the device reports a color for the first time at position $n$,
+set binary digit $n$ to one. The integer depends on what the device can observe.
+
+\subsection*{What the device sees}
+Two well-founded trees match if each child of either has a matching child in the
+other. This recursive test ignores order and repetitions. For an ordered tuple
+$s$ of trees, $B(s)$ records two answers for every ordered pair. Do the trees
+match? Does the first match an immediate child of the second?
+Let $\mathcal T$ be the universe of well-founded trees with small branching
+used by the Lean definition. One move prepends any tree in $\mathcal T$.
+\begin{method}{First appearances at depth $d$}
+\inputline{A natural number $d$ of moves}
+\outputline{The integer $F(d)$ whose set bits mark new colors}
+\State $C_0(s)\gets B(s)$ for all finite tuples $s$
+\For{$r=0,\ldots,d-1$}
+  \State $C_{r+1}(s)\gets \bigl(B(s),\,\{C_r(t::s)\mid t\in\mathcal T\}\bigr)$ for all $s$
+\EndFor
+\State $c_i\gets C_d((S_i))$ for $i\in\N$
+\State Choose $b$ with $\forall i\ \exists j<b\ (c_i=c_j)$
+\State $v\gets0$
+\For{$i=0,\ldots,b-1$}
+  \If{$c_i\notin\{c_j\mid j<i\}$}
+    \State $v\gets v+2^i$
+  \EndIf
+\EndFor
+\State \Return $v$
+\end{method}
+\noindent
+The color construction and the choice of $b$ are symbolic. For every fixed
+tuple length, the initial board has finitely many possibilities. Each extra
+move records a subset of a finite palette for tuples one position longer.
+Thus $b$ exists. All valid choices give the same sum because every color
+after that prefix has already occurred.
+
+\bclaim{First record.} Put $D=2^{512}$ and $A_1=F(D)$. In $d$ moves,
+descending one step at a time from $S_d$ distinguishes it from every
+earlier staircase. Hence $F(d)\ge 2^d$.
+
+\bclaim{External comparison.} In a separate formal model of Rayo's
+entry~\cite{rayo}, let $R$ be one more than the largest natural uniquely named
+in fewer than $10^{100}$ symbols. Matching colors preserve formulas with enough
+moves remaining. A move from $S_R$ can point to the child named by the maximal
+formula. No earlier staircase has that child. Thus bit $R$ is set and
+$A_1\ge 2^R>R$. The final page specifies the model.
+\cert{$A_1$ is \lean{entry}. See \lean{finiteColors}, \lean{completion},
+\lean{independent} and \lean{maskGrowth}. The separate benchmark theorem
+is \lean{GameComparison.exponential}.}

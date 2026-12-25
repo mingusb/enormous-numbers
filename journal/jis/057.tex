@@ -1,0 +1,43 @@
+\recpage{How many channels separate disjoint batches?}
+Let $d$ be the shortest prefix sufficient for every total controller of
+budget $n$ from Section~9. A batch lists at least $k=\lfloor d/3\rfloor$
+different positions among $0,\ldots,d-1$. Disjoint batches must use
+different channels. How many channels suffice?
+
+\begin{method}{Optimal assignment for $1\le k\le d/2$}
+\inputline{Number of positions $d$ and minimum batch length $k$}
+\outputline{Minimum channel count and an assignment}
+\State Set $u\gets d-2k+1$
+\ForAll{batches $S$}
+  \State Assign $S$ to channel $\min(\{u\}\cup S)$
+\EndFor
+\State \Return $u+1$ channels and this assignment
+\end{method}
+
+\subsection*{Why one fewer channel is impossible}
+Two batches on a channel below $u$ contain that position. The last
+channel has only $2k-1$ positions available, too few for two disjoint
+batches. For optimality use the Kneser coloring theorem~\cite{kneser}.
+Here is the argument verified in Lean.
+
+Sign some nonempty subset of the $d$ positions. Choose its more
+numerous sign, breaking ties by the first position. Keep that sign on
+a label. If its side has at least $k$ elements, use its channel plus
+$2k-2$ as the label number. Otherwise use the total subset size minus one.
+Reversing signs reverses the label. Nested signed subsets cannot have
+opposite labels of equal number. In the small case they would have the
+same size. In the large case disjoint batches would share a channel.
+
+\subsection*{The parity argument}
+Tucker's lemma now requires $d$ label numbers. Lean sums over chains
+of nested faces modulo two. For each face take the parity of successful
+deletions of one vertex, retaining it only if the smallest label number
+has positive sign. The empty face starts at one. Deleting twice cancels
+in pairs. Opposite hemispheres therefore reduce the count to the equator,
+giving one by induction. Repeated labels cancel, so some full chain
+uses $d$ distinct numbers.
+
+\bclaim{Fifty-seventh record.} With $n=A_{56}$, Section~47 gives $d$
+large enough that $A_{57}=d-2k+2>\iter{J}{M(n)}(n)$.
+\cert{$A_{57}$ is \lean{fiftySeventhEntry}. See \lean{Octahedron.tucker},
+\lean{Channels.exactCount} and \lean{fiftySeventhWins}.}

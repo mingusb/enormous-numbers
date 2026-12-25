@@ -1,0 +1,44 @@
+\recpage{Which positions determine a colour match?}
+Colour the $k$-subsets of $\{0,\ldots,N-1\}$ using any number of colours.
+Write each subset in decreasing order. On a set $S$ we want one list of
+positions $I$ such that two $k$-subsets of $S$ have the same colour
+exactly when they agree at all positions in $I$. An empty list means
+constant colour. Choosing all positions means distinct colours.
+
+\begin{method}{Last interval avoiding every choice of positions}
+\inputline{Offset $n$ and subset size $k$}
+\outputline{Largest avoidable $N$}
+\For{$N=1,2,\ldots$}
+  \ForAll{partitions of the $k$-subsets into colour classes}
+    \State Seek nonempty $S$ with $|S|\ge n+\min S+k+1$ and $I\subseteq\{1,\ldots,k\}$
+    \State Require colour equality to coincide with equality on $I$ for every pair in $S$
+  \EndFor
+  \If{every partition succeeds} \State \Return $N-1$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{When to keep a position}
+Our proof of the canonical Ramsey principle~\cite{canonical}
+uses a free ultrafilter. For each shorter tuple $w$, form the row
+$t\mapsto C(t,w)$. Identify rows that agree on a large set of
+$t$. Apply induction to these classes, also making uniform whether
+a row is constant on a large set.
+
+For constant rows choose each new $t$ to realize the constant
+values. Otherwise avoid all colours already seen and keep the new
+position. In either case enforce the prescribed row equalities.
+Each step imposes only finitely many large conditions. If finite
+counterexamples persisted, take colour equality in their ultrafilter
+limit. A finite selection in that limit transfers back by imposing
+its finitely many comparisons simultaneously.
+
+\subsection*{Why a large interval is necessary}
+Use Section~7's $n$-colour vector construction on the two smallest
+elements. Slide a window of $k$ elements across $S$. Keeping any
+position requires $n+1$ distinct colours. Keeping none forces one
+coordinate to drop more than its initial value.
+
+\bclaim{Sixty-seventh record.} At $k=n=A_{66}$, $A_{67}\ge V(n,n)>J(n)$,
+where $V(n,n)$ is the vector length in Section~4.
+\cert{$A_{67}$ is \lean{sixtySeventhEntry}. See \lean{Positions.erdosRado},
+\lean{Positions.exactRun}, \lean{Positions.hard} and \lean{sixtySeventhWins}.}

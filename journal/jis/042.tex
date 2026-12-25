@@ -1,0 +1,45 @@
+\recpage{Fresh variables at every turn}
+Section~20 fixed the number of variables. Now a player can choose
+a new width $d$ on every turn. Old polynomials remain available after
+any injective renaming into the chosen variables. For instance, the
+width-two polynomial $X_1^2+X_2$ gives $X_3^2+X_1$ at width three.
+The rules allow arbitrary permutations.
+
+\begin{method}{Longest sequence under injective renaming}
+\inputline{Initial budget $n$}
+\outputline{Maximum number of successful additions}
+\State Start with the empty sequence, at turn $i=0$
+\Loop
+  \State For each surviving sequence try every $0\le d\le(n+i)^3$
+  \State Form the ideal in $\mathbb F_2[X_1,\ldots,X_d]$ of all injections of earlier polynomials
+  \State Append each polynomial outside it with individual exponents at most $n+i$
+  \If{no sequence extends} \State \Return $i$ \EndIf
+  \State Retain all extensions and advance $i$ by one
+\EndLoop
+\end{method}
+
+\subsection*{Why order matters even when permutations are free}
+This is a finite growth question for polynomial rings indexed by finite
+sets and injections~\cite{nagel}. At each turn, among all newly obtainable
+polynomials of the chosen width, take one with the least leading exponent
+as in Section~20. Regard its exponent vector as a word.
+
+In an infinite sequence Higman's lemma would put an earlier word inside
+a later one, with each matched exponent at least as large as before.
+The corresponding injection preserves order and hence leading terms.
+Multiply by the missing powers and cancel the later leading term. The
+remainder is still new, contradicting minimality. The same argument gives
+a finite basis for every collection. Finite choices at each turn give a
+maximum.
+
+\subsection*{A strategy against every permutation}
+Use Section~37's lists as exponent vectors. For any threshold $r$, count
+the variables with exponent above $r$. An injection preserves each
+count and multiplication cannot decrease it. Addition can only remove
+monomials from the union of two supports. Each surviving monomial thus
+inherits all the lower bounds of some original vector. Section~37
+defeats every such source.
+
+\bclaim{Forty-second record.} For $n=A_{41}$, $A_{42}\ge E_n(n)-n>J(n)$.
+\cert{$A_{42}$ is \lean{fortySecondEntry}. See \lean{Relabel.stops},
+\lean{Relabel.finiteBasis}, \lean{Relabel.fromRanks} and \lean{fortySecondWins}.}

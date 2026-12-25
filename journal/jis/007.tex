@@ -1,0 +1,46 @@
+\recpage{Delaying a single-color set}
+Color each $r$-element subset of $\{0,\ldots,N-1\}$ with one of $d$ colors.
+A set $S$ is homogeneous when all its $r$-element subsets have the same
+color. We ask for the largest $N$ for which a coloring avoids every
+homogeneous $S$ with $|S|\ge n+\min S+r$. The dependence on the first
+position is a variant of the Paris--Harrington condition~\cite{paris}.
+
+\begin{method}{Last size admitting a counterexample}
+\inputline{Offset $n$, arity $r\ge1$ and number of colors $d\ge1$}
+\outputline{The largest avoidable size $P(n,r,d)$}
+\For{$N=1,2,\ldots$}
+  \State $X\gets\{0,\ldots,N-1\}$
+  \State $\mathcal S\gets \{ S\subseteq X\mid S\ne\varnothing,\ |S|\ge n+\min S+r\}$
+  \If{every $d$-coloring of $\binom{X}{r}$ has a homogeneous member of $\mathcal S$}
+    \State \Return $N-1$
+  \EndIf
+\EndFor
+\end{method}
+
+\subsection*{Why the search stops}
+Restricting a counterexample to an initial segment preserves the avoidance
+property. At each new position only finitely many subsets need a color.
+Counterexamples at all sizes would therefore yield one infinite coloring
+with the same property. Ramsey's theorem~\cite{ramsey} supplies an infinite
+homogeneous set. Take its first $n+a+r$ members, where $a$ is its first
+member. This gives a forbidden finite set. Lean proves the infinite theorem
+by induction on $r$, repeatedly passing to infinite subsets.
+
+\subsection*{A coloring from a vector play}
+Take an optimal play of $V(d,n)$ from Section~4 and let $r\ge2$. Each
+$r$-subset has first two positions $i<j$. Give the subset the color of a
+coordinate in which vector $i$ exceeds vector $j$. At least one exists.
+
+Suppose a homogeneous set starts at $a$ and has $n+a+r$ elements. Slide
+a window of $r$ elements over that set. All $n+a+1$ windows have the same
+color, so one coordinate drops strictly $n+a+1$ times in succession.
+It started at most $n+a$ and cannot become negative. Thus
+\[
+ P(n,r,d)\ \ge\ V(d,n) \qquad(r\ge2,\ d\ge1).
+\]
+\bclaim{Seventh record.} With $n=A_6$ we get
+$A_7=P(n,n,n)\ge V(n,n)>\ar{n}{n-2}{n}$. This compares the two
+games without changing the starting budget.
+\cert{$A_7$ is \lean{seventhEntry}. See \lean{Ramsey.infinite},
+\lean{Ramsey.exactRun}, \lean{Ramsey.fromVector}, \lean{seventhWins}
+and \lean{seventhScale}.}

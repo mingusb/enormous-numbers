@@ -1,0 +1,47 @@
+\recpage{Coloring all sums of separated blocks}
+Pick increasing positive integers $a_0,\ldots,a_{L-1}$ of total at most $N$,
+where $L=n+a_0-1+r$. Form $r$ nonempty blocks of indices in order, allowing
+gaps. Sum the terms in each block. For example, $(1,3,7,12)$ permits
+$(1+7,12)$ and $(3,7+12)$. Can we make \emph{every} resulting tuple
+the same color? Lean stores a positive integer $a$ as $a-1$.
+
+\begin{method}{Largest size avoiding monochromatic block sums}
+\inputline{Offset $n$, tuple length $r\ge1$ and color count $d\ge1$}
+\outputline{The largest avoidable total $S(n,r,d)$}
+\For{$N=1,2,\ldots$}
+  \State $\mathcal A\gets$ all sequences satisfying the length, order and total conditions
+  \ForAll{$a\in\mathcal A$}
+    \State $W_a\gets\{(\sum_{i\in B_j}a_i)_{j<r}\mid
+       \varnothing\ne B_j\subseteq\{0,\ldots,L-1\},\ \max B_j<\min B_{j+1}\ \text{for }j+1<r\}$
+  \EndFor
+  \If{every $d$-coloring of $\{1,\ldots,N\}^r$ is constant on some $W_a$}
+    \State \Return $N-1$
+  \EndIf
+\EndFor
+\end{method}
+
+\subsection*{Why the search stops}
+The proof formalizes a form of the Milliken--Taylor theorem~\cite{mt}.
+A free ultrafilter $U$ selects one cell of each finite partition and calls
+it large. Lean constructs one with $U+U=U$. This identity says that a set
+$D$ is large exactly when, for many $x$, many $y$ satisfy $x+y\in D$.
+Here \emph{many} means membership in $U$.
+
+Start with a large color class under $r$ nested choices. After choosing a
+term, keep the previous constraints and add the two cases in which the
+term starts a block or joins its sum. Idempotence keeps these constraints
+large. This gives an infinite sequence. Arbitrarily long counterexamples
+would yield one infinite counterexample by compactness, a contradiction.
+
+\subsection*{Why the extra sums matter}
+Take the coloring of Section~7 at its last avoidable size $P(n,r,d)$.
+Use it on singleton blocks after subtracting one from each term. The last
+term must exceed $P(n,r,d)$ for a monochromatic sequence to exist.
+The preceding terms cost at least $1+\cdots+(n+r-1)$. Hence
+\[
+ S(n,r,d)\ \ge\ P(n,r,d)+\tbinom{n+r}{2}.
+\]
+\bclaim{Thirteenth record.} With $n=A_{12}$, $A_{13}=S(n,n,n)>J(n)$.
+\cert{$A_{13}$ is \lean{thirteenthEntry}. See \lean{Blocks.idempotent},
+\lean{Blocks.infinite}, \lean{Blocks.exactRun}, \lean{Blocks.fromRamsey}
+and \lean{thirteenthWins}.}

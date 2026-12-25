@@ -1,0 +1,145 @@
+\clearpage
+\phantomsection\label{acceleration}
+\section*{How to compare two growth rules}
+\pdfbookmark[1]{How to compare two growth rules}{faster}
+In records 78 through 91, the new rule $g$ beats the old rule $f$ even if both
+start at \emph{the same integer}. For every $n\ge256$, Lean checks
+\[
+ \boxed{\quad g(n)>\iter{f}{f(n)}(n).\quad}
+\]
+Start at $n$ and apply $f$ as many times as $f(n)$ prescribes. A single use of $g$ still wins.
+
+\subsection*{Which competitors are covered?}
+Give a program the initial stack $[n]$. It may consult $f$ at any
+natural number in one instruction. Its only resource bound is syntax
+depth at most $n$. Whenever such a program finishes with a single
+number $v$, the new rule satisfies $g(n)>v$. Hence no fixed program
+in this model with access to $f$ computes $g$ on all sufficiently large
+inputs. The argument allows unlimited running time and arbitrarily
+large stack entries.
+
+A leaf has depth one. It may reset the stack to $[0]$, apply $f$,
+increment, decrement, duplicate or drop the top entry, swap the top two,
+or replace them by the second minus the first. Subtractions stop at zero.
+A sequence, isolated call or loop adds one to the greatest child depth.
+A call replaces the top entry by the single answer of its child on that
+entry alone. A loop repeats its child while the top entry is positive.
+A missing operand gives no result.
+
+\subsection*{From programs to arrows}
+Set $D_0=\widehat Y$ from Figure~1. To pass from $D_d$ to $D_{d+1}$,
+build an entire hierarchy of functions, then choose its level from the input.
+\[
+   T_0=D_d,\qquad T_{r+1}(x)=\iter{T_r}{x}(x),\qquad
+   D_{d+1}(x)=T_{\lfloor x/8\rfloor}(x).
+\]
+At any fixed $x\ge256$ the counts strictly increase.
+Records 77 through 79 exceed $\iter{J}{D_d(x)}(x)$ with $d=0,1,2$
+respectively and $x$ equal to the preceding record.
+To see the induction step, start the same hierarchy with $f$ in place
+of $D_d$. Each new level duplicates the input and loops, spending
+one copy as a counter while the other accumulates the result. This
+adds at most six levels of syntax. At $r=\lfloor x/8\rfloor$, the
+program still has room to apply $f$ once more. That last call supplies
+the claimed number of $J$ steps. The new rule beats the whole program.
+
+\subsection*{How to earn many levels at once}
+Fix any $x\ge256$. A level $d$ for $f$ means that
+$f(y)>\iter{J}{D_d(y)}(y)$ for \emph{every} $y\ge x$.
+The loops stay above $x$, so beating all the programs raises $d$ to $d+1$
+uniformly for $y\ge x$. Section~80 makes $y$ such replacements. The
+first $x$ raise the level from 2 to $x+2$.
+
+\subsection*{When the answer becomes a level index}
+Let $B_j(x)=\iter{J}{D_{d_j(x)}(x)}(x)$ denote the numerical lower bound.
+In Sections~81--91, the previous rule at $y\ge x$ exceeds $B_{j-1}(x)$.
+For every record from 81 onwards, including the independent constructions,
+\[
+  d_j(x)>B_{j-1}(x),\qquad d_j(x)>2d_{j-1}(x).
+\]
+\subsection*{How big is the jump itself?}
+For $78\le j\le91$ put $n=A_{j-1}$. Let two programs of depth at most $n-5$
+with oracle $f$ return $v$ and $b>0$. Run them on separate copies of
+$n$ and double $b$ exactly $v+1$ times. The extra five levels suffice.
+Since the new rule beats this combined program,
+\[
+ A_j>b\,2^{v+1},\qquad A_j-b>2^v,\qquad
+ \left\lfloor A_j/b\right\rfloor>2^v.
+\]
+For the actual jump choose $b=n$. Taking $v=\iter{f}{f(n)}(n)$, both
+the gap and the whole-number ratio exceed 2 raised to this entire iterate.
+\cert{See \lean{TreeColors.Certificate.gain091} for the program bound.
+For the independent constructions, \lean{leap\recordid} and \lean{increase\recordid}
+check the two index bounds above.}
+
+\clearpage
+\phantomsection\label{strength}
+\section*{What the green dots mean}
+\pdfbookmark[1]{What the green dots mean}{green}
+A dark green dot labelled $D_d(x)$ represents an entire hierarchy of iteration
+counts. The index $d$ changes at every such dot. Different questions
+about growth have different tests. Here is how to read the strongest ones.
+
+\subsection*{Could the increase come only from a bigger input?}
+For $78\le j\le91$ fix $n\ge256$. The new rule beats every
+single-number answer of a program of depth at most $n$ allowed to call
+the preceding rule. Running time and the number of calls are unrestricted.
+At the actual records, put $n=A_{j-1}$. With $f$ the preceding rule,
+the lower bound on the jump itself is
+\[
+ \min\left(A_j-n,\ \left\lfloor A_j/n\right\rfloor\right)
+   > 2^{\,\iter{f}{f(n)}(n)} .
+\]
+The preceding page explains how the five spare levels of program
+syntax make this comparison possible.
+
+\subsection*{Could the problem itself account for the increase?}
+In Section~82 the problem is to find a payment threshold. In Section~83
+it is to find a fence budget. Both take a rule $f$ for answering queries
+and turn it into a new rule $U(f)$. A method $T$ says how to combine such
+operations. For instance, Section~81 uses $U$ repeatedly, whereas
+Section~82 repeats the instruction to build a repetition.
+
+To isolate the change in method, keep the problem $U$, the initial
+rule $f$ and the input $n$ identical. For $82\le j\le91$ Lean checks
+the following stronger comparison for the new problem and initial rule.
+\[
+ \begin{aligned}
+  h &= T_{j-1}(U)(f), & g &= T_j(U)(f),\\
+  \operatorname{depth}(p)&\le n,\quad p^h(n)=v
+     &&\Longrightarrow\quad v<g(n).
+ \end{aligned}
+\]
+Here $p^h(n)=v$ means that $p$ starts on $[n]$, uses $h$ for queries
+and finishes on $[v]$. In particular it can ask for $h(n)$ directly.
+
+\subsection*{What information may the competitor use?}
+Say that a source $G$ is strictly stronger than $F$ if a fixed program
+using $G$ computes $F$ on all inputs, and no program using $F$ computes
+$G$ on all inputs. This compares access to information. The numerical
+inequalities above require separate proofs.
+
+\smallskip
+{\renewcommand{\arraystretch}{1.13}
+\noindent\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}p{.825\linewidth}@{}}
+\toprule
+Section & What becomes available to the competitor\\\midrule
+\hyperref[entry:85]{85} & Any one well-founded plan within a description budget.\\
+\hyperref[entry:86]{86} & A directory of plans with the option to switch after each answer.\\
+\hyperref[entry:87]{87} & Tables of complete program results over the directory and child tables.\\
+\hyperref[entry:88]{88} & All finite levels of the diagonal extension in a single table.\\
+\hyperref[entry:89]{89} & A diagonal extension at every fork of every admitted tree.\\
+\hyperref[entry:90]{90} & Scripts composing those instructions with arbitrarily nested loops.\\
+\hyperref[entry:91]{91} & Transformations of transformations at all finite type levels.\\
+\bottomrule
+\end{tabular*}}
+\subsection*{Why every gap grows, starting with the first two}
+For successive values $a,b$, write $t=T(a)=2\uparrow\uparrow a$.
+The weakest arrow estimate gives $b>J(a)\ge4\uparrow\uparrow a\ge t^2$.
+The last comparison follows by expanding the outer power of four.
+As $t>a$, both $b-a$ and $\lfloor b/a\rfloor$ exceed $t$.
+Every earlier gap and integer ratio is at most $a$. Since $T$ increases,
+the tower estimate repeats at every step. See \lean{Acceleration.layered}.
+\cert{For Section~91, \lean{TreeColors.Certificate.huge091} checks the jump and
+\lean{equalStart091} checks the comparison on identical data. For the tower bound
+through Section~\totalrecords, see \lean{Acceleration.gapHeights}.}

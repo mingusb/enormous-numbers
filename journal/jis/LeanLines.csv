@@ -1,0 +1,108 @@
+record,lean_code_lines,physical_lines,module_count,modules
+1,131,182,1,TreeColors
+2,216,277,2,ColorDiagonal ColorScale
+3,119,166,2,ColorTypes ColorThirdScale
+4,346,420,3,ColorCompact ColorVectors ColorVectorScale
+5,301,353,3,ColorMinimal ColorHigman ColorWords
+6,228,271,2,ColorBlocks ColorGarden
+7,433,515,3,ColorRamsey ColorParty ColorPlot
+8,214,266,2,ColorMachine ColorMachineScale
+9,346,417,2,ColorQuery ColorStream
+10,286,351,2,ColorHydra ColorHydraScale
+11,162,211,2,ColorRewrite ColorRewriteScale
+12,321,373,2,ColorTable ColorFiniteModel
+13,724,837,5,ColorMaximal ColorUltra ColorEllis ColorSums ColorPackets
+14,199,245,2,ColorDuet ColorBracket
+15,508,593,5,ColorRadix ColorGoodstein ColorCarries ColorReserve ColorRadixScale
+16,451,551,4,ColorCalculus ColorNormalize ColorRealize ColorTime
+17,270,325,3,ColorCensus ColorReactor ColorReactionScale
+18,614,714,5,ColorLine ColorAlphabet ColorRich ColorFrame ColorWordSpace
+19,367,434,4,ColorLot ColorMass ColorSuite ColorRare
+20,367,419,2,ColorIdeals ColorHilbert
+21,252,298,2,ColorWire ColorIndex
+22,288,345,3,ColorStair ColorMaclagan ColorStairScale
+23,470,546,5,ColorMatch ColorMatchBudget ColorPivot ColorAlignment ColorAssemble
+24,290,348,4,ColorMortality ColorDigits ColorMatrix ColorProduct
+25,284,349,4,ColorMix ColorEstimate ColorBalance ColorSchedule
+26,371,430,3,ColorPattern ColorLayers ColorOrderScale
+27,485,554,4,ColorCanonical ColorCoordinates ColorNames ColorKeyScale
+28,380,447,3,ColorFront ColorFrontLimit ColorGrowth
+29,481,577,6,ColorRatio ColorFactors ColorFractionBound ColorPriority ColorTickets ColorFractionTime
+30,426,501,5,ColorCells ColorSignal ColorFrameStep ColorSweep ColorAck
+31,322,373,4,ColorMosaic ColorPeriod ColorOverlap ColorTiling
+32,613,706,6,ColorStone ColorIdealPoint ColorWordEllis ColorAbsorb ColorBranch ColorGrove
+33,531,610,5,ColorRigid ColorLoom ColorTag ColorFusion ColorCoarsen
+34,408,464,4,ColorBinary ColorVisit ColorSubspace ColorAxes
+35,276,322,3,ColorPipeline ColorMassTail ColorQuantile
+36,323,375,3,ColorThreshold ColorParity ColorOdd
+37,378,438,4,ColorAbelian ColorTorsion ColorRoots ColorTorsionPlay
+38,253,301,4,ColorDyadic ColorInterval ColorDenominator ColorRefine
+39,333,390,4,ColorSeries ColorBand ColorCancellation ColorTranscendence
+40,449,526,6,ColorModes ColorProject ColorCapture ColorWalsh ColorBank ColorDictionary
+41,441,523,5,ColorStacks ColorStackTower ColorDeal ColorFiniteDye ColorStackSize
+42,357,410,4,ColorRelabel ColorSymmetry ColorVariableWidth ColorRankPlay
+43,308,369,4,ColorIdentity ColorEquation ColorBook ColorDegree
+44,253,300,3,ColorIntervals ColorUnary ColorPointer
+45,218,265,3,ColorReceipts ColorCapacity ColorMassive
+46,233,271,2,ColorSand ColorOdometer
+47,267,306,3,ColorDial ColorPisano ColorReturn
+48,397,457,4,ColorBoard ColorPartite ColorDisplay ColorCrossing
+49,383,444,3,ColorCapital ColorGambler ColorBrackets
+50,556,631,5,ColorPolynomial ColorDescent ColorFocus ColorReserves ColorConstellation
+51,331,377,3,ColorSensors ColorPlotkin ColorRigidity
+52,229,269,2,ColorPlans ColorBranches
+53,351,405,3,ColorReset ColorDifferences ColorResetClock
+54,239,269,2,ColorChorus ColorBaton
+55,226,262,3,ColorRevision ColorWaiting ColorRevisionsBound
+56,279,313,3,ColorRegister ColorLedger ColorRegisterSize
+57,572,660,6,ColorBoundary ColorSubdivision ColorOrientation ColorSphere ColorChannels ColorPalette
+58,284,332,2,ColorBid ColorStake
+59,243,281,2,ColorIncidence ColorShuffle
+60,274,317,3,ColorOpen ColorBeacons ColorOpenPrice
+61,263,298,2,ColorDice ColorDiceWeights
+62,277,325,2,ColorLamps ColorGrowthWord
+63,236,270,2,ColorPrefixOrder ColorRotor
+64,267,295,2,ColorEdgeBound ColorSubcube
+65,199,229,2,ColorSignals ColorDeadlines
+66,305,357,2,ColorFlip ColorPairSizes
+67,395,446,3,ColorPosition ColorErdos ColorWindows
+68,296,338,2,ColorUnitSum ColorSylvester
+69,393,448,4,ColorWave ColorPeriodic ColorSpectrum ColorFlatten
+70,137,164,1,ColorQuotes
+71,148,170,1,ColorEdgeTour
+72,195,215,1,ColorQueue
+73,265,297,1,ColorArcDual
+74,142,163,1,ColorRulers
+75,422,477,3,ColorBorel ColorChart ColorEcho
+76,249,288,2,ColorArrowRows ColorAntipodes
+77,153,177,1,ColorTurns
+78,346,420,5,ColorDesk ColorTrials ColorAltitude ColorAscent ColorGaps
+79,97,123,1,ColorClocks
+80,280,341,3,ColorHeaps ColorBreakup ColorSummit
+81,350,415,3,ColorPorts ColorTraffic ColorCorridor
+82,258,315,3,ColorCoins ColorScaleUp ColorPromotion
+83,312,383,3,ColorPasture ColorLadders ColorEnclosure
+84,351,427,4,ColorEngines ColorFreight ColorMargins ColorRingFlow
+85,332,408,4,ColorSlots ColorBlueprints ColorCouncil ColorArboretum
+86,268,343,5,ColorExchange ColorJoint ColorNetworked ColorInfill ColorResolution
+87,293,365,4,ColorDrops ColorArchives ColorTelescope ColorThresholds
+88,308,375,3,ColorSelfTest ColorBeyondRows ColorDissent
+89,324,407,3,ColorRelative ColorDeletion ColorBranching
+90,264,334,3,ColorScripts ColorWeighing ColorInterpreted
+91,286,363,4,ColorKinds ColorCollect ColorParcels ColorAllKinds
+92,20217,22091,121,KineticWires KineticFields KineticLine ColorKinetic KineticCounting KineticEnergy KineticTrace KineticObserve KineticCodes KineticLambda KineticSwitch KineticGraphs KineticRoute KineticSolve KineticNat KineticArithmetic KineticCrown KineticClosed KineticStair KineticDuel KineticPlay KineticReport KineticFirst KineticRepeat KineticStages KineticZones KineticBounds KineticExtrema KineticVectors KineticFourth KineticLists KineticMember KineticWords KineticListOps KineticPlant KineticGarden KineticRamsey KineticClosure KineticExpressions KineticPrograms KineticBoolean KineticMachines KineticSlots KineticDecisions KineticHydras KineticRewrite KineticPairs KineticTableBase KineticTableLaws KineticClause KineticBlocks KineticRadix KineticNotations KineticSums KineticCalculus KineticReactor KineticOptions KineticFilters KineticAlphabet KineticSamples KineticIdeals KineticMatches KineticSigned KineticArithmeticZ KineticMatrices KineticPatterns KineticReaders KineticDivision KineticCells KineticMosaic KineticGrove KineticPartitions KineticSpaces KineticPipelines KineticThreshold KineticCoordinates KineticGroups KineticFractions KineticSeriesTools KineticModes KineticDeal KineticSheets KineticMove KineticRelabel KineticIdentities KineticIntervals KineticSand KineticBoards KineticCapital KineticSensors KineticPlans KineticPlanScore KineticListOrder KineticRevision KineticRegister KineticBids KineticIncidence KineticSignals KineticSchedules KineticWaiting KineticArcs KineticLineGraph KineticEcho KineticMachinesII KineticTraffic KineticEnclosures KineticTransport KineticBlueprints KineticNetwork KineticArchives KineticWeave KineticTaken KineticScript KineticKinds KineticModel KineticPackage KineticMeters KineticComplete KineticArrow KineticReach KineticVictory
+93,2581,3000,35,CensusSample CensusIncidence CensusPanel ColorSensitivity CensusCompact CensusFinite CensusSampleProof CensusCover CensusMoves CensusCharts CensusEnv CensusAbstract CensusLogic CensusAtom CensusLists EtchingModel EtchingFold EtchingProbes EtchingLookup EtchingFlow EtchingClock EtchingFocus CensusParameters CensusClass CensusArithmetic CensusPick CensusSequence CensusWires CensusClock CensusAchieved CensusRate CensusLights CensusWindow CensusBound CensusVictory
+94,3652,4185,46,HarmonicsBase HarmonicsBoxes HarmonicsParts HarmonicsNetwork ColorHarmonics HarmonicsMix HarmonicsProduct HarmonicsJoint HarmonicsSupply HarmonicsAdapt HarmonicsLinks HarmonicsCalls HarmonicsFeedback HarmonicsContext HarmonicsLogic HarmonicsKeys HarmonicsPrimitives HarmonicsParameters HarmonicsClass HarmonicsArithmetic HarmonicsPick HarmonicsSequence HarmonicsWires HarmonicsClock HarmonicsTrace FlatTags FlatWorld FlatRead FlatSimple FlatHard FlatLevels FlatMoves FlatMatch HarmonicsLengths HarmonicsAlphabet HarmonicsAtoms HarmonicsDynamics HarmonicsLayers HarmonicsCases HarmonicsSize ChimeDelay HarmonicsDelays HarmonicsPerformed ChimeHierarchy ChimeCosts ChimeVictory
+95,2040,2494,33,RooksPlacement RooksPieces RooksGame ColorRooks RooksStairs RooksShows RooksBind RooksCalc RooksRules RooksMem RooksView RooksData RooksJudge RooksExtract RooksParcel RooksKnown RooksShapes RooksSources RooksChannels RooksPanels RooksFixed RooksCommon RooksCoupled RooksWoven CadenceReturns CadenceOffsets CadenceHeight HarmonicsPrice RooksStream RooksBoard CadenceRank CadenceCost CadenceVictory
+96,1109,1329,20,DistancesGraph DistancesSheet DistancesPattern ColorDistances DistancesFinite DistancesColor DistancesLink DistancesCapture DistancesLayer DistancesImages DistancesAcross DistancesPlay SpectrumStages HarmonicsSpectrum SpectrumTests DistancesNumbers DistancesClique SpectrumGain SpectrumMeasure SpectrumVictory
+97,1757,2144,31,LocksExchange LocksObjects LocksAlgebra ColorLocks LocksPermutations LocksBound LocksCore LocksCompute LocksAnswers LocksBinder LocksDomain LocksCode LocksTests LocksNative LocksTranslation LocksGames LocksActions LocksSample LocksView LocksInk LocksColumns LocksAll LocksMatrix LocksExtend LocksOrigin LocksRare LocksBlock StrataThreshold HarmonicsStrata StrataGain StrataVictory
+98,1136,1396,25,BinderyPlan BinderyField BinderySheets BinderyDeck ColorBindery BinderySharp BinderyCost BinderyLow BinderyForm BinderyEncode BinderySee BinderyShelf BinderyFrame BinderyNative BinderyBase BinderySeed BinderyBuild BinderyAccess BinderyCatalogue BinderyEdge BinderyUpper OctaveHeight HarmonicsOctave OctaveGain OctaveVictory
+99,1347,1646,27,TicketsWords TicketsNetwork TicketsCards ColorTurnstile TicketsClasses TicketsPacks TicketsStates TicketsFeed TicketsMask TicketsMatch TicketsLine TicketsPanel TicketsCoverage TicketsDigits TicketsTables TicketsSky TicketsAcross TicketsBasics TicketsAll TicketsBatch TicketsWindow TicketsDelay TicketsMax SubstitutionDepth HarmonicsSubstitution SubstitutionGrowth SubstitutionVictory
+100,1304,1596,24,CaucusSeats CaucusPaths CaucusFields CaucusElection ColorCaucus CaucusDelete CaucusCount CaucusUpper CaucusBlocks CaucusFinite CaucusVotes CaucusSize CaucusBridge CaucusRegister CaucusLens CaucusDesk CaucusModel CaucusProfiles CaucusHouse CaucusTransfer CrescendoDepth HarmonicsCrescendo CrescendoGrowth CrescendoVictory
+101,1300,1610,25,ParityMatrix ParityKeys ParitySamples ParityRing ColorRectangles ParityPivot ParityBasis ParityRank ParitySpan ParityFinite ParityLogic ParityFusion ParitySampleMap ParityWiring ParityCoverage ParityLinks ParityFiling ParityBallot ParityCharts ParityTrace ParityWidth OrbitRules HarmonicsOrbit OrbitGrowth OrbitVictory
+102,1147,1427,24,ExchangeNet ExchangeLetters ExchangeInstruments ExchangeColours ColorWires ExchangeArcs ExchangeMantel ExchangeCut ExchangeFinite ExchangeMatch ExchangePath ExchangeCodec ExchangeTray ExchangeView ExchangeBasics ExchangeAlignment ExchangeZone ExchangeSim ExchangeConnection ExchangeTransfer ApogeeScale HarmonicsApogee ApogeeGrowth ApogeeVictory
+103,1457,1823,29,GalleryRuns GalleryAlgebra GallerySurface GalleryPigments GalleryMasks ColorGallery GalleryRanks GalleryGrid GalleryParade GalleryChoices GalleryFinite GalleryBest GalleryWorkshop GalleryCanvas GalleryPost GalleryTools GalleryConcordance GalleryRoots GalleryMatch GalleryMove GalleryTrace GalleryTwo GalleryPair GalleryExposure GallerySpan ZenithRules HarmonicsZenith ZenithGrowth ZenithVictory
+104,2273,2949,54,CanopyWalk CanopyPay CanopyNetwork CanopyPorts CanopyAddress CanopyDescent CanopyReach CanopyRace CanopyEscape CanopyElevation CanopyLevels CanopyPower CanopyReturn CanopyStages CanopySoundings CanopyPanels CanopyStarter CanopySites CanopySignals CanopyThreshold CanopyInvestment ColorCanopy CanopyBudget NovaRule HarmonicsNova NovaGrowth CanopyTile CanopyCorrespondence CanopyDictionary CanopyBasicTaps CanopyChecks CanopyInstruments CanopyMasks CanopyLayers CanopySeats CanopyProjection CanopyCapital CanopyLogic CanopyLookup CanopyRecurrence CanopyArrows CanopySize CanopyAddresses CanopyIteration CanopyScale CanopyReduction CanopyCofinal CanopyRoutes CanopyUpgrade CanopyRadius CanopyCascade CanopyDistance CanopyMargin CanopyVictory
+105,7359,8173,63,TaggedData FusionAtoms FusionKinetics FusionSpaces FusionShapes FusionVessels FusionSamples FusionChemistry ColorCoagulation FusionDominance FusionExposure FusionIngredients FusionBinding FusionLogic FusionPairs FusionChains FusionIteration FusionTrajectory FusionAssemblies FusionBranch FusionTraces FusionNetworks FusionLetters FusionWalk FusionTraversal FusionLinks FusionRouting FusionDescent FusionLadders FusionConnectors FusionInstruments FusionCombinations FusionSensors FusionDocks FusionReading FusionFixtures FusionPanel FusionGauges FusionReceivers FusionPrimer FusionColumns FusionSelectors FusionActions FusionCells FusionEdits FusionProjection FusionWiring FusionReflection FusionDescentLaws FusionCrown FusionStack FusionSimulation FusionRepetition FusionSpace FusionMargins FusionRenewal FusionPromotion FusionDecimal FusionCalibration FusionAltitude FusionVictory FusionCounts FusionShadow
+106,5762,6697,65,DovetailMachine DovetailRounds DovetailClose DovetailDecoder DovetailSlots DovetailCards DovetailMessages DovetailConstructors DovetailMedia DovetailCapacity ColorDovetail DovetailTypes DovetailForms DovetailCover DovetailCompiler DovetailApplication DovetailPayment DovetailAssembly DovetailBase DovetailBasis DovetailLists DovetailLiterals DovetailTranslation DovetailFields DovetailTests DovetailProducts DovetailFamilies DovetailLoop DovetailArrays DovetailLiteralJobs DovetailDiagonal DovetailLower DovetailMiddle DovetailUpper DovetailWiring DovetailDynamics DovetailPopulation DovetailFair DovetailRead DovetailFinal DovetailDistinct DovetailSize DovetailCoverage DovetailRank DovetailRulers DovetailVictory DovetailTables DovetailInterpreter DovetailDecision DovetailQuantifiers DovetailInversion DovetailLadder DovetailFinance DovetailHorizon DovetailSum DovetailDigits DovetailLocation DovetailScanner DovetailTime DovetailResults DovetailTurn DovetailShift DovetailPlaces DovetailAssign DovetailIndex
+107,17769,18984,71,ReturnBase ClockFields ClockNetwork ClockPalette ClockBasis ColorReturnLaw ReturnCounts ReturnCenter ReturnDigits ReturnKummer ReturnSegments ReturnPatterns ReturnJoint ReturnCompress ReturnExact ClockRead ClockAccess ClockGates ClockRules ClockInputs ClockCases ClockSockets ClockLiterals ClockPins ChartArithmetic0 ChartPorts0 ChartPorts14 ChartContainers0 ChartDevices0 ChartDevices40 ChartDevices80 ChartDevices120 ChartDevices158 ChartDevices198 ChartDevices229 ChartDevices257 ClockStock ClockValue ClockEnvironments ClockMachine ClockCalls ClockRecursions ClockAdditions ClockTypes ClockReadyRoots ClockReadyOne0 ClockReadyTwo00 ClockPools ClockTranslation ClockCensus ClockPages ClockProfiles ClockCap ClockCapCode ClockArithmetic ClockPower ClockIncrease ClockRoom ClockAllRuns ReturnMinimum ClockRare ReturnRank ReturnRates ReturnTransfer ReturnPlaces ReturnLabels ReturnExample ReturnWalk ReturnRoute ClockCount ReturnVictory

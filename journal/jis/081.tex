@@ -1,0 +1,46 @@
+\recpage{The busiest port sets the entire schedule}
+A packet needs one time slot at its input and its output simultaneously.
+Several packets can run in parallel if they share neither endpoint.
+Multiple packets may travel between the same pair of ports. A port handling
+$k$ packets forces at least $k$ slots. Does coordinating all the ports
+ever require more?
+
+\begin{method}{Insert a packet from input $u$ to output $v$}
+\inputline{A schedule for the other packets using $k$ slots, where $k$ is the maximum load}
+\outputline{A schedule including this packet with the same slot budget}
+\State Find slot $a$ free at $u$ and slot $b$ free at $v$
+\If{$a\ne b$}
+  \State Orient $b$ packets from input to output and $a$ packets in reverse
+  \State Mark $u$ and all ports reachable along these directed edges
+  \State Interchange $a$ and $b$ on packets of those slots between marked ports
+\EndIf
+\State Put the new packet in slot $b$
+\end{method}
+
+\subsection*{Why exchanging slots is safe}
+Each port has at most one incoming edge of the two chosen slots.
+The starting port has none. At every other marked port, the unique
+incoming edge comes from another marked port. Outgoing edges from
+marked ports also stay within the marked set. Thus no edge of these
+two slots crosses the boundary. The swap keeps the schedule legal.
+No edge enters $v$, so $v$ remains unmarked. The swap frees slot $b$
+at $u$ and leaves it free at $v$. Inserting one packet at a time proves
+K\H onig's edge colouring theorem~\cite{konig} for all finite bipartite
+multigraphs.
+
+\subsection*{When one switch sets the next switch's traffic}
+Label each side by all programs of depth at most $x$. Run the input
+program and then the output program on the resulting stack, starting
+at $[x]$. A single final value gives the packet count. All other cases
+give zero. A program that returns $v$ can be paired with the increment
+instruction, forcing at least $v+1$ slots.
+
+Let $f$ be the rule in Section~80. Start with $f$ as oracle and replace
+the oracle by the scheduling rule once for each index from 0 through $f(n)$.
+Each replacement raises the guaranteed level by one.
+
+\bclaim{Record 81.} At $n=A_{80}$, put $d=n+2$ and $b=\iter{J}{D_d(n)}(n)$.
+Then $d_{81}(n)=d+b+1$ and $A_{81}>\iter{J}{D_{d+b+1}(n)}(n)$.
+\cert{$A_{81}$ is \lean{eightyFirstEntry}. See \lean{Ports.konig},
+\lean{Ports.exactCost}, \lean{Levels.unfoldRoom}, \lean{Summit.beyond81}
+and \lean{eightyFirstWins}.}

@@ -1,0 +1,40 @@
+\recpage{How many patterns reconstruct a table?}
+A controller $f$ from Section~9 gives a table $H(x,y)=(-1)^{f(x\land y)}$,
+with bit streams as rows and columns. To compress it, choose a shared list
+of row patterns. Each row gets its own mixture of the patterns. How many
+patterns suffice for mean squared error at most $1/4$?
+
+\begin{method}{Worst minimum number of patterns}
+\inputline{Program budget $n$}
+\outputline{Smallest sufficient list length}
+\For{$r=0,1,2,\ldots$}
+  \ForAll{total $f$ within budget}
+    \State Test for integer functions $u_j,v_j$ and a common positive integer $d$
+    \State Require $A(x,y)=\sum_{j=1}^r u_j(x)v_j(y)$ to satisfy, for every $m\ge0$,
+    \Statex \hspace{3em}$4\sum_{x,y\in D_m}(H(x,y)-A(x,y)/d)^2\le 4^m$
+    \Statex \hspace{3em}where $D_m$ contains all $m$-bit strings padded with zeros
+  \EndFor
+  \If{all symbolic tests pass} \State \Return $r$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{An exact price for parity}
+The common prefix bound of Section~19 leaves only finitely many distinct
+rows to store. For a lower bound take parity on $m\ge2$ bits. On
+$D_m$ the resulting Walsh matrix of side $N=2^m$ satisfies
+$\sum_x\langle H_x,v\rangle^2=N\|v\|^2$.
+Doubling the side replaces two partial sums $a,b$ by $a+b,a-b$,
+doubling their total squared length.
+
+This gives a direct case of low-rank approximation~\cite{eckart}.
+Each independent direction can remove at most $N$ from the initial
+squared error $N^2$. Lean projects away a pattern $v$ by sending each
+row $u$ to $\|v\|^2u-\langle v,u\rangle v$, keeping all arithmetic
+integral. Hence $r\ge 3N/4$. Store every row except those starting
+with $11$ and return zero for those. This attains the bound even when
+the test uses a different prefix length.
+
+\bclaim{Fortieth record.} Set $n=A_{39}$ and $s=\iter{J}{M(n)}(M(n))$.
+Section~36 gives $m=s+2$, so $A_{40}\ge3\cdot2^s>\iter{J}{M(n)}(n)$.
+\cert{$A_{40}$ is \lean{fortiethEntry}. See \lean{Modes.error}, \lean{Modes.captured},
+\lean{Modes.parityCost}, \lean{Modes.barrier} and \lean{fortiethWins}.}

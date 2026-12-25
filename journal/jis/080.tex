@@ -1,0 +1,46 @@
+\recpage{A losing heap for a game of splits}
+Two players start with one heap of $h$ counters and a sealed box.
+On each turn reduce the heap by any positive amount, or open the box.
+Opening it adds three heaps with any allowed total. The player who
+opens the box chooses the split, including empty heaps. Play then
+continues as ordinary Nim. Reduce one heap at a time. Whoever cannot
+move loses. Which $h$ makes the opening player lose?
+
+\begin{method}{Find the unique losing opening}
+\inputline{An arbitrary finite set $S$ of allowed totals}
+\outputline{The losing value of $h$}
+\For{$h=0,1,2,\ldots$}
+  \If{no $v\in S$ has $v\ge h$ and $v\equiv h\pmod2$}
+    \State \Return $h$
+  \EndIf
+\EndFor
+\end{method}
+
+\subsection*{What the box can cancel}
+In ordinary Nim a position loses exactly when the bitwise exclusive
+or of the heap sizes is zero~\cite{bouton}. Changing one heap changes
+the exclusive or. If the result is nonzero, take the highest bit set
+in it and choose a heap with that bit set. Taking the exclusive or of
+that heap with the result reduces the heap and leaves zero overall.
+
+Three heaps of total $v$ can have exclusive or $h$ only if $h\le v$
+and their parities match. Both conditions suffice. Take the split
+\[
+  \left(h,\ \frac{v-h}{2},\ \frac{v-h}{2}\right).
+\]
+The equal heaps cancel. For every $h$ below the first missing value,
+opening the box can win. At the missing value any move gives the opponent
+a win. Above it, reduce to it. For $S=\{5,8\}$ the unique losing heap is 7.
+
+\subsection*{Let the answer to one game set the rules of another}
+Start with $f_0$ equal to the clock price of Section~79. Define
+$f_{j+1}(x)$ by the game above using as totals all outputs from $[x]$
+of programs of depth at most $2x$ with oracle $f_j$. Every program
+of depth at most $x$ supplies both its output and, by appending an
+increment, the next integer. The first missing value exceeds that output.
+
+\bclaim{Record 80.} With $n=A_{79}$, $A_{80}=f_n(n)>\iter{J}{D_{n+2}(n)}(n)$.
+Each of the $n$ games earns another level.
+\cert{$A_{80}$ is \lean{eightiethEntry}. See \lean{Heaps.bouton},
+\lean{Breakup.split}, \lean{Breakup.only}, \lean{Summit.floor80} and
+\lean{eightiethWins}.}

@@ -1,0 +1,204 @@
+\clearpage
+\phantomsection\label{construction105}
+\section*{What happens when two functions collide?}
+\pdfbookmark[1]{The two experiments for 105}{fusion.construction}
+A particle answers a list of samples. A sample can be a space of possible
+values, a value in a space, a pair of samples or a blank. The answer is
+itself a sample. For instance, a particle can answer every list with the
+function $n\mapsto n+1$. A reaction takes two particles and produces
+a third, which can answer lists of its own.
+
+\subsection*{A pulse has a checkable size}
+Start with two particles, one carrying each parent function. With $c$
+particles there are $c^2$ ordered pairs, including self-pairs. Every pair
+produces one new particle through each of the 262 channels. Keep repeated
+products and count them separately. New particles first participate in the
+next pulse.
+\[
+ \boxed{\quad c_0=2,\qquad c_{t+1}=c_t+262c_t^2,\qquad
+   c_1=1{,}050,\quad c_2=288{,}856{,}050.\quad}
+\]
+This counts particles. Their \emph{answers} determine the return on a collision.
+
+\subsection*{What do the channels do?}
+\noindent\begin{tabular*}{\linewidth}{@{}r@{\quad}p{.89\linewidth}@{}}
+\toprule
+16 & Read samples, form and apply functions, compare answers, test a condition
+     on a whole space or select a witness.\\
+13 & Form pairs, lists, restricted spaces and families with a field at each integer.\\
+11 & Build alternatives and labelled shapes with zero, one, two or countably many parts.\\
+34 & Repeat a step, process lists, perform arithmetic and supply basic samples.\\
+88 & At each of eight type levels, perform eleven operations on spaces and values.\\
+28 & At each of seven transitions, package a value with its type or supply a space.\\
+72 & For each of 36 pairs of levels $i\le j$, lift a value or a space from $i$ to $j$.\\
+\bottomrule
+\end{tabular*}
+
+\subsection*{From responses to an integer}
+After $n$ pulses give each particle the empty list. If its answer is a
+function $f\colon\N\to\N$ in the designated representation, add $f(n)$
+to the total $Y_n$. Every other answer contributes zero. Write $J_n(u,v)$
+for the return from the two initial functions $u,v$. For groups of size $k+1$,
+the return is $P_k(n)$. Thus
+\[
+  J_n(u,v)=2^{n+1+Y_n(u,v)},\quad P_0(n)=n+1,\qquad
+  P_{k+1}(n)=\sum_{i=0}^{k}J_n(P_i,P_{k-i}).
+\]
+The sum uses each ordered way to split $k+2$ into two positive sizes.
+Both indices on the right are smaller than $k+1$. A binary switch for
+each ordered pair of channels gives $b=2^{68{,}644}$ switch patterns.
+Only the count matters. Every channel runs in every pulse.
+\[
+ m=P_b(b),\qquad \boxed{A_{105}=P_m(m).}
+\]
+\subsection*{A calculation with no pulses}
+With $n=0$, each group still starts with two parents. Their answers
+at zero give $J_0(u,v)=2^{1+u(0)+v(0)}$. Since $P_0(0)=1$,
+\[
+   P_1(0)=2^{1+1+1}=8,\qquad
+   P_2(0)=2^{1+1+8}+2^{1+8+1}=2{,}048 .
+\]
+The two summands correspond to the ordered sizes $(1,2)$ and $(2,1)$.
+\lean{Examples105.lean} checks these values for any list of channels.
+
+\subsection*{Can this procedure print the number?}
+Both runs have finite indices. Quantification over infinite spaces and classical
+choice make this a mathematical specification. It gives no procedure
+for printing the digits. When a test admits several witnesses, the
+definition uses Lean's choice function.
+
+\cert{The standalone definition is \lean{Number105.lean}. See \lean{FusionCounts.lean}
+for the count, including \lean{firstCounts}. The separate proof begins with
+\lean{FusionDominance.lean}.}
+
+\clearpage
+\phantomsection\label{comparison105}
+\section*{How many zeros come before the first nonzero digit?}
+\pdfbookmark[1]{The decimal comparison for 105}{fusion.decimals}
+Let $a=A_{104}$. For a positive denominator $B$, the first $d$ places
+after the decimal point in $a/B$ are zero if $a\,10^d<B$. Lean checks this
+integer inequality and the corresponding division with remainder. We can
+therefore count guaranteed zeros without extracting any decimal digits.
+
+\subsection*{Why can we compare independent definitions?}
+For each pair of parent functions, the proof constructs a particle that
+returns $a$ for every list of samples. Each operation costs one pulse beyond
+the later of its two inputs. Here are three parts of the construction.
+\begin{itemize}\setlength\itemsep{1pt}\setlength\topsep{2pt}
+\item Trees and networks are represented by labelled shapes. A function
+on trees is selected by its equations at a leaf and at a fork. Induction
+on the tree proves that the solution is unique.
+\item A column stores one field at every level, with functions in the next
+field acting on values in the present one. Application and the test for
+well-founded descent are preserved at every level.
+\item The witness combines the panel, its measurements and the
+tree traversal of \hyperref[entry:104]{Section~104}. The resulting witness
+for $a$ takes at most 3,200 pulses. A constant numerical function returning
+$a$ is available within 3,202.
+\end{itemize}
+In the first experiment $b=2^{68{,}644}$ pulses suffice. The expression
+for $P_b(b)$ includes the split $(b-1,0)$. One particle in that split
+contributes $a$ to $Y_b$. Consequently $m>2^{b+a}$ and the second
+experiment can start a comparison at $a$.
+
+\subsection*{One more group can follow one more step}
+Call $f$ available if, for each parent pair, a particle present after
+$2^{128}$ pulses returns $f$ on every list of samples. This budget is used
+only in the proof. Suppose $x\le P_k(m)$ and choose any available numerical
+function $f$. The split $(k,0)$ has a parent returning $P_k$.
+Its products can take the largest of $f(0),\ldots,f(P_k(m))$ using at most
+48 extra pulses. Thus for every $j\le x$,
+\[
+           P_{k+1}(m)>2^{m+f(j)} .
+\]
+To see why, the new particle returns the function
+$t\mapsto\max_{0\le i\le P_k(t)}f(i)$. Its contribution at $m$ is at least
+$f(j)$. The extra $1$ in the exponent of the return makes the inequality strict.
+
+The choice of $f$ and $j$ may change at each step. This argument never
+requires $f$ to be increasing. It works for up to $m$ successive steps since $2^{128}+48<m$.
+
+\subsection*{Spend the last step on decimal places}
+Take $K(x)=\ar{x}{x}{x}$ from \hyperref[entry:105]{Section~105}. Starting at $a$,
+apply $K$ for $a$ steps to obtain $y$. The rule $f(j)=10^j$ is also
+available. One further step already gives $A_{105}>2^{m+10^y}$.
+The formal comparison goes further by strengthening the rule at each
+level of a hierarchy. It supplies a precision $D>y$ with
+\[
+  (a+1)(10^D+1)<A_{105},\qquad
+  \left\lfloor\frac{a\,10^d}{A_{105}}\right\rfloor=0
+  \quad(0\le d\le D).
+\]
+The fraction is strictly positive. For example, $1/200$ starts with two
+zeros after the decimal point. Here the lower bound on the count
+of zeros is itself larger than $y$.
+
+\cert{See \lean{FusionSimulation.lean}, \lean{FusionTrajectory.lean} and
+\lean{hundredFifthUniform}. The stronger $D$ is \texttt{zeros105}.
+Theorems \lean{hundredFifthSpan} and \lean{hundredFifthTruncation} give the comparison.}
+
+\clearpage
+\phantomsection\label{precision105}
+\section*{A stronger lower bound on the number of zeros}
+\pdfbookmark[1]{The stronger precision for 105}{fusion.precision}
+The elementary comparison applies the same Knuth rule each time. We can
+also strengthen a rule between applications. Write $f^{[j]}$ for $j$
+successive applications of $f$, with $f^{[0]}$ the identity. This notation
+works for a transformation of functions as well.
+
+\subsection*{Run the preceding construction on a new leaf rule}
+For any leaf rule $b$, write $r_b^\ast=I_{Q_b}$ using the construction
+on page~\pageref{rules104}. Send the entire function $b$ to a new
+function $\mathcal R(b)$, and let $b_0$ be the starting rule of Section~104.
+\[
+ \mathcal R(b)(n)=F_{r_b^\ast}\bigl(r_b^\ast(n)\bigr),\qquad
+ a=\mathcal R(b_0)(0),\qquad
+ U(x)=\bigl(\iter{\mathcal R}{x+1}(b_0)\bigr)(x).
+\]
+Starting at $b_0$, every new leaf rule exceeds its input and preserves order. The network
+that checks the Knuth recurrence on page~\pageref{comparison104} therefore
+works again. For $a\le x\le z$, the proof of \lean{beyondKnuth} gives
+\[
+                   U(z)>2^{\,\iter{K}{x}(x)} .
+\]
+
+\subsection*{Let the input choose how often to strengthen the rule}
+Set $f_0=f$ and $f_{i+1}(x)=\iter{f_i}{x}(x)$. The transformation
+$\Delta$ picks the level corresponding to its input. Next repeat
+$\Delta$ itself. Two more rounds of numerical iteration give the precision.
+\[
+\begin{aligned}
+ \Delta(f)(x)&=f_x(x), &
+ H_f(x)&=\bigl(\iter{\Delta}{x}(f)\bigr)(x),\\
+ L_f(x)&=\iter{H_f}{x}(x), &
+ S_f(x)&=\iter{L_f}{x}(x).
+\end{aligned}
+\]
+For rules larger than their inputs from $a$ onwards, suppose $f(x)<g(z)$
+whenever $a\le x\le z$. Induction preserves the strict comparison through
+positive iterations. If the right side makes extra steps, those steps
+only increase its value. The same argument at each level preserves the
+comparison through $\Delta$, $H$, $L$ and $S$. Applied to $K$ and $U$ it gives
+\[
+    y=\iter{K}{a}(a)< S_K(a) < S_U(a)=D .
+\]
+The function $L_U$ is available within the pulse budget. Choosing it for
+$a$ successive steps on page~\pageref{comparison105} proves the decimal
+estimate with this $D$. Indeed $P_a(m)$ exceeds $D$, so a final decimal
+step gives $P_{a+1}(m)>2^m 2^{10^D}$. Since $a<m$, the populations have
+room for that step. Both $2^m\ge a+1$ and $2^{10^D}\ge10^D+1$. Thus
+\[
+  \min\!\left\{A_{105}-a,\ \left\lfloor A_{105}/a\right\rfloor\right\}>10^D .
+\]
+
+\subsection*{The comparison used in Figure 1}
+The figure uses a common scale for the whole collection. At width 32,
+hold the second site in the measurement panel of Section~104 fixed at
+$x$ and vary the first. The resulting tests include an initial segment
+whose length exceeds $2^{B_{104}(x)}$ for $x\ge256$. The starting rule
+on this panel supplies the index $d_{105}(x)$ on page~\pageref{acceleration}.
+That index occurs only in a proof.
+
+\cert{See \lean{FusionRenewal.lean}, \lean{FusionPromotion.lean} and
+\lean{hundredFifthMargins} for $D$. See \lean{FusionCalibration.lean}
+and \lean{Summit.measured105} for Figure~1.}

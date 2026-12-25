@@ -1,0 +1,44 @@
+\recpage{One message for an unknown mask}
+Alice sees the data bits $x$. Bob sees a mask $y$ telling him which
+positions to keep. Both know a total controller $f$ of Section~9 and a
+uniformly random seed $s$. Alice sends one message without seeing the
+mask. Bob must report $f(x\land y)$, with error at most $1/8$ on
+\emph{each} input pair. The mask sets unselected bits to zero.
+
+\begin{method}{Smallest sufficient one-way message budget}
+\inputline{Controller budget $n$}
+\outputline{Worst-case number $B_{\rm msg}(n)$ of message bits}
+\For{$b=0,1,\ldots$}
+  \State For each distinct $f$ in budget test whether some $K>0$ and functions $E,D$ satisfy
+  \Statex \hspace{2em}$E(s,x)<2^b$ and
+  $8\,|\{s<K:D(s,E(s,x),y)=f(x\land y)\}|\ge 7K$
+  for all $x,y$
+  \If{every $f$ passes} \State \Return $b$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{Why guessing a single position is expensive}
+Sending the common prefix of Section~19 always suffices. In the other
+direction, consider a controller taking the OR of at least $m=8k$ bits.
+By masking all but one position, Bob can ask for any of the first $m$
+bits. This is the one-way indexing problem~\cite{index}.
+
+Fix a seed and a message. Bob's replies to the $m$ possible queries
+form one predicted string. Give each true string weight $2^r$, where $r$
+counts its matches with the prediction. The sum over all strings is
+$3^m$, since a match contributes a factor of two and a miss a factor of
+one. Even using all possible messages the sum is at most $2^b3^m$.
+
+For each true string the mean number of matches over seeds is at least
+$7k$. The inequality $(r+1-7k)2^{7k}\le2^r$ gives mean weight at least
+$2^{7k}$. Summing over true strings and comparing the same totals yields
+\[
+  2^{8k}2^{7k}\le 2^b3^{8k},\qquad
+  2^{2k}\le(2^{15}/3^8)^k\le 2^b,\qquad b\ge 2k .
+\]
+\bclaim{Twenty-first record.} Put $n=A_{20}$ and $s=M(n)$.
+Section~9 supplies a window of at least $8\iter{J}{s}(n)$ positions,
+since $s\ge n^2$ and $J$ preserves an eightfold separation.
+Thus $A_{21}=B_{\rm msg}(n)>\iter{J}{s}(n)$.
+\cert{$A_{21}$ is \lean{twentyFirstEntry}. See \lean{Wire.allVotes},
+\lean{Wire.convex}, \lean{Wire.index}, \lean{Wire.lower} and \lean{twentyFirstWins}.}

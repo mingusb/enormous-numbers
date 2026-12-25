@@ -1,0 +1,43 @@
+\recpage{Shortest routes around three pegs}
+A disk may move only clockwise, from red to blue to gold to red.
+Lift only the top disk of a peg and never put a larger disk on a
+smaller one. The record is the shortest route from a complete red
+stack to a complete gold stack. We solve Atkinson's cyclic puzzle~\cite{cyclic}
+from \emph{every} legal position to any chosen peg.
+
+\begin{method}{Gather the disks on a target peg}
+\inputline{Locations of all disks, listed largest first, and target peg $g$}
+\outputline{An optimal sequence of legal moves}
+\If{the list is empty} \State \Return \EndIf
+\State Let $a$ hold the largest disk and let $b,c$ follow $a$ clockwise
+\If{$g=a$} \State Gather the smaller disks on $a$ and return \EndIf
+\State Gather the smaller disks on $c$ and move the largest to $b$
+\If{$g=c$}
+  \State Gather the smaller disks on $a$ and move the largest to $c$
+\EndIf
+\State Gather the smaller disks on $g$
+\end{method}
+
+\subsection*{A lower bound even for routes that go the long way round}
+Call the length of this prescription $C$. Starting from a full stack
+of $d$ disks, denote its lengths for one and two clockwise positions
+by $u_d$ and $v_d$. Counting the recursive calls gives
+\[
+ u_0=v_0=0,\qquad u_{d+1}=2v_d+1,\qquad v_{d+1}=2v_d+u_d+2.
+\]
+
+Any legal move decreases $C$ by at most one. For a smaller disk
+this follows by induction because the first recursive target is
+unchanged. When the largest disk moves from $a$ to $b$, all others
+must be at $c$. With target $b$ or $c$ the move is exactly the
+prescribed next move. With target $a$, the smaller disks started
+one step around the circle from their destination, and now the
+largest must return as well. The cost increases.
+
+Since $C$ ends at zero, every route requires at least $C$ moves.
+The algorithm attains equality.
+
+\bclaim{Seventy-seventh record.} For $n=A_{76}$, let $d$ be the value
+of Section~75 at $n$. Then $A_{77}=v_d\ge d>\iter{J}{Y(n)}(n)$.
+\cert{$A_{77}$ is \lean{seventySeventhEntry}. See \lean{CircuitTowers.drop},
+\lean{CircuitTowers.attain}, \lean{CircuitTowers.optimal} and \lean{seventySeventhWins}.}

@@ -1,0 +1,177 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[sc]{mathpazo}
+\usepackage[scaled=.91]{helvet}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage[letterpaper,left=1.02in,right=1.02in,top=.99in,bottom=.96in,
+  headheight=15pt,headsep=16pt,footskip=29pt]{geometry}
+
+\usepackage{xcolor,titlesec,fancyhdr}
+\usepackage{tikz}
+\usepackage{fvextra}
+\newcommand{\lcsize}{\fontsize{8.05}{9.55}\selectfont}
+\fvset{fontsize=\lcsize,breaklines=true,breakafter={\ },breaksymbolleft={},
+  breakindent=5pt,baselinestretch=1,tabsize=2}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
+\DeclareUnicodeCharacter{2200}{\ensuremath{\forall}}
+\DeclareUnicodeCharacter{2203}{\ensuremath{\exists}}
+\DeclareUnicodeCharacter{2208}{\ensuremath{\in}}
+\DeclareUnicodeCharacter{2209}{\ensuremath{\notin}}
+\DeclareUnicodeCharacter{2227}{\ensuremath{\land}}
+\DeclareUnicodeCharacter{2228}{\ensuremath{\lor}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+\DeclareUnicodeCharacter{2260}{\ensuremath{\neq}}
+\DeclareUnicodeCharacter{27E8}{\ensuremath{\langle}}
+\DeclareUnicodeCharacter{27E9}{\ensuremath{\rangle}}
+\DeclareUnicodeCharacter{00AC}{\ensuremath{\lnot}}
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\DeclareUnicodeCharacter{2218}{\ensuremath{\circ}}
+\DeclareUnicodeCharacter{21D2}{\ensuremath{\Rightarrow}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\usepackage[bookmarksopen=false,pdfencoding=auto,psdextra]{hyperref}
+\DeclareUnicodeCharacter{2194}{\ensuremath{\leftrightarrow}}
+\DeclareUnicodeCharacter{2286}{\ensuremath{\subseteq}}
+\DeclareUnicodeCharacter{22A2}{\ensuremath{\vdash}}
+\DeclareUnicodeCharacter{25B8}{\ensuremath{\triangleright}}
+\DeclareUnicodeCharacter{2295}{\ensuremath{\oplus}}
+\DeclareUnicodeCharacter{2205}{\ensuremath{\varnothing}}
+\DeclareUnicodeCharacter{222A}{\ensuremath{\cup}}
+\DeclareUnicodeCharacter{2229}{\ensuremath{\cap}}
+\DeclareUnicodeCharacter{2211}{\ensuremath{\sum}}
+\DeclareUnicodeCharacter{03B2}{\ensuremath{\beta}}
+\DeclareUnicodeCharacter{03B3}{\ensuremath{\gamma}}
+\DeclareUnicodeCharacter{03B4}{\ensuremath{\delta}}
+\DeclareUnicodeCharacter{03B5}{\ensuremath{\varepsilon}}
+\DeclareUnicodeCharacter{03B8}{\ensuremath{\theta}}
+\DeclareUnicodeCharacter{2B1D}{\ensuremath{\cdot}}
+\DeclareUnicodeCharacter{209C}{\ensuremath{_{\mathrm{t}}}}
+\DeclareUnicodeCharacter{22C5}{\ensuremath{\cdot}}
+\DeclareUnicodeCharacter{00B7}{\ensuremath{\cdot}}
+\DeclareUnicodeCharacter{2243}{\ensuremath{\simeq}}
+\DeclareUnicodeCharacter{221E}{\ensuremath{\infty}}
+\DeclareUnicodeCharacter{2115}{\ensuremath{\mathbb N}}
+\DeclareUnicodeCharacter{03BB}{\ensuremath{\lambda}}
+\DeclareUnicodeCharacter{220F}{\ensuremath{\prod}}
+\DeclareUnicodeCharacter{2223}{\ensuremath{\mid}}
+\DeclareUnicodeCharacter{2261}{\ensuremath{\equiv}}
+\DeclareUnicodeCharacter{2080}{\ensuremath{_{0}}}
+\DeclareUnicodeCharacter{2081}{\ensuremath{_{1}}}
+\DeclareUnicodeCharacter{2082}{\ensuremath{_{2}}}
+\DeclareUnicodeCharacter{2083}{\ensuremath{_{3}}}
+\DeclareUnicodeCharacter{2084}{\ensuremath{_{4}}}
+\DeclareUnicodeCharacter{2085}{\ensuremath{_{5}}}
+\DeclareUnicodeCharacter{2086}{\ensuremath{_{6}}}
+\DeclareUnicodeCharacter{2087}{\ensuremath{_{7}}}
+\DeclareUnicodeCharacter{2088}{\ensuremath{_{8}}}
+\DeclareUnicodeCharacter{2089}{\ensuremath{_{9}}}
+\input{edition}
+\input{linecounts}
+\input{paperdates}
+\definecolor{paperink}{HTML}{6635AD}
+\definecolor{ink}{RGB}{18,34,44}
+\definecolor{mute}{RGB}{56,78,89}
+\definecolor{link}{RGB}{14,71,97}
+\hypersetup{pdftitle={Enormous finite numbers in Lean},
+  pdfauthor={Brian Mingus},colorlinks=true,linkcolor=link,citecolor=link,urlcolor=link}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{1.3pt}
+\setlength{\intextsep}{6pt plus 1pt minus 1pt}
+\setlength{\abovedisplayskip}{7pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{7pt plus 2pt minus 2pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{6pt}
+\setlength{\emergencystretch}{12pt}
+\linespread{1.045}
+\newcommand{\run}[1]{{\sffamily\fontsize{8.6}{11}\selectfont\color{mute}\MakeUppercase{#1}}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\run{Enormous finite numbers in Lean}}
+\fancyhead[R]{\run{B. Mingus}}
+\fancyfoot[L]{\run{Cognatory\quad/\quad Research note\quad\textperiodcentered\quad \editiondate}}
+\fancyfoot[R]{\sffamily\small\thepage}
+\renewcommand{\headrulewidth}{.36pt}
+\fancypagestyle{opening}{\fancyhead[L]{\run{Cognatory\quad/\quad Formal mathematics}}
+  \fancyhead[R]{\run{\totalrecords\ verified records}}}
+\fancypagestyle{record}{\fancyhead[R]{\sffamily\footnotesize
+  \color{paperink}Related paper\enspace\textperiodcentered\enspace\csname related\thesection\endcsname}}
+\titleformat{\section}{\color{ink}\Large\bfseries}{\thesection.}{.55em}{}
+\titlespacing*{\section}{0pt}{2pt}{7pt}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt minus 1pt}{2pt}
+\newcounter{jismethod}
+\newcounter{algline}
+\newlength{\algorithmicindent}
+\setlength{\algorithmicindent}{1.35em}
+\newlength{\jisindent}
+\makeatletter
+\newcommand{\alg@start}[1][1]{%
+  \par\noindent\hangindent=\dimexpr2.15em+\jisindent\relax\hangafter=1%
+  \ifnum#1=1\relax\stepcounter{algline}\makebox[1.6em][r]{\scriptsize\sffamily\color{mute}\arabic{algline}}\hspace{0.55em}\else\makebox[2.15em][l]{}\fi
+  \hspace*{\jisindent}\ignorespaces}
+\newcommand{\State}{\alg@start[1]}
+\newcommand{\Statex}{\alg@start[0]}
+\newcommand{\If}[1]{\alg@start[1]\textbf{if} #1 \textbf{then}\addtolength{\jisindent}{\algorithmicindent}}
+\newcommand{\EndIf}{\addtolength{\jisindent}{-\algorithmicindent}\alg@start[1]\textbf{end if}}
+\newcommand{\For}[1]{\alg@start[1]\textbf{for} #1 \textbf{do}\addtolength{\jisindent}{\algorithmicindent}}
+\newcommand{\ForAll}[1]{\alg@start[1]\textbf{for all} #1 \textbf{do}\addtolength{\jisindent}{\algorithmicindent}}
+\newcommand{\EndFor}{\addtolength{\jisindent}{-\algorithmicindent}\alg@start[1]\textbf{end for}}
+\newcommand{\While}[1]{\alg@start[1]\textbf{while} #1 \textbf{do}\addtolength{\jisindent}{\algorithmicindent}}
+\newcommand{\EndWhile}{\addtolength{\jisindent}{-\algorithmicindent}\alg@start[1]\textbf{end while}}
+\newcommand{\Loop}{\alg@start[1]\textbf{loop}\addtolength{\jisindent}{\algorithmicindent}}
+\newcommand{\EndLoop}{\addtolength{\jisindent}{-\algorithmicindent}\alg@start[1]\textbf{end loop}}
+\newcommand{\Repeat}{\alg@start[1]\textbf{repeat}\addtolength{\jisindent}{\algorithmicindent}}
+\newcommand{\Until}[1]{\addtolength{\jisindent}{-\algorithmicindent}\alg@start[1]\textbf{until} #1}
+\newcommand{\Function}[2]{\alg@start[1]\textbf{function} \textsc{#1}(#2)\addtolength{\jisindent}{\algorithmicindent}}
+\newcommand{\EndFunction}{\addtolength{\jisindent}{-\algorithmicindent}\alg@start[1]\textbf{end function}}
+\makeatother
+\newcommand{\Call}[2]{\textsc{#1}(#2)}
+\newcommand{\Return}{\textbf{return}\ }
+\newcommand{\Comment}[1]{\hfill{\footnotesize\color{mute}\(\triangleright\) #1}}
+\newcommand{\Require}{\par\noindent\textbf{Input}}
+\newcommand{\Ensure}{\par\noindent\textbf{Output}}
+\newcommand{\inputline}[1]{\Require\quad #1\par}
+\newcommand{\outputline}[1]{\Ensure\quad #1\par}
+\newenvironment{method}[1]{%
+  \par\medskip\refstepcounter{jismethod}\setcounter{algline}{0}\setlength{\jisindent}{0pt}%
+  \noindent\rule{\linewidth}{.6pt}\par\vspace{2pt}%
+  \noindent\textbf{Algorithm~\thejismethod}\enspace #1\par\vspace{2pt}%
+  \noindent\rule{\linewidth}{.35pt}\par\vspace{3pt}%
+  \begingroup\fontsize{9.45}{10.8}\selectfont\setlength{\parskip}{0pt}}{%
+  \par\endgroup\par\vspace{2pt}\noindent\rule{\linewidth}{.45pt}\par
+  \vspace{1pt}\noindent{\sffamily\bfseries\footnotesize\color{mute}LEAN 4\quad
+  \normalfont\footnotesize Definitions from the checked source\hfill
+  \sffamily\bfseries\csname recordlines\thesection\endcsname\ Lean code lines in this record}\par\nobreak
+  \begingroup\setlength{\topsep}{1pt}\setlength{\partopsep}{0pt}\setlength{\parskip}{0pt}
+    \input{code-\thesection}\par\vspace{0pt}
+  \endgroup
+  \noindent{\color{mute}\rule{\linewidth}{.4pt}}\par}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\iter}[2]{#1^{[#2]}}
+\newcommand{\named}[1]{\textup{\textsc{#1}}}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\cert}[1]{\par\vfill\begingroup\noindent\color{mute}\rule{\linewidth}{.38pt}\par
+  \noindent\raggedright\small\textbf{Lean}\quad #1\par\endgroup}
+\newcommand{\recpage}[1]{\clearpage\section{#1}\label{entry:\thesection}\thispagestyle{record}}
+\newcommand{\bclaim}[1]{\par\smallskip\noindent\textbf{#1}\enspace}
+\newcommand{\prev}{A_{j-1}}
+\newcommand{\terms}[1]{\langle #1\rangle}
+\newcommand{\ar}[3]{#1\mathbin{\uparrow^{#2}}#3}
+\newcommand{\Inc}{\mathrel{\preccurlyeq}}
+\newcommand{\emptyword}{\varepsilon}
+\numberwithin{equation}{section}
+\begin{document}
+\input{overview}
+\linespread{1}\fontsize{10.3}{12.1}\selectfont
+\input{entries}
+\small\input{finale}
+\input{coagulation}
+\input{universal}
+\input{returns}
+\input{acceleration}
+\input{references}
+\end{document}

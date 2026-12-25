@@ -1,0 +1,317 @@
+\clearpage
+\phantomsection\label{read106}
+\section*{Reading 29 bits of history}
+\pdfbookmark[1]{Reading the dovetailer}{dovetail.read}
+Imagine running a list of programs in order. If the first runs forever, the
+second never starts. \emph{Dovetailing} gives every program a turn even if
+none of the others finish~\cite{dovetail}. The integer in
+\hyperref[entry:106]{Section~106} keeps the results of every turn.
+
+\subsection*{One job in the list}
+A job consists of a table with $q$ states and an input word of length $\ell$.
+Write the word on a tape that extends in both directions. Every other cell
+contains zero. Start in state zero at the first cell of the word, or on a
+blank cell for empty input. Each state has one instruction for each bit.
+An instruction halts, or writes a bit, moves one cell and enters a state.
+The table with no states halts on its first step.
+
+\subsection*{Why are there 28 jobs in round two?}
+Cost is $q+\ell$. A state has $1+4q$ choices for each of its two instructions.
+Order new jobs by $q$, then by the table in state order, then by input.
+Use lexicographic order, with zero before one. In each table read the
+zero instruction first. Put halt first, then sort moves by destination,
+written bit and direction, with left before right.
+\[
+  \underbrace{\sum_{q=0}^n(1+4q)^{2q}\,2^{n-q}}_{\text{new jobs of cost }n}
+  \qquad\qquad
+  \underbrace{1}_{\text{already present}}+
+  \underbrace{2}_{q=0,\ \ell=1}+
+  \underbrace{25}_{q=1,\ \ell=0}=28.
+\]
+\noindent\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+Round & New jobs & All jobs & Halted so far & Still running & History bits\\
+\midrule
+1 & 1 & 1 & 1 & 0 & 1\\
+2 & 27 & 28 & 8 & 20 & 29\\
+3 & 6,615 & 6,643 & 751 & 5,892 & 6,672\\
+\bottomrule
+\end{tabular*}
+
+\subsection*{A complete miniature record}
+Take $W=2$ for this example. Every protected job has cost zero or one.
+The three jobs with empty tables halt. Five one-state tables halt on a
+zero. The other twenty write a bit and move onto a fresh zero. They repeat
+the same move forever. So the last protected halt occurs in round two.
+
+\begin{center}
+\begin{tikzpicture}[x=14pt,y=14pt,inner sep=0pt,font=\sffamily\small]
+\definecolor{never}{HTML}{DCE9EF}
+\definecolor{done}{HTML}{00675B}
+\definecolor{oldbit}{HTML}{6635AD}
+\foreach \i in {0,...,28}{
+  \ifnum\i=28\def\col{oldbit}\def\digit{1}\def\fg{white}
+  \else\ifnum\i<8\def\col{done}\def\digit{1}\def\fg{white}
+  \else\def\col{never}\def\digit{0}\def\fg{ink}\fi\fi
+  \fill[\col] (28-\i+.035,0) rectangle (29-\i-.035,1.13);
+  \node[text=\fg,font=\ttfamily\bfseries] at (28.5-\i,.56) {\digit};
+}
+\node[anchor=west,text=oldbit,font=\sffamily\bfseries\footnotesize] at (0,2.15) {Round 1};
+\draw[oldbit] (.5,1.19) -- (.5,1.72);
+\node[text=ink,font=\sffamily\bfseries\footnotesize] at (11,2.15) {20 still running};
+\node[text=done,font=\sffamily\bfseries\footnotesize] at (25,2.15) {8 halted};
+\draw[ink] (1.08,1.29) -- (1.08,1.57) -- (20.92,1.57) -- (20.92,1.29);
+\draw[done] (21.08,1.29) -- (21.08,1.57) -- (28.92,1.57) -- (28.92,1.29);
+\foreach \i in {28,23,7,3,0}{
+ \draw[mute] (28.5-\i,-.07) -- (28.5-\i,-.35);
+ \node[text=mute,font=\sffamily\footnotesize] at (28.5-\i,-.78) {\i};
+}
+\node[text=mute,font=\sffamily\footnotesize] at (13,-.78) {Bit position};
+\end{tikzpicture}
+\end{center}
+\noindent\textbf{Figure 2.}\enspace
+Read from the right, starting at bit zero. Bit 3 belongs to a machine that
+halts on either symbol. Machine 23 writes a one on a zero and moves right.
+The single old bit at the far left is the entire first round.
+\[
+         2^{28}+\sum_{i=0}^{7}2^i=2^{28}+255=\boxed{268{,}435{,}711}.
+\]
+
+\subsection*{Why position 23?}
+Three jobs precede the one-state tables. Each of the five possible
+instructions on zero is followed in turn by all five instructions on
+one. Writing one and moving right is choice 4, counting from zero.
+Halting is choice 0. This gives $3+4\cdot5+0=23$. A reader needs only the
+job and the stored integer to look up its bit.
+
+\cert{\lean{Examples106.lean} proves \lean{exampleValue} and checks the
+address and decoded result of every job in the first three rounds against
+direct simulation. \lean{hundredSixthCount} proves the counting rule.}
+
+\clearpage
+\phantomsection\label{width106}
+\section*{When does a zero mean forever?}
+\pdfbookmark[1]{Width, stopping round and reader}{dovetail.width}
+The 29-bit example on page~\pageref{read106} settles every job of cost below
+two. In round three, a new job has two states and an empty input. Its
+first instruction moves left into the second state. Its next instruction
+halts. At the end of round three, bit 5,185 is zero. One round later the
+same bit is one. A stopping rule must account for such late changes.
+
+\subsection*{How many jobs get a final answer?}
+Set a width $W$. Protect \emph{all} jobs of cost strictly below $W$.
+The number of jobs can be much larger than $W$. For instance, $W=2$
+protects 28 jobs. To choose the actual width, use a separate language
+whose programs request natural numbers. Each program occupies exactly
+$2^{32}$ instruction slots. A do-nothing instruction fills unused slots.
+
+Begin with a fixed list of data types, including natural numbers, truth
+values and tagged data. Perform 32 expansions. Each keeps the available
+types, forms lists of their elements and adds function types between them.
+This gives a finite list of types, though the types themselves can be
+infinite. Instructions manipulate a stack, form and apply functions,
+operate on numbers, lists and trees, test propositions and select witnesses.
+The full instruction list $\Sigma$ is \texttt{Code.alphabet} in \lean{Number106.lean}.
+
+Interpret each instruction word $s$ from an empty stack. Read the top item in
+the empty environment. Its request $v(s)$ is the resulting natural number,
+or zero if no natural number is returned. Count each sequence of instruction
+positions once, including repeated operations. Set
+\[
+ \boxed{\qquad m=2^{32},\qquad W=1+\sum_{s\in\Sigma^m}v(s).\qquad}
+\]
+Thus one word requesting $x$ guarantees coverage through cost $x$.
+The binary machines being timed have no access to the allocation language.
+
+\subsection*{How long must the simulation run?}
+A job $p$ of cost $c$ receives its $t$th step at round $c+t$ if it has
+not already halted. For each halting job write $\tau(p)$ for its first
+halting step. All protected jobs have arrived by round $W$. The last
+protected halt fixes the only other deadline.
+\[
+ F(W)=\max\left(\{W\}\cup
+   \{c(p)+\tau(p):c(p)<W,\ p\text{ halts}\}\right).
+\]
+There are only finitely many jobs in this maximum. At round $F(W)$
+a zero in a protected slot means the job runs forever. At every earlier
+round $r\ge W$ at least one protected zero will change to one.
+The width uses classical choice and the deadline quantifies over halting.
+Neither is needed to run a prescribed finite number of rounds.
+
+\subsection*{How does the reader recover a time?}
+Count the jobs in earlier groups and read the table and input as digits in
+their respective alphabets. This gives the position $i$ of the job.
+The first row is a single one, so the bit length $L$ of the integer gives
+the length of the entire history. Let $L_j$ be the length through round $j$.
+For a job of cost $c$, look up step $t$ at the following bit, counting from zero.
+\[
+     \text{position}(t)=i+\max\{0,L-L_{c+t}\}.
+\]
+The maximum repeats the last observation if the requested row lies
+beyond the snapshot. By round $r$, the empty tables alone account for
+$2^r-1$ slots. Thus $r\le\lfloor\log_2(L+1)\rfloor$. A halted job stays
+halted, so a reader who sees a one can find the first one by bisection
+between step one and this upper bound.
+
+\cert{See \lean{hundredSixthSchedule} for the slots, \lean{hundredSixthFirst}
+and \lean{hundredSixthTight} for the stopping rule, and \lean{hundredSixthTime}
+for the first halt. Neither the reader nor the scheduler uses an earlier record.}
+
+\clearpage
+\phantomsection\label{sum106}
+\section*{How small is the sum of the first 105 records?}
+\pdfbookmark[1]{The sum of the earlier numbers}{dovetail.compare}
+Let $a=A_{105}$ and $S=A_1+\cdots+A_{105}$. To estimate the fraction
+$S/A_{106}$, we first build a large \emph{lower bound} on the width of
+the simulation. The previous records enter only here.
+The key observation is that one allocation program can specify the
+settling round of a smaller simulation.
+
+\subsection*{Use a waiting time as the next size limit}
+Begin at $a$. Replace the current number $x$ by two copies of $x$
+with $x$ Knuth arrows between them. Repeat $a$ times and call the result $y$.
+Now use waiting times in place of arrows. Let $B_0(n)$ be the earliest
+settling round for jobs of cost at most $n$. The running-time form of the
+Busy Beaver problem~\cite{rado,frontier} starts on blank tape. Here the
+jobs include finite inputs and the clock includes each job's arrival time.
+\[
+ K(x)=\ar{x}{x}{x},\qquad y=\iter{K}{a}(a),\qquad
+ B_0(n)=F(n+1),\qquad B_{j+1}(n)=\iter{B_j}{n}(n).
+\]
+For instance, $B_1(3)$ waits for the jobs of cost through three to settle.
+It uses that round as a new cost limit, then uses the next settling round
+as a cost limit once more. In $B_y(y)$ even the number of levels is $y$.
+\[
+  \boxed{\qquad D=B_y(y),\qquad X=105a\cdot10^{D+1}.\qquad}
+\]
+The function $B_0$ is nondecreasing because a larger limit
+retains all earlier jobs. Since $B_0(n)>n$, each level on a positive
+input is at least as large as the base level. Thus $D\ge B_0(a)$.
+
+\subsection*{Why must a program request at least this much?}
+Lean tracks the length of an instruction word as it proves what the
+word returns. It compiles the population calculation of
+\hyperref[entry:105]{Section~105} into at most 6,717 instructions. For the clock,
+three functions give each instruction's destination, written bit and
+direction. A destination outside the table means halt. Every legal
+table has this representation. A bounded interpreter performs exactly
+the same steps as the scheduler.
+
+How can such a short word describe an unbounded wait? Let $H(p,t)$
+mean that job $p$ has halted by its $t$th step. To obtain $B_0(n)$,
+select the least round $r\ge n+1$ satisfying
+\[
+ \forall p\ \text{of cost at most }n,\quad
+      (\exists t\ H(p,t))\ \Longrightarrow\ H(p,r-c(p)).
+\]
+The allocation language tests a universal statement by comparing a
+predicate with the constant true function. This uses classical equality
+of functions over an infinite domain. The instruction count measures
+description length. It gives no running-time bound for computing $B_0$.
+
+Lean checks the test against the original clock. Combining the clock
+with iteration and arithmetic gives a word of 8,298 instructions
+requesting exactly $X$. Padding preserves its answer, so the width on
+page~\pageref{width106} satisfies $W>X$.
+
+\subsection*{From one word to all 105 records}
+The final history has at least $2^X+1$ bits, since even the empty table
+admits every binary input of length $X$, and the first round contributes
+a leading one. It follows that
+\[
+  0<S\cdot10^{D+1}\le X<2^{2^X}\le A_{106},
+  \qquad \left\lfloor\frac{10^d S}{A_{106}}\right\rfloor=0
+      \quad(0\le d\le D+1).
+\]
+The sum remains positive. At every one of these decimal precisions its
+fraction of the new record truncates to zero. The same bound on $W$
+guarantees exact answers for every job of cost at most $X$.
+
+\cert{See \lean{hundredSixthFunding}, \lean{hundredSixthDelay},
+\lean{hundredSixthScale} and \lean{StrictOrder.total106}.
+The independent comparison in Figure~1 is \lean{Summit.measured106}.}
+
+\clearpage
+\phantomsection\label{places106}
+\section*{A distinct zero for every job and word}
+\pdfbookmark[1]{Assigning individual zeros}{dovetail.places}
+How many digits would hide the entire sum? Let $P$ count the
+jobs of cost below $W$ and let $F$ be the final round. Take any one
+of the $P$ jobs. Write down $F$ symbols, choosing each from $0$ through $F-1$.
+Pair the job with this word. Lean assigns every such pair a different
+decimal place in the fraction on page~\pageref{sum106}. All those digits are zero.
+\[
+   \boxed{\qquad N=P F^F,\qquad 0<\frac{A_1+\cdots+A_{105}}{A_{106}}<10^{-N}.\qquad}
+\]
+Even the words that could never occur as observations get a place.
+The following argument explains where so many places come from.
+
+\subsection*{A two-state machine forces at least $2W$ rounds}
+We know $W\ge4$. Give the machine $n=W-3$ ones. In state zero it
+walks right across the ones. At the first zero it steps left and enters
+state one. If it sees a one there, it erases it, steps right and returns
+to state zero. If it sees a zero there, it halts.
+
+\begin{center}
+\begin{tikzpicture}[x=1pt,y=1pt,inner sep=0pt,font=\sffamily\small]
+\definecolor{seen}{HTML}{00675B}
+\definecolor{pale}{HTML}{E3EFF0}
+\foreach \i/\stepno/\s/\a/\b/\cur in {0/n/0/1/0/1,1/n+1/1/1/0/0,2/n+2/0/0/0/1,3/n+3/1/0/0/0}{
+  \begin{scope}[xshift={\i*89pt}]
+    \node at (19,34) {Step $\stepno$};
+    \foreach \j/\v in {0/\a,1/\b}{
+      \ifnum\j=\cur\def\fg{white}\def\bg{seen}\else\def\fg{ink}\def\bg{pale}\fi
+      \fill[\bg] (20*\j,1) rectangle (20*\j+19,20);
+      \node[text=\fg,font=\ttfamily\bfseries] at (20*\j+9.5,10.5) {\v};
+    }
+    \node[text=mute,font=\sffamily\footnotesize] at (19,-11) {State \s};
+    \draw[->,mute,line width=.75pt] (46,10) -- (79,10);
+  \end{scope}
+}
+\node at (373,34) {Step $n+4$};
+\node[text=seen,font=\sffamily\bfseries] at (373,10) {Halt};
+\end{tikzpicture}
+\end{center}
+\noindent\textbf{Figure 3.}\enspace
+The two cells are the last input bit and its blank neighbour. Green
+marks the cell under the head after each step. The job costs $n+2=W-1$.
+It first halts at step $n+4$, so the stopping round is at least
+$(n+2)+(n+4)=2W$.
+
+\smallskip
+\noindent\textbf{Try it on three ones.}\enspace
+The machine joins in round 6. In round 11, bit 6,990,316,408 is zero.
+In round 12 the bit becomes one. The
+\href{https://github.com/mingusb/enormous-numbers/blob/record-106/Watch106.lean}{Lean viewer}
+computes this single bit without simulating the billions of earlier jobs.
+\href{https://github.com/mingusb/enormous-numbers/blob/record-106/checks/WatchProof.lean}{Two proofs}
+show that the bit and first halting time agree with the complete history
+for every valid job after admission.
+
+\subsection*{Count just the last row}
+Put $k=F-W$. Then $2k\ge F$. In the count on page~\pageref{read106},
+shift each group of $q$-state machines to $q+k$ states, keeping the input
+length. The new cost is still below $F$. Each old instruction keeps at
+least as many choices, and each of the $2k$ added instructions has at
+least $4k+1$ choices. Distinct groups stay distinct. Thus the last row has
+at least
+\[
+  P(4k+1)^{2k}\ \ge\ P(2F)^F\ =\ 2^F N\ \ge\ 16N
+\]
+bits. The first round contributes the leading one. Page~\pageref{sum106}
+gives $S\le X<W$ and empty tables alone give $P\ge 2^W-1\ge W$.
+Thus $S<N$.
+Consequently
+\[
+  S\cdot 10^N < 2^N\,16^N = 2^{5N}\le 2^{16N-1}\le A_{106}.
+\]
+
+\subsection*{Which zero belongs to which pair?}
+Number the jobs from zero. Interpret the word as a base-$F$ integer $v$.
+For job $i$, choose decimal place $1+i F^F+v$ after the point. Every
+pair lies within the first $N$ places and the quotient and remainder
+recover $i$ and $v$ from the place minus one.
+
+\cert{See \lean{Dovetail.twice}, \lean{manyCopies} and \lean{ticketUnique}.
+In \lean{TreeColors.StrictOrder}, \lean{places106} checks the decimal digits of
+the actual sum and \lean{separate106} checks that their positions are distinct.}

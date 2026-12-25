@@ -1,0 +1,43 @@
+\recpage{The degree of a sign test}
+A polynomial can answer a yes-or-no question by the sign of its value.
+Require a positive value for yes and a negative value for no. With
+arbitrary integer coefficients and access to any finite set of input
+bits, how low can we make the total degree?
+
+\begin{method}{Worst minimum threshold degree}
+\inputline{Budget $n\ge2$ for each of the two programs in Section~9}
+\outputline{Largest minimum degree $D(n)$}
+\State $d\gets0$
+\ForAll{pairs within budget that halt on every infinite bit stream}
+  \State Let $f$ denote the answer function of the pair
+  \State $d\gets\max(d,\min\{\deg P:\forall x,\ (2f(x)-1)P(x)>0\})$
+\EndFor
+\State \Return $d$ \Comment{The tests over all streams are symbolic}
+\end{method}
+
+\subsection*{A polynomial always exists}
+Take a finite query tree from Section~9. Put $-1$ and $1$ at the
+leaves. At a query of bit $x_i$ combine the left and right polynomials
+as $P_0+x_i(P_1-P_0)$. The degree cannot exceed the tree height.
+
+\subsection*{A program that forces the full degree}
+Let $m=M(n)$ and $s=\iter{J}{m}(m)$. A starter attaining $m$ feeds a
+fixed transition program. It reads the first bit $b$ and stores $2s+b$.
+Thereafter the low bit tracks parity. Each step flips that bit if
+the input is one. If the result is zero or one, return it. Otherwise
+subtract two and continue. The answer is yes exactly when the first
+$s+2$ bits contain an odd number of ones.
+
+Lean reproves the parity degree bound~\cite{parity}. If $P$ has the
+right sign for parity, so does
+\[
+              P(x_i=0)-P(x_i=1)
+\]
+for parity on the remaining bits. Terms independent of $x_i$ cancel,
+and all others lose at least one degree. A constant cannot change
+sign. Repeating this step proves a lower bound of one degree per bit.
+Conversely, multiplying by $1-2x_i$ when adding each bit attains it.
+
+\bclaim{Thirty-sixth record.} For $n=A_{35}$, $A_{36}=D(n)\ge s+2>\iter{J}{M(n)}(n)$.
+\cert{$A_{36}$ is \lean{thirtySixthEntry}. See \lean{Threshold.Poly.drop},
+\lean{Threshold.necessary}, \lean{Threshold.reads} and \lean{thirtySixthWins}.}

@@ -1,0 +1,54 @@
+\recpage{Words with gaps}
+Replace vectors of a fixed width by words whose lengths can change on
+every turn. On turn $i$ a word can have up to $n+i$ letters, each between
+zero and $n+i$. An earlier word $u$ rules out $v$ if we can delete letters
+from $v$ and lower surviving letters to obtain $u$. For example,
+$(2,1)$ fits $(0,3,1)$ but does not fit $(1,2)$. The order matters.
+
+\begin{method}{Longest play with words}
+\inputline{Initial bound $n$ on length and letter values}
+\outputline{The maximum number $W(n)$ of legal turns}
+\Function{Fits}{$u,v$}
+  \State $j\gets0$
+  \ForAll{letters $b$ of $v$ from left to right}
+    \If{$j<|u|$ and $u_j\le b$}
+      \State $j\gets j+1$
+    \EndIf
+  \EndFor
+  \State \Return $j=|u|$
+\EndFunction
+\State Use $\named{Length}$ of Algorithm~4 with $t=n+|s|$ and candidates
+      $\bigcup_{k=0}^{t}\{0,\ldots,t\}^{k}$
+\State Reject a candidate $v$ if $\named{Fits}(u,v)$ for any earlier $u$
+\State \Return $\named{Length}([\,])$ under these rules
+\end{method}
+\noindent
+Greedy matching works because taking the earliest available match for a
+letter leaves every later match available. The Lean definition describes
+the relation directly by keeping or skipping letters.
+
+\subsection*{Why an infinite play is impossible}
+Suppose an infinite bad sequence exists. At each position choose a shortest
+word that still permits an infinite bad continuation. No word is empty,
+since the empty word fits every word. Write $w_i=a_i::v_i$.
+Select an infinite subsequence with nondecreasing first letters $a_i$.
+If two of its tails $v_i$ fit in order, the corresponding words fit too.
+Otherwise splice those tails into the original sequence at the first
+selected position. Earlier words cannot fit any new tail, since then
+they would fit its parent. The splice is bad and begins with a shorter
+replacement, contradicting minimality. This proves the needed instance
+of Higman's lemma~\cite{higman}. Finite choices again give a maximum.
+
+\subsection*{A comparison at equal budgets}
+At a fixed length, no letter can be skipped. Play an optimal vector game
+of dimension $d$, and then switch to dimension $d-1$. Longer words cannot
+fit shorter ones. Writing $k=V(d,n)$, this achieves
+\[
+ B(0,n)=1,\qquad B(d,n)=k+B(d-1,n+k)\quad(d>0).
+\]
+\bclaim{Fifth record.} With $n=A_4$ we have
+$A_5=W(n)\ge B(n,n)>V(n,n)>n$. The strict gain over vectors holds for
+every positive common budget $n$.
+\cert{$A_5$ is \lean{fifthEntry}. See \lean{Embeds.higman},
+\lean{Words.exactRun}, \lean{Words.cascadeBound}, \lean{Words.extendsVector}
+and \lean{fifthWins}.}

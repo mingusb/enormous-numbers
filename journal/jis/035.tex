@@ -1,0 +1,44 @@
+\recpage{The upper tail of random program outputs}
+Each independent digit is uniform on $\{0,\ldots,15\}$. A complete
+packet runs a sequence of programs, passing each answer to the next
+as its first argument with the other two reset to zero. Incomplete,
+invalid and nonterminating packets contribute no output. How large
+must a threshold be before reaching it is exceedingly unlikely?
+
+\begin{method}{Least threshold at precision $n^2$ bits}
+\inputline{Starting value $n$}
+\outputline{Threshold $Q(n)$}
+\For{$b=0,1,2,\ldots$}
+  \ForAll{lengths $t\ge0$}
+    \State $H_t(b)\gets$ number of $t$-digit strings beginning with a complete packet returning $v\ge b$
+  \EndFor
+  \If{$2^{n^2}H_t(b)\le16^t$ for every $t$} \State \Return $b$ \EndIf
+\EndFor
+\Statex \hfill\textit{Termination and the test over all lengths are symbolic.}
+\end{method}
+
+\subsection*{Where a packet ends}
+Use a self-delimiting code~\cite{chaitin}. Digit 9 introduces a pair
+of expressions from Section~8, written in preorder. Digits zero through
+eight stand for zero, the three variables, increment, decrement,
+multiplication, test and call, in that order. Each operation has a fixed
+number of children. Digit 10 ends the packet. Any suffix is ignored.
+An empty sequence returns $n$. Lean proves that the program sequence
+and its result are unique.
+
+There are finitely many completed packets of at most $2n^2$ digits.
+Choose $b$ above all their halting outputs. Any remaining successful
+packet must start with $2n^2$ digits below ten, an event of probability
+at most $(10/16)^{2n^2}\le 2^{-n^2}$. This proves existence.
+
+\subsection*{One packet forces a lower bound}
+Write $L(x)=\iter{J}{J(x)}(x)$. Choose a first program attaining
+$M(n)$, then append $n$ copies of Section~8's program computing $L$.
+Including the separators and stop digit costs at most $43n+2$ digits,
+or fewer than $n^2$ bits for $n\ge256$. At that packet length even
+one successful string has probability greater than $2^{-n^2}$.
+The threshold must exceed its output.
+
+\bclaim{Thirty-fifth record.} At $n=A_{34}$, $A_{35}=Q(n)>\iter{L}{n}(M(n))\ge\iter{J}{M(n)}(n)$.
+\cert{$A_{35}$ is \lean{thirtyFifthEntry}. See \lean{Pipeline.decode},
+\lean{Pipeline.upper}, \lean{Pipeline.charged}, \lean{Pipeline.deep} and \lean{thirtyFifthWins}.}

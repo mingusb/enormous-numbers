@@ -1,0 +1,40 @@
+\recpage{The price of remembering every return}
+A walker starts at zero. A fair coin sends the walker one step left or right.
+Record a 1 after each pair of steps if the walker is back at zero and a 0
+otherwise. A \emph{ticket} holds one such history for each of several independent
+walkers. How few equally likely tickets, allowing repeats, reproduce the
+probability of every event about these histories?
+
+\begin{method}{Find the minimum deck size twice}
+\outputline{The number $A_{107}$ of tickets in the second minimum deck}
+\State Set $h\gets 2^{64}$
+\For{two passes}
+  \State Start with the $3{,}881$ wires on page~\pageref{network107}
+  \For{each of $h$ layers}
+     \State Keep all wires and add every gate on every ordered quadruple of old wires
+  \EndFor
+  \State Read one natural number $n_i$ per wire, using zero if no number appears
+  \State Give wire $i$ its own walk of $2n_i$ steps, even if two wires agree
+  \State Set $h\gets 2^{\sum_i(2n_i-s_2(n_i))}$, where $s_2(n)$ counts the ones in binary $n$
+\EndFor
+\State \Return $h$
+\end{method}
+\subsection*{Why a minimum?}
+The Lean definition asks for the first feasible size. The formula in the
+algorithm is a theorem. One question already forces that size. Do all
+walkers finish at home? Its probability in lowest terms has denominator
+equal to the entire minimum deck size. Page~\pageref{walk107} shows how
+$1{,}024$ outcomes fit on 128 tickets. Page~\pageref{price107} proves the formula.
+Page~\pageref{coins107} recovers $A_{107}$ from the least mean number of coin tosses.
+
+\subsection*{How large is one walk?}
+Let $T$ be the sum of the first 106 records and $S$ the sum of the variants of
+Section~106 on page~\pageref{sum107}. Neither enters the definition. For one walker,
+matching just the chance of finishing at home forces at least $2^X$ tickets, where
+\[
+ \boxed{\qquad X=(T+S)\,10^{\,2^S},\qquad 2^X\mid A_{107}.\qquad}
+\]
+
+\cert{See \href{https://github.com/mingusb/enormous-numbers/blob/record-107/Number107.lean}{\lean{Number107.lean}} for \lean{hundredSeventhEntry} and
+\href{https://github.com/mingusb/enormous-numbers/blob/record-107/WalkProof107.lean}{\lean{WalkProof107.lean}} for the minimum. In the full proof see
+\lean{hundredSeventhWins} and \lean{StrictOrder.rare107} for the comparison.}

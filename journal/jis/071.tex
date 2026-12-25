@@ -1,0 +1,37 @@
+\recpage{The shortest closed tour of all binary windows}
+Take $d$ bits and shift them right by one place, choosing the new
+leftmost bit. How many shifts does a closed tour from zero need to see
+all possible windows of $d+1$ bits? A window records the new bit followed
+by the $d$ old bits. This is the binary de Bruijn problem~\cite{cycles}.
+
+\begin{method}{Use the larger ticket first}
+\inputline{Budget $n$}
+\outputline{Minimum number of shifts}
+\State $d\gets\text{price from Section~70 at }n$, \quad $m\gets 2^d$, \quad $v\gets 0$
+\State Issue tickets $0,\ldots,2m-1$, all initially unused
+\While{$v$ or $m+v$ is unused}
+  \State Take the largest unused ticket $t$ among $v,m+v$
+  \State Mark $t$ used and move to $v\gets\lfloor t/2\rfloor$
+\EndWhile
+\State \Return the number of tickets used
+\end{method}
+
+\subsection*{Why the tour cannot end early}
+In fact, take \emph{any} positive integer $m$. Ticket $t$ leads from
+$t\bmod m$ to $\lfloor t/2\rfloor$. Write $u(t)$ for the indicator of
+a used ticket. At position $v$ the bookkeeping identity at every $i<m$ is
+\[
+ u(i)+u(m+i)+[v=i]=u(2i)+u(2i+1)+[0=i].
+\]
+A stop away from zero would give three on the left and at most two
+on the right. Thus the tour ends at zero and the two brackets cancel.
+
+Ticket zero has gone. For $0<t<2m$, assume ticket $i=\lfloor t/2\rfloor$
+has gone. The rule spent $m+i$ first, so both tickets entering $i$ have
+also gone. One of them is $t$. Induction accounts for every ticket,
+and every legal cover needs at least that many steps.
+
+\bclaim{Seventy-first record.} With $n=A_{70}$ we obtain
+$A_{71}=2^{d+1}>\iter{J}{U(n)}(n)$.
+\cert{$A_{71}$ is \lean{seventyFirstEntry}. See \lean{Loops.finish},
+\lean{Loops.full}, \lean{Loops.sharp} and \lean{seventyFirstWins}.}

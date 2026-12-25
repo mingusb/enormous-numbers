@@ -1,0 +1,46 @@
+\recpage{How few rectangles can draw the table?}
+Use the same set of bit strings for rows and columns. A cell should be white
+if the two strings have no common one. Start with a black table. A move
+selects any rows and any columns and flips the colour at every intersection.
+Two flips cancel. For instance, row $101$ needs a white cell in column $010$
+and a black cell in column $110$.
+
+\begin{method}{Draw the disjointness table by flipping rectangles}
+\outputline{The minimum number $A_{101}$ of moves}
+\State Give each of 17 ports a key that can name a value or join two keys
+\State Test equality, a join or a match to one of the fields of a shared sample
+\State Close these tests under addition and multiplication modulo two, including the constant one
+\For{$2^{2^{17}}$ rounds, one per Boolean function on 17 bits}
+  \State Project each test by asking if some choice of the omitted inputs makes it true
+  \State Allow any subset of ports and optionally the sample to vary. Close under polynomials again
+\EndFor
+\State For each test set bit $i$ if some sample passes with all keys set to the numeral $i$
+\State Keep strings with finitely many ones. Close under bitwise addition modulo two and left shift
+\State \Return the fewest rectangles that draw the table on these strings
+\end{method}
+
+\subsection*{Why one rectangle per row is optimal}
+Each finite list of tests gives only finitely many patterns, so each round
+has finitely many distinct tests. Let $w$ be the least common length of
+the retained strings, ignoring trailing zeros. If $w>0$, one string ends
+in a one at position $w-1$. Its shifts generate all $2^w$ strings by
+elimination. For $w=0$ only the zero string remains.
+
+Order the rows in decreasing lexicographic order and pair each with its
+complementary column. The table is triangular with diagonal ones. It has
+rank $2^w$ over the two-element field. Each rectangle is an outer product of two indicator vectors and contributes
+at most one to the rank. This is the rank method~\cite{rank}. Flip the white
+positions in each row separately to attain the bound.
+
+\bclaim{Size.}For comparison, encode a ballot of Section~100 as a test.
+Vary five ports to select a voter $j$ and require $i\le H(3^{j+1})$, with
+$H$ from \lean{Orbit.limit}. Seventeen ports give enough rounds for this
+translation. Sixteen would give fewer rounds than the ballot itself.
+Take a largest finite electorate, of size $m>0$. Some voter satisfies
+$j+1\ge m$, hence $3^{j+1}\ge A_{100}$. The resulting string has a one
+at position $H(3^{j+1})$, so
+\[
+ w>2^{B_{101}(A_{100})}+1,\qquad A_{101}=2^w .
+\]
+\cert{$A_{101}$ is \lean{hundredFirstEntry}. See \lean{hundredFirstAttained},
+\lean{hundredFirstRounds}, \lean{Summit.extent101} and \lean{hundredFirstWins}.}

@@ -1,0 +1,45 @@
+\recpage{Growing polynomial ideals}
+Work with polynomials in $d$ variables whose coefficients are zero or one.
+Add coefficients modulo two, so two copies of a term cancel. A polynomial
+is new if we cannot make it by adding monomial multiples of earlier ones.
+Each new polynomial enlarges the ideal generated so far.
+Bounds on the length of such chains depend on how degree may grow~\cite{socias}.
+Here we cap each exponent separately.
+
+\begin{method}{Longest strict chain under a growing exponent cap}
+\inputline{Number $d$ of variables and initial cap $n$}
+\outputline{Largest possible number of additions $I(d,n)$}
+\State $\mathcal S\gets\{()\}$,\quad $i\gets0$
+\Loop
+  \State $B\gets\{X_1^{e_1}\cdots X_d^{e_d}\mid 0\le e_j\le n+i\}$
+  \State $\mathcal S'\gets\{(s,p)\mid s\in\mathcal S,\ p=\sum_{m\in T}m,\ T\subseteq B,\ p\notin\langle s\rangle\}$
+  \If{$\mathcal S'=\varnothing$} \State \Return $i$ \EndIf
+  \State $\mathcal S\gets\mathcal S'$, interpreting $(s,p)$ as appending $p$ to $s$
+  \State $i\gets i+1$
+\EndLoop
+\end{method}
+
+\subsection*{Why cancellations cannot prolong growth forever}
+Compare exponents at the highest numbered variable where they differ.
+Among all polynomials newly available at step $i$, pick one with least
+possible leading exponent $v_i$. Only the generator itself faces the
+step's cap. The choice may use any polynomial in the enlarged ideal
+outside the old one.
+
+If $v_i\le v_j$ coordinatewise for $i<j$, multiply the earlier choice
+by $X^{v_j-v_i}$ and add it to the later choice. The leading terms cancel.
+The result stays outside the old ideal at $j$, since adding the same
+multiple again restores the later choice. Its leading exponent is smaller,
+a contradiction. Dickson's lemma forces such a pair in any infinite
+sequence. This also proves the finite basis theorem over this field.
+Finite branching gives a maximum under the caps.
+
+\subsection*{A chain from a vector play}
+Conversely, a monomial in a generated ideal of monomials must be divisible
+by some generator. Each legal vector play in Section~4 thus supplies a
+legal chain by taking one monomial per vector.
+
+\bclaim{Twentieth record.} At $n=A_{19}$, $A_{20}=I(n,n)\ge V(n,n)>J(n)$.
+\cert{$A_{20}$ is \lean{twentiethEntry}. See \lean{Ideals.stabilizes},
+\lean{Ideals.finiteBasis}, \lean{Ideals.exactRun}, \lean{Ideals.fromVectors}
+and \lean{twentiethWins}.}

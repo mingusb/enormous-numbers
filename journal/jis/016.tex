@@ -1,0 +1,48 @@
+\recpage{The longest reduction of a typed program}
+How long can a program run if we may simplify \emph{any} part of it next?
+Give each constant and application a cost of one. Types start from the
+natural numbers and include functions between any types already built.
+Programs use zero, successor, $K$, $S$ and an iterator $I$. Application
+associates to the left. The rules, usable inside any expression, are
+\[
+\begin{aligned}
+ K\,x\,y &\longrightarrow x &
+ S\,f\,g\,x &\longrightarrow f\,x\,(g\,x)\\
+ I\,z\,f\,0 &\longrightarrow z &
+ I\,z\,f\,(\operatorname{succ}x) &\longrightarrow f\,(I\,z\,f\,x).
+\end{aligned}
+\]
+Here $f$ in the iterator maps the type of $z$ to itself. Even a function
+can serve as $z$. All applications must match their argument types.
+
+\begin{method}{Maximize over programs and all evaluation orders}
+\inputline{Budget and input $n\ge1$}
+\outputline{Longest reduction length $L(n)$}
+\Function{Depth}{$t$}
+  \State $U\gets\{u\mid t\longrightarrow u\}$ \Comment{One rule at one position}
+  \If{$U=\varnothing$} \State \Return $0$ \EndIf
+  \State \Return $1+\max_{u\in U}\Call{Depth}{u}$
+\EndFunction
+\State \Return $\max\{\Call{Depth}{f\,\overline n}\mid f:\N\to\N,\ \operatorname{size}(f)\le n\}$
+\end{method}
+
+\subsection*{Why every choice terminates}
+The proof uses reducibility, as in normalization proofs for
+System~T~\cite{normal}. At ground type we require termination even if
+one may also peel off a successor. At function type we require that
+reducible arguments give reducible results. Peeling lets the iterator
+recurse on a smaller numeral. Each typed term is reducible. Since each
+term admits only finitely many next moves, the depth is finite.
+
+\subsection*{One compact witness}
+The code above uses $S$ to supply the same input to two expressions.
+It constructs multiplication from addition, then uses $I$ at function
+type to raise the arrow count. Define $D(x)=\ar{x}{x}{x}$ and
+$H(f)(x)=\iter{f}{x}(x)$. The clock computes
+$\iter{D}{H(H(D))(n)}(n)$. The timer spends at least one move per
+successor of that numeral. Its source has at most 256 nodes. Since
+$D(x)\ge J(x)$ for $x\ge4$, the clock covers the bound of Section~15.
+
+\bclaim{Sixteenth record.} At $n=A_{15}$, $A_{16}=L(n)>\iter{J}{G(n)}(n)$.
+\cert{$A_{16}$ is \lean{sixteenthEntry}. See \lean{Calculus.strong},
+\lean{Calculus.attained}, \lean{Calculus.timerRun} and \lean{sixteenthWins}.}

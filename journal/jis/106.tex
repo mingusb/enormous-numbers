@@ -1,0 +1,46 @@
+\recpage{A finite universal dovetailer}
+Which programs will ever halt? List all binary tape machines paired with
+all finite binary inputs. A finite prefix gets a turn in each round. As
+the prefix grows, one integer stores every round. For each pair of cost
+below $W$, the final integer tells us \emph{when} it first halts or that it runs forever.
+
+\begin{method}{Store the history of a universal simulation}
+\outputline{The integer $A_{106}$, with the latest observations in the low bits}
+\State Set $W\gets1+\text{sum of all allocation requests}$ as on page~\pageref{width106}
+\State For each job $p$ set $c(p)\gets\text{number of states}+\text{length of input in bits}$
+\State Let $\tau(p)$ be its first halting step, or zero if it never halts
+\State Set $F\gets \max\bigl(\{W\}\cup\{c(p)+\tau(p):c(p)<W\}\bigr)$
+\State Start with an empty list of jobs and $z\gets0$
+\For{$r=1,\ldots,F$}
+  \State Append all jobs of cost $r-1$ in the order on page~\pageref{read106}
+  \State Advance each running job one step. Keep all halted jobs in place
+  \State Write $b_i=1$ if job $i$ has halted and $b_i=0$ otherwise, starting with $i=0$
+  \State With $m$ jobs in the list, set $z\gets 2^m z+\sum_{i=0}^{m-1}2^i b_i$
+\EndFor
+\State \Return $z$
+\end{method}
+\subsection*{How large is the result?}
+Add all 105 earlier numbers and divide by this one. The first $P F^F$
+digits after the decimal point are zero, where $P$ counts all jobs of
+cost below $W$ and $F$ is the number of rounds.
+\[
+  \boxed{\quad 0<\frac{A_1+\cdots+A_{105}}{A_{106}}<10^{-P F^F}.\quad}
+\]
+Page~\pageref{sum106} bounds $W$ from below. Page~\pageref{places106}
+gives each job a separate zero for every possible length-$F$ word over $F$
+symbols. Even binary strings alone would require $2^F$ places per job.
+
+\subsection*{What can a reader run?}
+Page~\pageref{read106} works through a complete 29-bit example. Given any
+finite round number, the scheduler produces a snapshot. Given the
+snapshot and a job that has joined, the reader recovers the first observed
+halt without replaying the job. For jobs of cost below $W$, a zero in
+the final row means the job runs forever. The deadline depends on which jobs ever
+halt. The construction defines a finite number without giving an algorithm
+for finding that deadline. Neither $W$ nor $F$ uses a previous record.
+
+\cert{$A_{106}$ is \lean{hundredSixthEntry}. See \lean{Number106.lean} for the
+definition and reader, \lean{hundredSixthAnswer} for the decoding theorem and
+\lean{StrictOrder.places106} for the sum. The
+\href{https://github.com/mingusb/enormous-numbers/tree/record-106/checks}{supplementary checks}
+compare the compiled definitions and replay the proofs with Lean4Lean and Nanoda.}

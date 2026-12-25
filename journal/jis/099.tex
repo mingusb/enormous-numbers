@@ -1,0 +1,40 @@
+\recpage{How much memory catches every reused ticket?}
+Tickets are numbered $0$ through $n-1$. A reader sees one number at a
+time. It must reject any sequence containing an invalid ticket or a
+repeat. How many distinct memory states does the reader need?
+
+\begin{method}{Use a network's longest initial silence to set the ticket supply}
+\outputline{The minimum number $A_{99}$ of reader states}
+\State Address each cell by four prefix words whose letters can hold typed values
+\State Take 109 readings of a common input and allow two rounds of joining words
+\State Light a lamp if two specified words can match the addresses on two axes
+\For{$4^{109^2}$ layers, one per assignment of an axis to each ordered pair of readings}
+  \State Keep old lamps. For each group add a lamp that lights when all its members are dark
+  \State Also light a lamp if a chosen lamp is dark along a whole coordinate line
+\EndFor
+\State At time $t$ read the cell with the numeral $t$ on every axis
+\State Set $n$ to the latest first flash, ignoring lamps that never light
+\State \Return the number of classes of prefixes with identical answers to all continuations
+\end{method}
+
+\subsection*{An exact answer for every supply}
+A reader can remember the set of tickets already used. Two different
+sets can never share a state. Presenting a ticket in just one set
+forces different answers. Every subset is reachable. One further state
+suffices after rejection and is necessary even for $n=0$.
+
+\subsection*{Why the first flash comes so late}
+Cells indistinguishable after three extra layers allow matching moves
+along an axis. This simulates minimizing an energy in Section~98.
+Some file name $j$ has $(j+1)^2\ge A_{98}$, since sequential merges
+of at most $j+1$ files cost at most $(j+1)^2$. A lamp waits until
+time exceeds $H((i+1)^2)$ for every $i$ in one finite catalogue
+containing $j$. It eventually lights.
+
+With $f=B_{98}$ and $Z(W)(V)(U)(T)(g)(x)=(\iter{W}{g(x)}(V))(U)(T)(g)(x)$,
+\[
+ d_{99}=Z(Z(R))(C)(C(D))(D(D(S)))(f),\qquad
+ A_{99}=2^n+1>2^{\,2^{B_{99}(A_{98})}+2}.
+\]
+\cert{$A_{99}$ is \lean{ninetyNinthEntry}. See \lean{ninetyNinthExact},
+\lean{ninetyNinthTime}, \lean{Summit.state99} and \lean{ninetyNinthWins}.}

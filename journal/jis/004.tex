@@ -1,0 +1,55 @@
+\recpage{A growing box of vectors}
+On turn $i$ write a vector of $d$ natural numbers. No coordinate can exceed
+$n+i$. An earlier vector $u$ rules out any later $v$ that is at least as
+large in every coordinate. Write $u\Inc v$ for that relation and $V(d,n)$
+for the maximum number of legal turns. Such lists are called controlled
+bad sequences~\cite{dickson}.
+
+\begin{method}{Longest play in a growing box}
+\inputline{Dimension $d$ and initial coordinate bound $n$}
+\outputline{$V(d,n)$}
+\Function{Length}{$s$}\Comment{$s$ is the entire prefix played so far}
+  \State $b\gets 0$
+  \ForAll{$v\in\{0,\ldots,n+|s|\}^{d}$}
+    \If{$u\not\preccurlyeq v$ for every $u$ in $s$}
+      \State $b\gets\max\{b,\,1+\named{Length}(s\mathbin{\|}[v])\}$
+    \EndIf
+  \EndFor
+  \State \Return $b$
+\EndFunction
+\State \Return $\named{Length}([\,])$
+\end{method}
+
+\subsection*{Why the search terminates}
+In any infinite sequence of natural numbers, choose a minimum of the
+remaining tail and continue strictly after its position. The resulting
+subsequence is nondecreasing. Apply this procedure in turn to each of the
+$d$ coordinates. Two of the remaining vectors contradict the rule. This
+is Dickson's lemma. If arbitrarily long plays existed, some first move
+would have arbitrarily long continuations because each turn has finitely
+many choices. Repeating this selection would give an infinite play.
+Thus exhaustive search terminates. Lean defines the score by a maximum
+and proves that the maximum is attained.
+
+\subsection*{Why the answer grows so quickly}
+One coordinate can count down while the others spend the entire available
+budget. With $d=2,n=1$ a legal play is
+\[
+ (1,1),(1,0),\quad (0,3),(0,2),(0,1),(0,0).
+\]
+The second block starts with a larger allowance because the first block
+took two turns. Let $E_d(n)$ be the final budget of this strategy. Even
+in dimension zero we may play the empty vector once. Therefore
+\begin{equation}
+ E_0(n)=n+1,\qquad E_{d+1}(n)=\iter{E_d}{n+1}(n),
+ \qquad V(d,n)\ge E_d(n)-n .
+\end{equation}
+Each extra coordinate repeats the entire preceding strategy. The first
+two coordinates already give $E_2(n)\ge2^n$. Induction on the arrow
+count, reserving the last block to cover the subtraction, gives the next bound.
+
+\bclaim{Fourth record.} For $n=A_3$, the square game gives
+$A_4=V(n,n)>\ar{n}{n-2}{n}>n$.
+\cert{$A_4$ is \lean{fourthEntry}. In \lean{Vectors} see \lean{dickson},
+\lean{exactRun}, \lean{strategy} and \lean{surplus}. The comparisons are
+\lean{fourthWins} and \lean{fourthScale}.}

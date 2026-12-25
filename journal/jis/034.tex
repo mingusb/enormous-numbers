@@ -1,0 +1,43 @@
+\recpage{One color for every binary subspace}
+Add bits modulo two. A subspace has a unique reduced row basis, so
+a coloring can use its matrix. A pivot is the first one in a row.
+Pivot columns increase from row to row, and every other entry in a
+pivot column is zero. We ask a size-dependent variant of the vector
+space Ramsey problem~\cite{glr}.
+
+\begin{method}{Last cutoff avoiding a common subspace color}
+\inputline{Dimension and color count $n\ge1$}
+\outputline{Last avoidable width cutoff $V(n)$}
+\For{$N=1,2,\ldots$}
+  \ForAll{colorings of reduced binary matrices with $n$ nonzero rows and width below $N$}
+    \State Seek a reduced matrix $A$ of width below $N$ with $m=2n+j$ nonzero rows
+    \State Require its first pivot at column $j$, counting from zero
+    \State Require one color for $BA$ over all reduced $n\times m$ matrices $B$ of rank $n$
+  \EndFor
+  \If{every coloring admits such an $A$} \State \Return $N-1$ \EndIf
+\EndFor
+\end{method}
+
+\subsection*{Why binary multiplication gives an ordered merger}
+Read columns as integers with the top bit least significant. Scan
+the images under $B$ of $0,1,\ldots,2^m-1$ in that order.
+Every output appears, and first appearances are in increasing order.
+Indeed, when another input bit becomes available, the old image
+range $[0,2^r)$ is followed by a copy combined by exclusive or with
+the next column. A nonpivot keeps every value below $2^r$. A pivot
+is $2^r$ itself, so the second copy adds exactly $2^r$ to each value.
+
+Apply Section~33's infinite theorem with $2^n$ names. In the resulting
+partition $p$, take $j=s_p(1)$, set $m=2n+j$ and stop before name $2^m$.
+Use the names as columns of $A$. The first occurrences of $2^i$ are
+its pivots. Each $B$ merges the names in the order just proved, so
+every $BA$ has one color. Compactness gives a uniform finite cutoff.
+
+Conversely, the pivot positions of $BA$ are precisely the pivots of
+$A$ indexed by the pivots of $B$. Simple row selections therefore
+realize every $n$-subset of the $m$ pivot positions.
+
+\bclaim{Thirty-fourth record.} At $n=A_{33}$, $A_{34}=V(n)\ge P(n,n,n)>J(n)$ by Section~7.
+\cert{$A_{34}$ is \lean{thirtyFourthEntry}. See \lean{Binary.complete},
+\lean{Binary.geometric}, \lean{Binary.compose}, \lean{Binary.fromRamsey}
+and \lean{thirtyFourthWins}.}

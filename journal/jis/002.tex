@@ -1,0 +1,53 @@
+\recpage{Diagonalizing a hierarchy of growth rules}
+A growth rule $f$ maps natural numbers to natural numbers. An operator $T$
+turns one rule into another. We use $f(n)$ to decide how many times to
+transform $T$ itself. A rule is eligible if $f(x)\ge2^x$ for all $x$.
+\begin{method}{A diagonal operator $\Delta$}
+\inputline{A growth rule $f$ and an argument $n$}
+\outputline{A number $\Delta(f)(n)$}
+\Function{Promote}{$g,x$}
+  \State \Return $\iter{g}{x+2}(x)$
+\EndFunction
+\Function{Jump}{$T$}
+  \State Define $U(g)$ by the following rule for each argument $x$
+  \State \hspace{\algorithmicindent}$h_x\gets\iter{T}{g(x)}(g)$
+    \Comment{Iterate on functions}
+  \State \hspace{\algorithmicindent}$U(g)(x)\gets h_x(h_x(x))$
+    \Comment{Now evaluate twice}
+  \State \Return $U$
+\EndFunction
+\State $T_0\gets (g\mapsto (x\mapsto\named{Promote}(g,x)))$
+\For{$r=0,\ldots,f(n)-1$}
+  \State $T_{r+1}\gets\named{Jump}(T_r)$
+\EndFor
+\State \Return $T_{f(n)}(f)(n)$
+\end{method}
+\noindent
+For example, if $g(x)=2^x$, then $\named{Promote}(g,1)=2^{2^2}=16$.
+All iterations are finite given access to values of $f$.
+
+\subsection*{What the diagonal step buys}
+Since $x<2^x$, an eligible $g$ strictly increases its input.
+Promotion therefore improves $g$ pointwise and preserves eligibility.
+Suppose $T$ has the same property. Write $h=\iter{T}{f(n)}(f)$. For every
+$k\le f(n)$,
+\[
+  \iter{T}{k}(f)(n)\ \le\ h(n)\ <\ h(h(n)).
+\]
+This proves that jumping also improves every eligible rule. The stages
+increase pointwise. Since $n<f(n)$, the diagonal beats every stage $r$
+used $k$ times whenever $r,k\le n$.
+\begin{equation}
+  \iter{T_r}{k}(f)(n)<\Delta(f)(n) \qquad (r,k\le n).
+\end{equation}
+
+\bclaim{Second record.} Take $f=F$ and $n=D$. We obtain
+\[
+  A_2=\Delta(F)(D)>\ar{A_1}{A_1}{A_1}>A_1.
+\]
+The inequality $y^2\le2^y$ for $y\ge4$ gives the multiplication case.
+Each promotion covers one more arrow by iterating at least as often
+from at least as large a value. The second jump makes the bound strict.
+\cert{$A_2$ is \lean{secondEntry}. See \lean{promotion}, \lean{overtake},
+\lean{dominatesLevels}, \lean{secondWins}, \lean{scaleBound} and
+\lean{arrowComparison}.}

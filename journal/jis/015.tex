@@ -1,0 +1,46 @@
+\recpage{A countdown that raises the base}
+Start with $n^{n^n}$ in base $n$. In a Goodstein sequence~\cite{goodstein}
+each step raises the base everywhere, including inside exponents, then
+subtracts one. For instance, $4=2^{2^1}$ becomes $3^{3^1}-1=26$.
+How many steps does it take to reach zero?
+
+\begin{method}{Hereditary change of base and subtraction}
+\inputline{Initial base $n\ge4$}
+\outputline{Time of the first zero}
+\Function{Raise}{$b,x$}
+  \If{$x=0$} \State \Return $0$ \EndIf
+  \State $e\gets\max\{j\mid b^j\le x\}$
+  \State \Return $(b+1)^{\Call{Raise}{b,e}}+\Call{Raise}{b,x-b^e}$
+\EndFunction
+\State $(b,x)\gets(n,n^{n^n})$
+\While{$x>0$}
+  \State $(b,x)\gets(b+1,\Call{Raise}{b,x}-1)$
+\EndWhile
+\State \Return $b-n$
+\end{method}
+
+\subsection*{Why every start reaches zero}
+Write $b^e+r$ as a binary tree with children for $e$ and $r$. The largest
+power rule makes the tree unique. Lean proves that raising the base
+preserves this form and the ordering of values. Consequently, at any
+later base the current tree is strictly smaller in value than each earlier
+tree. But embedding an earlier tree in the current one can only increase
+its value. Section~6 forces such a pair in any infinite sequence.
+
+\subsection*{How long one summand lasts}
+Write $C_b$ for \textsc{Raise}. The key inequality
+$C_b(x+y)\ge C_b(x)+C_b(y)$ lets us save one summand while spending another.
+A carry into a higher power gains enough at the new base to cover the
+combined terms. After one step a summand $b^{k+1}$ leaves at least $b$
+copies of $(b+1)^k$. Induction recovers the iteration of Section~4.
+One $b^b$ suffices to raise the base past $b+J(b)$.
+
+Put $F(t)=\iter{J}{t}(t)$ and $G(n)=\iter{F}{n}(n)$.
+A group of $b$ such summands takes the base at least to $F(b)$.
+The starting number covers $n+1$ groups and a reserve of $1+n^n$.
+The first $n$ groups reach $G(n)$, the next gives $G(n)$ more growth
+steps and the reserve covers the initial offset $n$.
+
+\bclaim{Fifteenth record.} At $n=A_{14}$, $A_{15}>\iter{J}{G(n)}(n)$.
+\cert{$A_{15}$ is \lean{fifteenthEntry}. See \lean{Radix.stops},
+\lean{Radix.superadd}, \lean{Radix.oneBig}, \lean{Radix.lower} and \lean{fifteenthWins}.}

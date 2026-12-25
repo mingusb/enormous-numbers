@@ -1,0 +1,43 @@
+\recpage{Certificates for disjoint sets}
+Two inspectors independently mark subsets of the $m=R(n)$ reactor
+states from Section~17. They want to certify that their marks are
+disjoint. A certificate offers each inspector a test of that inspector's
+own set. Both tests must pass. Every disjoint pair needs a certificate.
+A pair with exactly one common mark must never pass. For two or more
+common marks either outcome is allowed.
+
+\begin{method}{Shortest list of certificates}
+\inputline{Reactor level $n$}
+\outputline{Minimum number of certificates}
+\State $X\gets\{0,1\}^{R(n)}$ \Comment{one bit per state}
+\State $\mathcal B\gets\{U\times V: U,V\subseteq X\}$
+\State Discard each rectangle containing a pair with exactly one common mark
+\ForAll{subfamilies of the remaining rectangles in increasing size}
+  \If{their union covers all disjoint pairs} \State \Return size of this subfamily \EndIf
+\EndFor
+\end{method}
+
+A certificate for each possible first set suffices. Lean allows tests
+on infinite tapes. Restricting them to zero-padded inputs yields
+finite tests, and any finite test can ignore the extra bits.
+
+\subsection*{How much can a certificate cover?}
+We use the counting argument of Kaibel and Weltge~\cite{kaibel}.
+Write $U_i,V_i$ for the tails of strings starting with $i$. Replace
+a surviving rectangle by two smaller ones,
+\[
+ (U_0\cup U_1)\times V_0,\qquad U_0\times (V_0\cup V_1).
+\]
+Both avoid single overlaps. For fixed disjoint tails, the original
+can admit first bits $00,01,10$. It cannot admit $01$ and $10$
+together, since the rectangle would then include $11$. A $00$
+contributes to both smaller rectangles. Each other choice contributes
+to at least one. Thus their combined count bounds the original.
+
+Induction gives at most $2^m$ disjoint pairs per certificate. Each
+state has three disjoint choices, hence $3^m\le A_{45}2^m$ at $n=A_{44}$.
+The path of Section~17 gives $m>4J(n)-n$.
+
+\bclaim{Forty-fifth record.} $2^{J(n)}<2^{\lfloor m/2\rfloor}\le A_{45}\le 2^m$.
+\cert{$A_{45}$ is \lean{fortyFifthEntry}. See \lean{Receipts.capacity},
+\lean{Receipts.ratio}, \lean{fortyFifthBits} and \lean{fortyFifthWins}.}

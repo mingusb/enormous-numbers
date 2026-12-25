@@ -1,0 +1,44 @@
+\recpage{How far can four weights take us?}
+On a two-pan balance the weights $1,3,9,27$ measure every integer
+through 40. To measure 20, put 27 and 3 on one pan and 9 and 1 beside
+the object on the other. No four weights cover every integer through 41.
+The general question is Bachet's problem~\cite{bachet}.
+
+\begin{method}{Build an optimal set of $k$ weights}
+\inputline{A nonnegative count $k$}
+\outputline{Weights measuring every integer from $-r$ through $r$ as a signed difference}
+\State Start with no weights and $r\gets0$
+\For{$i=1,\ldots,k$}
+  \State Add the weight $2r+1$ and set $r\gets3r+1$
+\EndFor
+\State \Return the weights and $r$
+\end{method}
+
+\subsection*{Three choices per weight}
+A weight goes on the left pan, on the right pan, or on neither.
+Thus $k$ weights give at most $3^k$ possible differences. A new weight
+$2r+1$ translates the old interval in either direction. The two
+translated copies meet the old interval without overlap or gaps.
+Induction gives $2r+1=3^k$ after $k$ steps, attaining the bound.
+
+Use the least number of weights covering every range named at depth
+at most $2n$. Given a program of depth at most $n$ returning $v$,
+a loop can quadruple 1 exactly $v$ times, naming $4^v$.
+Even $v$ weights allow too few differences for this range.
+
+\subsection*{Programs for building new sources}
+Read a finite script as instructions for building a source of answers.
+One instruction applies Section~89's entire tree construction.
+Another follows a tree described using the current source.
+A sequence feeds one result to the next instruction.
+A loop takes every finite repetition of its body, packs them into
+one table and applies the diagonal step. Loops can contain loops.
+
+\bclaim{Record 90.} Apply every such script to Section~89's source.
+Pack the results and take a diagonal step. Even a script with arbitrarily
+deep but fixed nesting cannot compute the resulting table. At $n=A_{89}$,
+the weighing budget using that table sets the number of applications
+of Section~89's upgrade, counted from zero.
+\cert{$A_{90}$ is \lean{ninetiethEntry}. See \lean{Scales.sharp},
+\lean{Scripts.out}, \lean{Scripts.beyondLoop}, \lean{Scales.everyScript}
+and \lean{ninetiethWins}.}

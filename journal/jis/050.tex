@@ -1,0 +1,46 @@
+\recpage{One colour between groups of powers}
+Colour every pair of positions. Group $i$, counting from zero, consists of
+\[
+  S_i=\{x_i,\ x_i+t_i,\ x_i+t_i^2,\ldots,\ x_i+t_i^{n+i}\},\qquad t_i\ge2 .
+\]
+Each group must lie entirely after the last. We require one colour
+on all pairs joining different groups. Colours inside a group are free.
+
+\begin{method}{Least interval allowing all the groups}
+\inputline{Number of colours $n\ge4$}
+\outputline{Least sufficient length $N$}
+\For{$N=1,2,\ldots$}
+  \ForAll{$n$-colourings of the pairs in $\{0,\ldots,N-1\}$}
+    \State Seek $n+x_0+2$ successive groups $S_i$ inside the interval
+    \State Check every pair between groups for a common colour
+  \EndFor
+  \State If every colouring has a successful choice, return $N$
+\EndFor
+\end{method}
+
+\subsection*{Finding powers in a single colour}
+First colour individual integers. We prove a form of polynomial
+recurrence~\cite{polyvdw}. For polynomials $q$ with $q(0)=0$, look
+for $x,t$ with $t\ge2$ such that $x$ and every $x+q(t)$ agree.
+
+To extend a collection of steps $h$, choose a polynomial $p$ of lowest
+positive degree. Apply induction to the simpler offsets
+$q(t+h)-q(h)-p(t)$, including $h=0$. Translating the centre by
+$-p(t)$ preserves each earlier colour at its extended step $t+h$.
+The old centre's colour is added at step $t$. A repeated colour
+gives the desired pattern. Lean applies this argument to finite
+tables of translates. The induction counts distinct leading terms
+at each degree, highest degree first.
+
+\subsection*{From one group to many}
+As in Section~18, select an ultrafilter whose members contain arbitrarily
+long patterns. Select a colour common to two successive ultrafilter
+choices. Each new group must satisfy all pair constraints imposed
+by earlier points. Finite intersections preserve the supply of groups.
+Compactness gives a finite cutoff.
+
+\bclaim{Fiftieth record.} The bases meet the demand of Section~7.
+The last base needs at least $2^n$ further places. Thus at $n=A_{49}$,
+$A_{50}>P(n,2,n)+2^n>J(n)$.
+\cert{$A_{50}$ is \lean{fiftiethEntry}. See \lean{PET.principle}, \lean{PET.key},
+\lean{Powers.infinite} and \lean{fiftiethWins}.}

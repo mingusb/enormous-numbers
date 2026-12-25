@@ -1,0 +1,39 @@
+\recpage{How many full committees can one roster support?}
+Rivals cannot serve together. A committee is \emph{full} if nobody else
+can join. Two triples of mutual rivals with no other conflicts give nine
+full committees. Can six candidates do better?
+
+\begin{method}{Let ballots determine the electorate}
+\outputline{The maximum number $A_{100}$ of full committees on $3m$ candidates}
+\State Form pairs from 363 typed fields of a single form, nesting at most five levels deep
+\State An initial ballot passes if some form meets all requested matches to a voter's five dossiers
+\For{$2^{\binom{363}{2}}$ rounds, one per possible conflict graph on the fields}
+  \State Give each candidate an earlier ballot and choose a list of conflicts
+  \State Leave any subset of the five dossiers open to amendment
+  \State Pass if the yes votes form a full committee for every completion of the open dossiers
+\EndFor
+\State Use five copies of $i$ for voter $i$. Let $m$ be the largest finite electorate passing one ballot
+\State \Return the greatest possible number of full committees on $3m$ candidates
+\end{method}
+
+\subsection*{Why triples are optimal}
+Following Wood~\cite{wood}, choose a candidate with the fewest rivals.
+This candidate and those rivals form a group of $t$ people. Every full
+committee meets that group. Each choice removes at least $t$ names,
+leaving a full committee on the rest. Since $t^3\le 3^t$, induction
+bounds the cube of the count on $n$ names by $3^n$. Separate triples
+attain $3^m$.
+
+\subsection*{How the electorate gets so large}
+Each round sees finitely many earlier vote patterns. An unconditional
+yes in conflict with all other candidates forces all their votes to be
+no. Two rounds simulate one lamp layer in Section~99. Use four dossiers
+for time $j$ and a fifth for voter $i$. Pick the last lamp to start.
+Whenever it flashes require $i\le H(2^j+1)$, with $H$ from
+\lean{Crescendo.limit}. Its first flash bounds the electorate. All its
+flashes together still admit enough voters to give
+\[
+ m>2^{B_{100}(A_{99})}+1,\qquad A_{100}=3^m.
+\]
+\cert{$A_{100}$ is \lean{hundredthEntry}. See \lean{hundredthExact},
+\lean{hundredthAttained}, \lean{Summit.voters100} and \lean{hundredthWins}.}
